@@ -10,6 +10,7 @@ export const SERVER_ONLY_ENV = [
 	"GCP_SERVICE_ACCOUNT_KEY",
 	"GEMINI_API_KEY",
 	"RESEND_API_KEY",
+	"CRON_SECRET",
 ];
 
 // Strings that only server-only dependencies contain. The server output must
@@ -18,6 +19,8 @@ export const SERVER_ONLY_MARKERS: Record<string, string> = {
 	"SCRAM-SHA-256": "pg (node-postgres)",
 	NeonDbError: "@neondatabase/serverless",
 	drizzleAdapter: "better-auth server adapter",
+	"jottrade:broker-credentials":
+		"broker key encryption (src/broker/credentials.ts)",
 	"storage.googleapis.com": "Google Cloud Storage client (src/lib/gcp.ts)",
 };
 

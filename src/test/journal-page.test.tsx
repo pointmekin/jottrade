@@ -48,6 +48,9 @@ vi.mock("@/components/journal/FilterBar", () => ({
 }));
 
 const Empty = () => null;
+vi.mock("@/components/broker/broker-sync-notice", () => ({
+	BrokerSyncNotice: Empty,
+}));
 vi.mock("@/components/journal/AccountEntriesPanel", () => ({
 	AccountEntriesPanel: Empty,
 }));

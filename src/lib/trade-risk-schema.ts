@@ -6,6 +6,7 @@ export const RiskCaptureSource = {
 	Calculator: "CALCULATOR",
 	Command: "COMMAND",
 	LegacyAttested: "LEGACY_ATTESTED",
+	Broker: "BROKER",
 } as const;
 export const ConversionSource = {
 	Identity: "IDENTITY",

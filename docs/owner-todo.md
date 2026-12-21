@@ -125,7 +125,17 @@ Account deletion lists and deletes the objects under `trades/<user id>/` in the 
 - [ ] Check that object versioning is off on the bucket. With versioning on, a delete keeps the old object versions.
 - [ ] Optional: an upload URL from before a delete stays valid for 15 minutes, so an object can appear under a deleted user's prefix. To remove such objects, find them with `gsutil ls gs://<bucket>/trades/` against the user ids that no longer exist, or keep this gap as accepted (it is listed in `docs/feature-map.md`).
 
-## 11. Other open items
+## 11. Exness sync: the daily job
+
+Accounts sync while the app is open. A daily job also syncs them when nobody opens the app, because Exness deletes history after 30 days. Without the variable below, the job gets a 401 response and does nothing.
+
+- [ ] Make a secret: `openssl rand -hex 32`.
+- [ ] In Vercel, add `CRON_SECRET` with this value to the **Production** environment variables. Vercel sends it to the job by itself.
+- [ ] Deploy again. Open **Settings → Cron Jobs** and make sure that `/api/cron/broker-sync` shows. Click **Run** and make sure that the log shows status 200.
+- [ ] In JotTrade, go to **Settings → Exness connections** and connect your account. Use a key with **Trading: Read-only**.
+- [ ] Do not change `BETTER_AUTH_SECRET` without a reason. It also encrypts the saved Exness keys. After a change, each connection asks for its key again.
+
+## 12. Other open items
 
 These items are not about deploys. They come from the audit of the merged work for #9, #10 and #11.
 

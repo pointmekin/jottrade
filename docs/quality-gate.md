@@ -124,6 +124,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini 
 | `accounts.spec.ts` | Switch the account; the journal follows; the choice survives a reload | Alice |
 | `server-auth.spec.ts` | A captured server-function read and write fail with no session and with another user's session | Alice, Bob |
 | `trades.spec.ts` | Log, edit and delete a trade; each change survives a reload | Erin |
+| `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect | New users |
 | `import.spec.ts` | Import a synthetic Exness CSV, then import it again: no duplicates | Erin |
 | `totals.spec.ts` | Dashboard, calendar and strategy totals agree for Bob Main | Bob |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |
@@ -148,9 +149,9 @@ In CI the **E2E** job uploads both folders as the `playwright-evidence` artifact
 
 `scripts/verify/check-client-bundle.ts <client dir> <server dir>` fails when a client file:
 
-- names a server-only variable (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `GCP_SERVICE_ACCOUNT_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`);
+- names a server-only variable (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `GCP_SERVICE_ACCOUNT_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `CRON_SECRET`);
 - contains the value of one of these variables, as set in the environment of the check;
-- contains a marker string from a server-only module (`pg`, `@neondatabase/serverless`, the Better Auth server adapter, the Google Cloud Storage client);
+- contains a marker string from a server-only module (`pg`, `@neondatabase/serverless`, the Better Auth server adapter, the broker key encryption, the Google Cloud Storage client);
 - contains a PostgreSQL connection string with credentials.
 
 The check also fails when the server output does not contain a marker, so each marker proves something. The **Build** check builds with the Vercel preset and fake secret values, then runs the check on `.vercel/output/static`. `npm run verify` runs it on `.output/public` with the run's own database URL and secret.
@@ -181,7 +182,7 @@ Three layers stop the most common server mistakes. Each layer fails with a messa
 
 | Check | Runs in | Fails when |
 | --- | --- | --- |
-| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a driver package |
+| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a driver package |
 | TanStack Start import protection (`vite.config.ts`) | `bun run build`: the **Build** check, and the focused build check when `src/server/` or `src/db/` changes | Any module in the client graph, also through other files, imports a module in `scripts/quality/server-only.ts` |
 | Client bundle check (`scripts/verify/check-client-bundle.ts`) | **Build** and `npm run verify` | The built client files contain a server-only marker, variable name or secret value |
 

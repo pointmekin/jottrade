@@ -1,0 +1,77 @@
+import {
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	serial,
+	text,
+	timestamp,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
+import {
+	type BrokerAccountSnapshot,
+	BrokerConnectionStatus,
+} from "@/lib/broker-connection";
+import type { LedgerDeal } from "@/lib/exness-rows";
+import { portfolios, user } from "./trading-schema";
+
+export const brokerConnections = pgTable(
+	"broker_connections",
+	{
+		id: serial("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		portfolioId: integer("portfolio_id")
+			.notNull()
+			.references(() => portfolios.id, { onDelete: "cascade" }),
+		externalAccountId: text("external_account_id").notNull(),
+		// AES-256-GCM (src/broker/credentials.ts). Never select it for a response.
+		encryptedKey: text("encrypted_key").notNull(),
+		keyHint: text("key_hint").notNull(),
+		status: text("status")
+			.$type<BrokerConnectionStatus>()
+			.default(BrokerConnectionStatus.Active)
+			.notNull(),
+		account: jsonb("account").$type<BrokerAccountSnapshot>(),
+		syncedThrough: timestamp("synced_through", { withTimezone: true }),
+		lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+		lastError: text("last_error"),
+		// A lease, so two tabs or the cron job do not sync one account at the same time.
+		syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(t) => [
+		uniqueIndex("broker_connections_portfolio_unique").on(t.portfolioId),
+		uniqueIndex("broker_connections_user_account_unique").on(
+			t.userId,
+			t.externalAccountId,
+		),
+	],
+);
+
+// Every deal that Exness returned. Its API keeps 30 days; this table keeps the
+// opening deal and charges of a position that closes later than that.
+export const brokerDeals = pgTable(
+	"broker_deals",
+	{
+		id: serial("id").primaryKey(),
+		connectionId: integer("connection_id")
+			.notNull()
+			.references(() => brokerConnections.id, { onDelete: "cascade" }),
+		dealId: text("deal_id").notNull(),
+		positionId: text("position_id"),
+		deal: jsonb("deal").$type<LedgerDeal>().notNull(),
+		// Null until the journal has the deal, or the user decided on it in a review.
+		processedAt: timestamp("processed_at", { withTimezone: true }),
+	},
+	(t) => [
+		uniqueIndex("broker_deals_connection_deal_unique").on(
+			t.connectionId,
+			t.dealId,
+		),
+		index("idx_broker_deals_position").on(t.connectionId, t.positionId),
+	],
+);

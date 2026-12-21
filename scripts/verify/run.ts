@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { localUrl } from "../db/local";
+import { sampleAccount, startFakeExness } from "./fake-exness";
 
 const USAGE = `Usage: npm run verify -- [--no-build] [playwright test arguments]
 
@@ -36,6 +37,7 @@ const DATABASE_TESTS = [
 	"src/test/sizing-insights.integration.test.ts",
 	"src/test/session-insights.integration.test.ts",
 	"src/test/review-next-action.integration.test.ts",
+	"src/test/broker-sync.integration.test.ts",
 ];
 // Blank optional integrations, so a developer's .env never reaches the run.
 const BLANK_KEYS = [
@@ -46,6 +48,7 @@ const BLANK_KEYS = [
 	"GEMINI_API_KEY",
 	"RESEND_API_KEY",
 	"EMAIL_FROM",
+	"CRON_SECRET",
 ];
 
 let interrupted = false;
@@ -134,6 +137,7 @@ async function main(argv: string[]) {
 	// The db CLI refuses NODE_ENV=production, and Vite picks its own mode.
 	const inherited = { ...process.env };
 	delete inherited.NODE_ENV;
+	const exness = await startFakeExness(sampleAccount());
 	const env: NodeJS.ProcessEnv = {
 		...inherited,
 		...Object.fromEntries(BLANK_KEYS.map((key) => [key, ""])),
@@ -141,6 +145,7 @@ async function main(argv: string[]) {
 		DATABASE_DRIVER: "pg",
 		BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
 		BETTER_AUTH_URL: baseUrl,
+		EXNESS_API_URL: exness.url,
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
 		VERIFY_DATABASE_URL: databaseUrl,
@@ -180,6 +185,7 @@ async function main(argv: string[]) {
 		});
 		console.log("\n✔ Verification passed.");
 	} finally {
+		exness.stop();
 		console.log(`\n▶ Cleanup: drop ${database}`);
 		const [command, args] = tsx("scripts/db/cli.ts", "drop");
 		const drop = await exec(command, args, env).catch((error: unknown) => {

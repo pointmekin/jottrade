@@ -8,6 +8,7 @@ import {
 import { BookOpen } from "lucide-react";
 import { useEffect } from "react";
 import { AppPageHeader } from "@/components/app-page-header";
+import { BrokerSyncNotice } from "@/components/broker/broker-sync-notice";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
 import { BulkEditBar } from "@/components/journal/bulk-edit-bar";
 import { ExportDialog } from "@/components/journal/export-dialog";
@@ -94,6 +95,7 @@ function JournalPage() {
 						</>
 					}
 				/>
+				<BrokerSyncNotice />
 				<Tabs
 					value={search.view}
 					onValueChange={(view) =>
@@ -154,7 +156,7 @@ function JournalTradesSection({
 			<FirstTradeEmptyState
 				icon={BookOpen}
 				title="Your journal is empty"
-				description="Log a trade by hand, or import an Exness MT4/MT5 CSV from the Import button above."
+				description="Connect Exness in Settings to sync your trades, import an Exness CSV, or log a trade by hand."
 			/>
 		);
 	if (journal.isLoading) return <JournalTableSkeleton />;

@@ -15,6 +15,8 @@ export const NO_INPUT_POSTS: Record<string, string> = {
 		"Reads the signed-in user's whole journal and takes no input. POST keeps the large response out of HTTP caches.",
 	ensureDefaultAccount:
 		"Acts on the signed-in user only; there is no input to validate.",
+	syncStaleBrokers:
+		"Syncs the signed-in user's own connections and takes no input.",
 };
 
 const NOT_CLIENT = [

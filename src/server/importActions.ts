@@ -2,19 +2,22 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { recordReviewDecisions } from "@/db/broker-deals";
 import {
 	accountImportHistory,
 	applyImportPlan,
+	createImportBatch,
 	discardExpiredImportStages,
 	importReceipt,
 	previewImportUndo,
 	requireImportBatch,
 	undoImport,
 } from "@/db/import-batches";
-import { loadImportMatches } from "@/db/import-records";
+import { loadBrokerMatches, loadImportMatches } from "@/db/import-records";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { importBatches } from "@/db/schema";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { BROKER_RECORD_COLUMN } from "@/lib/exness-rows";
 import { sha256Hex } from "@/lib/hash";
 import { ImportAction, ImportKind } from "@/lib/import-batch";
 import { buildImportPlan } from "@/lib/import-plan";
@@ -24,7 +27,14 @@ import {
 	parseImportSource,
 	readImportCsv,
 } from "@/lib/import-source";
+import type { CsvRow } from "@/lib/import-values";
 import { authMiddleware } from "./auth-middleware";
+
+/** The Exness record ID identifies the row, so a repair cannot change it. */
+const keepBrokerRecordId = (repaired: CsvRow, original: CsvRow): CsvRow =>
+	original[BROKER_RECORD_COLUMN]
+		? { ...repaired, [BROKER_RECORD_COLUMN]: original[BROKER_RECORD_COLUMN] }
+		: repaired;
 
 const batchIdSchema = z.object({ batchId: z.uuid() });
 const scopeSchema = z.object({ portfolioId: z.number().int().positive() });
@@ -60,10 +70,8 @@ export const stageImport = createServerFn({ method: "POST" })
 			data.kind,
 			parsed,
 		);
-		const [batch] = await db
-			.insert(importBatches)
-			.values({
-				id: crypto.randomUUID(),
+		return importReceipt(
+			await createImportBatch({
 				userId,
 				portfolioId: data.portfolioId,
 				kind: data.kind,
@@ -71,11 +79,8 @@ export const stageImport = createServerFn({ method: "POST" })
 				fileHash: await sha256Hex(data.csv),
 				sourceCurrency: data.sourceCurrency,
 				rows,
-				summary: summarizeImport(rows),
-				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-			})
-			.returning();
-		return importReceipt(batch);
+			}),
+		);
 	});
 export const repairImportRow = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -94,7 +99,9 @@ export const repairImportRow = createServerFn({ method: "POST" })
 		if (!batch.rows.some((row) => row.rowNumber === data.rowNumber))
 			throw Error("Source record not found.");
 		const sources = batch.rows.map((row) =>
-			row.rowNumber === data.rowNumber ? data.source : row.source,
+			row.rowNumber === data.rowNumber
+				? keepBrokerRecordId(data.source, row.source)
+				: row.source,
 		);
 		if (
 			new TextEncoder().encode(JSON.stringify(sources)).length >
@@ -110,7 +117,10 @@ export const repairImportRow = createServerFn({ method: "POST" })
 			sources,
 			fields,
 		);
-		const matched = await loadImportMatches(
+		const match = batch.brokerConnectionId
+			? loadBrokerMatches
+			: loadImportMatches;
+		const matched = await match(
 			userId,
 			batch.portfolioId,
 			z.enum(ImportKind).parse(batch.kind),
@@ -166,12 +176,15 @@ export const commitImport = createServerFn({ method: "POST" })
 			...row,
 			action: plan[index].action,
 		}));
-		return applyImportPlan(
+		const receipt = await applyImportPlan(
 			userId,
 			batch,
 			plan,
 			summarizeImport(resolved, plan),
 		);
+		if (batch.brokerConnectionId)
+			await recordReviewDecisions(batch, batch.brokerConnectionId, plan);
+		return receipt;
 	});
 export const getImportHistory = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])

@@ -22,16 +22,23 @@ import {
 import { ImportPreview } from "./import-preview";
 import { ImportSourceUpload } from "./import-source-upload";
 
+type ImportBatchZoneProps = {
+	kind: ImportKind;
+	/** A batch that is already staged, for example by a broker sync. */
+	initialBatch?: ImportReceipt | null;
+	onSuccess?: () => void;
+	onCancel?: () => void;
+};
+
 function ScopedImportBatchZone({
 	kind,
+	initialBatch = null,
 	onSuccess,
-}: {
-	kind: ImportKind;
-	onSuccess?: () => void;
-}) {
+	onCancel,
+}: ImportBatchZoneProps) {
 	const { accounts } = useAccounts();
 	const queryClient = useQueryClient();
-	const [batch, setBatch] = useState<ImportReceipt | null>(null);
+	const [batch, setBatch] = useState<ImportReceipt | null>(initialBatch);
 	const updateStage = (receipt: ImportReceipt) => {
 		setBatch(receipt);
 		invalidateImportQueries(queryClient);
@@ -112,7 +119,7 @@ function ScopedImportBatchZone({
 					key={`${batch.id}:${batch.revision}`}
 					batch={batch}
 					pending={pending}
-					onCancel={() => setBatch(null)}
+					onCancel={onCancel ?? (() => setBatch(null))}
 					onConfirm={apply}
 					onRepair={repairRow}
 				/>
@@ -146,10 +153,7 @@ function ScopedImportBatchZone({
 	);
 }
 
-export function ImportBatchZone(props: {
-	kind: ImportKind;
-	onSuccess?: () => void;
-}) {
+export function ImportBatchZone(props: ImportBatchZoneProps) {
 	const { data: session } = authClient.useSession();
 	if (!session?.user.id)
 		return <p className="text-sm">Sign in to import into your account.</p>;

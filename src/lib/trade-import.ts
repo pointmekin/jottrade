@@ -1,4 +1,9 @@
 import {
+	BROKER_RECORD_COLUMN,
+	OPENING_STOP_COLUMN,
+	OPENING_TARGET_COLUMN,
+} from "./exness-rows";
+import {
 	IMPORT_DATE_ISSUE,
 	importDecimal,
 	importUtcDate,
@@ -30,6 +35,7 @@ export type ImportedTrade = {
 	swap: string;
 	closeReason: string;
 	notes: string;
+	brokerRecordId?: string;
 };
 const COLUMN_ALIASES = {
 	ticket: ["ticket"],
@@ -44,6 +50,9 @@ const COLUMN_ALIASES = {
 	commission: ["commission", "commission_usd"],
 	swap: ["swap", "swap_usd"],
 	closeReason: ["close_reason"],
+	brokerRecordId: [BROKER_RECORD_COLUMN],
+	openingStop: [OPENING_STOP_COLUMN],
+	openingTarget: [OPENING_TARGET_COLUMN],
 } as const;
 export const TRADE_IMPORT_HEADERS = Object.values(COLUMN_ALIASES).flat();
 const DOWNLOAD_AGAIN =
@@ -181,6 +190,7 @@ function readTrade(
 		fees,
 		closeReason,
 		notes: `Ticket: ${ticket} | Reason: ${closeReason || "N/A"}`,
+		brokerRecordId: cell("brokerRecordId") || undefined,
 	};
 	return {
 		rowNumber,

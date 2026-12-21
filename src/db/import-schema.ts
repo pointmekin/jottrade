@@ -13,6 +13,7 @@ import type {
 	ImportPreviewRow,
 	ImportSummary,
 } from "@/lib/import-batch";
+import { brokerConnections } from "./broker-schema";
 import { cashFlows, portfolios, trades, user } from "./trading-schema";
 
 export const importBatches = pgTable(
@@ -39,6 +40,11 @@ export const importBatches = pgTable(
 		expiresAt: timestamp("expires_at").notNull(),
 		committedAt: timestamp("committed_at"),
 		undoneAt: timestamp("undone_at"),
+		// Set when a broker sync made the batch; null for a CSV file.
+		brokerConnectionId: integer("broker_connection_id").references(
+			() => brokerConnections.id,
+			{ onDelete: "set null" },
+		),
 	},
 	(t) => [index("idx_import_batches_account").on(t.userId, t.portfolioId)],
 );

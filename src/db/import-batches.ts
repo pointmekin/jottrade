@@ -5,9 +5,11 @@ import {
 	type ImportCommitPlan,
 	ImportKind,
 	type ImportOutcome,
+	type ImportPreviewRow,
 	type ImportReceipt,
 	type ImportSummary,
 } from "@/lib/import-batch";
+import { summarizeImport } from "@/lib/import-reconciliation";
 import { importParentLockSql, importScopeLockSql } from "./import-locks";
 import { importUndoSql, undoClassificationSql } from "./import-undo-sql";
 import { importCommitSql } from "./import-write-sql";
@@ -22,6 +24,25 @@ export function importReceipt(
 				? ImportKind.Trades
 				: ImportKind.Adjustments,
 	};
+}
+const STAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export async function createImportBatch(
+	batch: Omit<
+		typeof importBatches.$inferInsert,
+		"id" | "summary" | "expiresAt" | "rows"
+	> & { rows: ImportPreviewRow[] },
+) {
+	const [created] = await db
+		.insert(importBatches)
+		.values({
+			...batch,
+			id: crypto.randomUUID(),
+			summary: summarizeImport(batch.rows),
+			expiresAt: new Date(Date.now() + STAGE_TTL_MS),
+		})
+		.returning();
+	return created;
 }
 export async function requireImportBatch(userId: string, batchId: string) {
 	const [batch] = await db
@@ -118,6 +139,7 @@ export async function accountImportHistory(
 			expiresAt: importBatches.expiresAt,
 			committedAt: importBatches.committedAt,
 			undoneAt: importBatches.undoneAt,
+			brokerConnectionId: importBatches.brokerConnectionId,
 		})
 		.from(importBatches)
 		.where(

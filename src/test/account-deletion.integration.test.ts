@@ -146,6 +146,21 @@ async function seedUser() {
 		recordedRecordId: trade.id,
 		batchId,
 	});
+	const [connection] = await db
+		.insert(schema.brokerConnections)
+		.values({
+			userId,
+			portfolioId,
+			externalAccountId: "70000001",
+			encryptedKey: "fixture",
+			keyHint: "0001",
+		})
+		.returning({ id: schema.brokerConnections.id });
+	await db.insert(schema.brokerDeals).values({
+		connectionId: connection.id,
+		dealId: "1",
+		deal: {} as never,
+	});
 	await db
 		.insert(schema.userOnboarding)
 		.values({ userId })
@@ -157,11 +172,17 @@ async function seedUser() {
 		backupCodes: "fixture",
 	});
 
-	return { userId, cookie, tradeId: trade.id, reviewId: review.id };
+	return {
+		userId,
+		cookie,
+		tradeId: trade.id,
+		reviewId: review.id,
+		connectionId: connection.id,
+	};
 }
 
 // Every table with a foreign key to "user", plus the link tables below them.
-async function rowCounts({ userId, tradeId, reviewId }: Fixture) {
+async function rowCounts({ userId, tradeId, reviewId, connectionId }: Fixture) {
 	const { sql } = orm;
 	const { rows: owners } = await db.execute<{
 		table: string;
@@ -188,6 +209,7 @@ async function rowCounts({ userId, tradeId, reviewId }: Fixture) {
 	await count("trade_tags", "trade_id", tradeId);
 	await count("review_source_trades", "review_id", reviewId);
 	await count("review_source_cash_flows", "review_id", reviewId);
+	await count("broker_deals", "connection_id", connectionId);
 	return counts;
 }
 

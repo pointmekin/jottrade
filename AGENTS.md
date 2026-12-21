@@ -51,7 +51,7 @@ The guard runs on the client: unauthenticated visitors to protected routes are r
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts` and `review-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts` and `broker-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -65,6 +65,7 @@ Key server modules include:
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `savedViewActions.ts` for saved analysis views.
+- `brokerActions.ts` for Exness connections and sync. The Exness client, key encryption and sync live in `src/broker/`.
 
 Every server function starts with `createServerFn(...).middleware([authMiddleware])` (`src/server/auth-middleware.ts`) and reads the user from `context.userId`. A POST validates its input with `.validator()`. A test in `src/test/server-boundaries.test.ts` enforces these rules; see "Server boundaries" in [docs/quality-gate.md](docs/quality-gate.md). Pure logic (metrics, CSV parsing, search params) lives in `src/lib/` with tests in `src/test/`.
 
@@ -80,6 +81,7 @@ The core tables are:
 - `import_batches` and `import_identities`, which record reconciled import batches.
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
+- `broker_connections` and `broker_deals`, which store an encrypted Exness key and the deals that Exness reported.
 
 Migrations live in `drizzle/`.
 
@@ -100,6 +102,7 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/calendar/` contains the trading calendar.
 - `src/components/strategies/` contains strategy management.
 - `src/components/reviews/` contains daily and weekly reviews.
+- `src/components/broker/` contains the Exness connection settings, the sync notice and the review dialog.
 - `src/components/account/` contains the account switcher and account dialogs.
 - `src/components/command-palette/` contains the `Cmd/Ctrl+K` command palette.
 - `src/components/tools/` contains trading calculators and tools.
@@ -136,7 +139,7 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - Keep a component to one job. Biome fails a function above 120 lines, and SonarJS fails a file above 400 lines (500 for tests).
 - A component reads shared state (account, currency) from its hook, not from props passed down.
 - `src/server/` files export only `createServerFn` or `createMiddleware` results and types. Put a helper they share in a server-only module: `src/lib/auth.ts` for the session, `src/db/` for queries.
-- Client code (components, hooks, routes, `src/lib/`) never imports `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a database driver. Call a server function instead. `import type` is allowed. `scripts/quality/server-only.ts` lists these modules; the build fails on a violation.
+- Client code (components, hooks, routes, `src/lib/`) never imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a database driver. Call a server function instead. `import type` is allowed. `scripts/quality/server-only.ts` lists these modules; the build fails on a violation.
 
 ## Environment variables
 
@@ -149,6 +152,7 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - `GCP_BUCKET_NAME`, `GCP_SERVICE_ACCOUNT_KEY`: trade screenshots.
 - `GEMINI_API_KEY`: optional command palette fallback.
 - `RESEND_API_KEY`, `EMAIL_FROM`: required in production for password reset emails (Resend). Without them, production logs an error and sends nothing; development writes the reset link to the server log.
+- `CRON_SECRET`: required in production for the daily Exness sync. `EXNESS_API_URL`: optional, another Exness gateway for tests.
 - `DATABASE_URL_POOLER`: not read today.
 
 In a deployment, set them in the Vercel project environment, not in source control.

@@ -1,10 +1,11 @@
 // Modules that must never reach the browser (database clients, auth secrets,
-// storage keys). vite.config.ts feeds these to
+// broker keys, storage keys). vite.config.ts feeds these to
 // TanStack Start import protection (the build fails on a client import), and
 // scripts/quality/server-boundaries.ts checks direct imports before the build.
 
 /** Source files, relative to the repository root. */
 export const SERVER_ONLY_FILES = [
+	"src/broker/**",
 	"src/db/**",
 	"src/lib/auth.ts",
 	"src/lib/email.ts",

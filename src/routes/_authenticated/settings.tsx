@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppPageHeader, SectionHeading } from "@/components/app-page-header";
+import { BrokerConnections } from "@/components/broker/broker-connections";
 import { ModeToggle } from "@/components/mode-toggle";
 import { ReviewPreferences } from "@/components/reviews/review-preferences";
 import { DataExport } from "@/components/settings/data-export";
@@ -24,6 +25,7 @@ function RouteComponent() {
 				/>
 				<OnboardingGuide />
 				<TradingAccounts />
+				<BrokerConnections />
 				<div className="mt-6">
 					<ReviewPreferences />
 				</div>

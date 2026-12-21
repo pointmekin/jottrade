@@ -5,11 +5,17 @@ import {
 	useHydrated,
 } from "@tanstack/react-router";
 import { Spinner } from "@/components/ui/spinner";
+import { useBrokerAutoSync } from "@/hooks/use-broker";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/_authenticated")({
 	component: RouteComponent,
 });
+
+function BrokerAutoSync() {
+	useBrokerAutoSync();
+	return null;
+}
 
 function RouteComponent() {
 	const { data: session, isPending } = authClient.useSession();
@@ -28,5 +34,10 @@ function RouteComponent() {
 		return <Navigate to="/sign-in" />;
 	}
 
-	return <Outlet />;
+	return (
+		<>
+			<BrokerAutoSync />
+			<Outlet />
+		</>
+	);
 }
