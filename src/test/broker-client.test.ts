@@ -76,6 +76,25 @@ describe("Exness client", () => {
 		expect(ids.sort()).toEqual(["1", "2", "3", "4", "5", "6"]);
 	});
 
+	it("asks for the server address of an account once, because Exness limits that request", async () => {
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		await createExnessClient(KEY, account.id).account();
+		await createExnessClient(KEY, account.id).account();
+		const paths = fetchSpy.mock.calls.map(([url]) => String(url));
+		expect(paths.filter((url) => url.includes("access-point"))).toHaveLength(1);
+		expect(paths).toHaveLength(3);
+		fetchSpy.mockRestore();
+	});
+
+	it("waits and tries again when Exness limits a request", async () => {
+		account.failure = { status: 429, name: "REQUEST_RATE_LIMIT" };
+		const result = createExnessClient(KEY, account.id).account();
+		setTimeout(() => {
+			account.failure = undefined;
+		}, 200);
+		await expect(result).resolves.toMatchObject({ account_id: account.id });
+	});
+
 	it.each([
 		[{ ...KEY, apiKey: "some-other-key" }, /does not accept this API key/],
 		[
