@@ -122,6 +122,9 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			await wait(retryWait);
 			return get(origin, path, schema, attempt + 1);
 		}
+		// Exness can move an account, so the next request asks for its address again.
+		if (response.status === 404 || response.status >= 500)
+			accessPoints.delete(accessPointKey);
 		if (!response.ok) throw toError(response.status, body);
 		const parsed = schema.safeParse(body);
 		if (!parsed.success)
