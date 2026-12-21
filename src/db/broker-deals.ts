@@ -1,0 +1,155 @@
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { db } from "@/db";
+import {
+	brokerDeals,
+	type importBatches,
+	importIdentities,
+	trades,
+} from "@/db/schema";
+import {
+	BROKER_RECORD_COLUMN,
+	type KnownEntry,
+	type LedgerDeal,
+} from "@/lib/exness-rows";
+import { ImportAction, type ImportCommitPlan } from "@/lib/import-batch";
+
+const INSERT_CHUNK = 500;
+
+/** Adds the deals that the ledger does not have. A deal never changes at Exness. */
+export async function storeDeals(connectionId: number, deals: LedgerDeal[]) {
+	const chunks = Array.from(
+		{ length: Math.ceil(deals.length / INSERT_CHUNK) },
+		(_, index) => deals.slice(index * INSERT_CHUNK, (index + 1) * INSERT_CHUNK),
+	);
+	const [first, ...rest] = chunks.map((chunk) =>
+		db
+			.insert(brokerDeals)
+			.values(
+				chunk.map((deal) => ({
+					connectionId,
+					dealId: deal.dealId,
+					positionId: deal.positionId,
+					deal,
+				})),
+			)
+			.onConflictDoNothing(),
+	);
+	if (first) await db.batch([first, ...rest]);
+}
+
+/**
+ * The deals that the journal does not have yet, with every other deal of the
+ * same positions and of the open positions, which the charges depend on.
+ */
+export async function loadPendingDeals(
+	connectionId: number,
+	openPositionIds: string[],
+): Promise<LedgerDeal[]> {
+	const pending = db
+		.select({ positionId: brokerDeals.positionId })
+		.from(brokerDeals)
+		.where(
+			and(
+				eq(brokerDeals.connectionId, connectionId),
+				isNull(brokerDeals.processedAt),
+			),
+		);
+	const rows = await db
+		.select({ deal: brokerDeals.deal })
+		.from(brokerDeals)
+		.where(
+			and(
+				eq(brokerDeals.connectionId, connectionId),
+				or(
+					isNull(brokerDeals.processedAt),
+					inArray(brokerDeals.positionId, pending),
+					openPositionIds.length
+						? inArray(brokerDeals.positionId, openPositionIds)
+						: undefined,
+				),
+			),
+		)
+		.orderBy(asc(brokerDeals.id));
+	return rows.map((row) => row.deal);
+}
+
+/** Entries of positions that opened before the ledger starts, from the journal itself. */
+export async function loadKnownEntries(
+	userId: string,
+	portfolioId: number,
+	positionIds: string[],
+): Promise<Map<string, KnownEntry>> {
+	if (!positionIds.length) return new Map();
+	const rows = await db
+		.select({
+			ticket: trades.brokerTicket,
+			time: trades.entryDate,
+			price: trades.entryPrice,
+		})
+		.from(trades)
+		.where(
+			and(
+				eq(trades.userId, userId),
+				eq(trades.portfolioId, portfolioId),
+				inArray(trades.brokerTicket, positionIds),
+			),
+		);
+	return new Map(
+		rows.flatMap(({ ticket, time, price }) =>
+			ticket && price ? [[ticket, { time: time.toISOString(), price }]] : [],
+		),
+	);
+}
+
+export async function markDealsProcessed(
+	connectionId: number,
+	dealIds: string[],
+) {
+	if (!dealIds.length) return;
+	await db
+		.update(brokerDeals)
+		.set({ processedAt: sql`now()` })
+		.where(
+			and(
+				eq(brokerDeals.connectionId, connectionId),
+				isNull(brokerDeals.processedAt),
+				inArray(brokerDeals.dealId, dealIds),
+			),
+		);
+}
+
+/** `<account>:<deal>` → deal. The row of an open position has no deal, so its ID matches nothing. */
+export const dealIdOf = (recordId: string | undefined) =>
+	recordId?.split(":").slice(1).join(":") ?? "";
+
+/** After a review, the next sync must not ask about the same rows again. */
+export async function recordReviewDecisions(
+	batch: typeof importBatches.$inferSelect,
+	connectionId: number,
+	plan: ImportCommitPlan[],
+) {
+	const excluded = plan.flatMap((item) =>
+		item.action === ImportAction.Exclude && item.fingerprint
+			? [item.fingerprint]
+			: [],
+	);
+	if (excluded.length)
+		await db
+			.insert(importIdentities)
+			.values(
+				excluded.map((fingerprint) => ({
+					userId: batch.userId,
+					portfolioId: batch.portfolioId,
+					kind: batch.kind,
+					fingerprint,
+					recordedRecordId: 0,
+					state: "undone",
+					batchId: batch.id,
+				})),
+			)
+			.onConflictDoNothing();
+	await markDealsProcessed(
+		connectionId,
+		plan.map((item) => dealIdOf(item.source[BROKER_RECORD_COLUMN])),
+	);
+}

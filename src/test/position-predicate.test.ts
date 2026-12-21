@@ -10,6 +10,7 @@ const GUARD =
 const DECLARATION = /\n(?:export |async |function |const )/g;
 
 const ALLOWED_FILES: Record<string, string> = {
+	"src/db/broker-deals.ts": "A leg keeps the entry of its broker position.",
 	"src/db/import-records.ts": "Import matching compares the leg rows.",
 	"src/db/journal-archive.ts": "The archive exports every row.",
 	"src/server/onboardingActions.ts": "Checks only that a trade exists.",

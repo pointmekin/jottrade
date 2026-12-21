@@ -25,6 +25,7 @@ import { Route as UnauthenticatedSignUpRouteImport } from './routes/_unauthentic
 import { Route as UnauthenticatedTwoFactorRouteImport } from './routes/_unauthenticated/two-factor'
 import { Route as AuthenticatedJournalTradeIdRouteImport } from './routes/_authenticated/journal_.$tradeId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronBrokerSyncRouteImport } from './routes/api/cron/broker-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -109,6 +110,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronBrokerSyncRoute = ApiCronBrokerSyncRouteImport.update({
+  id: '/api/cron/broker-sync',
+  path: '/api/cron/broker-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/_unauthenticated/two-factor': typeof UnauthenticatedTwoFactorRoute
   '/_authenticated/journal_/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/journal/$tradeId'
     | '/api/auth/$'
+    | '/api/cron/broker-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/journal/$tradeId'
     | '/api/auth/$'
+    | '/api/cron/broker-sync'
   id:
     | '__root__'
     | '/'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/_unauthenticated/two-factor'
     | '/_authenticated/journal_/$tradeId'
     | '/api/auth/$'
+    | '/api/cron/broker-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   UnauthenticatedSignUpRoute: typeof UnauthenticatedSignUpRoute
   UnauthenticatedTwoFactorRoute: typeof UnauthenticatedTwoFactorRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronBrokerSyncRoute: typeof ApiCronBrokerSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -344,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/broker-sync': {
+      id: '/api/cron/broker-sync'
+      path: '/api/cron/broker-sync'
+      fullPath: '/api/cron/broker-sync'
+      preLoaderRoute: typeof ApiCronBrokerSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -380,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   UnauthenticatedSignUpRoute: UnauthenticatedSignUpRoute,
   UnauthenticatedTwoFactorRoute: UnauthenticatedTwoFactorRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronBrokerSyncRoute: ApiCronBrokerSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

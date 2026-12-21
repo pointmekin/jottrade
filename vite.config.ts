@@ -26,7 +26,15 @@ const config = defineConfig({
       },
     }),
     // Must follow tanstackStart(). Nitro builds the server output Vercel serves.
-    nitro(),
+    nitro({
+      vercel: {
+        config: {
+          version: 3,
+          // Once a day: the Vercel Hobby plan does not allow a shorter interval.
+          crons: [{ path: '/api/cron/broker-sync', schedule: '15 21 * * *' }],
+        },
+      },
+    }),
     viteReact({
       babel: {
         plugins: ['babel-plugin-react-compiler'],

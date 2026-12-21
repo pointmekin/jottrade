@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { cashFlows, importIdentities, trades } from "@/db/schema";
+import { matchExnessRows } from "@/lib/exness-match";
 import type { ImportPreviewRow } from "@/lib/import-batch";
 import {
 	type BrokerAdjustment,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/import-batch";
 import {
 	type ExistingImportRecord,
+	type ImportIdentity,
 	matchImportRows,
 } from "@/lib/import-matching";
 export function storedTradeSnapshot(
@@ -49,12 +51,11 @@ export function storedAdjustmentSnapshot(
 		importHash: row.importHash,
 	};
 }
-export async function loadImportMatches(
+async function loadImportRecords(
 	userId: string,
 	portfolioId: number,
 	kind: ImportKind,
-	rows: ImportPreviewRow[],
-): Promise<ImportPreviewRow[]> {
+): Promise<{ existing: ExistingImportRecord[]; identities: ImportIdentity[] }> {
 	let existing: ExistingImportRecord[];
 	if (kind === ImportKind.Trades) {
 		const stored = await db
@@ -103,14 +104,42 @@ export async function loadImportMatches(
 				eq(importIdentities.kind, kind),
 			),
 		);
-	return matchImportRows(
-		rows,
+	return {
 		existing,
-		aliases.map((alias) => ({
+		identities: aliases.map((alias) => ({
 			fingerprint: alias.fingerprint,
 			occurrence: alias.occurrence,
 			recordId: alias.tradeId ?? alias.cashFlowId,
 			state: alias.state,
 		})),
+	};
+}
+
+export async function loadImportMatches(
+	userId: string,
+	portfolioId: number,
+	kind: ImportKind,
+	rows: ImportPreviewRow[],
+): Promise<ImportPreviewRow[]> {
+	const { existing, identities } = await loadImportRecords(
+		userId,
+		portfolioId,
+		kind,
 	);
+	return matchImportRows(rows, existing, identities);
+}
+
+/** The same step for rows that a broker sync made. */
+export async function loadBrokerMatches(
+	userId: string,
+	portfolioId: number,
+	kind: ImportKind,
+	rows: ImportPreviewRow[],
+): Promise<ImportPreviewRow[]> {
+	const { existing, identities } = await loadImportRecords(
+		userId,
+		portfolioId,
+		kind,
+	);
+	return matchExnessRows(rows, existing, identities);
 }

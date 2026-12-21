@@ -1,0 +1,198 @@
+import { legacyEconomicFactsMatch } from "./import-adoption";
+import {
+	type BrokerAdjustment,
+	type BrokerRecord,
+	type BrokerTrade,
+	ImportAction,
+	ImportKind,
+	type ImportPreviewRow,
+} from "./import-batch";
+import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
+import { BROKER_SYNC_SOURCE } from "./import-record";
+import { subtractImportMoney } from "./import-values";
+import { normalizeInstrumentSymbol } from "./instruments";
+import { TradeStatus } from "./trade";
+
+const MINUTE_MS = 60_000;
+/** A manual deposit often has a date and no time, in the time zone of the user. */
+const FUNDING_WINDOW_MS = 36 * 60 * MINUTE_MS;
+
+const isNear = (a: string | null, b: string | null, tolerance: number) =>
+	a !== null &&
+	b !== null &&
+	Math.abs(Date.parse(a) - Date.parse(b)) <= tolerance;
+const isEqual = (a: string | null, b: string | null) =>
+	a !== null && b !== null && subtractImportMoney(a, b) === "0";
+
+/** Exness adds a suffix to a symbol for some account types: XAUUSDm and XAUUSD. */
+function isSameSymbol(a: string, b: string) {
+	const [first, second] = [a, b].map(normalizeInstrumentSymbol);
+	return first.startsWith(second) || second.startsWith(first);
+}
+
+function isLikelyTrade(source: BrokerTrade, existing: BrokerTrade) {
+	if (
+		source.side !== existing.side ||
+		!isSameSymbol(source.symbol, existing.symbol) ||
+		!isEqual(source.quantity, existing.quantity) ||
+		!isNear(source.entryDate, existing.entryDate, MINUTE_MS)
+	)
+		return false;
+	return (
+		existing.exitDate === null ||
+		source.exitDate === null ||
+		isNear(source.exitDate, existing.exitDate, MINUTE_MS)
+	);
+}
+
+const isLikelyEntry = (source: BrokerAdjustment, existing: BrokerAdjustment) =>
+	isEqual(source.amount, existing.amount) &&
+	isNear(source.occurredAt, existing.occurredAt, FUNDING_WINDOW_MS);
+
+/** A record from a CSV file or from the user that is probably the same event. */
+function isLikelySame(source: BrokerRecord, existing: BrokerRecord) {
+	if (source.kind === ImportKind.Trades && existing.kind === ImportKind.Trades)
+		return isLikelyTrade(source, existing);
+	return (
+		source.kind === ImportKind.Adjustments &&
+		existing.kind === ImportKind.Adjustments &&
+		isLikelyEntry(source, existing)
+	);
+}
+
+/** The CSV has whole seconds and its own symbol suffix, so compare the rest. */
+function isSameBrokerTrade(source: BrokerRecord, existing: BrokerRecord) {
+	if (
+		source.kind !== ImportKind.Trades ||
+		existing.kind !== ImportKind.Trades ||
+		source.brokerTicket !== existing.brokerTicket ||
+		!isNear(source.entryDate, existing.entryDate, 2000) ||
+		!isNear(source.exitDate, existing.exitDate, 2000)
+	)
+		return false;
+	return legacyEconomicFactsMatch(
+		{
+			...source,
+			symbol: existing.symbol,
+			entryDate: existing.entryDate,
+			exitDate: existing.exitDate,
+		},
+		existing,
+	);
+}
+
+const REMOVED_REASON =
+	"You removed this record or left it out of a review. Sync does not restore it.";
+
+function recorded(
+	row: ImportPreviewRow,
+	identity: ImportIdentity,
+): ImportPreviewRow {
+	if (identity.state === "superseded")
+		return {
+			...row,
+			action: ImportAction.Superseded,
+			reason: "A newer version of this position is recorded.",
+		};
+	return {
+		...row,
+		action: ImportAction.Duplicate,
+		reason:
+			identity.state === "undone" || identity.recordId === null
+				? REMOVED_REASON
+				: "This Exness record is already in the journal.",
+		targetId: identity.recordId,
+	};
+}
+
+const ticketOf = (record: BrokerRecord | null) =>
+	record?.kind === ImportKind.Trades ? record.brokerTicket : null;
+
+const isSyncedOpenTrade = ({ snapshot }: ExistingImportRecord) =>
+	snapshot.kind === ImportKind.Trades &&
+	snapshot.brokerSource === BROKER_SYNC_SOURCE &&
+	snapshot.status === TradeStatus.Open;
+
+function target(
+	row: ImportPreviewRow,
+	action: ImportAction,
+	reason: string,
+	candidate: ExistingImportRecord,
+): ImportPreviewRow {
+	return {
+		...row,
+		action,
+		reason,
+		targetId: candidate.id,
+		expectedRevision: candidate.revision,
+		candidates: [candidate],
+	};
+}
+
+/**
+ * Decides what each Exness row does to the journal. The deal ID identifies a
+ * row, so a repeated sync changes nothing. A row that looks like a CSV or
+ * manual record waits for the user, because a wrong guess counts it twice.
+ */
+export function matchExnessRows(
+	rows: ImportPreviewRow[],
+	existing: ExistingImportRecord[],
+	identities: ImportIdentity[],
+): ImportPreviewRow[] {
+	const byFingerprint = new Map(
+		identities.map((item) => [item.fingerprint, item]),
+	);
+	const manual = existing.filter(
+		({ snapshot }) => snapshot.brokerSource !== BROKER_SYNC_SOURCE,
+	);
+	const openTrades = new Map(
+		existing
+			.filter(isSyncedOpenTrade)
+			.map((item) => [ticketOf(item.snapshot), item]),
+	);
+	// The open row of a position comes last. A partial close before it is a trade of its own.
+	const lastOfTicket = new Map(rows.map((row) => [ticketOf(row.record), row]));
+	const taken = new Set<number>();
+	return rows.map((row) => {
+		const { record } = row;
+		if (!record || !row.fingerprint) return row;
+		const identity = byFingerprint.get(row.fingerprint);
+		if (identity) return recorded(row, identity);
+
+		const ticket = ticketOf(record);
+		const openTrade =
+			lastOfTicket.get(ticket) === row ? openTrades.get(ticket) : undefined;
+		if (ticket && openTrade)
+			return target(
+				row,
+				ImportAction.Correct,
+				"Exness changed or closed this open position.",
+				openTrade,
+			);
+
+		const likely = manual.filter(
+			(item) => !taken.has(item.id) && isLikelySame(record, item.snapshot),
+		);
+		const same = likely.find((item) =>
+			isSameBrokerTrade(record, item.snapshot),
+		);
+		if (same) {
+			taken.add(same.id);
+			return target(
+				row,
+				ImportAction.Adopt,
+				"A CSV import already recorded this Exness trade.",
+				same,
+			);
+		}
+		if (likely.length)
+			return {
+				...row,
+				action: ImportAction.Ambiguous,
+				reason:
+					"This looks like a record you already have. Exclude it if it is the same one, or insert it if it is different.",
+				candidates: likely,
+			};
+		return row;
+	});
+}

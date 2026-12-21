@@ -7,6 +7,7 @@ import {
 	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
+import { BROKER_SYNC_SOURCE } from "./import-record";
 
 const RESOLVED = new Set<ImportAction>([
 	ImportAction.Insert,
@@ -118,6 +119,12 @@ function afterSnapshot(
 	throw Error("The candidate belongs to another import type.");
 }
 function insertionNotes(record: BrokerRecord | null): string | null {
+	// A synced trade keeps its ticket in broker_ticket and leaves the notes to the user.
+	if (
+		record?.kind === ImportKind.Trades &&
+		record.brokerSource === BROKER_SYNC_SOURCE
+	)
+		return null;
 	if (record?.kind === ImportKind.Trades)
 		return `Ticket: ${record.brokerTicket} | Reason: ${record.brokerCloseReason || "N/A"}`;
 	if (record?.kind === ImportKind.Adjustments)

@@ -4,12 +4,14 @@ import {
 	parseAdjustmentRows,
 } from "./adjustment-import";
 import {
+	type BrokerRecord,
 	ImportAction,
 	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
 import {
 	adjustmentBrokerRecord,
+	brokerRecordFingerprint,
 	legacyRecordHash,
 	recordFingerprint,
 	tradeBrokerRecord,
@@ -71,6 +73,16 @@ function validateAdjustmentCurrency(
 			);
 	}
 }
+function rowFingerprint(
+	userId: string,
+	portfolioId: number,
+	record: BrokerRecord,
+	brokerRecordId: string | undefined,
+) {
+	return brokerRecordId
+		? brokerRecordFingerprint(userId, portfolioId, record.kind, brokerRecordId)
+		: recordFingerprint(userId, portfolioId, record);
+}
 export async function parseImportSource(
 	userId: string,
 	portfolioId: number,
@@ -105,6 +117,8 @@ export async function parseImportSource(
 			);
 			const trade = tradeRows?.[index];
 			const adjustment = adjustmentRows?.[index];
+			const brokerRecordId = (trade?.value ?? adjustment?.value)
+				?.brokerRecordId;
 			let record = null;
 			if (trade?.value) record = tradeBrokerRecord(trade.value);
 			if (adjustment?.value) record = adjustmentBrokerRecord(adjustment.value);
@@ -114,7 +128,7 @@ export async function parseImportSource(
 				issues: trade?.issues ?? adjustment?.issues ?? [],
 				record,
 				fingerprint: record
-					? await recordFingerprint(userId, portfolioId, record)
+					? await rowFingerprint(userId, portfolioId, record, brokerRecordId)
 					: null,
 				legacyHash: record ? await legacyRecordHash(userId, record) : null,
 				action: record ? ImportAction.Insert : ImportAction.Error,

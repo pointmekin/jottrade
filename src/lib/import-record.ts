@@ -11,6 +11,16 @@ import {
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
+export const BROKER_SYNC_SOURCE = "exness_api";
+const EXNESS_CSV_SOURCE = "exness";
+const brokerSource = (value: { brokerRecordId?: string }) =>
+	value.brokerRecordId ? BROKER_SYNC_SOURCE : EXNESS_CSV_SOURCE;
+
+const FUNDING_KINDS: Record<string, AccountEntryKind> = {
+	Deposit: AccountEntryKind.Deposit,
+	Withdrawal: AccountEntryKind.Withdrawal,
+};
+
 export function tradeBrokerRecord(value: ImportedTrade): BrokerTrade {
 	const side = value.side === "buy" ? TradeSide.Long : TradeSide.Short;
 	return {
@@ -32,7 +42,7 @@ export function tradeBrokerRecord(value: ImportedTrade): BrokerTrade {
 					Number(value.exitPrice),
 				)?.toFixed(2) ?? null)
 			: null,
-		brokerSource: "exness",
+		brokerSource: brokerSource(value),
 		brokerTicket: value.ticket,
 		brokerProfit: value.profit ?? null,
 		brokerCommission: value.commission,
@@ -48,8 +58,11 @@ export function adjustmentBrokerRecord(
 		kind: ImportKind.Adjustments,
 		occurredAt: value.occurredAt,
 		amount: value.amountDecimal,
-		entryKind: AccountEntryKind.Adjustment,
-		brokerSource: "exness",
+		// Only a sync labels a row as funding. The Type column of a CSV is buy or sell.
+		entryKind: value.brokerRecordId
+			? (FUNDING_KINDS[value.type] ?? AccountEntryKind.Adjustment)
+			: AccountEntryKind.Adjustment,
+		brokerSource: brokerSource(value),
 		brokerAdjustment: value,
 		importHash: null,
 	};
@@ -67,6 +80,24 @@ export function recordAccountNet(record: BrokerRecord | null): string {
 	)
 		return "0";
 	return recordNet(record);
+}
+/** The Exness deal ID identifies a synced row, so a changed detail never makes a second record. */
+export function brokerRecordFingerprint(
+	userId: string,
+	portfolioId: number,
+	kind: ImportKind,
+	brokerRecordId: string,
+): Promise<string> {
+	return sha256Hex(
+		JSON.stringify([
+			2,
+			userId,
+			portfolioId,
+			BROKER_SYNC_SOURCE,
+			kind,
+			brokerRecordId,
+		]),
+	);
 }
 export async function recordFingerprint(
 	userId: string,
