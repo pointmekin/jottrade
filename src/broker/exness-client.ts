@@ -16,9 +16,12 @@ const DEFAULT_GATEWAY = "https://api.exness.com";
 const TIMEOUT_MS = 20_000;
 /** Exness allows two history requests per second for each account. */
 const HISTORY_GAP_MS = 550;
-const RATE_LIMIT_WAIT_MS = 1500;
+const RATE_LIMIT_WAITS_MS = [1500, 3000, 6000];
 const PAGE_SIZE = 200;
 const DEFAULT_HISTORY_DAYS = 30;
+
+/** Exness limits discovery and asks each client to keep the address of an account. */
+const accessPoints = new Map<string, string>();
 
 /** `isKeyProblem` means that a retry cannot work until the user changes the key. */
 export class ExnessError extends Error {
@@ -96,26 +99,28 @@ export type HistoryRange = { from: Date; to: Date };
 export function createExnessClient(key: BrokerKey, accountId: string) {
 	const gateway = gatewayOrigin();
 	const privateKey = loadPrivateKey(key.privateKey);
-	let accessPoint: string | undefined;
+	const accessPointKey = `${gateway}/${accountId}`;
 	let nextHistoryAt = 0;
 
 	async function get<T extends z.ZodType>(
 		origin: string,
 		path: string,
 		schema: T,
-		canRetry = true,
+		attempt = 0,
 	): Promise<z.infer<T>> {
 		const response = await fetch(origin + path, {
 			headers: signedGetHeaders(key.apiKey, privateKey, path),
 			redirect: "error",
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		}).catch(() => {
+			accessPoints.delete(accessPointKey);
 			throw new ExnessError(UNAVAILABLE);
 		});
 		const body: unknown = await response.json().catch(() => null);
-		if (response.status === 429 && canRetry) {
-			await wait(RATE_LIMIT_WAIT_MS);
-			return get(origin, path, schema, false);
+		const retryWait = RATE_LIMIT_WAITS_MS.at(attempt);
+		if (response.status === 429 && retryWait !== undefined) {
+			await wait(retryWait);
+			return get(origin, path, schema, attempt + 1);
 		}
 		if (!response.ok) throw toError(response.status, body);
 		const parsed = schema.safeParse(body);
@@ -127,6 +132,7 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 	}
 
 	async function trader<T extends z.ZodType>(path: string, schema: T) {
+		let accessPoint = accessPoints.get(accessPointKey);
 		if (!accessPoint) {
 			const found = await get(
 				gateway,
@@ -134,6 +140,7 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 				accessPointSchema,
 			);
 			accessPoint = trustedOrigin(found.access_point, gateway);
+			accessPoints.set(accessPointKey, accessPoint);
 		}
 		return get(accessPoint, path, schema);
 	}
