@@ -1,5 +1,5 @@
 {
-  "id": "baca2362-8ecd-4ac6-863c-aa671defb4d7",
+  "id": "5d3ce842-a9dd-448d-86cd-62b78ed9ff8e",
   "prevId": "52cd21c6-0be6-4f05-b4ac-73d79ef35429",
   "version": "7",
   "dialect": "postgresql",
@@ -194,6 +194,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "stored_at": {
+          "name": "stored_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         },
         "processed_at": {
           "name": "processed_at",

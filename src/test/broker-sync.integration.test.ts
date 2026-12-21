@@ -224,6 +224,29 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 		expect((await view()).balanceDifference).toBe("0.00");
 	});
 
+	it("does not lose a swap that Exness records after the close was synced", async () => {
+		const { connectionId } = await connect();
+		closeOpenPosition("7", 1, "0.2", "20", null);
+		await sync(connectionId);
+
+		account.deals.push({
+			id: "8",
+			time: ago(2),
+			type: "swap_fee",
+			position: "9003",
+			symbol: "EURUSD",
+			profit: "-1.25",
+		});
+		account.balance = (Number(account.balance) - 1.25).toFixed(2);
+
+		expect(await sync(connectionId)).toMatchObject({
+			trades: 0,
+			accountEntries: 1,
+		});
+		expect(await sync(connectionId)).toMatchObject({ accountEntries: 0 });
+		expect((await view()).balanceDifference).toBe("0.00");
+	});
+
 	it("adopts trades from an earlier CSV import and does not add them again", async () => {
 		const portfolioId = await newPortfolio();
 		const [open, close] = [account.deals[1], account.deals[2]];
