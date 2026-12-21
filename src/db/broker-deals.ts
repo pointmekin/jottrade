@@ -10,6 +10,7 @@ import {
 	BROKER_RECORD_COLUMN,
 	type KnownEntry,
 	type LedgerDeal,
+	type StoredDeal,
 } from "@/lib/exness-rows";
 import { ImportAction, type ImportCommitPlan } from "@/lib/import-batch";
 
@@ -44,7 +45,7 @@ export async function storeDeals(connectionId: number, deals: LedgerDeal[]) {
 export async function loadPendingDeals(
 	connectionId: number,
 	openPositionIds: string[],
-): Promise<LedgerDeal[]> {
+): Promise<StoredDeal[]> {
 	const pending = db
 		.select({ positionId: brokerDeals.positionId })
 		.from(brokerDeals)
@@ -55,7 +56,7 @@ export async function loadPendingDeals(
 			),
 		);
 	const rows = await db
-		.select({ deal: brokerDeals.deal })
+		.select({ deal: brokerDeals.deal, storedAt: brokerDeals.storedAt })
 		.from(brokerDeals)
 		.where(
 			and(
@@ -70,7 +71,10 @@ export async function loadPendingDeals(
 			),
 		)
 		.orderBy(asc(brokerDeals.id));
-	return rows.map((row) => row.deal);
+	return rows.map(({ deal, storedAt }) => ({
+		...deal,
+		storedAt: storedAt.getTime(),
+	}));
 }
 
 /** Entries of positions that opened before the ledger starts, from the journal itself. */

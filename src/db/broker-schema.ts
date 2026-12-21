@@ -65,6 +65,10 @@ export const brokerDeals = pgTable(
 		positionId: text("position_id"),
 		deal: jsonb("deal").$type<LedgerDeal>().notNull(),
 		// Null until the journal has the deal, or the user decided on it in a review.
+		// The deals of one read share this value, so a deal that Exness recorded late is recognizable.
+		storedAt: timestamp("stored_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
 		processedAt: timestamp("processed_at", { withTimezone: true }),
 	},
 	(t) => [

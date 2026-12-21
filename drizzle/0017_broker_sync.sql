@@ -20,6 +20,7 @@ CREATE TABLE "broker_deals" (
 	"deal_id" text NOT NULL,
 	"position_id" text,
 	"deal" jsonb NOT NULL,
+	"stored_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"processed_at" timestamp with time zone
 );
 --> statement-breakpoint

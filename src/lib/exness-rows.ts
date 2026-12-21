@@ -29,6 +29,9 @@ export type LedgerDeal = {
 	closeReason: string | null;
 };
 
+/** `storedAt` is the time of the sync that first read the deal. */
+export type StoredDeal = LedgerDeal & { storedAt: number };
+
 export type OpenPosition = {
 	positionId: string;
 	direction: string;
@@ -180,7 +183,7 @@ const openRecordId = (open: OpenPosition) =>
 function positionRows(
 	accountId: string,
 	positionId: string,
-	deals: LedgerDeal[],
+	deals: StoredDeal[],
 	open: OpenPosition | undefined,
 	known: KnownEntry | undefined,
 ) {
@@ -191,11 +194,17 @@ function positionRows(
 	const row = (recordId: string, values: CsvRow) =>
 		tradeRow(accountId, positionId, recordId, { ...entry, ...values });
 	const lastClose = open ? undefined : closes.at(-1);
-	const isLate = (deal: LedgerDeal) =>
-		lastClose !== undefined && inOrder(deal, lastClose) > 0;
+	// A charge after the last close, or one that Exness recorded after a sync had
+	// already read a later close. That close is in the journal without it.
+	const isLate = (deal: StoredDeal) =>
+		(lastClose !== undefined && inOrder(deal, lastClose) > 0) ||
+		(isCharge(deal) &&
+			closes.some(
+				(close) => inOrder(deal, close) < 0 && close.storedAt < deal.storedAt,
+			));
 
 	const trades: CsvRow[] = [];
-	const late: LedgerDeal[] = [];
+	const late: StoredDeal[] = [];
 	for (const deal of deals) {
 		if (deal.type === ExnessDealType.Close)
 			trades.push(row(deal.dealId, closeValues(deal, pool)));
@@ -236,12 +245,12 @@ export function buildExnessRows({
 	knownEntries = new Map(),
 }: {
 	accountId: string;
-	deals: LedgerDeal[];
+	deals: StoredDeal[];
 	openPositions: OpenPosition[];
 	knownEntries?: Map<string, KnownEntry>;
 }): ExnessRows {
 	const open = new Map(openPositions.map((item) => [item.positionId, item]));
-	const positions = new Map<string, LedgerDeal[]>(
+	const positions = new Map<string, StoredDeal[]>(
 		openPositions.map((item) => [item.positionId, []]),
 	);
 	const entries: LedgerDeal[] = [];

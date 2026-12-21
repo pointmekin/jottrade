@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
 	BROKER_RECORD_COLUMN,
 	buildExnessRows,
-	type LedgerDeal,
 	type OpenPosition,
+	type StoredDeal,
 } from "@/lib/exness-rows";
 
 const deal = (
 	dealId: string,
 	type: string,
-	values: Partial<LedgerDeal> = {},
-): LedgerDeal => ({
+	values: Partial<StoredDeal> = {},
+): StoredDeal => ({
 	dealId,
 	type,
 	positionId: "500",
@@ -24,11 +24,12 @@ const deal = (
 	stopLoss: null,
 	takeProfit: null,
 	closeReason: null,
+	storedAt: 0,
 	...values,
 });
-const open = (id: string, volume: string, values: Partial<LedgerDeal> = {}) =>
+const open = (id: string, volume: string, values: Partial<StoredDeal> = {}) =>
 	deal(id, "open", { direction: "buy", volume, price: "1.1", ...values });
-const close = (id: string, volume: string, values: Partial<LedgerDeal> = {}) =>
+const close = (id: string, volume: string, values: Partial<StoredDeal> = {}) =>
 	deal(id, "close", { direction: "sell", volume, price: "1.2", ...values });
 const position = (volume: string): OpenPosition => ({
 	positionId: "500",
@@ -39,7 +40,7 @@ const position = (volume: string): OpenPosition => ({
 	time: "2026-10-01T10:00:00.000Z",
 });
 const build = (
-	deals: LedgerDeal[],
+	deals: StoredDeal[],
 	openPositions: OpenPosition[] = [],
 	knownEntries = new Map(),
 ) => buildExnessRows({ accountId: "7", deals, openPositions, knownEntries });
@@ -101,6 +102,19 @@ describe("rows from Exness deals", () => {
 			close("4", "0.1"),
 		]);
 		expect(trades.map((row) => row.swap)).toEqual(["0", "-0.4"]);
+	});
+
+	it("books a swap that Exness recorded after its close was synced, exactly once", () => {
+		const late = deal("2", "swap_fee", { profit: "-0.4", storedAt: 1 });
+		const before = [open("1", "0.2"), late, close("3", "0.1")];
+
+		const first = build(before, [position("0.1")]);
+		expect(first.trades[0].swap).toBe("0");
+		expect(first.adjustments.map((row) => row.Adjustment)).toEqual(["-0.4"]);
+		expect(first.openCharges).toBe("0");
+
+		const final = build([...before, close("4", "0.1", { storedAt: 2 })]);
+		expect(final.trades.map((row) => row.swap)).toEqual(["0", "0"]);
 	});
 
 	it("keeps the open rest of a position as one open trade with its charges aside", () => {
