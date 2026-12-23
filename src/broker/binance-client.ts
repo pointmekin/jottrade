@@ -181,7 +181,7 @@ export function createBinanceClient(key: BrokerKey) {
 			const [balance] = await get("/fapi/v3/balance", balancesSchema);
 			if (!balance)
 				throw new BrokerError(
-					"This Binance account has no USDⓈ-M Futures account. Open one in Binance first.",
+					"This Binance account has no USD-M Futures account. Open one in Binance first.",
 				);
 			return balance.accountAlias;
 		},

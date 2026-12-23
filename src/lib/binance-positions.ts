@@ -217,8 +217,8 @@ export function portionsOf(replay: SymbolReplay, deal: BinanceDeal): Portion[] {
 export function startingDeals(
 	deals: BinanceDeal[],
 	positions: BinancePosition[],
-	connectionId: number,
 	time: string,
+	ticketOf: (symbol: string, positionSide: string, isLong: boolean) => string,
 ): BinanceDeal[] {
 	const starts = new Map(
 		positions.map((item) => [
@@ -242,8 +242,7 @@ export function startingDeals(
 			? []
 			: [
 					{
-						// The connection is in the ID, because a new connection can start in another position.
-						dealId: `start:${connectionId}:${symbol}:${positionSide}`,
+						dealId: ticketOf(symbol, positionSide, amount.gt(0)),
 						positionId: symbol,
 						type: BinanceDealType.Start,
 						time,
