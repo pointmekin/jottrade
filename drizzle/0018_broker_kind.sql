@@ -1,0 +1,1 @@
+ALTER TABLE "broker_connections" ADD COLUMN "broker" text DEFAULT 'EXNESS' NOT NULL;

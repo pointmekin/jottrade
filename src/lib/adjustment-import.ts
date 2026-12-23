@@ -1,5 +1,6 @@
 import Papa from "papaparse";
-import { BROKER_RECORD_COLUMN } from "./exness-rows";
+import { BROKER_INFO, Broker } from "./broker";
+import { BROKER_NAME_COLUMN, BROKER_RECORD_COLUMN } from "./broker-ledger";
 import {
 	type CsvRow,
 	IMPORT_DATE_ISSUE,
@@ -22,6 +23,7 @@ export type ImportedAdjustment = {
 	amountDecimal: string;
 	note: string;
 	brokerRecordId?: string;
+	brokerName?: string;
 };
 export const ADJUSTMENT_IMPORT_HEADERS = [
 	"Symbol",
@@ -35,11 +37,18 @@ export const ADJUSTMENT_IMPORT_HEADERS = [
 	"Adjustment",
 	"Export warning",
 	BROKER_RECORD_COLUMN,
+	BROKER_NAME_COLUMN,
 ];
 export const ADJUSTMENT_REQUIRED_HEADERS = [
 	"Adjustment date",
 	"Adjustment",
 ] as const;
+function originOf(brokerRecordId: string, brokerName: string) {
+	if (!brokerRecordId) return "Exness adjustment";
+	return brokerName === Broker.Binance
+		? BROKER_INFO[Broker.Binance].name
+		: BROKER_INFO[Broker.Exness].name;
+}
 export function parseAdjustmentRows(
 	rows: CsvRow[],
 	fields: string[],
@@ -76,8 +85,8 @@ export function parseAdjustmentRows(
 		const symbol = value(row, "Symbol"),
 			type = value(row, "Type"),
 			positionId = value(row, "Position ID"),
-			brokerRecordId = value(row, BROKER_RECORD_COLUMN);
-		const origin = brokerRecordId ? "Exness" : "Exness adjustment";
+			brokerRecordId = value(row, BROKER_RECORD_COLUMN),
+			brokerName = value(row, BROKER_NAME_COLUMN);
 		const noteParts = [
 			symbol,
 			type,
@@ -94,8 +103,9 @@ export function parseAdjustmentRows(
 			dividendRate: value(row, "Dividend rate"),
 			amount: Number(amount),
 			amountDecimal: amount ?? "0",
-			note: [...noteParts, origin].join(" · "),
+			note: [...noteParts, originOf(brokerRecordId, brokerName)].join(" · "),
 			...(brokerRecordId && { brokerRecordId }),
+			...(brokerName && { brokerName }),
 		};
 		return {
 			rowNumber: index + 2,

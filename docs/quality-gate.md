@@ -124,7 +124,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini 
 | `accounts.spec.ts` | Switch the account; the journal follows; the choice survives a reload | Alice |
 | `server-auth.spec.ts` | A captured server-function read and write fail with no session and with another user's session | Alice, Bob |
 | `trades.spec.ts` | Log, edit and delete a trade; each change survives a reload | Erin |
-| `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect | New users |
+| `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect; connect a local Binance API | New users |
 | `import.spec.ts` | Import a synthetic Exness CSV, then import it again: no duplicates | Erin |
 | `totals.spec.ts` | Dashboard, calendar and strategy totals agree for Bob Main | Bob |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |

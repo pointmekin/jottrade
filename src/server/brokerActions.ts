@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { credentialScope, encryptBrokerKey } from "@/broker/credentials";
-import { createExnessClient } from "@/broker/exness-client";
-import { syncConnection } from "@/broker/sync";
+import { brokerProviders, syncConnection } from "@/broker/sync";
 import {
 	type BrokerConnection,
 	insertConnection,
@@ -14,12 +13,12 @@ import {
 	staleConnectionIds,
 } from "@/db/broker-connections";
 import { requireOwnedPortfolio } from "@/db/portfolios";
+import { BROKER_INFO } from "@/lib/broker";
 import {
 	type BrokerConnectionView,
 	type BrokerConnectResult,
 	type BrokerKeyInput,
 	type BrokerSyncResult,
-	brokerKeySchema,
 	connectBrokerSchema,
 } from "@/lib/broker-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -55,32 +54,27 @@ export const connectBroker = createServerFn({ method: "POST" })
 	.validator(connectBrokerSchema)
 	.handler(async ({ data, context }): Promise<BrokerConnectResult> => {
 		const { userId } = context;
-		const account = await createExnessClient(data, data.accountId).account();
-		const { currency } = account.settings;
+		const { externalAccountId, name, isDemo, currency } = await brokerProviders[
+			data.broker
+		].identify(data, data.accountId);
 		const values = {
 			userId,
-			externalAccountId: data.accountId,
-			...storedKey(data, userId, data.accountId),
+			broker: data.broker,
+			externalAccountId,
+			...storedKey(data, userId, externalAccountId),
 		};
-		if (data.portfolioId === null) {
-			const created = await insertConnectionWithAccount(
-				{
-					name: (account.account_name || `Exness ${data.accountId}`).slice(
-						0,
-						ACCOUNT_NAME_LIMIT,
-					),
-					isDemo: account.is_demo,
-					currency,
-				},
-				values,
+		if (data.portfolioId === null)
+			return firstSync(
+				await insertConnectionWithAccount(
+					{ name: name.slice(0, ACCOUNT_NAME_LIMIT), isDemo, currency },
+					values,
+				),
 			);
-			return firstSync(created);
-		}
 		const portfolio = await requireOwnedPortfolio(userId, data.portfolioId);
 		const reportingCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		if (reportingCurrency !== currency)
 			throw new Error(
-				`The Exness account is in ${currency} and ${portfolio.name} is in ${reportingCurrency}. Choose an account in ${currency}, or create a new one.`,
+				`The ${BROKER_INFO[data.broker].name} account is in ${currency} and ${portfolio.name} is in ${reportingCurrency}. Choose an account in ${currency}, or create a new one.`,
 			);
 		return firstSync(await insertConnection(portfolio.id, values));
 	});
@@ -89,15 +83,27 @@ const connectionSchema = z.object({
 	connectionId: z.number().int().positive(),
 });
 
+const updateKeySchema = connectionSchema.extend({
+	apiKey: z.string().trim().min(8).max(256),
+	privateKey: z.string().trim().min(1).max(1024),
+});
+
 export const updateBrokerKey = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(brokerKeySchema.extend(connectionSchema.shape))
+	.validator(updateKeySchema)
 	.handler(async ({ data, context }): Promise<BrokerSyncResult> => {
-		const { id, externalAccountId } = await requireOwnedConnection(
+		const { id, broker, externalAccountId } = await requireOwnedConnection(
 			context.userId,
 			data.connectionId,
 		);
-		await createExnessClient(data, externalAccountId).account();
+		const account = await brokerProviders[broker].identify(
+			data,
+			externalAccountId,
+		);
+		if (account.externalAccountId !== externalAccountId)
+			throw new Error(
+				`This key belongs to another ${BROKER_INFO[broker].name} account. Use a key of the connected account.`,
+			);
 		await replaceConnectionKey(
 			context.userId,
 			id,

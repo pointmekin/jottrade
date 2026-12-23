@@ -1,20 +1,12 @@
 import { and, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { BrokerConnection } from "@/db/broker-connections";
-import {
-	dealIdOf,
-	loadKnownEntries,
-	loadPendingDeals,
-	markDealsProcessed,
-} from "@/db/broker-deals";
+import { dealIdOf, markDealsProcessed } from "@/db/broker-deals";
 import { applyImportPlan, createImportBatch } from "@/db/import-batches";
 import { loadBrokerMatches } from "@/db/import-records";
 import { importBatches } from "@/db/schema";
-import {
-	BROKER_RECORD_COLUMN,
-	buildExnessRows,
-	type OpenPosition,
-} from "@/lib/exness-rows";
+import { BROKER_INFO } from "@/lib/broker";
+import { BROKER_RECORD_COLUMN, type LedgerDeal } from "@/lib/broker-ledger";
 import { sha256Hex } from "@/lib/hash";
 import {
 	ImportAction,
@@ -25,10 +17,12 @@ import { buildImportPlan } from "@/lib/import-plan";
 import { summarizeImport } from "@/lib/import-reconciliation";
 import { parseImportSource } from "@/lib/import-source";
 import type { CsvRow } from "@/lib/import-values";
-import type { ExnessClient } from "./exness-client";
-import { loadContracts, saveOpeningRisk } from "./opening-risk";
+import {
+	loadContracts,
+	type ReadContract,
+	saveOpeningRisk,
+} from "./opening-risk";
 
-const BATCH_NAME = "Exness sync";
 const BATCH_ROWS = 1000;
 
 const AUTOMATIC = new Set<ImportAction>([
@@ -80,7 +74,7 @@ const batchValues = async (
 	portfolioId: connection.portfolioId,
 	brokerConnectionId: connection.id,
 	kind,
-	fileName: BATCH_NAME,
+	fileName: `${BROKER_INFO[connection.broker].name} sync`,
 	fileHash: await sha256Hex(
 		JSON.stringify(rows.map((row) => [row.source, row.reason])),
 	),
@@ -93,10 +87,12 @@ async function applyRows(
 	currency: string,
 	kind: ImportKind,
 	matched: ImportPreviewRow[],
-	client: ExnessClient,
+	readContract: ReadContract | undefined,
 ) {
 	const automatic = matched.filter((row) => AUTOMATIC.has(row.action));
-	const contracts = await loadContracts(client, automatic);
+	const contracts = readContract
+		? await loadContracts(readContract, automatic)
+		: new Map();
 	for (let start = 0; start < automatic.length; start += BATCH_ROWS) {
 		const rows = withRowNumbers(automatic.slice(start, start + BATCH_ROWS));
 		const plan = buildImportPlan(rows, []);
@@ -164,43 +160,44 @@ async function stageReview(
 	return rows;
 }
 
-/** Moves the deals that the journal does not have from the ledger into the journal. */
+type LedgerRows = {
+	trades: CsvRow[];
+	adjustments: CsvRow[];
+	/** The deals that the rows come from. */
+	deals: LedgerDeal[];
+	/** Deals that stay pending until the next sync. */
+	heldDealIds?: string[];
+	readContract?: ReadContract;
+};
+
+/** Moves the rows that the journal does not have into the journal, and marks their deals. */
 export async function importLedger(
 	connection: BrokerConnection,
 	currency: string,
-	openPositions: OpenPosition[],
-	client: ExnessClient,
+	{ trades, adjustments, deals, heldDealIds = [], readContract }: LedgerRows,
 ) {
-	const deals = await loadPendingDeals(
-		connection.id,
-		openPositions.map((position) => position.positionId),
-	);
-	const positionIds = [
-		...new Set(deals.flatMap((deal) => deal.positionId ?? [])),
-	];
-	const rows = buildExnessRows({
-		accountId: connection.externalAccountId,
-		deals,
-		openPositions,
-		knownEntries: await loadKnownEntries(
-			connection.userId,
-			connection.portfolioId,
-			positionIds,
-		),
-	});
 	const counts = { [ImportKind.Trades]: 0, [ImportKind.Adjustments]: 0 };
 	const review: ImportPreviewRow[] = [];
 	for (const [kind, source] of [
-		[ImportKind.Trades, rows.trades],
-		[ImportKind.Adjustments, rows.adjustments],
+		[ImportKind.Trades, trades],
+		[ImportKind.Adjustments, adjustments],
 	] as const) {
 		// Each kind changes the balance that the next one checks.
 		// react-doctor-disable-next-line react-doctor/async-await-in-loop
 		const matched = await matchRows(connection, currency, kind, source);
-		counts[kind] = await applyRows(connection, currency, kind, matched, client);
+		counts[kind] = await applyRows(
+			connection,
+			currency,
+			kind,
+			matched,
+			readContract,
+		);
 		review.push(...(await stageReview(connection, currency, kind, matched)));
 	}
-	const undecided = new Set(review.map((row) => dealIdOf(recordIdOf(row))));
+	const undecided = new Set([
+		...heldDealIds,
+		...review.map((row) => dealIdOf(recordIdOf(row))),
+	]);
 	await markDealsProcessed(
 		connection.id,
 		deals.map((deal) => deal.dealId).filter((id) => !undecided.has(id)),
@@ -209,6 +206,5 @@ export async function importLedger(
 		trades: counts[ImportKind.Trades],
 		accountEntries: counts[ImportKind.Adjustments],
 		needsReview: review.length,
-		openCharges: rows.openCharges,
 	};
 }

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { BrokerError, wait } from "./broker-error";
 import type { BrokerKey } from "./credentials";
 import {
 	accessPointSchema,
@@ -23,17 +24,6 @@ const DEFAULT_HISTORY_DAYS = 30;
 /** Exness limits discovery and asks each client to keep the address of an account. */
 const accessPoints = new Map<string, string>();
 
-/** `isKeyProblem` means that a retry cannot work until the user changes the key. */
-export class ExnessError extends Error {
-	constructor(
-		message: string,
-		readonly isKeyProblem = false,
-	) {
-		super(message);
-		this.name = "ExnessError";
-	}
-}
-
 const KEY_MESSAGES: Record<string, string> = {
 	AUTH_INVALID_API_KEY:
 		"Exness does not accept this API key. It can be wrong, expired or revoked.",
@@ -46,23 +36,21 @@ const KEY_MESSAGES: Record<string, string> = {
 };
 const UNAVAILABLE = "Exness did not answer. Try again in a few minutes.";
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function toError(status: number, body: unknown): ExnessError {
+function toError(status: number, body: unknown): BrokerError {
 	const parsed = errorSchema.safeParse(body);
 	const name = parsed.data?.error_message ?? "";
-	if (KEY_MESSAGES[name]) return new ExnessError(KEY_MESSAGES[name], true);
+	if (KEY_MESSAGES[name]) return new BrokerError(KEY_MESSAGES[name], true);
 	if (parsed.data?.cloudflare_error)
-		return new ExnessError("Exness blocked the request from this server.");
+		return new BrokerError("Exness blocked the request from this server.");
 	if (status === 401)
-		return new ExnessError(KEY_MESSAGES.AUTH_INVALID_API_KEY, true);
+		return new BrokerError(KEY_MESSAGES.AUTH_INVALID_API_KEY, true);
 	if (status === 429)
-		return new ExnessError(
+		return new BrokerError(
 			"Exness limits how often this account can sync. Try again in a minute.",
 		);
-	if (status >= 500) return new ExnessError(UNAVAILABLE);
+	if (status >= 500) return new BrokerError(UNAVAILABLE);
 	const reason = name || `HTTP ${status}`;
-	return new ExnessError(`Exness refused the request (${reason}).`);
+	return new BrokerError(`Exness refused the request (${reason}).`);
 }
 
 /** The signed headers go only to Exness, whatever host the discovery answer names. */
@@ -73,7 +61,7 @@ function trustedOrigin(accessPoint: string, gateway: string): string {
 		(url.hostname.endsWith(".exness.com") ||
 			url.hostname.endsWith(".exness-api.com"));
 	if (!url || (!isExness && url.origin !== gateway))
-		throw new ExnessError("Exness returned an unknown server address.");
+		throw new BrokerError("Exness returned an unknown server address.");
 	return url.origin;
 }
 
@@ -81,7 +69,7 @@ function loadPrivateKey(value: string) {
 	try {
 		return readPrivateKey(value);
 	} catch {
-		throw new ExnessError(
+		throw new BrokerError(
 			"JotTrade cannot read this private key. Copy it again from Exness.",
 			true,
 		);
@@ -114,7 +102,7 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		}).catch(() => {
 			accessPoints.delete(accessPointKey);
-			throw new ExnessError(UNAVAILABLE);
+			throw new BrokerError(UNAVAILABLE);
 		});
 		const body: unknown = await response.json().catch(() => null);
 		const retryWait = RATE_LIMIT_WAITS_MS.at(attempt);
@@ -128,7 +116,7 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		if (!response.ok) throw toError(response.status, body);
 		const parsed = schema.safeParse(body);
 		if (!parsed.success)
-			throw new ExnessError(
+			throw new BrokerError(
 				`Exness sent data that JotTrade cannot read (${parsed.error.issues[0]?.path.join(".")}).`,
 			);
 		return parsed.data;

@@ -20,7 +20,7 @@ export function isCronRequest(request: Request) {
 	);
 }
 
-/** Exness deletes history after 30 days, so an account must also sync while nobody opens the app. */
+/** Exness deletes history after 30 days and Binance after 3 months, so an account must also sync while nobody opens the app. */
 export async function syncAllStale() {
 	const deadline = Date.now() + TIME_BUDGET_MS;
 	const waiting = await staleConnectionIds();

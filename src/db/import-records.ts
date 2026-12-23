@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { cashFlows, importIdentities, trades } from "@/db/schema";
-import { matchExnessRows } from "@/lib/exness-match";
+import { matchBrokerRows } from "@/lib/broker-match";
 import type { ImportPreviewRow } from "@/lib/import-batch";
 import {
 	type BrokerAdjustment,
@@ -141,5 +141,5 @@ export async function loadBrokerMatches(
 		portfolioId,
 		kind,
 	);
-	return matchExnessRows(rows, existing, identities);
+	return matchBrokerRows(rows, existing, identities);
 }

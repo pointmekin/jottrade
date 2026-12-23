@@ -125,15 +125,20 @@ Account deletion lists and deletes the objects under `trades/<user id>/` in the 
 - [ ] Check that object versioning is off on the bucket. With versioning on, a delete keeps the old object versions.
 - [ ] Optional: an upload URL from before a delete stays valid for 15 minutes, so an object can appear under a deleted user's prefix. To remove such objects, find them with `gsutil ls gs://<bucket>/trades/` against the user ids that no longer exist, or keep this gap as accepted (it is listed in `docs/feature-map.md`).
 
-## 11. Exness sync: the daily job
+## 11. Broker sync
 
-Accounts sync while the app is open. A daily job also syncs them when nobody opens the app, because Exness deletes history after 30 days. Without the variable below, the job gets a 401 response and does nothing.
+Accounts sync while the app is open. A daily job also syncs them when nobody opens the app, because Exness deletes history after 30 days and Binance after 3 months. Without the variable below, the job gets a 401 response and does nothing.
 
 - [ ] Make a secret: `openssl rand -hex 32`.
 - [ ] In Vercel, add `CRON_SECRET` with this value to the **Production** environment variables. Vercel sends it to the job by itself.
 - [ ] Deploy again. Open **Settings → Cron Jobs** and make sure that `/api/cron/broker-sync` shows. Click **Run** and make sure that the log shows status 200.
-- [ ] In JotTrade, go to **Settings → Exness connections** and connect your account. Use a key with **Trading: Read-only**.
-- [ ] Do not change `BETTER_AUTH_SECRET` without a reason. It also encrypts the saved Exness keys. After a change, each connection asks for its key again.
+- [ ] In JotTrade, go to **Settings → Broker connections** and connect your account. Use a key with **Trading: Read-only**.
+- [ ] Do not change `BETTER_AUTH_SECRET` without a reason. It also encrypts the saved broker keys. After a change, each connection asks for its key again.
+
+Binance refuses requests from some countries, for example the United States, with status 451. The default region of a Vercel function is Washington, D.C. (`iad1`).
+
+- [ ] In Vercel, open **Settings → Functions** and read the function region. If it is in the United States, select a region where Binance is available and which is near the database, then deploy again. The region changes the response time of all pages, because each query goes to the database.
+- [ ] Connect a Binance account in production. If the message says "Binance does not accept requests from the region of the JotTrade server", the region is still wrong.
 
 ## 12. Other open items
 

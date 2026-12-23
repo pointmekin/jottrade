@@ -1,8 +1,9 @@
 import {
+	BROKER_NAME_COLUMN,
 	BROKER_RECORD_COLUMN,
 	OPENING_STOP_COLUMN,
 	OPENING_TARGET_COLUMN,
-} from "./exness-rows";
+} from "./broker-ledger";
 import {
 	IMPORT_DATE_ISSUE,
 	importDecimal,
@@ -36,6 +37,7 @@ export type ImportedTrade = {
 	closeReason: string;
 	notes: string;
 	brokerRecordId?: string;
+	brokerName?: string;
 };
 const COLUMN_ALIASES = {
 	ticket: ["ticket"],
@@ -51,6 +53,7 @@ const COLUMN_ALIASES = {
 	swap: ["swap", "swap_usd"],
 	closeReason: ["close_reason"],
 	brokerRecordId: [BROKER_RECORD_COLUMN],
+	brokerName: [BROKER_NAME_COLUMN],
 	openingStop: [OPENING_STOP_COLUMN],
 	openingTarget: [OPENING_TARGET_COLUMN],
 } as const;
@@ -99,6 +102,7 @@ function readTrade(
 ): ParsedImportRow<ImportedTrade> {
 	const issues: ParsedImportRow<ImportedTrade>["issues"] = [];
 	const cell = (key: ColumnKey) => row[columns[key] ?? ""]?.trim() ?? "";
+	const optionalText = (key: ColumnKey) => cell(key) || undefined;
 	const requiredText = (key: ColumnKey) => {
 		const value = cell(key);
 		if (!value)
@@ -190,7 +194,8 @@ function readTrade(
 		fees,
 		closeReason,
 		notes: `Ticket: ${ticket} | Reason: ${closeReason || "N/A"}`,
-		brokerRecordId: cell("brokerRecordId") || undefined,
+		brokerRecordId: optionalText("brokerRecordId"),
+		brokerName: optionalText("brokerName"),
 	};
 	return {
 		rowNumber,

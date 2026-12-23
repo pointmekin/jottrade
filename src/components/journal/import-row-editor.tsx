@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BROKER_RECORD_COLUMN } from "@/lib/exness-rows";
+import { BROKER_NAME_COLUMN, BROKER_RECORD_COLUMN } from "@/lib/broker-ledger";
 import type { ImportPreviewRow } from "@/lib/import-batch";
 import type { CsvRow } from "@/lib/import-values";
 export function ImportRowEditor({
@@ -27,7 +27,10 @@ export function ImportRowEditor({
 			<summary className="cursor-pointer text-xs">Repair source values</summary>
 			<div className="mt-2 grid gap-2 sm:grid-cols-2">
 				{Object.entries(source)
-					.filter(([column]) => column !== BROKER_RECORD_COLUMN)
+					.filter(
+						([column]) =>
+							column !== BROKER_RECORD_COLUMN && column !== BROKER_NAME_COLUMN,
+					)
 					.map(([column, value]) => (
 						<label htmlFor={`${id}-${column}`} key={column} className="text-xs">
 							{column}

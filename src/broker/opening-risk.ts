@@ -1,7 +1,10 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { trades } from "@/db/schema";
-import { OPENING_STOP_COLUMN, OPENING_TARGET_COLUMN } from "@/lib/exness-rows";
+import {
+	OPENING_STOP_COLUMN,
+	OPENING_TARGET_COLUMN,
+} from "@/lib/broker-ledger";
 import {
 	type ImportCommitPlan,
 	ImportKind,
@@ -17,6 +20,8 @@ import {
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import type { ExnessClient } from "./exness-client";
 
+/** Reads the contract of a symbol. A broker without a stop on its opening order has none. */
+export type ReadContract = ExnessClient["conditions"];
 type Contract = { contractSize: string | null; quoteCurrency?: string };
 
 const stopOf = (source: ImportPreviewRow["source"]) =>
@@ -24,7 +29,7 @@ const stopOf = (source: ImportPreviewRow["source"]) =>
 
 /** Reads the contract of each symbol with a stop. It runs before the import, so a failure changes nothing. */
 export async function loadContracts(
-	client: ExnessClient,
+	readContract: ReadContract,
 	rows: ImportPreviewRow[],
 ): Promise<Map<string, Contract>> {
 	const contracts = new Map<string, Contract>();
@@ -33,7 +38,7 @@ export async function loadContracts(
 		if (!symbol || !stopOf(source) || contracts.has(symbol)) continue;
 		// One at a time: Exness allows four of these requests per second.
 		// react-doctor-disable-next-line react-doctor/async-await-in-loop
-		const conditions = await client.conditions(symbol);
+		const conditions = await readContract(symbol);
 		contracts.set(symbol, {
 			contractSize: conditions.contract_size ?? null,
 			quoteCurrency: conditions.quote_currency,

@@ -137,18 +137,36 @@ The `_authenticated` guard (`src/routes/_authenticated/route.tsx`) runs on the c
 
 ### Exness account sync (issue #21)
 
-- **Entry**: Settings → "Exness connections" (`src/components/broker/broker-connections.tsx`). The journal shows the sync state of the active account (`broker-sync-notice.tsx`).
+- **Entry**: Settings → "Broker connections" (`src/components/broker/broker-connections.tsx`). The journal shows the sync state of the active account (`broker-sync-notice.tsx`).
 - **Flows**:
   - Connect: enter the account number, the API key and the private signing key, and choose a new JotTrade account or an existing one in the same currency. The server reads the account with the key first; a key that does not work is not saved. Then it syncs.
   - Sync: "Sync now", or by itself when the app is open and the last sync is older than 15 minutes (`useBrokerAutoSync` in `src/hooks/use-broker.ts`), or once a day by cron (`/api/cron/broker-sync`). The cron job matters because Exness deletes history after 30 days.
-  - What a sync does (`src/broker/sync.ts`): it copies new deals to a ledger that JotTrade keeps (`broker_deals`), reads the open positions and the account figures, builds one row for each close, each open position and each account entry (`src/lib/exness-rows.ts`), and sends the rows through the same batches as a CSV import. Swap and opening commission go to the closes by volume; the last close takes the rest. A charge after the last close, or one that Exness records after its close was synced, becomes an adjustment.
-  - Matching (`src/lib/exness-match.ts`): the deal ID identifies a row, so a repeated sync changes nothing. An open trade is updated until its position closes. A trade from a CSV import with the same ticket, times and money is adopted. A row that only looks like an existing record waits in a review ("1 record needs your decision."). A record that the user removed, undid or left out does not come back.
+  - What a sync does (`src/broker/exness-sync.ts`): it copies new deals to a ledger that JotTrade keeps (`broker_deals`), reads the open positions and the account figures, builds one row for each close, each open position and each account entry (`src/lib/exness-rows.ts`), and sends the rows through the same batches as a CSV import. Swap and opening commission go to the closes by volume; the last close takes the rest. A charge after the last close, or one that Exness records after its close was synced, becomes an adjustment.
+  - Matching (`src/lib/broker-match.ts`): the deal ID identifies a row, so a repeated sync changes nothing. An open trade is updated until its position closes. A trade from a CSV import with the same ticket, times and money is adopted. A row that only looks like an existing record waits in a review ("1 record needs your decision."). A record that the user removed, undid or left out does not come back.
   - Original risk: the stop of the opening order becomes the original risk (`captureSource: BROKER`), but only when the contract size of Exness equals the one that JotTrade uses, and never over a plan or a correction of the user (`src/broker/opening-risk.ts`).
   - Balance check: Settings compares the journal with the Exness balance, and offers to record a difference as the opening balance.
   - Update the key, or disconnect. A disconnect deletes the key, the ledger and undecided reviews. The journal records stay, and a new connection to the same account does not duplicate them.
 - **Server**: `brokerActions.ts`. Server-only code in `src/broker/`: the client sends GET requests only, so JotTrade cannot trade. Storage in `src/db/broker-connections.ts` and `src/db/broker-deals.ts`.
 - **Data**: `broker_connections` (one for each JotTrade account; the key is encrypted with AES-256-GCM, with a key from `BETTER_AUTH_SECRET`), `broker_deals`, `import_batches.broker_connection_id`. Migration `drizzle/0017_broker_sync.sql`.
-- **Verification**: Unit `exness-rows.test.ts`, `exness-match.test.ts`, `broker-client.test.ts` (key encryption, signatures, paging, error messages, host check). DB (verify) `broker-sync.integration.test.ts` (first sync, repeat, partial close with swap, CSV adoption, review, undo, rejected key, disconnect and reconnect, one sync at a time, user isolation, cron). E2E `broker.spec.ts`. All of them use a local Exness API (`scripts/verify/fake-exness.ts`) that checks the signatures. Gap: real accounts with swap and commission deals; the test account at Exness had none.
+- **Verification**: Unit `exness-rows.test.ts`, `broker-match.test.ts`, `broker-client.test.ts` (key encryption, signatures, paging, error messages, host check). DB (verify) `broker-sync.integration.test.ts` (first sync, repeat, partial close with swap, CSV adoption, review, undo, rejected key, disconnect and reconnect, one sync at a time, user isolation, cron). E2E `broker.spec.ts`. All of them use a local Exness API (`scripts/verify/fake-exness.ts`) that checks the signatures. Gap: real accounts with swap and commission deals; the test account at Exness had none.
+
+### Binance account sync
+
+It uses the connection, matching, review, balance check, cron job and disconnect of the Exness sync above. This section lists only the differences.
+
+- **Entry**: Settings → "Broker connections" → "Connect Binance". The user enters an API key and a secret key (HMAC, "System generated", "Enable Reading"). Binance names the account (`accountAlias`), so there is no account number.
+- **Scope**: USDⓈ-M Futures only. Spot, COIN-M, options and Portfolio Margin are not included.
+- **Flows**:
+  - What a sync does (`src/broker/binance-sync.ts`): it copies the income records and the trades of the last 3 months to the ledger (`broker_deals`), then reads the positions and the wallet. Binance lists trades for one symbol only, so the income records and the open positions show which symbols to read.
+  - Positions (`src/lib/binance-positions.ts`): Binance has no position ID. JotTrade replays the trades of each symbol and side, and makes one trade from the first fill until the position is flat, with average prices. An increase or a partial close updates the open trade. A trade that reverses a position closes one trade and opens another. In hedge mode, the long and the short side are separate.
+  - Money (`src/lib/binance-rows.ts`): only the income records count, so the journal adds up to the wallet. Realized P&L, commission and funding go to their position. Transfers become deposits and withdrawals. All other records become adjustments. The money of an open position stays out of the journal until the position closes (`openCharges`).
+  - Currency: USDT, USDC, FDUSD, BUSD, USD1 and BFUSD count as one US dollar. A fee paid in BNB is converted at the BNB price of its hour. It reduces the P&L and not the dollar balance, and the balance check says so (`outsideFees`).
+  - A position from before the first sync has no known entry time. It waits in a review, where the user enters the time. The first sync saves its size as a `start` deal.
+  - Binance can report a trade, its profit and the new position a little apart. JotTrade does not import a symbol until they agree. If they still differ after 10 minutes, the sync shows an error with the symbol.
+  - A delivery contract (`BTCUSDT_261225`) and a symbol that Binance removed make account entries and no trades.
+- **Server**: `src/broker/binance-client.ts` (GET requests only, HMAC signature, 7-day windows, request weight), `binance-sync.ts`.
+- **Data**: `broker_connections.broker`. Migration `drizzle/0018_broker_kind.sql`.
+- **Verification**: Unit `binance-rows.test.ts`, `binance-client.test.ts`. DB (verify) `binance-sync.integration.test.ts` compares the journal with the wallet of a local Binance API (`scripts/verify/fake-binance.ts`). E2E `broker.spec.ts`. Gaps: no test with a real account. The original risk is not set, because a stop at Binance is a separate order.
 
 ### Trade tags and bulk edits (issue #13)
 

@@ -80,7 +80,7 @@ function rowFingerprint(
 	brokerRecordId: string | undefined,
 ) {
 	return brokerRecordId
-		? brokerRecordFingerprint(userId, portfolioId, record.kind, brokerRecordId)
+		? brokerRecordFingerprint(userId, portfolioId, record, brokerRecordId)
 		: recordFingerprint(userId, portfolioId, record);
 }
 export async function parseImportSource(

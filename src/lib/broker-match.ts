@@ -8,7 +8,7 @@ import {
 	type ImportPreviewRow,
 } from "./import-batch";
 import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
-import { BROKER_SYNC_SOURCE } from "./import-record";
+import { isSyncSource } from "./import-record";
 import { subtractImportMoney } from "./import-values";
 import { normalizeInstrumentSymbol } from "./instruments";
 import { TradeStatus } from "./trade";
@@ -100,7 +100,7 @@ function recorded(
 		reason:
 			identity.state === "undone" || identity.recordId === null
 				? REMOVED_REASON
-				: "This Exness record is already in the journal.",
+				: "This broker record is already in the journal.",
 		targetId: identity.recordId,
 	};
 }
@@ -110,7 +110,7 @@ const ticketOf = (record: BrokerRecord | null) =>
 
 const isSyncedOpenTrade = ({ snapshot }: ExistingImportRecord) =>
 	snapshot.kind === ImportKind.Trades &&
-	snapshot.brokerSource === BROKER_SYNC_SOURCE &&
+	isSyncSource(snapshot.brokerSource) &&
 	snapshot.status === TradeStatus.Open;
 
 function target(
@@ -130,11 +130,11 @@ function target(
 }
 
 /**
- * Decides what each Exness row does to the journal. The deal ID identifies a
+ * Decides what each synced row does to the journal. The deal ID identifies a
  * row, so a repeated sync changes nothing. A row that looks like a CSV or
  * manual record waits for the user, because a wrong guess counts it twice.
  */
-export function matchExnessRows(
+export function matchBrokerRows(
 	rows: ImportPreviewRow[],
 	existing: ExistingImportRecord[],
 	identities: ImportIdentity[],
@@ -143,7 +143,7 @@ export function matchExnessRows(
 		identities.map((item) => [item.fingerprint, item]),
 	);
 	const manual = existing.filter(
-		({ snapshot }) => snapshot.brokerSource !== BROKER_SYNC_SOURCE,
+		({ snapshot }) => !isSyncSource(snapshot.brokerSource),
 	);
 	const openTrades = new Map(
 		existing
@@ -166,7 +166,7 @@ export function matchExnessRows(
 			return target(
 				row,
 				ImportAction.Correct,
-				"Exness changed or closed this open position.",
+				"The broker changed or closed this open position.",
 				openTrade,
 			);
 
@@ -181,7 +181,7 @@ export function matchExnessRows(
 			return target(
 				row,
 				ImportAction.Adopt,
-				"A CSV import already recorded this Exness trade.",
+				"A CSV import already recorded this trade.",
 				same,
 			);
 		}

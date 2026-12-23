@@ -3,6 +3,7 @@ import { SectionHeading } from "@/components/app-page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBrokerConnections } from "@/hooks/use-broker";
+import { BROKER_INFO, Broker } from "@/lib/broker";
 import { BrokerConnectionCard } from "./broker-connection-card";
 import { ConnectBrokerDialog } from "./connect-broker-dialog";
 
@@ -10,21 +11,27 @@ export function BrokerConnections() {
 	const connections = useBrokerConnections();
 	return (
 		<section
-			aria-label="Exness connections"
+			aria-label="Broker connections"
 			className="surface mt-6 space-y-4 p-5"
 		>
 			<SectionHeading
-				title="Exness connections"
+				title="Broker connections"
 				detail="Trades, deposits and account figures sync by themselves."
 				actions={
-					<ConnectBrokerDialog
-						trigger={
-							<Button variant="outline" size="sm">
-								<Link2 className="size-4" />
-								Connect Exness
-							</Button>
-						}
-					/>
+					<div className="flex flex-wrap gap-2">
+						{Object.values(Broker).map((broker) => (
+							<ConnectBrokerDialog
+								key={broker}
+								broker={broker}
+								trigger={
+									<Button variant="outline" size="sm">
+										<Link2 className="size-4" />
+										Connect {BROKER_INFO[broker].name}
+									</Button>
+								}
+							/>
+						))}
+					</div>
 				}
 			/>
 			{connections.isPending && <Skeleton className="h-24 w-full" />}
@@ -35,7 +42,7 @@ export function BrokerConnections() {
 			)}
 			{connections.data?.length === 0 && (
 				<p className="text-sm text-muted-foreground">
-					No Exness account is connected. You need an API key from Exness; a
+					No broker is connected. You need an API key from Exness or Binance; a
 					read-only key is enough.
 				</p>
 			)}

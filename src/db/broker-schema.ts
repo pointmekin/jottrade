@@ -8,11 +8,12 @@ import {
 	timestamp,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { Broker } from "@/lib/broker";
 import {
 	type BrokerAccountSnapshot,
 	BrokerConnectionStatus,
 } from "@/lib/broker-connection";
-import type { LedgerDeal } from "@/lib/exness-rows";
+import type { LedgerDeal } from "@/lib/broker-ledger";
 import { portfolios, user } from "./trading-schema";
 
 export const brokerConnections = pgTable(
@@ -25,6 +26,7 @@ export const brokerConnections = pgTable(
 		portfolioId: integer("portfolio_id")
 			.notNull()
 			.references(() => portfolios.id, { onDelete: "cascade" }),
+		broker: text("broker").$type<Broker>().default(Broker.Exness).notNull(),
 		externalAccountId: text("external_account_id").notNull(),
 		// AES-256-GCM (src/broker/credentials.ts). Never select it for a response.
 		encryptedKey: text("encrypted_key").notNull(),
@@ -52,8 +54,8 @@ export const brokerConnections = pgTable(
 	],
 );
 
-// Every deal that Exness returned. Its API keeps 30 days; this table keeps the
-// opening deal and charges of a position that closes later than that.
+// Every deal that a broker returned. Its API keeps 30 days (Exness) or 3 months
+// (Binance); this table keeps the opening deal and charges of a position that closes later than that.
 export const brokerDeals = pgTable(
 	"broker_deals",
 	{

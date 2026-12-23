@@ -156,7 +156,7 @@ function JournalTradesSection({
 			<FirstTradeEmptyState
 				icon={BookOpen}
 				title="Your journal is empty"
-				description="Connect Exness in Settings to sync your trades, import an Exness CSV, or log a trade by hand."
+				description="Connect Exness or Binance in Settings to sync your trades, import an Exness CSV, or log a trade by hand."
 			/>
 		);
 	if (journal.isLoading) return <JournalTableSkeleton />;

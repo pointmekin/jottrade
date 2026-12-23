@@ -38,7 +38,7 @@ export function BrokerReviewDialog({
 				<DialogHeader>
 					<DialogTitle>Review synced records</DialogTitle>
 					<DialogDescription>
-						These Exness records look like ones you already have, or JotTrade
+						These synced records look like ones you already have, or JotTrade
 						could not read them. Decide each one, so nothing counts twice.
 					</DialogDescription>
 				</DialogHeader>

@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useBrokerConnections, useSyncBroker } from "@/hooks/use-broker";
+import { BROKER_INFO } from "@/lib/broker";
 import { needsDecision, reviewRows } from "@/lib/broker-connection";
 import { formatEntryDate } from "@/lib/journal-format";
 import { cn } from "@/lib/utils";
@@ -17,10 +18,11 @@ export function BrokerSyncNotice() {
 		(item) => item.portfolioId === activeAccount?.id,
 	);
 	if (!connection) return null;
+	const { name } = BROKER_INFO[connection.broker];
 	const undecided = reviewRows(connection);
 	return (
 		<section
-			aria-label="Exness sync"
+			aria-label={`${name} sync`}
 			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
 		>
 			<RefreshCw
@@ -34,7 +36,7 @@ export function BrokerSyncNotice() {
 				<span className="text-destructive">{connection.lastError}</span>
 			) : (
 				<span>
-					Synced with Exness {formatEntryDate(connection.lastSyncedAt)}
+					Synced with {name} {formatEntryDate(connection.lastSyncedAt)}
 				</span>
 			)}
 			{undecided > 0 && (

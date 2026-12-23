@@ -11,12 +11,12 @@ import {
 	type KnownEntry,
 	type LedgerDeal,
 	type StoredDeal,
-} from "@/lib/exness-rows";
+} from "@/lib/broker-ledger";
 import { ImportAction, type ImportCommitPlan } from "@/lib/import-batch";
 
 const INSERT_CHUNK = 500;
 
-/** Adds the deals that the ledger does not have. A deal never changes at Exness. */
+/** Adds the deals that the ledger does not have. A deal never changes at the broker. */
 export async function storeDeals(connectionId: number, deals: LedgerDeal[]) {
 	const chunks = Array.from(
 		{ length: Math.ceil(deals.length / INSERT_CHUNK) },
@@ -42,10 +42,10 @@ export async function storeDeals(connectionId: number, deals: LedgerDeal[]) {
  * The deals that the journal does not have yet, with every other deal of the
  * same positions and of the open positions, which the charges depend on.
  */
-export async function loadPendingDeals(
+export async function loadPendingDeals<T extends LedgerDeal = LedgerDeal>(
 	connectionId: number,
 	openPositionIds: string[],
-): Promise<StoredDeal[]> {
+): Promise<StoredDeal<T>[]> {
 	const pending = db
 		.select({ positionId: brokerDeals.positionId })
 		.from(brokerDeals)
@@ -56,7 +56,11 @@ export async function loadPendingDeals(
 			),
 		);
 	const rows = await db
-		.select({ deal: brokerDeals.deal, storedAt: brokerDeals.storedAt })
+		.select({
+			deal: brokerDeals.deal,
+			storedAt: brokerDeals.storedAt,
+			processedAt: brokerDeals.processedAt,
+		})
 		.from(brokerDeals)
 		.where(
 			and(
@@ -71,9 +75,11 @@ export async function loadPendingDeals(
 			),
 		)
 		.orderBy(asc(brokerDeals.id));
-	return rows.map(({ deal, storedAt }) => ({
-		...deal,
+	return rows.map(({ deal, storedAt, processedAt }) => ({
+		// Each broker stores and reads only its own type of deal.
+		...(deal as T),
 		storedAt: storedAt.getTime(),
+		isProcessed: processedAt !== null,
 	}));
 }
 
@@ -103,6 +109,22 @@ export async function loadKnownEntries(
 			ticket && price ? [[ticket, { time: time.toISOString(), price }]] : [],
 		),
 	);
+}
+
+/** Fees that were paid from another asset than the balance. Zero or negative. */
+export async function readOutsideFees(connectionId: number): Promise<string> {
+	const [row] = await db
+		.select({
+			total: sql<string>`COALESCE(SUM((${brokerDeals.deal}->>'profit')::numeric), 0)::text`,
+		})
+		.from(brokerDeals)
+		.where(
+			and(
+				eq(brokerDeals.connectionId, connectionId),
+				sql`${brokerDeals.deal}->>'isOutsideBalance' = 'true'`,
+			),
+		);
+	return row.total;
 }
 
 export async function markDealsProcessed(

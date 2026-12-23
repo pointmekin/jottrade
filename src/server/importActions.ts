@@ -16,8 +16,8 @@ import {
 import { loadBrokerMatches, loadImportMatches } from "@/db/import-records";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { importBatches } from "@/db/schema";
+import { BROKER_NAME_COLUMN, BROKER_RECORD_COLUMN } from "@/lib/broker-ledger";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { BROKER_RECORD_COLUMN } from "@/lib/exness-rows";
 import { sha256Hex } from "@/lib/hash";
 import { ImportAction, ImportKind } from "@/lib/import-batch";
 import { buildImportPlan } from "@/lib/import-plan";
@@ -30,10 +30,14 @@ import {
 import type { CsvRow } from "@/lib/import-values";
 import { authMiddleware } from "./auth-middleware";
 
-/** The Exness record ID identifies the row, so a repair cannot change it. */
-const keepBrokerRecordId = (repaired: CsvRow, original: CsvRow): CsvRow =>
+/** The broker and its record ID identify the row, so a repair cannot change them. */
+const keepBrokerIdentity = (repaired: CsvRow, original: CsvRow): CsvRow =>
 	original[BROKER_RECORD_COLUMN]
-		? { ...repaired, [BROKER_RECORD_COLUMN]: original[BROKER_RECORD_COLUMN] }
+		? {
+				...repaired,
+				[BROKER_RECORD_COLUMN]: original[BROKER_RECORD_COLUMN],
+				[BROKER_NAME_COLUMN]: original[BROKER_NAME_COLUMN],
+			}
 		: repaired;
 
 const batchIdSchema = z.object({ batchId: z.uuid() });
@@ -100,7 +104,7 @@ export const repairImportRow = createServerFn({ method: "POST" })
 			throw Error("Source record not found.");
 		const sources = batch.rows.map((row) =>
 			row.rowNumber === data.rowNumber
-				? keepBrokerRecordId(data.source, row.source)
+				? keepBrokerIdentity(data.source, row.source)
 				: row.source,
 		);
 		if (

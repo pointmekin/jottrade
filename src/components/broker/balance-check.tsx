@@ -2,14 +2,19 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AccountEntryKind } from "@/lib/account-entry";
-import { type BrokerConnectionView, reviewRows } from "@/lib/broker-connection";
+import { BROKER_INFO } from "@/lib/broker";
+import {
+	type BrokerAccountSnapshot,
+	type BrokerConnectionView,
+	reviewRows,
+} from "@/lib/broker-connection";
 import { formatMoney } from "@/lib/currency";
 import { invalidateAccountEntryQueries } from "@/lib/query-keys";
 import { addCashFlow } from "@/server/cashFlowActions";
 
 const MINUTE_MS = 60_000;
 
-/** Shows if the journal adds up to the balance that Exness reports. */
+/** Shows if the journal adds up to the balance that the broker reports. */
 export function BalanceCheck({
 	connection,
 }: {
@@ -17,19 +22,22 @@ export function BalanceCheck({
 }) {
 	const { account, balanceDifference, firstActivityAt } = connection;
 	if (!account || balanceDifference === null) return null;
+	const { name, history } = BROKER_INFO[connection.broker];
 	const difference = Number(balanceDifference);
 	if (difference === 0)
 		return (
 			<p className="text-sm text-muted-foreground">
-				The journal matches the Exness balance.
+				The journal matches the {name} balance.
+				<OutsideFees account={account} />
 			</p>
 		);
 	const amount = formatMoney(Math.abs(difference), account.currency);
 	return (
 		<div className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
 			<p>
-				The journal is {amount} {difference > 0 ? "below" : "above"} the Exness
+				The journal is {amount} {difference > 0 ? "below" : "above"} the {name}{" "}
 				balance.
+				<OutsideFees account={account} />
 			</p>
 			{reviewRows(connection) > 0 ? (
 				<p className="text-muted-foreground">
@@ -38,13 +46,14 @@ export function BalanceCheck({
 			) : (
 				<>
 					<p className="text-muted-foreground">
-						Exness offers only the last 30 days. If the difference comes from
+						{name} offers only the last {history}. If the difference comes from
 						before that, record it as the opening balance, or import the older
 						trades from a CSV file.
 					</p>
 					<OpeningBalanceButton
 						portfolioId={connection.portfolioId}
 						difference={difference}
+						brokerName={name}
 						firstActivityAt={firstActivityAt ?? account.capturedAt}
 					/>
 				</>
@@ -53,13 +62,28 @@ export function BalanceCheck({
 	);
 }
 
+/** Without this line, a user who pays fees in BNB sees a P&L that the dollar balance does not explain. */
+function OutsideFees({ account }: { account: BrokerAccountSnapshot }) {
+	const fees = Math.abs(Number(account.outsideFees ?? 0));
+	if (fees === 0) return null;
+	return (
+		<>
+			{" "}
+			Fees of {formatMoney(fees, account.currency)} that you paid in BNB reduce
+			the P&L, not this balance.
+		</>
+	);
+}
+
 function OpeningBalanceButton({
 	portfolioId,
 	difference,
+	brokerName,
 	firstActivityAt,
 }: {
 	portfolioId: number;
 	difference: number;
+	brokerName: string;
 	firstActivityAt: string;
 }) {
 	const queryClient = useQueryClient();
@@ -76,7 +100,7 @@ function OpeningBalanceButton({
 					occurredAt: new Date(
 						Date.parse(firstActivityAt) - MINUTE_MS,
 					).toISOString(),
-					note: "Opening balance before the Exness sync",
+					note: `Opening balance before the ${brokerName} sync`,
 				},
 			}),
 		onSuccess: () => {

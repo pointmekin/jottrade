@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	BROKER_RECORD_COLUMN,
-	buildExnessRows,
-	type OpenPosition,
-	type StoredDeal,
-} from "@/lib/exness-rows";
+import { BROKER_RECORD_COLUMN, type StoredDeal } from "@/lib/broker-ledger";
+import { buildExnessRows, type OpenPosition } from "@/lib/exness-rows";
 
 const deal = (
 	dealId: string,
@@ -25,6 +21,7 @@ const deal = (
 	takeProfit: null,
 	closeReason: null,
 	storedAt: 0,
+	isProcessed: false,
 	...values,
 });
 const open = (id: string, volume: string, values: Partial<StoredDeal> = {}) =>

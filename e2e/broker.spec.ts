@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import {
+	FAKE_BINANCE_KEY,
+	FAKE_BINANCE_SECRET,
+} from "../scripts/verify/fake-binance";
 import { FAKE_API_KEY, FAKE_PRIVATE_KEY } from "../scripts/verify/fake-exness";
 import { expect, open, SEED_PASSWORD, test } from "./support";
 
@@ -48,7 +52,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 		page.getByText("Synced 3 trades and 1 account entry."),
 	).toBeVisible();
 
-	const section = page.getByRole("region", { name: "Exness connections" });
+	const section = page.getByRole("region", { name: "Broker connections" });
 	await expect(section.getByText("Connected", { exact: true })).toBeVisible();
 	await expect(
 		section.getByText("Balance", { exact: true }).locator(".."),
@@ -75,9 +79,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Disconnect" })
 		.click();
-	await expect(
-		section.getByText("No Exness account is connected."),
-	).toBeVisible();
+	await expect(section.getByText("No broker is connected.")).toBeVisible();
 	await open(page, "/journal");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toHaveCount(2);
 });
@@ -92,7 +94,7 @@ test("a wrong private key says what to fix and saves nothing", async ({
 		"The private key does not match the API key.",
 	);
 	await dialog.getByRole("button", { name: "Cancel" }).click();
-	await expect(page.getByText("No Exness account is connected.")).toBeVisible();
+	await expect(page.getByText("No broker is connected.")).toBeVisible();
 });
 
 test("a synced deposit that is already in the journal waits for a decision", async ({
@@ -110,7 +112,7 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	await open(page, "/settings");
 	const dialog = await connect(page, FAKE_PRIVATE_KEY, "Main account");
 	await expect(dialog).toBeHidden();
-	const section = page.getByRole("region", { name: "Exness connections" });
+	const section = page.getByRole("region", { name: "Broker connections" });
 	await expect(section).toContainText("1 record needs your decision.");
 	await expect(section).toContainText(
 		"The journal matches the Exness balance.",
@@ -127,4 +129,39 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	await expect(section).toContainText(
 		"The journal matches the Exness balance.",
 	);
+});
+
+test("a user connects Binance and sees each position as one trade", async ({
+	page,
+}) => {
+	await signUp(page);
+	await open(page, "/settings");
+	await page.getByRole("button", { name: "Connect Binance" }).click();
+	const dialog = page.getByRole("dialog", { name: "Connect Binance" });
+	await expect(dialog.getByLabel("Exness account number")).toHaveCount(0);
+	await dialog.getByLabel("API key").fill(FAKE_BINANCE_KEY);
+	await dialog.getByLabel("Secret key").fill("wrong");
+	await dialog.getByRole("button", { name: "Connect and sync" }).click();
+	await expect(dialog).toContainText(
+		"Enter the secret key that Binance showed",
+	);
+	await dialog.getByLabel("Secret key").fill(FAKE_BINANCE_SECRET);
+	await dialog.getByRole("button", { name: "Connect and sync" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(
+		page.getByText("Synced 3 trades and 1 account entry."),
+	).toBeVisible();
+
+	const section = page.getByRole("region", { name: "Broker connections" });
+	await expect(section).toContainText("Binance FakeAlias");
+	await expect(section).toContainText(
+		"The journal matches the Binance balance.",
+	);
+
+	await open(page, "/journal");
+	await expect(page.getByRole("link", { name: /BTCUSDT/ })).toHaveCount(1);
+	await expect(page.getByRole("link", { name: /ETHUSDT/ })).toHaveCount(2);
+	await expect(
+		page.getByRole("region", { name: "Binance sync" }),
+	).toContainText("Synced with Binance");
 });
