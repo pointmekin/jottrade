@@ -223,8 +223,10 @@ describe("rows from Binance records", () => {
 });
 
 describe("positions that are older than the ledger", () => {
+	const startTicket = (symbol: string, positionSide: string) =>
+		`start:3:${symbol}:${positionSide}`;
 	const deals = [fill(9, 5, -2, 120, { profit: "40" }), pnl(9, 5, "40")];
-	const starts = startingDeals(deals, [], 3, at(0)).map((start) => ({
+	const starts = startingDeals(deals, [], at(0), startTicket).map((start) => ({
 		...start,
 		storedAt: 0,
 		isProcessed: false,
@@ -262,7 +264,7 @@ describe("positions that are older than the ledger", () => {
 
 	it("does not make a start when the trades explain the position", () => {
 		expect(
-			startingDeals([fill(1, 1, 2, 100)], [position("2")], 3, at(0)),
+			startingDeals([fill(1, 1, 2, 100)], [position("2")], at(0), startTicket),
 		).toEqual([]);
 	});
 });

@@ -260,6 +260,32 @@ describe.skipIf(!verifyUrl)("Binance sync on the seeded database", () => {
 		expect(await readTrades(portfolioId)).toEqual(before);
 	});
 
+	it("continues the open trade after a reconnect when its first fill is too old to read", async () => {
+		const { connectionId, portfolioId } = await connect();
+		const openId = (await readTrades(portfolioId))[2].id;
+		await broker.disconnectBroker({ data: { connectionId } });
+		for (const item of [...account.fills, ...account.income])
+			item.time -= 100 * 24 * HOUR_MS;
+
+		const again = await connect(portfolioId);
+		expect(again).toMatchObject({ needsReview: 0, error: null });
+		expect(await readTrades(portfolioId)).toHaveLength(3);
+
+		account.trade({
+			at: ago(1),
+			symbol: "ETHUSDT",
+			quantity: -0.5,
+			price: 3200,
+		});
+		expect(await sync(again.connectionId)).toMatchObject({ trades: 1 });
+		const all = await readTrades(portfolioId);
+		expect(all).toHaveLength(3);
+		expect(all.find((trade) => trade.id === openId)).toMatchObject({
+			status: TradeStatus.Closed,
+			netPnl: "50",
+		});
+	});
+
 	it("refuses a key of another account, a second connection and another currency", async () => {
 		const { connectionId } = await connect();
 		await expect(connect()).rejects.toThrow("already has a connection");

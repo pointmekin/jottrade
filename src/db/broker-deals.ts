@@ -13,6 +13,7 @@ import {
 	type StoredDeal,
 } from "@/lib/broker-ledger";
 import { ImportAction, type ImportCommitPlan } from "@/lib/import-batch";
+import { TradeStatus } from "@/lib/trade";
 
 const INSERT_CHUNK = 500;
 
@@ -107,6 +108,34 @@ export async function loadKnownEntries(
 	return new Map(
 		rows.flatMap(({ ticket, time, price }) =>
 			ticket && price ? [[ticket, { time: time.toISOString(), price }]] : [],
+		),
+	);
+}
+
+/** The tickets of the open trades that an earlier connection made, by symbol and side. */
+export async function loadOpenTickets(
+	userId: string,
+	portfolioId: number,
+	brokerSource: string,
+): Promise<Map<string, string>> {
+	const rows = await db
+		.select({
+			symbol: trades.symbol,
+			side: trades.side,
+			ticket: trades.brokerTicket,
+		})
+		.from(trades)
+		.where(
+			and(
+				eq(trades.userId, userId),
+				eq(trades.portfolioId, portfolioId),
+				eq(trades.brokerSource, brokerSource),
+				eq(trades.status, TradeStatus.Open),
+			),
+		);
+	return new Map(
+		rows.flatMap(({ symbol, side, ticket }) =>
+			ticket ? [[`${symbol}:${side}`, ticket]] : [],
 		),
 	);
 }

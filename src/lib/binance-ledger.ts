@@ -4,7 +4,7 @@ import type { LedgerDeal } from "./broker-ledger";
 export const BinanceDealType = {
 	/** A trade: it moves a position. `profit` repeats what a REALIZED_PNL record books. */
 	Fill: "fill",
-	/** The size of a position before the first trade in the ledger. */
+	/** The size of a position before the first trade in the ledger. Its deal ID is the ticket of the trade. */
 	Start: "start",
 	// The rest are the income types of Binance. They are the only source of money.
 	RealizedPnl: "REALIZED_PNL",

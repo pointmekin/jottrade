@@ -48,7 +48,7 @@ const NEW_ACCOUNT = "new";
 const SCOPE: Record<Broker, string> = {
 	[Broker.Exness]: "JotTrade reads your trades, deposits and balance.",
 	[Broker.Binance]:
-		"JotTrade reads the trades, transfers and balance of your USDⓈ-M Futures account. Spot, COIN-M and options are not included.",
+		"JotTrade reads the trades, transfers and balance of your USD-M Futures account. Spot, COIN-M and options are not included.",
 };
 
 export function ConnectBrokerDialog({

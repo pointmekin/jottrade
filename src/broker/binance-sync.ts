@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import {
 	loadKnownEntries,
+	loadOpenTickets,
 	loadPendingDeals,
 	readOutsideFees,
 	storeDeals,
@@ -13,8 +14,11 @@ import {
 } from "@/lib/binance-ledger";
 import { startingDeals } from "@/lib/binance-positions";
 import { buildBinanceRows } from "@/lib/binance-rows";
+import { Broker } from "@/lib/broker";
 import type { BrokerAccountSnapshot } from "@/lib/broker-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { TradeSide } from "@/lib/trade";
 import {
 	type BinanceClient,
 	createBinanceClient,
@@ -249,6 +253,28 @@ function accountFigures({ assets }: BinanceAccount) {
 	};
 }
 
+/** After a reconnect, an old position keeps the trade that the journal already has. */
+async function findStarts(
+	{ id, userId, portfolioId }: SyncInput["connection"],
+	ledger: BinanceDeal[],
+	positions: BinancePosition[],
+	startedAt: number,
+) {
+	const tickets = await loadOpenTickets(
+		userId,
+		portfolioId,
+		BROKER_SYNC_SOURCES[Broker.Binance],
+	);
+	return startingDeals(
+		ledger,
+		positions,
+		new Date(startedAt).toISOString(),
+		(symbol, positionSide, isLong) =>
+			tickets.get(`${symbol}:${isLong ? TradeSide.Long : TradeSide.Short}`) ??
+			`start:${id}:${symbol}:${positionSide}`,
+	);
+}
+
 async function syncBinance({
 	connection,
 	key,
@@ -267,12 +293,7 @@ async function syncBinance({
 	]);
 	const starts = connection.syncedThrough
 		? []
-		: startingDeals(
-				ledger,
-				positions,
-				connection.id,
-				new Date(startedAt).toISOString(),
-			);
+		: await findStarts(connection, ledger, positions, startedAt);
 	await storeDeals(connection.id, starts);
 	const known = new Set(ledger.map((deal) => deal.dealId));
 	const deals = [
@@ -306,7 +327,7 @@ async function syncBinance({
 	const snapshot: BrokerAccountSnapshot = {
 		...accountFigures(account),
 		name: "Binance Futures",
-		type: "USDⓈ-M Futures",
+		type: "USD-M Futures",
 		isDemo: false,
 		currency: DEFAULT_CURRENCY,
 		leverage: null,
