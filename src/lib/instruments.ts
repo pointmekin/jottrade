@@ -101,6 +101,18 @@ export function resolveInstrumentSpec(symbol: string): InstrumentSpec {
 	const exactMatch = instrumentRegistry.get(normalizedSymbol);
 	if (exactMatch) return exactMatch;
 
+	// Crypto exchanges quote in USDT. XAUUSDT is one ounce, not a XAUUSD lot.
+	if (normalizedSymbol.endsWith("USDT") && normalizedSymbol !== "USDT")
+		return {
+			symbol: normalizedSymbol,
+			kind: "UNIT",
+			quantityUnit: "UNITS",
+			contractSize: 1,
+			baseCurrency: null,
+			quoteCurrency: "USD",
+			pipSize: null,
+		};
+
 	for (const [registeredSymbol, spec] of instrumentRegistry) {
 		if (normalizedSymbol.startsWith(registeredSymbol)) return spec;
 	}

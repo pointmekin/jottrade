@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BrokerError } from "@/broker/broker-error";
 import {
 	credentialScope,
 	decryptBrokerKey,
 	encryptBrokerKey,
 } from "@/broker/credentials";
-import { createExnessClient, ExnessError } from "@/broker/exness-client";
+import { createExnessClient } from "@/broker/exness-client";
+import { Broker } from "@/lib/broker";
 import { connectBrokerSchema, describeSync } from "@/lib/broker-connection";
 import {
 	FAKE_API_KEY,
@@ -105,7 +107,7 @@ describe("Exness client", () => {
 		const error = await createExnessClient(key, account.id)
 			.account()
 			.catch((cause: unknown) => cause);
-		expect(error).toBeInstanceOf(ExnessError);
+		expect(error).toBeInstanceOf(BrokerError);
 		expect(error).toMatchObject({
 			isKeyProblem: true,
 			message: expect.stringMatching(message),
@@ -133,7 +135,12 @@ describe("Exness client", () => {
 
 describe("broker forms and messages", () => {
 	it("accepts both key formats that Exness supports and no other", () => {
-		const input = { accountId: "123", portfolioId: null, apiKey: FAKE_API_KEY };
+		const input = {
+			broker: Broker.Exness,
+			accountId: "123",
+			portfolioId: null,
+			apiKey: FAKE_API_KEY,
+		};
 		const isValid = (privateKey: string) =>
 			connectBrokerSchema.safeParse({ ...input, privateKey }).success;
 		expect(isValid("ab".repeat(64))).toBe(true);

@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { localUrl } from "../db/local";
+import { sampleBinance, startFakeBinance } from "./fake-binance";
 import { sampleAccount, startFakeExness } from "./fake-exness";
 
 const USAGE = `Usage: npm run verify -- [--no-build] [playwright test arguments]
@@ -38,6 +39,7 @@ const DATABASE_TESTS = [
 	"src/test/session-insights.integration.test.ts",
 	"src/test/review-next-action.integration.test.ts",
 	"src/test/broker-sync.integration.test.ts",
+	"src/test/binance-sync.integration.test.ts",
 ];
 // Blank optional integrations, so a developer's .env never reaches the run.
 const BLANK_KEYS = [
@@ -138,6 +140,7 @@ async function main(argv: string[]) {
 	const inherited = { ...process.env };
 	delete inherited.NODE_ENV;
 	const exness = await startFakeExness(sampleAccount());
+	const binance = await startFakeBinance(sampleBinance());
 	const env: NodeJS.ProcessEnv = {
 		...inherited,
 		...Object.fromEntries(BLANK_KEYS.map((key) => [key, ""])),
@@ -146,6 +149,7 @@ async function main(argv: string[]) {
 		BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
 		BETTER_AUTH_URL: baseUrl,
 		EXNESS_API_URL: exness.url,
+		BINANCE_API_URL: binance.url,
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
 		VERIFY_DATABASE_URL: databaseUrl,
@@ -186,6 +190,7 @@ async function main(argv: string[]) {
 		console.log("\n✔ Verification passed.");
 	} finally {
 		exness.stop();
+		binance.stop();
 		console.log(`\n▶ Cleanup: drop ${database}`);
 		const [command, args] = tsx("scripts/db/cli.ts", "drop");
 		const drop = await exec(command, args, env).catch((error: unknown) => {

@@ -12,13 +12,14 @@ import {
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { useSyncResult } from "@/hooks/use-broker";
+import { BROKER_INFO } from "@/lib/broker";
 import {
 	type BrokerConnectionView,
 	type BrokerKeyInput,
-	brokerKeySchema,
+	brokerKeySchemas,
 } from "@/lib/broker-connection";
 import { updateBrokerKey } from "@/server/brokerActions";
-import { BrokerKeySteps, BrokerTextField } from "./broker-key-fields";
+import { BrokerKeyInputs, BrokerKeySteps } from "./broker-key-fields";
 
 export function UpdateKeyDialog({
 	connection,
@@ -35,13 +36,13 @@ export function UpdateKeyDialog({
 				<DialogHeader>
 					<DialogTitle>Update API key</DialogTitle>
 					<DialogDescription>
-						For Exness account {connection.externalAccountId}. The new key
-						replaces the saved one.
+						For {BROKER_INFO[connection.broker].name} account{" "}
+						{connection.externalAccountId}. The new key replaces the saved one.
 					</DialogDescription>
 				</DialogHeader>
-				<BrokerKeySteps />
+				<BrokerKeySteps broker={connection.broker} />
 				<UpdateKeyForm
-					connectionId={connection.id}
+					connection={connection}
 					onDone={() => onOpenChange(false)}
 				/>
 			</DialogContent>
@@ -50,20 +51,20 @@ export function UpdateKeyDialog({
 }
 
 function UpdateKeyForm({
-	connectionId,
+	connection,
 	onDone,
 }: {
-	connectionId: number;
+	connection: BrokerConnectionView;
 	onDone: () => void;
 }) {
 	const showResult = useSyncResult();
 	const form = useForm<BrokerKeyInput>({
-		resolver: zodResolver(brokerKeySchema),
+		resolver: zodResolver(brokerKeySchemas[connection.broker]),
 		defaultValues: { apiKey: "", privateKey: "" },
 	});
 	const update = useMutation({
 		mutationFn: (key: BrokerKeyInput) =>
-			updateBrokerKey({ data: { ...key, connectionId } }),
+			updateBrokerKey({ data: { ...key, connectionId: connection.id } }),
 		onSuccess: (result) => {
 			showResult(result);
 			onDone();
@@ -75,13 +76,7 @@ function UpdateKeyForm({
 				onSubmit={form.handleSubmit((values) => update.mutate(values))}
 				className="space-y-4"
 			>
-				<BrokerTextField control={form.control} name="apiKey" label="API key" />
-				<BrokerTextField
-					control={form.control}
-					name="privateKey"
-					label="Private signing key"
-					isSecret
-				/>
+				<BrokerKeyInputs control={form.control} broker={connection.broker} />
 				{update.isError && (
 					<p role="alert" className="text-sm text-destructive">
 						{update.error.message}

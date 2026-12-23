@@ -1,5 +1,6 @@
 import { AccountEntryKind } from "./account-entry";
 import type { ImportedAdjustment } from "./adjustment-import";
+import { Broker } from "./broker";
 import { priceReturnPercent } from "./finance";
 import { sha256Hex } from "./hash";
 import {
@@ -11,10 +12,20 @@ import {
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
-export const BROKER_SYNC_SOURCE = "exness_api";
 const EXNESS_CSV_SOURCE = "exness";
-const brokerSource = (value: { brokerRecordId?: string }) =>
-	value.brokerRecordId ? BROKER_SYNC_SOURCE : EXNESS_CSV_SOURCE;
+export const BROKER_SYNC_SOURCES: Record<Broker, string> = {
+	[Broker.Exness]: "exness_api",
+	[Broker.Binance]: "binance_api",
+};
+/** True for a record that a sync made, not a CSV file or the user. */
+export const isSyncSource = (source: string | null) =>
+	source !== null && Object.values(BROKER_SYNC_SOURCES).includes(source);
+function brokerSource(value: { brokerRecordId?: string; brokerName?: string }) {
+	if (!value.brokerRecordId) return EXNESS_CSV_SOURCE;
+	return value.brokerName === Broker.Binance
+		? BROKER_SYNC_SOURCES[Broker.Binance]
+		: BROKER_SYNC_SOURCES[Broker.Exness];
+}
 
 const FUNDING_KINDS: Record<string, AccountEntryKind> = {
 	Deposit: AccountEntryKind.Deposit,
@@ -81,11 +92,11 @@ export function recordAccountNet(record: BrokerRecord | null): string {
 		return "0";
 	return recordNet(record);
 }
-/** The Exness deal ID identifies a synced row, so a changed detail never makes a second record. */
+/** The broker deal ID identifies a synced row, so a changed detail never makes a second record. */
 export function brokerRecordFingerprint(
 	userId: string,
 	portfolioId: number,
-	kind: ImportKind,
+	record: BrokerRecord,
 	brokerRecordId: string,
 ): Promise<string> {
 	return sha256Hex(
@@ -93,8 +104,8 @@ export function brokerRecordFingerprint(
 			2,
 			userId,
 			portfolioId,
-			BROKER_SYNC_SOURCE,
-			kind,
+			record.brokerSource,
+			record.kind,
 			brokerRecordId,
 		]),
 	);

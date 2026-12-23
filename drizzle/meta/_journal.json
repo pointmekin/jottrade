@@ -127,6 +127,13 @@
       "when": 1797890139779,
       "tag": "0017_broker_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798021252663,
+      "tag": "0018_broker_kind",
+      "breakpoints": true
     }
   ]
 }

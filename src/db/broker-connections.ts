@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { isUniqueViolation } from "@/db/unique-violation";
 import { AccountKind } from "@/lib/account";
+import { BROKER_INFO, type Broker } from "@/lib/broker";
 import {
 	BROKER_SYNC_STALE_MS,
 	type BrokerAccountSnapshot,
@@ -43,15 +44,15 @@ export async function requireOwnedConnection(
 }
 
 type NewConnection = Pick<
-	typeof brokerConnections.$inferInsert,
-	"userId" | "externalAccountId" | "encryptedKey" | "keyHint"
+	BrokerConnection,
+	"userId" | "broker" | "externalAccountId" | "encryptedKey" | "keyHint"
 >;
 
 /** The database error text holds the query values, so it must not reach the browser. */
-const connectionError = (error: unknown) =>
+const connectionError = (error: unknown, broker: Broker) =>
 	new Error(
 		isUniqueViolation(error)
-			? "This account already has an Exness connection."
+			? `This ${BROKER_INFO[broker].name} account or JotTrade account already has a connection.`
 			: "JotTrade could not save the connection. Try again.",
 	);
 
@@ -64,7 +65,7 @@ export async function insertConnection(
 		.values({ ...values, portfolioId })
 		.returning()
 		.catch((error: unknown) => {
-			throw connectionError(error);
+			throw connectionError(error, values.broker);
 		});
 	return created;
 }
@@ -84,7 +85,7 @@ export async function insertConnectionWithAccount(
 				id: portfolioId,
 				userId: values.userId,
 				name: account.name,
-				description: "Synced from Exness",
+				description: `Synced from ${BROKER_INFO[values.broker].name}`,
 				kind: account.isDemo ? AccountKind.Demo : AccountKind.Real,
 				currency: account.currency,
 				isDefault: false,
@@ -95,7 +96,7 @@ export async function insertConnectionWithAccount(
 				.returning(),
 		])
 		.catch((error: unknown) => {
-			throw connectionError(error);
+			throw connectionError(error, values.broker);
 		});
 	return created;
 }
@@ -216,6 +217,7 @@ const firstActivity = sql<string | null>`to_char(LEAST(
 const balanceDifference = (account: BrokerAccountSnapshot, journal: string) =>
 	new Decimal(account.balance)
 		.minus(account.openCharges)
+		.plus(account.outsideFees ?? 0)
 		.minus(journal)
 		.toFixed(2);
 
@@ -226,6 +228,7 @@ export async function readConnections(
 		db
 			.select({
 				id: brokerConnections.id,
+				broker: brokerConnections.broker,
 				portfolioId: brokerConnections.portfolioId,
 				portfolioName: portfolios.name,
 				externalAccountId: brokerConnections.externalAccountId,

@@ -20,7 +20,7 @@ Use StonkJournal as the product reference: a free, simple trading journal that k
 
 ## Operating Context
 
-The user records trades manually or imports broker data, currently from Exness, through its API or its MT4/MT5 CSV export format. They review results through a dashboard, performance statistics, a journal, strategies, and a calendar. Keyboard shortcuts should make frequent interactions faster.
+The user records trades manually or imports broker data, from Exness through its API or its MT4/MT5 CSV export format, or from Binance USDⓈ-M Futures through its API. They review results through a dashboard, performance statistics, a journal, strategies, and a calendar. Keyboard shortcuts should make frequent interactions faster.
 
 ## Capabilities and Constraints
 
@@ -28,7 +28,7 @@ Current product capabilities evidenced in the repository include:
 
 - Email/password and Google authentication for private user data.
 - Manual trade entry and editing.
-- Read-only Exness account sync: trades, open positions, deposits, withdrawals, fees and account figures.
+- Read-only Exness and Binance USDⓈ-M Futures account sync: trades, open positions, deposits, withdrawals, fees and account figures.
 - MT4/MT5 CSV import compatible with the current Exness workflow, including import preview.
 - A dashboard with balance, P&L, active-trade, win-rate, profit-factor, equity-curve, risk, and performance analysis.
 - A trade journal with filtering and trade details.

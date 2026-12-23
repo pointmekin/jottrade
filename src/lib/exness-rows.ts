@@ -1,4 +1,12 @@
 import Decimal from "decimal.js";
+import {
+	BROKER_RECORD_COLUMN,
+	type KnownEntry,
+	type LedgerDeal,
+	OPENING_STOP_COLUMN,
+	OPENING_TARGET_COLUMN,
+	type StoredDeal,
+} from "./broker-ledger";
 import type { CsvRow } from "./import-values";
 
 export const ExnessDealType = {
@@ -12,26 +20,6 @@ export const ExnessDealType = {
 	ExnessDollar: "exness_dollar",
 } as const;
 
-/** One Exness deal, with the stop, target and close reason of the order that made it. */
-export type LedgerDeal = {
-	dealId: string;
-	positionId: string | null;
-	type: string;
-	time: string;
-	direction: string | null;
-	symbol: string | null;
-	volume: string | null;
-	price: string | null;
-	profit: string;
-	commission: string | null;
-	stopLoss: string | null;
-	takeProfit: string | null;
-	closeReason: string | null;
-};
-
-/** `storedAt` is the time of the sync that first read the deal. */
-export type StoredDeal = LedgerDeal & { storedAt: number };
-
 export type OpenPosition = {
 	positionId: string;
 	direction: string;
@@ -41,19 +29,12 @@ export type OpenPosition = {
 	time: string;
 };
 
-/** The entry of a position whose opening deal is older than the ledger. */
-export type KnownEntry = { time: string; price: string };
-
 export type ExnessRows = {
 	trades: CsvRow[];
 	adjustments: CsvRow[];
 	/** Commission and swap already charged for positions that are still open. */
 	openCharges: string;
 };
-
-export const BROKER_RECORD_COLUMN = "broker_record_id";
-export const OPENING_STOP_COLUMN = "opening_stop_loss";
-export const OPENING_TARGET_COLUMN = "opening_take_profit";
 
 const FUNDING_LABELS: Record<string, string> = {
 	[ExnessDealType.NullCompensation]: "Negative balance compensation",

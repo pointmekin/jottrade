@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSyncBroker } from "@/hooks/use-broker";
 import { AccountKind } from "@/lib/account";
+import { BROKER_INFO } from "@/lib/broker";
 import {
 	type BrokerAccountSnapshot,
 	BrokerConnectionStatus,
@@ -71,11 +72,12 @@ export function BrokerConnectionCard({
 }
 
 const describeAccount = ({
+	broker,
 	account,
 	externalAccountId,
 }: BrokerConnectionView) =>
 	[
-		`Exness ${externalAccountId}`,
+		`${BROKER_INFO[broker].name} ${externalAccountId}`,
 		account?.type,
 		account?.leverage && `1:${account.leverage}`,
 	]

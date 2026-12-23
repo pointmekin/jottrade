@@ -95,6 +95,18 @@ describe("resolveInstrumentSpec", () => {
 		});
 	});
 
+	it.each(["XAUUSDT", "EURUSDT", "BTCUSDT"])(
+		"counts %s in units and dollars, not in lots",
+		(symbol) => {
+			expect(resolveInstrumentSpec(symbol)).toMatchObject({
+				symbol,
+				kind: "UNIT",
+				contractSize: 1,
+				quoteCurrency: "USD",
+			});
+		},
+	);
+
 	it("falls back to unit-based behavior for unknown instruments", () => {
 		expect(resolveInstrumentSpec("AAPL")).toEqual({
 			symbol: "AAPL",

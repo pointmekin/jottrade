@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchExnessRows } from "@/lib/exness-match";
+import { matchBrokerRows } from "@/lib/broker-match";
 import {
 	type BrokerAdjustment,
 	type BrokerTrade,
@@ -8,7 +8,7 @@ import {
 	type ImportPreviewRow,
 } from "@/lib/import-batch";
 import type { ExistingImportRecord } from "@/lib/import-matching";
-import { BROKER_SYNC_SOURCE } from "@/lib/import-record";
+import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 
 const trade = (values: Partial<BrokerTrade> = {}): BrokerTrade => ({
@@ -24,7 +24,7 @@ const trade = (values: Partial<BrokerTrade> = {}): BrokerTrade => ({
 	fees: "0",
 	netPnl: "50",
 	returnPercent: null,
-	brokerSource: BROKER_SYNC_SOURCE,
+	brokerSource: BROKER_SYNC_SOURCES.EXNESS,
 	brokerTicket: "500",
 	brokerProfit: "50",
 	brokerCommission: "0",
@@ -73,8 +73,8 @@ const saved = (
 const match = (
 	rows: ImportPreviewRow[],
 	existing: ExistingImportRecord[],
-	identities: Parameters<typeof matchExnessRows>[2] = [],
-) => matchExnessRows(rows, existing, identities);
+	identities: Parameters<typeof matchBrokerRows>[2] = [],
+) => matchBrokerRows(rows, existing, identities);
 
 const csvTrade = trade({
 	symbol: "EURUSD",
@@ -83,7 +83,7 @@ const csvTrade = trade({
 	brokerSource: "exness_csv",
 });
 
-describe("matching of Exness rows with the journal", () => {
+describe("matching of synced rows with the journal", () => {
 	it("inserts a new trade", () => {
 		expect(match([row(trade())], [])[0].action).toBe(ImportAction.Insert);
 	});

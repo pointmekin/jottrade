@@ -29,17 +29,35 @@ import {
 } from "@/components/ui/select";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useBrokerConnections, useSyncResult } from "@/hooks/use-broker";
+import { BROKER_INFO, Broker } from "@/lib/broker";
 import {
 	type ConnectBrokerInput,
-	connectBrokerSchema,
+	connectBrokerSchemas,
 } from "@/lib/broker-connection";
 import { QueryKey } from "@/lib/query-keys";
 import { connectBroker } from "@/server/brokerActions";
-import { BrokerKeySteps, BrokerTextField } from "./broker-key-fields";
+import {
+	BrokerKeyInputs,
+	BrokerKeySteps,
+	BrokerTextField,
+} from "./broker-key-fields";
 
 const NEW_ACCOUNT = "new";
 
-export function ConnectBrokerDialog({ trigger }: { trigger: React.ReactNode }) {
+/** What each broker sync covers, so a user of another product does not expect it. */
+const SCOPE: Record<Broker, string> = {
+	[Broker.Exness]: "JotTrade reads your trades, deposits and balance.",
+	[Broker.Binance]:
+		"JotTrade reads the trades, transfers and balance of your USDⓈ-M Futures account. Spot, COIN-M and options are not included.",
+};
+
+export function ConnectBrokerDialog({
+	broker,
+	trigger,
+}: {
+	broker: Broker;
+	trigger: React.ReactNode;
+}) {
 	const [open, setOpen] = useState(false);
 	const [isPending, setIsPending] = useState(false);
 	return (
@@ -47,14 +65,15 @@ export function ConnectBrokerDialog({ trigger }: { trigger: React.ReactNode }) {
 			<DialogTrigger asChild>{trigger}</DialogTrigger>
 			<DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Connect Exness</DialogTitle>
+					<DialogTitle>Connect {BROKER_INFO[broker].name}</DialogTitle>
 					<DialogDescription>
-						JotTrade reads your trades, deposits and balance. It has no function
-						to place, change or close an order.
+						{SCOPE[broker]} It has no function to place, change or close an
+						order.
 					</DialogDescription>
 				</DialogHeader>
-				<BrokerKeySteps />
+				<BrokerKeySteps broker={broker} />
 				<ConnectForm
+					broker={broker}
 					onPendingChange={setIsPending}
 					onClose={() => setOpen(false)}
 				/>
@@ -64,9 +83,11 @@ export function ConnectBrokerDialog({ trigger }: { trigger: React.ReactNode }) {
 }
 
 function ConnectForm({
+	broker,
 	onPendingChange,
 	onClose,
 }: {
+	broker: Broker;
 	onPendingChange: (isPending: boolean) => void;
 	onClose: () => void;
 }) {
@@ -74,8 +95,9 @@ function ConnectForm({
 	const { setActiveAccount } = useAccounts();
 	const showResult = useSyncResult();
 	const form = useForm<ConnectBrokerInput>({
-		resolver: zodResolver(connectBrokerSchema),
+		resolver: zodResolver(connectBrokerSchemas[broker]),
 		defaultValues: {
+			broker,
 			accountId: "",
 			apiKey: "",
 			privateKey: "",
@@ -100,19 +122,15 @@ function ConnectForm({
 				onSubmit={form.handleSubmit((values) => connect.mutate(values))}
 				className="space-y-4"
 			>
-				<BrokerTextField
-					control={form.control}
-					name="accountId"
-					label="Exness account number"
-					inputMode="numeric"
-				/>
-				<BrokerTextField control={form.control} name="apiKey" label="API key" />
-				<BrokerTextField
-					control={form.control}
-					name="privateKey"
-					label="Private signing key"
-					isSecret
-				/>
+				{broker === Broker.Exness && (
+					<BrokerTextField
+						control={form.control}
+						name="accountId"
+						label="Exness account number"
+						inputMode="numeric"
+					/>
+				)}
+				<BrokerKeyInputs control={form.control} broker={broker} />
 				<FormField
 					control={form.control}
 					name="portfolioId"
@@ -131,8 +149,9 @@ function ConnectForm({
 				)}
 				<p className="text-xs text-muted-foreground">
 					JotTrade encrypts the key before it saves it, and never shows it
-					again. The first sync covers the last 30 days, which is all that
-					Exness offers.
+					again. The first sync covers the last {BROKER_INFO[broker].history},
+					which is all that {BROKER_INFO[broker].name} offers.
+					{broker === Broker.Binance && " USDT and USDC count as US dollars."}
 				</p>
 				<DialogFooter className="gap-2">
 					<Button

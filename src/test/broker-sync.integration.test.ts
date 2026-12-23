@@ -11,6 +11,7 @@ import {
 	vi,
 } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
+import { Broker } from "@/lib/broker";
 import { BrokerConnectionStatus } from "@/lib/broker-connection";
 import { ImportAction, ImportKind } from "@/lib/import-batch";
 import { TradeSide, TradeStatus } from "@/lib/trade";
@@ -103,7 +104,12 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 	}
 	const connect = (portfolioId: number | null = null) =>
 		broker.connectBroker({
-			data: { ...KEY, accountId: account.id, portfolioId },
+			data: {
+				broker: Broker.Exness,
+				...KEY,
+				accountId: account.id,
+				portfolioId,
+			},
 		});
 	const sync = (connectionId: number) =>
 		broker.syncBroker({ data: { connectionId } });
@@ -370,7 +376,7 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 
 	it("refuses a second connection of one Exness account", async () => {
 		await connect();
-		await expect(connect()).rejects.toThrow("already has an Exness connection");
+		await expect(connect()).rejects.toThrow("already has a connection");
 	});
 
 	it("runs one sync of an account at a time", async () => {

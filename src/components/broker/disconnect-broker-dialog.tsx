@@ -10,6 +10,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { BROKER_INFO, Broker } from "@/lib/broker";
 import type { BrokerConnectionView } from "@/lib/broker-connection";
 import { invalidateImportQueries, QueryKey } from "@/lib/query-keys";
 import { disconnectBroker } from "@/server/brokerActions";
@@ -23,6 +24,7 @@ export function DisconnectBrokerDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const { name } = BROKER_INFO[connection.broker];
 	const queryClient = useQueryClient();
 	const disconnect = useMutation({
 		mutationFn: () =>
@@ -30,7 +32,7 @@ export function DisconnectBrokerDialog({
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: [QueryKey.BrokerConnections] });
 			invalidateImportQueries(queryClient);
-			toast.success("Exness disconnected");
+			toast.success(`${name} disconnected`);
 			onOpenChange(false);
 		},
 	});
@@ -42,12 +44,16 @@ export function DisconnectBrokerDialog({
 			<AlertDialogContent className="border-border bg-popover text-popover-foreground">
 				<AlertDialogHeader>
 					<AlertDialogTitle>
-						Disconnect Exness {connection.externalAccountId}?
+						Disconnect {name} {connection.externalAccountId}?
 					</AlertDialogTitle>
 					<AlertDialogDescription>
 						JotTrade deletes the saved API key and stops the sync. The trades
 						and account entries stay in {connection.portfolioName}. Also delete
-						the key in your Exness Personal Area.
+						the key in{" "}
+						{connection.broker === Broker.Binance
+							? "Binance API Management"
+							: "your Exness Personal Area"}
+						.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{disconnect.isError && (
