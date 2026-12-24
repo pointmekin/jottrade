@@ -111,6 +111,9 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 				: cached,
 		);
 		if (wasReading) void queryClient.invalidateQueries({ queryKey });
+		// The first save creates the draft, so a day with no trades gets a row.
+		if (draft.revision === 0)
+			void queryClient.invalidateQueries({ queryKey: [QueryKey.ReviewList] });
 		return saved;
 	};
 	const autosave = useReviewAutosave(
@@ -187,7 +190,7 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 				queryKey,
 				(cached) => cached && { ...cached, commitmentKept: kept },
 			);
-			return refresh([QueryKey.ReviewPeriod]);
+			return refresh([QueryKey.ReviewPeriod, QueryKey.ReviewList]);
 		},
 	});
 

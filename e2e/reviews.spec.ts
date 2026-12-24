@@ -125,8 +125,14 @@ test("text typed just before another day opens is still there on the way back", 
 	await page.getByRole("button", { name: "Previous day" }).click();
 	await expect(heading).not.toHaveText(day);
 	await expect(plan).toHaveValue("");
+	// A day with no trades gets a row in the list with its first saved words.
+	const days = page.getByRole("navigation", { name: "Your days" });
+	const emptyDay = days.locator("[aria-current]");
+	const emptyDayName = (await emptyDay.textContent()) ?? "";
+	await plan.fill("Rest.");
 	await page.getByRole("button", { name: "Next day" }).click();
 	await expect(heading).toHaveText(day);
+	await expect(days.getByRole("link", { name: emptyDayName })).toBeVisible();
 	await expect(plan).toHaveValue(PLAN);
 	await page.reload();
 	await expect(plan).toHaveValue(PLAN);
