@@ -24,7 +24,7 @@ export function OnboardingGuide() {
 			/>
 			<div className="flex items-center justify-between gap-5">
 				<p className="text-sm text-muted-foreground">
-					You hid the checklist on the dashboard. Show it again to finish setup.
+					You hid the checklist on Home. Show it again to finish setup.
 				</p>
 				<Button
 					variant="outline"

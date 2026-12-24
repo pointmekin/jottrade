@@ -256,7 +256,7 @@ describe("rule violations in the review", () => {
 		expect(found.textContent).toContain("Risk per trade: 1 violated");
 		expect(
 			within(found)
-				.getByRole("link", { name: "Open the week in the dashboard" })
+				.getByRole("link", { name: "Open the week on Home" })
 				.getAttribute("href"),
 		).toBe(
 			"/home?period=custom&dateFrom=2026-10-05T04%3A00%3A00.000Z&dateTo=2026-10-12T03%3A59%3A59.999Z#rule-compliance",

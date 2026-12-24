@@ -70,7 +70,7 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 						definition={
 							<p>
 								Wins over wins plus losses. Breakeven (scratch) trades are left
-								out of both, as on the dashboard.
+								out of both, as on Home.
 							</p>
 						}
 					/>

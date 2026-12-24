@@ -102,7 +102,7 @@ export function ViolationItem({
 						}}
 						className={LINK_CLASS}
 					>
-						Open the day in the journal
+						Open the day in Trades
 					</Link>
 				)}
 			</p>

@@ -64,7 +64,7 @@ function SignIn() {
 				steps: ["Setup", "Execution", "Review"],
 			}}
 			title="Welcome back"
-			description="Sign in to continue to your dashboard."
+			description="Sign in to continue to your journal."
 			error={flow.error}
 			loading={isPending || !!session}
 			fields={2}

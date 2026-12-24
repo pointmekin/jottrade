@@ -23,7 +23,7 @@ const EXPIRED_CODES = new Set([
 const TWO_FACTOR_ASIDE = {
 	heading: "Confirm that it is you.",
 	description: "Your account uses two-factor authentication.",
-	steps: ["Password", "Code", "Dashboard"],
+	steps: ["Password", "Code", "Home"],
 };
 
 function TwoFactorChallenge() {
