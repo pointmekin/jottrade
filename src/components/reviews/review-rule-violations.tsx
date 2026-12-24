@@ -71,7 +71,7 @@ function WeekViolations({
 				hash={RULE_COMPLIANCE_ID}
 				className="inline-flex min-h-11 items-center rounded-sm text-sm underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
 			>
-				Open the week in the dashboard
+				Open the week on Home
 			</Link>
 		</>
 	);
