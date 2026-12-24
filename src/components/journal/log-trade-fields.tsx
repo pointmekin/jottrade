@@ -1,5 +1,5 @@
 import { Calendar } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -150,8 +150,12 @@ export function LogTradeCore({
 	onAccountChange: (account: AccountRecord) => void;
 	stopErrorId: string;
 }) {
+	const [isDayShown, setIsDayShown] = useState(!isOnToday(values.entryDate));
+	if (!isDayShown && !isOnToday(values.entryDate)) setIsDayShown(true);
 	const [isDayChosen, setIsDayChosen] = useState(false);
-	const isDayShown = isDayChosen || !isOnToday(values.entryDate);
+	useEffect(() => {
+		if (isDayChosen) form.setFocus("entryDate");
+	}, [isDayChosen, form]);
 	return (
 		<div className="grid grid-cols-2 items-start gap-x-3 gap-y-2.5">
 			<AccountField
@@ -164,7 +168,10 @@ export function LogTradeCore({
 				form={form}
 				value={values.entryDate}
 				isDayShown={isDayShown}
-				onShowDay={() => setIsDayChosen(true)}
+				onShowDay={() => {
+					setIsDayShown(true);
+					setIsDayChosen(true);
+				}}
 			/>
 			<CaptureField
 				form={form}

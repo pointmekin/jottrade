@@ -1,19 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useRuleCheck } from "@/hooks/use-rule-check";
+import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
 import { formatMoney } from "@/lib/currency";
-import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
+import { toDateTimeLocalValue } from "@/lib/date";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
-import { invalidateTradeQueries } from "@/lib/query-keys";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { TradeSide } from "@/lib/trade";
 import {
@@ -23,7 +21,6 @@ import {
 } from "@/lib/trade-capture";
 import { hasDraftContent } from "@/lib/trade-draft";
 import type { AccountRecord } from "@/server/portfolioActions";
-import { createTrade } from "@/server/tradeActions";
 import { LogTradeCore, LogTradeExit, LogTradeMore } from "./log-trade-fields";
 import {
 	LogTradeFooter,
@@ -139,7 +136,7 @@ function valuesForAccount(
 	values: TradeCaptureValues,
 	from: AccountRecord | undefined,
 	to: AccountRecord,
-): StartDraft {
+): TradeCaptureDraft {
 	const isSameCurrency = from?.currency === to.currency;
 	return {
 		...values,
@@ -150,51 +147,24 @@ function valuesForAccount(
 			: "",
 		exitQuoteToAccountRate: isSameCurrency ? values.exitQuoteToAccountRate : "",
 		portfolioId: to.id,
-		isMoved: true,
 	};
 }
 
-function useSaveTrade({
-	account,
-	draft,
-	notifyStored,
-	onSuccess,
-}: {
-	account: AccountRecord | undefined;
-	draft: ReturnType<typeof useTradeDraft>;
-	notifyStored: ReturnType<typeof useRuleCheck>["notifyStored"];
-	onSuccess?: () => void;
-}) {
-	const client = useQueryClient();
-	const { activeAccount } = useAccounts();
-	return useMutation({
-		mutationFn: (capture: TradeCaptureValues) => {
-			if (!account) throw new Error("The reviewed account is unavailable.");
-			return createTrade({
-				data: {
-					...capture,
-					portfolioId: account.id,
-					entryDate: localDateTimeToIso(capture.entryDate),
-					exitDate: capture.exitDate
-						? localDateTimeToIso(capture.exitDate)
-						: undefined,
-					clientDraftId: draft.draftId,
-				},
-			});
-		},
-		onSuccess: async ({ ruleCheck }) => {
-			notifyStored(ruleCheck);
-			draft.logged();
-			await invalidateTradeQueries(client);
-			const isElsewhere = account && account.id !== activeAccount?.id;
-			toast.success(
-				isElsewhere
-					? `Trade saved to ${account.name}`
-					: "Trade saved to journal",
-			);
-			onSuccess?.();
-		},
-	});
+/** The other account opens with its own draft, or with these values. */
+function startInAccount(
+	values: TradeCaptureValues,
+	from: AccountRecord | undefined,
+	to: AccountRecord,
+	draft: ReturnType<typeof useTradeDraft>,
+	userId: string | undefined,
+): StartDraft {
+	const hasContent = hasDraftContent(values);
+	if (hasStoredTradeDraft(userId, to.id)) {
+		if (hasContent) draft.schedule(values);
+		return { portfolioId: to.id };
+	}
+	draft.logged();
+	return { ...valuesForAccount(values, from, to), isMoved: hasContent };
 }
 
 function startValuesOf(initial: Partial<StartDraft>): TradeCaptureValues {
@@ -264,12 +234,12 @@ function TradeEntryCapture({
 		exit.sync();
 		setIsMoreOpen(hasMore(form.getValues()));
 	};
-	const changeAccount = (next: AccountRecord) => {
-		const isKept =
-			!hasDraftContent(values) || hasStoredTradeDraft(userId, next.id);
-		if (isKept) return onAccountChange({ portfolioId: next.id });
-		draft.discard();
-		onAccountChange(valuesForAccount(values, account, next));
+	const changeAccount = (next: AccountRecord) =>
+		onAccountChange(startInAccount(values, account, next, draft, userId));
+	// Prefilled values that the trader did not edit have no draft yet.
+	const keep = () => {
+		if (hasDraftContent(values)) schedule(values);
+		onCancel?.();
 	};
 	const submit = (capture: TradeCaptureValues) => {
 		if (stopSideError(capture)) return form.setFocus("initialStopPrice");
@@ -380,7 +350,7 @@ function TradeEntryCapture({
 						isDisabled={!account}
 						canKeepDraft={hasDraftContent(values) && !hasDraftProblem}
 						error={save.error}
-						onCancel={onCancel}
+						onCancel={onCancel && keep}
 					/>
 				</fieldset>
 			</form>

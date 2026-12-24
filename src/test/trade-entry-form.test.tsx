@@ -368,6 +368,49 @@ describe("log trade draft", () => {
 	});
 });
 
+describe("values that the trader did not type", () => {
+	const toAccount8 = () =>
+		fireEvent.change(screen.getByLabelText("Account"), {
+			target: { value: "8" },
+		});
+	const prefill = { portfolioId: 7, symbol: "XAUUSD", entryPrice: "4446" };
+
+	it("keeps an unedited prefill as a draft", () => {
+		const view = setup(
+			<TradeEntryForm initialDraft={prefill} onCancel={() => view.unmount()} />,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+		expect(stored(KEY_7).values.symbol).toBe("XAUUSD");
+	});
+
+	it("keeps an unedited prefill when the other account has a draft", () => {
+		storeDraft({ symbol: "EURUSD" }, KEY_8);
+		setup(<TradeEntryForm initialDraft={prefill} />);
+		toAccount8();
+		expect(input("Symbol").value).toBe("EURUSD");
+		expect(stored(KEY_7).values.symbol).toBe("XAUUSD");
+	});
+
+	it("keeps the side when the account changes first", () => {
+		const view = setup();
+		fireEvent.click(screen.getByRole("radio", { name: "Short" }));
+		toAccount8();
+		const short = screen.getByRole("radio", { name: "Short" });
+		expect((short as HTMLInputElement).checked).toBe(true);
+		view.unmount();
+		expect(localStorage.getItem(KEY_8)).toBeNull();
+	});
+
+	it("does not delete an unreadable draft when the account changes", () => {
+		localStorage.setItem(KEY_7, "{");
+		setup();
+		fillTrade();
+		toAccount8();
+		expect(input("Symbol").value).toBe("AAPL");
+		expect(localStorage.getItem(KEY_7)).toBe("{");
+	});
+});
+
 describe("open and closed", () => {
 	const status = (name: string) =>
 		fireEvent.click(screen.getByRole("radio", { name }));
@@ -443,14 +486,17 @@ describe("fields behind the fold", () => {
 });
 
 describe("time and stop", () => {
-	it("changes the time of today, or another day", () => {
+	it("changes the time of today, or another day", async () => {
 		setup();
 		const today = toDateTimeLocalValue(new Date()).slice(0, 10);
 		fill("Opened today at", "08:15");
 		fireEvent.click(screen.getByRole("button", { name: "Choose another day" }));
+		await waitFor(() => expect(document.activeElement).toBe(input("Opened")));
 		expect(input("Opened").value).toBe(`${today}T08:15`);
 		fill("Opened", "2026-01-05T09:30");
 		expect(input("Opened").value).toBe("2026-01-05T09:30");
+		fill("Opened", `${today}T09:30`);
+		expect(input("Opened").value).toBe(`${today}T09:30`);
 	});
 
 	it("says what fixes a stop on the wrong side, and keeps it from the server", async () => {
