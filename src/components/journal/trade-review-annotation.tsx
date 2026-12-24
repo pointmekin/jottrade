@@ -83,7 +83,30 @@ function AnnotationEditor({
 				notes: draft.fields.notes,
 				review: "KEEP",
 			},
+		}).catch(async (error: unknown) => {
+			// The trader can come back to a trade while its first save still runs. Then
+			// the draft goes twice, and the second save finds its own text.
+			const stored = await reload().catch(() => null);
+			if (stored?.fields.notes === draft.fields.notes) return stored;
+			throw error;
 		});
+		// A trade that is not on the page does not read again until the trader returns.
+		const queryKey = [
+			QueryKey.TradeReviewAnnotation,
+			userId,
+			portfolioId,
+			tradeId,
+		];
+		await queryClient.cancelQueries({ queryKey });
+		queryClient.setQueryData<Annotation>(
+			queryKey,
+			(cached) =>
+				cached && {
+					...cached,
+					revision: result.revision,
+					fields: result.fields,
+				},
+		);
 		await invalidateTradeQueries(queryClient);
 		return result;
 	};

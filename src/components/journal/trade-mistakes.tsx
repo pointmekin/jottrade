@@ -1,39 +1,84 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { invalidateTradeQueries } from "@/lib/query-keys";
-import type { Trade } from "@/lib/trade";
+import {
+	onlineManager,
+	type Query,
+	useMutation,
+	useMutationState,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
+import { MISTAKES, mistakeLabel, mistakeOf, type Trade } from "@/lib/trade";
 import { cn } from "@/lib/utils";
-import { updateTrade } from "@/server/tradeActions";
+import { saveTradeMistake } from "@/server/tradeReviewActions";
 
-const MISTAKES = [
-	"FOMO",
-	"Revenge Trading",
-	"Oversize Position",
-	"Early Exit",
-	"Late Exit",
-	"No Trading Plan",
-	"Moved Stop Loss",
-];
-/** The old form stored this value for "None". */
-const NO_MISTAKE = "__none__";
-
-const mistakeOf = (value: string | null | undefined) =>
-	value && value !== NO_MISTAKE ? value : "";
+type MistakeChange = { expected: string[]; mistake: string };
 
 /** One mistake per trade, as plain words. Pressing the chosen one removes it. */
 export function TradeMistakes({ trade }: { trade: Trade }) {
 	const queryClient = useQueryClient();
+	const isShown = useRef(false);
+	useEffect(() => {
+		isShown.current = true;
+		return () => {
+			isShown.current = false;
+		};
+	}, []);
+	const mutationKey = ["trade-mistake", trade.id];
 	const save = useMutation({
-		mutationFn: (mistake: string) =>
-			updateTrade({
-				data: { id: trade.id, expectedRevision: trade.editRevision, mistake },
-			}),
-		onSuccess: () => invalidateTradeQueries(queryClient),
+		mutationKey,
+		// One after the other, so a second press during a save is not lost.
+		scope: { id: mutationKey.join(":") },
+		mutationFn: (change: MistakeChange) =>
+			saveTradeMistake({ data: { id: trade.id, ...change } }),
+		onSuccess: async (_, { mistake }) => {
+			// A read that started before the save must not put the old mistake back.
+			const ofTrade = {
+				queryKey: [QueryKey.Trade],
+				predicate: (query: Query) => query.queryKey.at(-1) === trade.id,
+			};
+			await queryClient.cancelQueries(ofTrade);
+			queryClient.setQueriesData<Trade | null>(
+				ofTrade,
+				(cached) => cached && { ...cached, mistake },
+			);
+		},
+		onError: (error) => {
+			if (!isShown.current)
+				toast.error(
+					`The mistake of ${trade.symbol} was not saved. ${error.message}`,
+				);
+		},
+		onSettled: () => invalidateTradeQueries(queryClient),
+	});
+	// A save behind another one is paused too, so the pause alone does not mean offline.
+	const isOnline = useSyncExternalStore(
+		(onChange) => onlineManager.subscribe(onChange),
+		() => onlineManager.isOnline(),
+		() => true,
+	);
+	// Also the saves that started before the trader went to another trade and came back.
+	const waiting = useMutationState({
+		filters: { mutationKey, status: "pending" },
+		select: ({ state }) => ({
+			mistake: (state.variables as MistakeChange).mistake,
+			isPaused: state.isPaused,
+		}),
 	});
 	const stored = mistakeOf(trade.mistake);
-	const chosen = save.isPending ? save.variables : stored;
-	// An import or an older version can hold a word that is not on the list.
-	const words =
-		stored && !MISTAKES.includes(stored) ? [stored, ...MISTAKES] : MISTAKES;
+	const chosen = waiting.at(-1)?.mistake ?? stored;
+	const choose = (mistake: string) =>
+		save.mutate({
+			expected: [trade.mistake ?? "", ...waiting.map((one) => one.mistake)],
+			mistake,
+		});
+	// An import can hold a word that is not on the list, or the new name of one that is.
+	const words = MISTAKES.includes(stored)
+		? MISTAKES
+		: [
+				...(stored ? [stored] : []),
+				...MISTAKES.filter((word) => mistakeLabel(word) !== stored),
+			];
 	return (
 		<div>
 			<fieldset className="-ml-[7px] flex flex-wrap gap-0.5">
@@ -43,20 +88,17 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 						key={word}
 						type="button"
 						aria-pressed={chosen === word}
-						aria-disabled={save.isPending}
-						onClick={() => {
-							if (!save.isPending) save.mutate(chosen === word ? "" : word);
-						}}
+						onClick={() => choose(chosen === word ? "" : word)}
 						className={cn(
 							"h-6 rounded-md px-[7px] text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-2.5 pointer-coarse:text-sm",
 							chosen === word && "bg-pressed text-foreground hover:bg-pressed",
 						)}
 					>
-						{word}
+						{mistakeLabel(word)}
 					</button>
 				))}
 			</fieldset>
-			{save.isPaused && (
+			{!isOnline && waiting.some(({ isPaused }) => isPaused) && (
 				<output className="mt-1 block text-sm text-warning">
 					You are offline. The mistake is not saved yet.
 				</output>

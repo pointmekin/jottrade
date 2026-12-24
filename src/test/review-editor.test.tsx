@@ -444,7 +444,7 @@ describe("the review column", () => {
 		expect(trade.textContent).toContain("Long, 09:25");
 		expect(trade.textContent).toContain("+$120.40");
 		expect(trade.textContent).toContain("Waited for the retest.");
-		expect(trade.textContent).toContain("Early Exit");
+		expect(trade.textContent).toContain("Early exit");
 		expect(trade.textContent).toContain("Changed since. Now +$80.00.");
 		expect(screen.queryByLabelText("Your note")).toBeNull();
 		expect(screen.getByText(/This review keeps the old facts/)).toBeTruthy();

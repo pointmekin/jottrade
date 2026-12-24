@@ -109,12 +109,13 @@ function Returns({
 	);
 }
 
-function FactList({
+/** Every fact of the trade page. Without the account return, only the six that fit beside the list. */
+export function TradeFactList({
 	trade,
 	accountReturn,
 }: {
 	trade: Trade;
-	accountReturn: AccountReturn;
+	accountReturn?: AccountReturn;
 }) {
 	const currency = useCurrency();
 	const strategy = useStrategyName(trade.setupId);
@@ -129,7 +130,7 @@ function FactList({
 	return (
 		<dl aria-label="Trade facts">
 			<Fact label="Strategy">{strategy}</Fact>
-			{trade.confidence && (
+			{accountReturn && trade.confidence && (
 				<Fact label="Confidence">
 					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
 				</Fact>
@@ -156,10 +157,10 @@ function FactList({
 					{formatMoney(openPart.realizedPnl, currency, { signed: true })}
 				</Fact>
 			)}
-			{Boolean(fees) && (
+			{accountReturn && Boolean(fees) && (
 				<Fact label="Fees">{formatMoney(fees ?? 0, currency)}</Fact>
 			)}
-			{isClosed && (
+			{accountReturn && isClosed && (
 				<Returns
 					trade={trade}
 					accountReturn={accountReturn}
@@ -187,7 +188,7 @@ export function TradeFacts({
 		);
 	return (
 		<div>
-			<FactList trade={trade} accountReturn={accountReturn} />
+			<TradeFactList trade={trade} accountReturn={accountReturn} />
 			<div className="mt-3 -ml-2.5 flex flex-wrap gap-1">
 				<Button variant="ghost" onClick={() => setIsEditing(true)}>
 					Edit facts

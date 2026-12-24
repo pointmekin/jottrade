@@ -2,6 +2,7 @@ import { formatMoney } from "./currency";
 import type { RuleViolation } from "./risk-rule-compliance";
 import { RiskRuleKind } from "./risk-rule-evaluation";
 import { plural, RULE_LABEL } from "./risk-rule-format";
+import { mistakeLabel } from "./trade";
 
 /** By the stored word in small letters. Imports and older versions use other words for the same mistake. */
 const MISTAKE_PROMISE: Record<string, string> = {
@@ -65,7 +66,7 @@ export function suggestPromise(
 		const result = formatMoney(netPnl, currency, { signed: true });
 		return {
 			promise: MISTAKE_PROMISE[name.toLowerCase()],
-			reason: `${name} came up ${timesText(count)} that ${unit}, ${result}.`,
+			reason: `${mistakeLabel(name)} came up ${timesText(count)} that ${unit}, ${result}.`,
 		};
 	}
 	const violation = violations.at(0);

@@ -57,7 +57,7 @@ export function TradeDetailContent({
 			>
 				<div className="space-y-3">
 					<TradeReviewAnnotation tradeId={trade.id} />
-					<TradeMistakes trade={trade} />
+					<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
 					<TradeTags trade={trade} />
 				</div>
 				<div>

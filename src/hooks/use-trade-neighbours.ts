@@ -15,7 +15,8 @@ export function useTradeNeighbours(
 	const query =
 		list &&
 		toTradeQuery(
-			list,
+			// The page is not part of the order. In the key it would read the same neighbours again.
+			{ ...list, page: undefined },
 			resolvePeriod({
 				preset: list.period,
 				from: list.dateFrom,
