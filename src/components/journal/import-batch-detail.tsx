@@ -14,6 +14,7 @@ import {
 	undoImportBatch,
 } from "@/server/importActions";
 import { ImportBatchReceipt } from "./import-batch-receipt";
+
 export function ImportBatchDetail({
 	batchId,
 	onClose,
@@ -23,7 +24,6 @@ export function ImportBatchDetail({
 }) {
 	const { data: session } = authClient.useSession();
 	const userId = session?.user.id;
-	const queryClient = useQueryClient();
 	const [showUndo, setShowUndo] = useState(false);
 	const details = useQuery({
 		queryKey: [QueryKey.ImportBatch, userId, batchId],
@@ -34,28 +34,14 @@ export function ImportBatchDetail({
 	const accountName = useAccounts().accounts.find(
 		(account) => account.id === batch?.portfolioId,
 	)?.name;
-	const preview = useQuery({
-		queryKey: [QueryKey.ImportUndo, userId, batchId, batch?.revision],
-		queryFn: () => getImportUndoPreview({ data: { batchId } }),
-		enabled: Boolean(userId) && Boolean(batch) && showUndo,
-	});
-	const undo = useMutation({
-		mutationFn: () => undoImportBatch({ data: { batchId } }),
-		onSuccess: () => {
-			invalidateTradeQueries(queryClient);
-			invalidateAccountEntryQueries(queryClient);
-			setShowUndo(false);
-		},
-	});
-	const error = details.error ?? preview.error ?? undo.error;
 	return (
 		<div className="space-y-3">
 			<Button size="sm" variant="outline" onClick={onClose}>
 				Back to history
 			</Button>
-			{error && (
+			{details.error && (
 				<p role="alert" className="text-sm text-warning">
-					{error.message}
+					{details.error.message}
 				</p>
 			)}
 			{details.isPending && <p className="text-sm">Loading batch records…</p>}
@@ -68,37 +54,67 @@ export function ImportBatchDetail({
 					Preview selected batch undo
 				</Button>
 			)}
-			{showUndo && (
-				<div className="space-y-2 rounded border p-3">
-					<p className="text-sm">
-						Undo checks the latest state again when confirmed. Edited records
-						and all persisted review references are protected.
-					</p>
-					{preview.isPending && <p className="text-xs">Checking records…</p>}
-					{preview.data?.map((row) => (
-						<p key={row.outcome.rowNumber} className="text-xs">
-							Record {row.outcome.rowNumber}: {row.reason ?? "Eligible to undo"}
-						</p>
-					))}
-					<Button
-						disabled={
-							preview.isPending || Boolean(preview.error) || undo.isPending
-						}
-						onClick={() => undo.mutate()}
-					>
-						{undo.isPending
-							? "Undoing…"
-							: "Undo eligible records in this batch"}
-					</Button>
-					<Button
-						variant="outline"
-						disabled={undo.isPending}
-						onClick={() => setShowUndo(false)}
-					>
-						Cancel
-					</Button>
-				</div>
+			{batch && showUndo && (
+				<ImportBatchUndo
+					batchId={batchId}
+					revision={batch.revision}
+					onClose={() => setShowUndo(false)}
+				/>
 			)}
+		</div>
+	);
+}
+
+function ImportBatchUndo({
+	batchId,
+	revision,
+	onClose,
+}: {
+	batchId: string;
+	revision: number;
+	onClose: () => void;
+}) {
+	const { data: session } = authClient.useSession();
+	const queryClient = useQueryClient();
+	const preview = useQuery({
+		queryKey: [QueryKey.ImportUndo, session?.user.id, batchId, revision],
+		queryFn: () => getImportUndoPreview({ data: { batchId } }),
+	});
+	const undo = useMutation({
+		mutationFn: () => undoImportBatch({ data: { batchId } }),
+		onSuccess: () => {
+			invalidateTradeQueries(queryClient);
+			invalidateAccountEntryQueries(queryClient);
+			onClose();
+		},
+	});
+	const error = preview.error ?? undo.error;
+	return (
+		<div className="space-y-2 rounded border p-3">
+			<p className="text-sm">
+				Undo checks the latest state again when confirmed. Edited records and
+				all persisted review references are protected.
+			</p>
+			{error && (
+				<p role="alert" className="text-sm text-warning">
+					{error.message}
+				</p>
+			)}
+			{preview.isPending && <p className="text-xs">Checking records…</p>}
+			{preview.data?.map((row) => (
+				<p key={row.outcome.rowNumber} className="text-xs">
+					Record {row.outcome.rowNumber}: {row.reason ?? "Eligible to undo"}
+				</p>
+			))}
+			<Button
+				disabled={preview.isPending || Boolean(preview.error) || undo.isPending}
+				onClick={() => undo.mutate()}
+			>
+				{undo.isPending ? "Undoing…" : "Undo eligible records in this batch"}
+			</Button>
+			<Button variant="outline" disabled={undo.isPending} onClick={onClose}>
+				Cancel
+			</Button>
 		</div>
 	);
 }
