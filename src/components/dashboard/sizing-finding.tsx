@@ -48,7 +48,7 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 
 	return (
 		<div>
-			<p className="text-sm font-semibold">Sizing after a loss</p>
+			<p className="text-sm font-medium">Sizing after a loss</p>
 			<p className="mt-1 text-xs text-muted-foreground">
 				{
 					"Median initial risk of the first trade after a losing trade, against the median of the other "
@@ -81,7 +81,7 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 					</span>
 				) : (
 					<span className="flex flex-wrap items-center gap-3">
-						<span className="font-mono tabular-nums">
+						<span className="tabular-nums">
 							{`${change > 0 ? "+" : ""}${change}% median risk after a loss`}
 						</span>
 						<AddToReviewButton

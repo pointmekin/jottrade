@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Crosshair } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -34,11 +35,11 @@ function Home() {
 			<div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[96rem] border border-border md:min-h-[calc(100vh-3rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(34rem,1.15fr)]">
 				<section className="flex flex-col justify-between border-b border-border p-6 lg:border-b-0 lg:border-r lg:p-10">
 					<div className="flex items-center gap-3">
-						<Crosshair className="size-5 text-ring" />
-						<span className="font-semibold tracking-[-0.02em]">JotTrade</span>
+						<Crosshair className="size-5" />
+						<span className="text-base font-semibold">JotTrade</span>
 					</div>
 					<div className="py-16 lg:py-8">
-						<h1 className="max-w-3xl text-balance text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[0.95] tracking-[-0.035em]">
+						<h1 className="max-w-3xl text-balance text-[clamp(2.5rem,6vw,5rem)] font-medium leading-[0.95] tracking-[-0.035em]">
 							Know why every trade worked.
 						</h1>
 						<p className="mt-8 max-w-lg text-base leading-7 text-muted-foreground">
@@ -62,53 +63,49 @@ function Home() {
 				</section>
 
 				<section
-					className="surface relative flex min-h-[42rem] flex-col border-0 p-4 md:p-8 lg:p-10"
+					className="relative flex min-h-[42rem] flex-col p-4 md:p-8 lg:p-10"
 					aria-label="Synthetic journal example"
 				>
 					<div className="flex items-center justify-between border-b border-border pb-3">
 						<div>
-							<p className="text-sm font-semibold">Tuesday</p>
+							<p className="text-sm font-medium">Tuesday</p>
 							<p className="mt-1 text-xs text-muted-foreground">
 								Synthetic example
 							</p>
 						</div>
-						<span className="status-pill border-success/35 bg-success/10 text-success">
-							Net +$368.60
-						</span>
+						<Badge variant="secondary">Net +$368.60</Badge>
 					</div>
 					<div className="relative flex flex-1 items-center py-10">
-						<div className="absolute inset-y-10 left-[42%] w-px bg-ring/70" />
+						<div className="absolute inset-y-10 left-[42%] w-px bg-border" />
 						<div className="w-full">
 							<div className="grid grid-cols-[42%_1fr] items-center">
-								<p className="pr-6 text-right font-data text-xs text-muted-foreground">
+								<p className="pr-6 text-right text-xs text-muted-foreground">
 									08:00 / OPEN
 								</p>
-								<div className="border-t border-ring pl-6">
-									<p className="-mt-3 inline-block bg-card px-2 font-data text-lg font-semibold">
+								<div className="border-t border-border pl-6">
+									<p className="-mt-3 inline-block bg-card px-2 text-lg font-medium">
 										$10,000.00
 									</p>
 								</div>
 							</div>
 							<div className="my-14 grid grid-cols-[42%_1fr] items-center">
 								<div className="pr-6 text-right">
-									<p className="text-sm font-semibold">Range reclaim</p>
-									<p className="font-data text-xs text-muted-foreground">
-										XAUUSD / LONG
-									</p>
+									<p className="text-sm font-medium">Range reclaim</p>
+									<p className="text-xs text-muted-foreground">XAUUSD / LONG</p>
 								</div>
-								<div className="relative border-t border-success pl-6">
-									<span className="absolute -left-1.5 -top-1.5 size-3 border-2 border-success bg-background" />
-									<p className="-mt-3 inline-block bg-card px-2 font-data text-2xl font-semibold text-success">
+								<div className="relative border-t border-border pl-6">
+									<span className="absolute -left-1.5 -top-1.5 size-3 border-2 border-foreground bg-background" />
+									<p className="-mt-3 inline-block bg-card px-2 text-2xl font-medium text-success">
 										+$184.20
 									</p>
 								</div>
 							</div>
 							<div className="grid grid-cols-[42%_1fr] items-center">
-								<p className="pr-6 text-right font-data text-xs text-muted-foreground">
+								<p className="pr-6 text-right text-xs text-muted-foreground">
 									16:00 / CLOSE
 								</p>
-								<div className="border-t border-ring pl-6">
-									<p className="-mt-3 inline-block bg-card px-2 font-data text-lg font-semibold">
+								<div className="border-t border-border pl-6">
+									<p className="-mt-3 inline-block bg-card px-2 text-lg font-medium">
 										$10,368.60
 									</p>
 								</div>
@@ -121,9 +118,7 @@ function Home() {
 								key={trade.time}
 								className="grid grid-cols-[4rem_1fr_auto] items-center gap-3 border-b border-border py-3 text-xs"
 							>
-								<span className="font-data text-muted-foreground">
-									{trade.time}
-								</span>
+								<span className="text-muted-foreground">{trade.time}</span>
 								<span>
 									<strong>{trade.symbol}</strong>
 									<span className="ml-2 text-muted-foreground">
@@ -131,7 +126,7 @@ function Home() {
 									</span>
 								</span>
 								<span
-									className={`font-data font-semibold ${trade.positive ? "text-success" : "text-destructive"}`}
+									className={`font-medium ${trade.positive ? "text-success" : "text-destructive"}`}
 								>
 									{trade.result}
 								</span>

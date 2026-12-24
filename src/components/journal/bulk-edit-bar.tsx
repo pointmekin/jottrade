@@ -41,7 +41,7 @@ function ActionButton({
 	...props
 }: ComponentProps<typeof Button> & { children: ReactNode }) {
 	return (
-		<Button variant="ghost" size="sm" className="h-8 px-2.5" {...props}>
+		<Button variant="ghost" size="sm" {...props}>
 			{children}
 		</Button>
 	);
@@ -69,7 +69,7 @@ function SelectAllMatching({
 		<Button
 			variant="link"
 			size="sm"
-			className="h-8 px-1 text-xs"
+			className="px-1"
 			disabled={isLoading}
 			onClick={onSelect}
 		>
@@ -104,9 +104,9 @@ export function BulkEditBar({
 			aria-label="Bulk edit selected trades"
 			className="sticky bottom-20 z-20 md:bottom-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out"
 		>
-			<div className="surface flex flex-wrap items-center gap-1 bg-popover px-3 py-2 shadow-lg">
+			<div className="rounded-lg border bg-card flex flex-wrap items-center gap-1 bg-popover px-3 py-2 shadow-lg">
 				<p className="mr-1 text-sm font-medium" aria-live="polite">
-					<span className="font-data tabular-nums">{count}</span> selected
+					<span className="tabular-nums">{count}</span> selected
 				</p>
 				<SelectAllMatching
 					count={count}
@@ -123,7 +123,7 @@ export function BulkEditBar({
 						}
 						trigger={
 							<ActionButton disabled={isBusy}>
-								<Tag className="mr-1.5 size-3.5" /> Add tag
+								<Tag className="size-3.5" /> Add tag
 							</ActionButton>
 						}
 					/>
@@ -137,14 +137,14 @@ export function BulkEditBar({
 						}
 						trigger={
 							<ActionButton disabled={isBusy}>
-								<TagsIcon className="mr-1.5 size-3.5" /> Remove tag
+								<TagsIcon className="size-3.5" /> Remove tag
 							</ActionButton>
 						}
 					/>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<ActionButton disabled={isBusy || !hasStrategies}>
-								Strategy <ChevronDown className="ml-1 size-3.5" />
+								Strategy <ChevronDown className="size-3.5" />
 							</ActionButton>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
@@ -174,7 +174,7 @@ export function BulkEditBar({
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<ActionButton disabled={isBusy}>
-								Confidence <ChevronDown className="ml-1 size-3.5" />
+								Confidence <ChevronDown className="size-3.5" />
 							</ActionButton>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
@@ -205,14 +205,14 @@ export function BulkEditBar({
 						disabled={isBusy}
 						onClick={() => apply({ action: BulkTradeAction.MarkReviewed })}
 					>
-						<CheckCheck className="mr-1.5 size-3.5" /> Mark reviewed
+						<CheckCheck className="size-3.5" /> Mark reviewed
 					</ActionButton>
 					{count > 1 && (
 						<ActionButton
 							disabled={isBusy}
 							onClick={() => group.mutate(selectedIds, { onSuccess: onClear })}
 						>
-							<Layers className="mr-1.5 size-3.5" /> Group as one position
+							<Layers className="size-3.5" /> Group as one position
 						</ActionButton>
 					)}
 					<ActionButton aria-label="Clear selection" onClick={onClear}>

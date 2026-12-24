@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { TagList } from "@/components/tags/tag-chip";
+import { Badge } from "@/components/ui/badge";
 import type { AccountEntryRecord } from "@/lib/account-entry";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
 import { UNAVAILABLE } from "@/lib/metric";
 import type { Trade } from "@/lib/trade";
-import { cn } from "@/lib/utils";
 import {
 	AdjustmentPill,
 	Money,
@@ -25,7 +25,7 @@ function PriceField({
 	return (
 		<div>
 			<p className="text-xs text-muted-foreground">{label}</p>
-			<p className="min-w-0 font-data text-xs text-foreground">
+			<p className="min-w-0 text-xs text-foreground">
 				<Price value={value} symbol={symbol} />
 			</p>
 		</div>
@@ -46,19 +46,17 @@ export function TradeCard({
 		<Link
 			to="/journal/$tradeId"
 			params={{ tradeId: String(trade.id) }}
-			className="surface block min-h-11 p-3 transition-colors hover:bg-accent/45 focus-visible:border-ring focus-visible:ring-ring/35 focus-visible:ring-[3px]"
+			className="rounded-lg border bg-card block min-h-11 p-3 transition-colors hover:bg-hover focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2"
 			aria-label={`Review ${trade.symbol} ${trade.side} trade from ${entryDate}`}
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="font-semibold tracking-tight text-foreground">
-							{trade.symbol}
-						</span>
+						<span className="font-medium text-foreground">{trade.symbol}</span>
 						<SidePill side={trade.side} />
-						<span className="status-pill bg-muted text-muted-foreground">
+						<Badge variant="secondary">
 							<TradeStatusText trade={trade} />
-						</span>
+						</Badge>
 					</div>
 					<p className="mt-1 text-xs text-muted-foreground">{entryDate}</p>
 					{Boolean(trade.tags?.length) && (
@@ -69,7 +67,12 @@ export function TradeCard({
 				</div>
 				<div className="shrink-0 text-right">
 					<p className="text-sm">
-						<Money value={toNumber(trade.netPnl)} currency={currency} signed />
+						<Money
+							value={toNumber(trade.netPnl)}
+							currency={currency}
+							signed
+							isResult
+						/>
 					</p>
 					<p className="text-xs text-muted-foreground">{"net P&L"}</p>
 				</div>
@@ -87,18 +90,13 @@ export function TradeCard({
 				/>
 				<div>
 					<p className="text-xs text-muted-foreground">Qty</p>
-					<p className="min-w-0 font-data text-xs text-foreground">
+					<p className="min-w-0 text-xs text-foreground">
 						{trade.quantity || UNAVAILABLE}
 					</p>
 				</div>
 			</div>
 			{returnPercent !== null && (
-				<p
-					className={cn(
-						"mt-2 text-right font-data text-xs font-medium",
-						returnPercent >= 0 ? "text-success" : "text-destructive",
-					)}
-				>
+				<p className="mt-2 text-right text-xs text-muted-foreground">
 					{`${returnPercent >= 0 ? "+" : ""}${returnPercent.toFixed(2)}% price return`}
 				</p>
 			)}
@@ -114,11 +112,11 @@ export function AdjustmentCard({
 	currency: string;
 }) {
 	return (
-		<div className="surface block min-h-11 bg-muted/35 p-3">
+		<div className="rounded-lg border block min-h-11 bg-hover p-3">
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="font-semibold tracking-tight text-foreground">
+						<span className="font-medium text-foreground">
 							Account adjustment
 						</span>
 						<AdjustmentPill />

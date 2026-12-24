@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Crosshair } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { SectionHeading } from "@/components/app-page-header";
+import { EmptyField } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { EquityPoint } from "@/lib/analytics";
@@ -31,17 +32,17 @@ function SeriesToggle({
 	onChange: (series: EquitySeries) => void;
 }) {
 	return (
-		<fieldset className="inline-flex rounded-md border border-border bg-muted p-0.5">
+		<fieldset className="inline-flex gap-1">
 			<legend className="sr-only">Curve</legend>
 			{Object.values(EquitySeries).map((series) => (
 				<button
 					key={series}
 					type="button"
 					className={cn(
-						"h-7 rounded-sm px-2.5 text-[0.8125rem] font-medium transition-colors duration-150 max-sm:h-9",
+						"h-[30px] rounded-md px-2.5 text-sm transition-colors duration-150 pointer-coarse:h-10",
 						value === series
-							? "bg-background text-foreground shadow-xs"
-							: "text-muted-foreground hover:text-foreground",
+							? "bg-secondary text-foreground"
+							: "text-faint hover:text-foreground",
 					)}
 					aria-pressed={value === series}
 					onClick={() => onChange(series)}
@@ -55,9 +56,9 @@ function SeriesToggle({
 
 function EmptyPeriod({ periodLabel }: { periodLabel: string }) {
 	return (
-		<div className="empty-field h-full border-0">
+		<EmptyField className="h-full border-0">
 			<Crosshair className="mb-4 size-6 text-muted-foreground" />
-			<p className="font-semibold">Nothing in this period</p>
+			<p className="font-medium">Nothing in this period</p>
 			<p className="mt-1 max-w-sm text-sm text-muted-foreground">
 				No closed trade or deposit falls inside {periodLabel}. Widen the period
 				or record a trade.
@@ -67,7 +68,7 @@ function EmptyPeriod({ periodLabel }: { periodLabel: string }) {
 					Record first trade
 				</Link>
 			</Button>
-		</div>
+		</EmptyField>
 	);
 }
 

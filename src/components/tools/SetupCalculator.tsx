@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
 import { toDateTimeLocalValue } from "@/lib/date";
+import { FIELD_CLASS } from "@/lib/field-class";
 import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -111,7 +112,7 @@ function CalculatorInputs() {
 						<Label htmlFor={`${id}-side`}>Side</Label>
 						<select
 							id={`${id}-side`}
-							className="h-9 w-full rounded-md border border-input bg-background px-3"
+							className={`w-full ${FIELD_CLASS}`}
 							value={draft.side}
 							onChange={(e) =>
 								setDraft({
@@ -154,7 +155,7 @@ function CalculatorInputs() {
 					</p>
 				)}
 				{quantity && (
-					<p className="font-data">
+					<p>
 						Suggested quantity: {quantity}. Confirm your broker quantity step in
 						the entry form.
 					</p>

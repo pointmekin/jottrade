@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
+import { EmptyField } from "@/components/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -54,7 +55,7 @@ export function JournalTableSkeleton() {
 		<>
 			<div className="space-y-2 md:hidden">
 				{MOBILE_SKELETON_KEYS.map((key) => (
-					<div key={key} className="surface space-y-3 p-3">
+					<div key={key} className="rounded-lg border bg-card space-y-3 p-3">
 						<div className="flex items-start justify-between gap-3">
 							<div className="space-y-2">
 								<Skeleton className="h-4 w-32" />
@@ -66,7 +67,7 @@ export function JournalTableSkeleton() {
 					</div>
 				))}
 			</div>
-			<div className="surface hidden overflow-hidden md:block">
+			<div className="rounded-lg border bg-card hidden overflow-hidden md:block">
 				<div className="space-y-4 p-4">
 					<Skeleton className="h-8 w-full" />
 					{DESKTOP_SKELETON_KEYS.map((key) => (
@@ -131,8 +132,8 @@ function JournalTableRow({
 				"border-border transition-colors duration-150",
 				isSelected && "bg-accent/40",
 				trade
-					? "cursor-pointer hover:bg-accent/55 focus-visible:bg-accent/55"
-					: "bg-muted/35 hover:bg-muted/35",
+					? "cursor-pointer hover:bg-hover focus-visible:bg-hover"
+					: "bg-hover hover:bg-hover",
 			)}
 			tabIndex={isClickable ? 0 : undefined}
 			role={isClickable ? "link" : undefined}
@@ -201,7 +202,7 @@ function SortableHead({
 					aria-label={`Sort by ${column.label}`}
 					onClick={() => sort.onSortChange(column.field)}
 					className={cn(
-						"inline-flex size-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35",
+						"inline-flex size-6 items-center justify-center rounded-md text-faint transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 						direction && "text-foreground",
 					)}
 				>
@@ -278,10 +279,10 @@ export function JournalTable({
 						),
 					)
 				) : (
-					<div className="empty-field min-h-36 text-sm">{emptyMessage}</div>
+					<EmptyField className="min-h-36">{emptyMessage}</EmptyField>
 				)}
 			</div>
-			<div className="surface hidden overflow-hidden md:block">
+			<div className="rounded-lg border bg-card hidden overflow-hidden md:block">
 				<Table>
 					<TableHeader>
 						{table.getHeaderGroups().map((headerGroup) => (

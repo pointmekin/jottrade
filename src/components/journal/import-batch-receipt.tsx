@@ -57,7 +57,7 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 				</p>
 			)}
 			{batch.summary.warnings.map((warning) => (
-				<p key={warning} className="text-xs text-amber-600">
+				<p key={warning} className="text-xs text-warning">
 					{warning}
 				</p>
 			))}

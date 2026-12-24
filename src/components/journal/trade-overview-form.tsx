@@ -36,7 +36,7 @@ const MISTAKE_OPTIONS = [
 	"Moved Stop Loss",
 ];
 const NO_MISTAKE = "__none__";
-const INPUT_CLASS = "border-input bg-background font-data text-sm";
+const INPUT_CLASS = "border-input bg-background text-sm";
 
 const overviewSchema = z.object({
 	entryPrice: z.string(),
@@ -68,7 +68,7 @@ function FieldGroup({
 			aria-labelledby={labelId}
 			className={cn("min-w-0 space-y-1.5", className)}
 		>
-			<Label id={labelId} className="field-label">
+			<Label id={labelId} className="text-xs text-muted-foreground">
 				{label}
 			</Label>
 			{children}

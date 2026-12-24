@@ -12,12 +12,6 @@ interface CalendarDayCellProps {
 	onClick?: (date: string) => void;
 }
 
-function pnlTextClass(netPnl: number) {
-	if (netPnl > 0) return "text-success";
-	if (netPnl < 0) return "text-destructive";
-	return "text-muted-foreground";
-}
-
 function formatCompactMoney(value: number, currency: string) {
 	try {
 		return new Intl.NumberFormat("en-US", {
@@ -56,11 +50,19 @@ export function CalendarDayCell({
 	const accessibleDate = format(parseISO(date), "EEEE, MMMM d, yyyy");
 
 	const cellClassName = `min-h-11 min-w-0 border-b border-r border-border p-1 text-left transition-colors sm:min-h-[88px] sm:p-2
-		${isCurrentMonth ? "" : "opacity-30"}
-		${isProfit ? "bg-success/5 hover:bg-success/10" : ""}
-		${isLoss ? "bg-destructive/5 hover:bg-destructive/10" : ""}
-		${!hasTrades ? "" : "cursor-pointer hover:bg-accent/45"}
+		${isCurrentMonth || isProfit || isLoss ? "" : "bg-side"}
+		${isProfit ? "bg-success/10 hover:bg-success/15" : ""}
+		${isLoss ? "bg-destructive/10 hover:bg-destructive/15" : ""}
+		${hasTrades ? "cursor-pointer" : "hover:bg-hover"}
 	`;
+
+	const dayNumber = (
+		<p
+			className={`text-xs leading-tight ${isCurrentMonth ? "text-muted-foreground" : "text-faint"}`}
+		>
+			{dayNum}
+		</p>
+	);
 
 	if (!hasTrades) {
 		return (
@@ -70,9 +72,7 @@ export function CalendarDayCell({
 				aria-label={`Review ${accessibleDate}`}
 				className={`block ${cellClassName}`}
 			>
-				<p className="font-data text-xs leading-tight text-muted-foreground">
-					{dayNum}
-				</p>
+				{dayNumber}
 			</Link>
 		);
 	}
@@ -84,12 +84,10 @@ export function CalendarDayCell({
 			aria-label={`${accessibleDate}, ${dayActivityLabel(day)}, net P&L ${fullPnlLabel}`}
 			onClick={() => onClick?.(date)}
 		>
-			<p className="font-data text-xs leading-tight text-muted-foreground">
-				{dayNum}
-			</p>
+			{dayNumber}
 			<div className="min-w-0">
 				<p
-					className={`truncate font-data text-xs font-semibold leading-tight ${pnlTextClass(day.netPnl)}`}
+					className="truncate text-xs leading-tight"
 					title={fullPnlLabel ?? undefined}
 				>
 					<span className="sm:hidden">

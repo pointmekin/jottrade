@@ -39,7 +39,7 @@ export function EquityCurveChart({ data, series }: EquityCurveProps) {
 	const currency = useCurrency();
 
 	return (
-		<div className="h-full min-h-[300px] w-full font-data">
+		<div className="h-full min-h-[300px] w-full">
 			<ResponsiveContainer width="100%" height="100%">
 				<LineChart
 					data={data}
@@ -67,7 +67,7 @@ export function EquityCurveChart({ data, series }: EquityCurveProps) {
 					<Tooltip
 						contentStyle={TOOLTIP_CONTENT_STYLE}
 						labelStyle={TOOLTIP_LABEL_STYLE}
-						itemStyle={{ color: "var(--ring)" }}
+						itemStyle={{ color: "var(--chart-1)" }}
 						formatter={(value) => [
 							`${formatMoney(Number(value), currency)} ${currency}`,
 							EQUITY_SERIES_LABEL[series],
@@ -79,12 +79,12 @@ export function EquityCurveChart({ data, series }: EquityCurveProps) {
 					<Line
 						type="monotone"
 						dataKey={series}
-						stroke="var(--ring)"
-						strokeWidth={2}
+						stroke="var(--chart-1)"
+						strokeWidth={1.5}
 						dot={false}
 						activeDot={{
 							r: 5,
-							fill: "var(--primary)",
+							fill: "var(--chart-1)",
 							stroke: "var(--background)",
 							strokeWidth: 2,
 						}}

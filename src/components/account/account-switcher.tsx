@@ -41,13 +41,13 @@ export function AccountSwitcher() {
 				<SidebarMenuItem>
 					<SidebarMenuButton
 						tooltip="Accounts did not load. Retry"
-						className="h-11"
+						className="h-11 pointer-coarse:h-11"
 						onClick={() => refetch()}
 					>
-						<RotateCw className="size-4 shrink-0 text-destructive" />
+						<RotateCw className="size-4 shrink-0 text-warning" />
 						{!isCollapsed && (
 							<div role="alert" className="min-w-0 flex-1 text-left">
-								<p className="truncate text-xs font-semibold text-destructive">
+								<p className="truncate text-xs text-warning">
 									Accounts did not load
 								</p>
 								<p className="truncate text-[11px] text-muted-foreground">
@@ -69,12 +69,12 @@ export function AccountSwitcher() {
 					<DropdownMenuTrigger asChild>
 						<SidebarMenuButton
 							tooltip={activeAccount ? activeAccount.name : "Accounts"}
-							className="h-11"
+							className="h-11 pointer-coarse:h-11"
 							disabled={isLoading && !activeAccount}
 						>
 							<div
 								aria-hidden
-								className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent font-data text-[11px] font-semibold"
+								className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-[11px] font-medium"
 							>
 								{initial}
 							</div>
@@ -87,7 +87,7 @@ export function AccountSwitcher() {
 										</div>
 									) : (
 										<div className="min-w-0 flex-1 text-left">
-											<p className="truncate text-xs font-semibold">
+											<p className="truncate text-xs font-medium">
 												{activeAccount?.name ?? "No account"}
 											</p>
 											{activeAccount && (

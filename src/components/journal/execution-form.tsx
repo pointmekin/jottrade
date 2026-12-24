@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
+import { FIELD_CLASS } from "@/lib/field-class";
 import {
 	ExecutionKind,
 	executionInputSchema,
@@ -46,7 +47,6 @@ const ERROR_FIELD: Record<PositionError, FieldPath<ExecutionValues>> = {
 	[PositionError.OverClose]: "quantity",
 	[PositionError.Reopen]: "executedAt",
 };
-const FIELD_CLASS = "h-11 font-data sm:h-9";
 
 type ExecutionFormProps = {
 	tradeId: number;
@@ -77,7 +77,7 @@ export function ExecutionDrawer({
 				)}
 			>
 				<DrawerHeader className="flex-shrink-0 border-b border-border px-5 pt-5 pb-4">
-					<DrawerTitle className="text-lg font-semibold tracking-tight">
+					<DrawerTitle className="text-lg font-medium">
 						{draft?.title}
 					</DrawerTitle>
 					<DrawerDescription className="mt-1 text-sm text-muted-foreground">
@@ -154,7 +154,7 @@ function ExecutionForm({
 				<select
 					id={kindId}
 					{...form.register("kind")}
-					className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm sm:h-9"
+					className={`w-full ${FIELD_CLASS}`}
 				>
 					<option value={ExecutionKind.Entry}>Entry</option>
 					<option value={ExecutionKind.Exit}>Exit</option>
@@ -184,19 +184,10 @@ function ExecutionForm({
 				</p>
 			)}
 			<div className="flex gap-2">
-				<Button
-					type="submit"
-					disabled={save.isPending}
-					className="h-11 flex-1 sm:h-9"
-				>
+				<Button type="submit" disabled={save.isPending} className="flex-1">
 					{save.isPending ? "Saving…" : "Save fill"}
 				</Button>
-				<Button
-					type="button"
-					variant="outline"
-					onClick={onDone}
-					className="h-11 sm:h-9"
-				>
+				<Button type="button" variant="outline" onClick={onDone}>
 					Cancel
 				</Button>
 			</div>

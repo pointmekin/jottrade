@@ -55,7 +55,7 @@ export function AuthPageShell({
 
 					<div className="border-y border-border py-7">
 						<div className="mb-6">
-							<h1 className="mb-1 text-xl font-semibold text-foreground">
+							<h1 className="mb-1 text-xl font-medium text-foreground">
 								{title}
 							</h1>
 							<p className="text-sm text-muted-foreground">{description}</p>

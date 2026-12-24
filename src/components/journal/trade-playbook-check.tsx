@@ -95,11 +95,7 @@ function CheckPanel({
 		return (
 			<>
 				{saved}
-				<Button
-					variant="outline"
-					className="min-h-11 sm:min-h-9"
-					onClick={() => setIsEditing(true)}
-				>
+				<Button variant="outline" onClick={() => setIsEditing(true)}>
 					Check again
 				</Button>
 			</>
@@ -151,7 +147,7 @@ function CheckSummary({
 	return (
 		<div className="space-y-2">
 			<div className="flex flex-wrap items-center gap-2">
-				<Badge variant={isFollowed ? "secondary" : "destructive"}>
+				<Badge variant={isFollowed ? "secondary" : "warning"}>
 					{isFollowed ? "Followed plan" : "Broke plan"}
 				</Badge>
 				<span className="text-xs text-muted-foreground">
@@ -171,9 +167,7 @@ function CheckSummary({
 					</li>
 				))}
 			</ul>
-			{notice && (
-				<p className="text-sm text-amber-600 dark:text-amber-400">{notice}</p>
-			)}
+			{notice && <p className="text-sm text-warning">{notice}</p>}
 		</div>
 	);
 }
@@ -238,7 +232,7 @@ function CheckForm({
 								<label
 									key={result}
 									className={cn(
-										"flex min-h-11 min-w-20 cursor-pointer items-center justify-center rounded-md border px-3 text-sm sm:min-h-9",
+										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-sm sm:min-h-[30px]",
 										"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 										answers[criterion.id] === result &&
 											"border-primary bg-primary text-primary-foreground",
@@ -262,8 +256,10 @@ function CheckForm({
 			</div>
 			{strategy.riskGuidance && (
 				<div className="space-y-1 text-sm">
-					<p className="field-label">Risk guidance</p>
-					<p className="whitespace-pre-wrap">{strategy.riskGuidance}</p>
+					<p className="text-xs text-muted-foreground">Risk guidance</p>
+					<p className="whitespace-pre-wrap text-base text-pen">
+						{strategy.riskGuidance}
+					</p>
 					<p className="text-muted-foreground">
 						{data.initialRiskPercent
 							? `Recorded initial risk: ${Number(data.initialRiskPercent).toFixed(2)}%`
@@ -273,18 +269,13 @@ function CheckForm({
 			)}
 			<div className="flex flex-wrap items-center gap-3">
 				<Button
-					className="min-h-11 sm:min-h-9"
 					disabled={!isComplete || save.isPending}
 					onClick={() => save.mutate()}
 				>
 					Save check
 				</Button>
 				{onCancel && (
-					<Button
-						variant="ghost"
-						className="min-h-11 sm:min-h-9"
-						onClick={onCancel}
-					>
+					<Button variant="ghost" onClick={onCancel}>
 						Cancel
 					</Button>
 				)}

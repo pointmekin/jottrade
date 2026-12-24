@@ -36,8 +36,6 @@ import {
 } from "@/server/positionActions";
 import { ExecutionDrawer, type FillDraft } from "./execution-form";
 
-const ACTION_CLASS = "h-11 sm:h-9";
-const ICON_ACTION_CLASS = "size-11 sm:size-8";
 const KIND_LABEL = {
 	[ExecutionKind.Entry]: "Entry",
 	[ExecutionKind.Exit]: "Exit",
@@ -86,7 +84,6 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 						<Button
 							type="button"
 							variant="outline"
-							className={ACTION_CLASS}
 							onClick={() =>
 								setDraft({
 									title: "Add entry",
@@ -99,7 +96,6 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 						<Button
 							type="button"
 							variant="outline"
-							className={ACTION_CLASS}
 							onClick={() =>
 								setDraft({
 									title: "Close part",
@@ -183,12 +179,12 @@ function PositionTotals({
 	return (
 		<dl
 			aria-label="Position totals"
-			className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-4"
+			className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-hover p-3 text-sm sm:grid-cols-4"
 		>
 			{items.map(([label, value]) => (
 				<div key={label} className="min-w-0">
 					<dt className="text-xs text-muted-foreground">{label}</dt>
-					<dd className="break-all font-data tabular-nums">{value}</dd>
+					<dd className="break-all tabular-nums">{value}</dd>
 				</div>
 			))}
 		</dl>
@@ -216,7 +212,7 @@ function FillRow({
 	const fill = step.fill as ExecutionFill;
 	const label = `${KIND_LABEL[fill.kind]} at ${formatEntryDate(fill.executedAt)}`;
 	return (
-		<li className="section-enter space-y-2 p-3" aria-label={label}>
+		<li className="space-y-2 p-3" aria-label={label}>
 			<div className="flex items-center justify-between gap-2">
 				<p className="text-sm">
 					<span className="font-medium">{KIND_LABEL[fill.kind]}</span>{" "}
@@ -230,7 +226,6 @@ function FillRow({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={ICON_ACTION_CLASS}
 							aria-label={`Edit ${label}`}
 							onClick={() =>
 								context.onEdit({
@@ -271,7 +266,7 @@ function FillRow({
 					value={formatMoney(Number(fill.fees || 0), context.currency)}
 				/>
 			</dl>
-			<p className="font-data text-xs text-muted-foreground">
+			<p className="text-xs text-muted-foreground">
 				{stepState(step, context)}
 			</p>
 		</li>
@@ -282,7 +277,7 @@ function FillValue({ label, value }: { label: string; value: string }) {
 	return (
 		<div className="min-w-0">
 			<dt className="text-xs text-muted-foreground">{label}</dt>
-			<dd className="break-all font-data tabular-nums">{value}</dd>
+			<dd className="break-all tabular-nums">{value}</dd>
 		</div>
 	);
 }
@@ -326,7 +321,6 @@ function DeleteFillButton({
 					type="button"
 					variant="ghost"
 					size="icon"
-					className={ICON_ACTION_CLASS}
 					aria-label={`Delete ${label}`}
 				>
 					<Trash2 className="size-4" />
@@ -376,13 +370,8 @@ function TimelineSkeleton() {
 function TimelineError({ onRetry }: { onRetry: () => void }) {
 	return (
 		<div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-			<span className="text-destructive">The fills could not be loaded.</span>
-			<Button
-				type="button"
-				variant="outline"
-				className={ACTION_CLASS}
-				onClick={onRetry}
-			>
+			<span className="text-warning">The fills could not be loaded.</span>
+			<Button type="button" variant="outline" onClick={onRetry}>
 				<RefreshCw className="size-4" />
 				Retry
 			</Button>

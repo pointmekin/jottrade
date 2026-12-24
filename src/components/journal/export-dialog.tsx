@@ -60,7 +60,7 @@ export function ExportDialog({ search, total }: ExportDialogProps) {
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
 				<Button variant="outline" disabled={!activeAccount}>
-					<Download className="mr-2 h-4 w-4" />
+					<Download className="h-4 w-4" />
 					Export
 				</Button>
 			</DialogTrigger>
@@ -97,9 +97,9 @@ export function ExportDialog({ search, total }: ExportDialogProps) {
 						onClick={() => activeAccount && download.mutate(activeAccount.id)}
 					>
 						{download.isPending ? (
-							<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+							<Loader2 className="h-4 w-4 animate-spin" />
 						) : (
-							<Download className="mr-2 h-4 w-4" />
+							<Download className="h-4 w-4" />
 						)}
 						{downloadLabel}
 					</Button>

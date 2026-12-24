@@ -1,11 +1,12 @@
 import { format } from "date-fns";
 import { Pencil, Trash2 } from "lucide-react";
+import { EmptyField } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
-import { cn } from "@/lib/utils";
 
 const SKELETON_KEYS = ["entry-1", "entry-2", "entry-3", "entry-4"];
 
@@ -49,17 +50,10 @@ function AccountEntryItem({
 		<li className="flex items-center justify-between gap-4 py-3">
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-center gap-2">
-					<p
-						className={cn(
-							"font-data text-sm font-semibold",
-							entry.amount >= 0 ? "text-success" : "text-destructive",
-						)}
-					>
+					<p className="text-sm">
 						{formatMoney(entry.amount, currency, { signed: true })}
 					</p>
-					<span className="status-pill bg-muted text-muted-foreground">
-						{KIND_LABELS[entry.kind]}
-					</span>
+					<Badge variant="secondary">{KIND_LABELS[entry.kind]}</Badge>
 				</div>
 				<p className="mt-1 truncate text-xs text-muted-foreground">
 					{`${format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm")}${note}`}
@@ -70,7 +64,6 @@ function AccountEntryItem({
 					variant="ghost"
 					size="icon"
 					aria-label="Edit entry"
-					className="size-8 text-muted-foreground"
 					onClick={onEdit}
 				>
 					<Pencil className="size-4" />
@@ -79,7 +72,6 @@ function AccountEntryItem({
 					variant="ghost"
 					size="icon"
 					aria-label="Delete entry"
-					className="size-8 text-muted-foreground hover:text-destructive"
 					disabled={isDeleting}
 					onClick={onDelete}
 				>
@@ -108,9 +100,7 @@ export function AccountEntryList({
 	if (isLoading) return <AccountEntriesSkeleton />;
 	if (entries.length === 0) {
 		return (
-			<div className="empty-field min-h-28 text-sm">
-				No {emptyLabel} recorded.
-			</div>
+			<EmptyField className="min-h-28">No {emptyLabel} recorded.</EmptyField>
 		);
 	}
 	return (

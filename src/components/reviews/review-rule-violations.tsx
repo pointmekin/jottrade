@@ -26,7 +26,7 @@ function DayViolations({ compliance }: { compliance: RuleComplianceResult }) {
 	const { violations } = compliance;
 	return (
 		<>
-			<h2 className="font-semibold">{`Rule violations this day (${violations.length})`}</h2>
+			<h2 className="font-medium">{`Rule violations this day (${violations.length})`}</h2>
 			{violations.length === 0 ? (
 				<p className="text-sm">No violations.</p>
 			) : (
@@ -53,7 +53,7 @@ function WeekViolations({
 }) {
 	return (
 		<>
-			<h2 className="font-semibold">{`Rule violations this week (${compliance.violations.length})`}</h2>
+			<h2 className="font-medium">{`Rule violations this week (${compliance.violations.length})`}</h2>
 			{compliance.tallies.length === 0 ? (
 				<p className="text-sm">No violations.</p>
 			) : (
@@ -100,21 +100,19 @@ export function ReviewRuleViolations({
 	if (query.isPending) return <Skeleton className="h-20 w-full" />;
 	if (query.isError)
 		return (
-			<section className="surface flex flex-wrap items-center gap-2 p-4 text-sm">
+			<section className="rounded-lg border bg-card flex flex-wrap items-center gap-2 p-4 text-sm">
 				<p role="alert">Could not load rule violations.</p>
-				<Button
-					variant="outline"
-					size="sm"
-					className="max-sm:h-11"
-					onClick={() => query.refetch()}
-				>
+				<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 					Retry
 				</Button>
 			</section>
 		);
 	if (!query.data) return null;
 	return (
-		<section aria-label="Rule violations" className="surface space-y-3 p-4">
+		<section
+			aria-label="Rule violations"
+			className="rounded-lg border bg-card space-y-3 p-4"
+		>
 			{kind === ReviewKind.Weekly ? (
 				<WeekViolations compliance={query.data} bounds={bounds} />
 			) : (

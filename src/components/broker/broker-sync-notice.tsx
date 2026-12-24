@@ -23,7 +23,7 @@ export function BrokerSyncNotice() {
 	return (
 		<section
 			aria-label={`${name} sync`}
-			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-hover px-3 py-2 text-sm"
 		>
 			<RefreshCw
 				className={cn(
@@ -33,7 +33,7 @@ export function BrokerSyncNotice() {
 				aria-hidden="true"
 			/>
 			{connection.lastError ? (
-				<span className="text-destructive">{connection.lastError}</span>
+				<span className="text-warning">{connection.lastError}</span>
 			) : (
 				<span>
 					Synced with {name} {formatEntryDate(connection.lastSyncedAt)}

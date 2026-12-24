@@ -40,7 +40,6 @@ export function RuleCheckPreview({
 					type="button"
 					variant="outline"
 					size="sm"
-					className="max-sm:h-11"
 					onClick={() => query.refetch()}
 				>
 					Retry

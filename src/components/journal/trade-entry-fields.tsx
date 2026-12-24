@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FIELD_CLASS } from "@/lib/field-class";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
@@ -100,7 +101,7 @@ export function TradeEntryFields({ form }: { form: CaptureForm }) {
 								id={sideId}
 								value={field.value}
 								onChange={field.onChange}
-								className="h-9 w-full rounded-md border border-input bg-background px-3"
+								className={`w-full ${FIELD_CLASS}`}
 							>
 								<option value={TradeSide.Long}>Long</option>
 								<option value={TradeSide.Short}>Short</option>
@@ -146,7 +147,7 @@ export function TradeStrategyField({ form }: { form: CaptureForm }) {
 					)
 				}
 				disabled={hasNone}
-				className="h-9 w-full rounded-md border border-input bg-background px-3"
+				className={`w-full ${FIELD_CLASS}`}
 			>
 				<option value="">{hasNone ? "No strategies yet" : "None"}</option>
 				{active.map((strategy) => (

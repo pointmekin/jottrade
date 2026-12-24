@@ -12,7 +12,6 @@ import {
 import type { DashboardSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
-import { cn } from "@/lib/utils";
 
 const LINK_CLASS =
 	"rounded-sm underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -41,12 +40,7 @@ function SessionRow({
 					</span>
 				) : (
 					<span className="flex items-center gap-3">
-						<span
-							className={cn(
-								"font-mono tabular-nums",
-								session.difference < 0 ? "text-destructive" : "text-success",
-							)}
-						>
+						<span className="tabular-nums">
 							{`${formatMoney(session.difference, currency, { signed: true })} per trade`}
 						</span>
 						<AddToReviewButton
@@ -94,7 +88,7 @@ export function SessionFindings({
 
 	return (
 		<div>
-			<p className="text-sm font-semibold">Session findings</p>
+			<p className="text-sm font-medium">Session findings</p>
 			<p className="mt-1 text-xs text-muted-foreground">
 				{
 					"Avg net P&L per closed trade in the session (by entry time, UTC), minus the avg of all "

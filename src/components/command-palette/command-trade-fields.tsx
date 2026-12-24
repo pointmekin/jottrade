@@ -5,13 +5,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
+import { FIELD_CLASS } from "@/lib/field-class";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 
 type TradeDraft = TradeCaptureValues;
-const SELECT_CLASS =
-	"h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+const SELECT_CLASS = `w-full ${FIELD_CLASS}`;
 export function TextField({
 	id,
 	label,

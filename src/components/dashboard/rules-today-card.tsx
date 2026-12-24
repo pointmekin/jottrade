@@ -126,12 +126,7 @@ export function RulesTodayCard() {
 				<SectionHeading title="Rules today" />
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<p role="alert">Could not load the rules.</p>
-					<Button
-						variant="outline"
-						size="sm"
-						className="max-sm:h-11"
-						onClick={() => query.refetch()}
-					>
+					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 						Retry
 					</Button>
 				</div>

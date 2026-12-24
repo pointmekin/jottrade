@@ -27,7 +27,7 @@ export function ReviewSourceFills({
 }) {
 	const unit = resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
 	return (
-		<ul className="font-data text-xs tabular-nums text-muted-foreground">
+		<ul className="text-xs tabular-nums text-muted-foreground">
 			{fills.map((fill) => (
 				<li key={`${fill.executedAt}-${fill.kind}-${fill.quantity}`}>
 					{fillLabel(fill, unit, currency)}

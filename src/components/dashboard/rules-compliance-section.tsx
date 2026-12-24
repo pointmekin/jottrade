@@ -67,7 +67,7 @@ export function ViolationItem({
 	currency: string;
 }) {
 	return (
-		<li className="surface space-y-1 p-3 text-sm">
+		<li className="rounded-lg border bg-card space-y-1 p-3 text-sm">
 			<p className="flex flex-wrap items-center gap-2">
 				<span className="font-medium">
 					{`${RULE_LABEL[violation.kind]}: ${violationDetail(violation, currency)}`}
@@ -130,7 +130,6 @@ function ViolationList({ violations }: { violations: RuleViolation[] }) {
 				<Button
 					variant="outline"
 					size="sm"
-					className="max-sm:h-11"
 					onClick={() => setShown(shown + PAGE_SIZE)}
 				>
 					Show more
@@ -160,12 +159,7 @@ export function RulesComplianceSection({
 				<SectionHeading title="Rule compliance" />
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<p role="alert">Could not load rule compliance.</p>
-					<Button
-						variant="outline"
-						size="sm"
-						className="max-sm:h-11"
-						onClick={() => query.refetch()}
-					>
+					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 						Retry
 					</Button>
 				</div>

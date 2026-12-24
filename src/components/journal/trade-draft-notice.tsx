@@ -2,8 +2,6 @@ import { format, isToday } from "date-fns";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
-const TOUCH = "max-sm:h-11";
-
 function changeTime(savedAt: string) {
 	const date = new Date(savedAt);
 	return format(date, isToday(date) ? "HH:mm" : "d MMM, HH:mm");
@@ -17,7 +15,6 @@ function DiscardDraft({ onDiscard }: { onDiscard: () => void }) {
 				type="button"
 				variant="outline"
 				size="sm"
-				className={TOUCH}
 				aria-expanded={isConfirming}
 				onClick={() => setIsConfirming(!isConfirming)}
 			>
@@ -32,7 +29,6 @@ function DiscardDraft({ onDiscard }: { onDiscard: () => void }) {
 						type="button"
 						variant="destructive"
 						size="sm"
-						className={TOUCH}
 						onClick={() => {
 							setIsConfirming(false);
 							onDiscard();
@@ -44,7 +40,6 @@ function DiscardDraft({ onDiscard }: { onDiscard: () => void }) {
 						type="button"
 						variant="ghost"
 						size="sm"
-						className={TOUCH}
 						onClick={() => setIsConfirming(false)}
 					>
 						Keep draft
@@ -68,7 +63,7 @@ export function TradeDraftNotice({
 }) {
 	if (!savedAt && !isUnreadable && !storageError) return null;
 	return (
-		<div className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+		<div className="space-y-2 rounded-md border border-border bg-hover p-3 text-sm">
 			{storageError && (
 				<p role="alert" className="text-destructive">
 					{storageError}
@@ -107,15 +102,10 @@ export function TradeDraftChoice({
 				yet.
 			</p>
 			<div className="flex flex-wrap gap-2">
-				<Button type="button" className={TOUCH} onClick={onContinue}>
+				<Button type="button" onClick={onContinue}>
 					Continue your draft
 				</Button>
-				<Button
-					type="button"
-					variant="outline"
-					className={TOUCH}
-					onClick={onStartNew}
-				>
+				<Button type="button" variant="outline" onClick={onStartNew}>
 					Start new
 				</Button>
 			</div>

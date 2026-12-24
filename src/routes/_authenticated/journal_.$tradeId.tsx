@@ -54,7 +54,7 @@ function JournalEntryPage() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter max-w-3xl">
+			<main className="page-frame max-w-3xl">
 				<AppPageHeader
 					title={data?.symbol ?? "Journal entry"}
 					meta={data ? tradeMeta(data) : undefined}
@@ -98,8 +98,8 @@ function EntryUnavailable({
 	onRetry: () => void;
 }) {
 	return (
-		<div className="surface flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center">
-			<h2 className="text-base font-semibold text-foreground">
+		<div className="rounded-lg border bg-card flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center">
+			<h2 className="text-base font-medium text-foreground">
 				{isError
 					? "This journal entry could not be loaded"
 					: "Journal entry not found"}

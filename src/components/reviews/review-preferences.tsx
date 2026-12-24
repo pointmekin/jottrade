@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccounts } from "@/hooks/use-accounts";
 import { authClient } from "@/lib/auth-client";
+import { FIELD_CLASS } from "@/lib/field-class";
 import { QueryKey } from "@/lib/query-keys";
 import {
 	getReviewPreferences,
@@ -74,13 +75,13 @@ function PreferenceForm({
 			]),
 	});
 	return (
-		<section className="surface space-y-3 p-5">
-			<h2 className="font-semibold">Account review preferences</h2>
+		<section className="rounded-lg border bg-card space-y-3 p-5">
+			<h2 className="font-medium">Account review preferences</h2>
 			<p className="text-sm text-muted-foreground">
 				Saved reviews keep their original timezone and dates. Calendar and
 				analytics keep their existing timezone behavior.
 			</p>
-			<label className="block text-sm" htmlFor={zoneId}>
+			<label className="block text-xs text-muted-foreground" htmlFor={zoneId}>
 				IANA timezone
 			</label>
 			<Input
@@ -89,12 +90,12 @@ function PreferenceForm({
 				onChange={(event) => setZone(event.target.value)}
 				placeholder="Asia/Bangkok"
 			/>
-			<label className="block text-sm" htmlFor={weekId}>
+			<label className="block text-xs text-muted-foreground" htmlFor={weekId}>
 				Week starts on
 			</label>
 			<select
 				id={weekId}
-				className="rounded border bg-background p-2"
+				className={`block ${FIELD_CLASS}`}
 				value={week}
 				onChange={(event) => setWeek(event.target.value === "0" ? 0 : 1)}
 			>

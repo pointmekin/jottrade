@@ -23,7 +23,7 @@ export function ImportDialog() {
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
 				<Button variant="outline">
-					<Upload className="mr-2 h-4 w-4" />
+					<Upload className="h-4 w-4" />
 					Import CSV
 				</Button>
 			</DialogTrigger>

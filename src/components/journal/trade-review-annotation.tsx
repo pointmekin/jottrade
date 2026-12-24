@@ -98,7 +98,10 @@ function AnnotationEditor({
 	});
 	return (
 		<section className="space-y-3">
-			<label className="text-sm font-medium" htmlFor={`trade-notes-${tradeId}`}>
+			<label
+				className="block text-xs text-muted-foreground"
+				htmlFor={`trade-notes-${tradeId}`}
+			>
 				Notes and review
 			</label>
 			<Textarea

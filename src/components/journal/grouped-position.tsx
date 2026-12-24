@@ -50,7 +50,7 @@ export function GroupedPosition({ trade, onUngrouped }: GroupedPositionProps) {
 		<div className="flex flex-wrap items-center justify-between gap-2">
 			<p className="text-sm">
 				Grouped from {legs.length} broker rows:{" "}
-				<span className="font-data tabular-nums">
+				<span className="tabular-nums">
 					{legs.map((leg) => `Ticket ${leg.brokerTicket ?? leg.id}`).join(", ")}
 				</span>
 			</p>
@@ -86,7 +86,7 @@ function UngroupButton({
 			}}
 		>
 			<AlertDialogTrigger asChild>
-				<Button type="button" variant="outline" className="h-11 sm:h-9">
+				<Button type="button" variant="outline">
 					Ungroup
 				</Button>
 			</AlertDialogTrigger>

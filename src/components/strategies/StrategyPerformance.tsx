@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SectionHeading } from "@/components/app-page-header";
+import { EmptyField } from "@/components/empty-state";
 import { MetricCard, MetricCardSkeleton } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
@@ -43,9 +44,9 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 				</div>
 			)}
 			{data?.count === 0 && (
-				<p className="empty-field min-h-0 py-6 text-sm text-muted-foreground">
+				<EmptyField className="min-h-0 py-6 text-muted-foreground">
 					No closed trades use this strategy in this account yet.
-				</p>
+				</EmptyField>
 			)}
 			{data && data.count > 0 && (
 				<div className="grid grid-cols-2 gap-3">

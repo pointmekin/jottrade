@@ -76,7 +76,9 @@ export function TradeRuleCheck({
 			{check?.note && (
 				<dl className="text-sm">
 					<dt className="text-muted-foreground">Why did you take it?</dt>
-					<dd className="whitespace-pre-wrap break-words">{check.note}</dd>
+					<dd className="whitespace-pre-wrap break-words text-base text-pen">
+						{check.note}
+					</dd>
 				</dl>
 			)}
 			{check && (

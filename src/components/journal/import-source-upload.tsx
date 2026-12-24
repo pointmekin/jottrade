@@ -61,7 +61,7 @@ export function ImportSourceUpload({
 					}}
 				/>
 			</label>
-			<label className="flex items-start gap-2 text-xs">
+			<label className="flex items-start gap-2 text-sm">
 				<input
 					type="checkbox"
 					checked={confirmed}

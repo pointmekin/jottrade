@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function RouteComponent() {
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter max-w-4xl">
+			<main className="page-frame max-w-4xl">
 				<AppPageHeader
 					title="Settings"
 					description="Set how the workspace behaves without changing the trading record beneath it."
@@ -35,7 +35,7 @@ function RouteComponent() {
 
 				<DataExport />
 
-				<div className="surface mt-6 space-y-4 p-5">
+				<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
 					<SectionHeading title="Appearance" detail="Local preference" />
 					<div>
 						<div className="flex items-center justify-between gap-5 py-2">

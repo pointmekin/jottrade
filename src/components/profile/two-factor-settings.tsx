@@ -107,7 +107,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
 			</p>
 			<ul
 				aria-label="Recovery codes"
-				className="grid grid-cols-2 gap-1 font-data text-sm"
+				className="grid grid-cols-2 gap-1 text-sm"
 			>
 				{codes.map((code) => (
 					<li key={code}>{code}</li>
@@ -212,7 +212,7 @@ function TwoFactorVerify({
 			</p>
 			<div className="grid gap-1.5">
 				<Label htmlFor={keyId}>Setup key</Label>
-				<Input id={keyId} readOnly value={secret ?? ""} className="font-data" />
+				<Input id={keyId} readOnly value={secret ?? ""} />
 			</div>
 			<RecoveryCodes codes={enrollment.backupCodes} />
 			<FieldError message={request.error} />

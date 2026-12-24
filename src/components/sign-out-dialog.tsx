@@ -32,10 +32,9 @@ export function SignOutDialog({
 					<AlertDialogDescription>{message}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel className="max-sm:h-11">Cancel</AlertDialogCancel>
+					<AlertDialogCancel>Cancel</AlertDialogCancel>
 					<AlertDialogAction
 						variant="destructive"
-						className="max-sm:h-11"
 						onClick={() => {
 							void signOut();
 						}}

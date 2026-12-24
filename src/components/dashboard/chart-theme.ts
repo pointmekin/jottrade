@@ -1,15 +1,14 @@
 import type { CSSProperties } from "react";
 
 export const AXIS_TICK = {
-	fill: "var(--muted-foreground)",
-	fontFamily: "var(--font-mono)",
+	fill: "var(--faint)",
 	fontSize: 11,
 };
 
 export const TOOLTIP_CONTENT_STYLE: CSSProperties = {
 	background: "var(--popover)",
 	border: "1px solid var(--border)",
-	borderRadius: 8,
+	borderRadius: 6,
 	color: "var(--popover-foreground)",
 };
 

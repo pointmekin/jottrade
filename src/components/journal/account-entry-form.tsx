@@ -142,7 +142,7 @@ export function AccountEntryForm({
 								patch({ kind: kind as AccountEntryKind })
 							}
 						>
-							<SelectTrigger id={`${id}-kind`} className="h-9 w-36">
+							<SelectTrigger id={`${id}-kind`} className="w-36">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -166,7 +166,6 @@ export function AccountEntryForm({
 						placeholder={isAdjustment ? "-4.50" : "1000.00"}
 						value={draft.amount}
 						onChange={(event) => patch({ amount: event.target.value })}
-						className="h-9 font-data"
 					/>
 				</div>
 				<div className="grid gap-2">
@@ -176,7 +175,6 @@ export function AccountEntryForm({
 						type="datetime-local"
 						value={draft.occurredAt}
 						onChange={(event) => patch({ occurredAt: event.target.value })}
-						className="h-9"
 					/>
 				</div>
 				<div className="grid gap-2">
@@ -189,7 +187,6 @@ export function AccountEntryForm({
 							isAdjustment ? "Exness overnight fee" : "Bank transfer"
 						}
 						onChange={(event) => patch({ note: event.target.value })}
-						className="h-9"
 					/>
 				</div>
 				<div className="flex gap-1">
@@ -204,7 +201,7 @@ export function AccountEntryForm({
 							<X className="size-4" />
 						</Button>
 					)}
-					<Button type="submit" className="h-9" disabled={save.isPending}>
+					<Button type="submit" disabled={save.isPending}>
 						{submitLabel(save.isPending, editing !== null)}
 					</Button>
 				</div>

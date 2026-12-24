@@ -60,16 +60,6 @@ const accountFormSchema = z.object({
 
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
-const kindDotStyles = {
-	[AccountKind.Real]: "bg-success",
-	[AccountKind.Demo]: "bg-warning",
-} as const;
-
-const inputCls =
-	"bg-background border-input text-foreground font-data text-sm placeholder:text-muted-foreground";
-
-const labelCls = "field-label";
-
 interface AccountFormDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -161,13 +151,9 @@ export function AccountFormDialog({
 							name="name"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<Label className={labelCls}>Name</Label>
+									<Label>Name</Label>
 									<FormControl>
-										<Input
-											placeholder="Exness Standard"
-											className={inputCls}
-											{...field}
-										/>
+										<Input placeholder="Exness Standard" {...field} />
 									</FormControl>
 									<FormMessage className="text-xs text-destructive" />
 								</FormItem>
@@ -179,11 +165,11 @@ export function AccountFormDialog({
 							name="description"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<Label className={labelCls}>Description</Label>
+									<Label>Description</Label>
 									<FormControl>
 										<Textarea
 											placeholder="Optional. Broker, purpose, notes…"
-											className={cn(inputCls, "min-h-16 resize-none")}
+											className="resize-none"
 											{...field}
 										/>
 									</FormControl>
@@ -197,7 +183,7 @@ export function AccountFormDialog({
 							name="kind"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<Label className={labelCls}>Type</Label>
+									<Label>Type</Label>
 									<FormControl>
 										<fieldset
 											aria-label="Account type"
@@ -210,19 +196,12 @@ export function AccountFormDialog({
 													aria-pressed={field.value === value}
 													onClick={() => field.onChange(value)}
 													className={cn(
-														"flex h-9 items-center justify-center gap-2 rounded-md border text-sm font-medium transition-colors",
+														"flex h-[30px] items-center justify-center rounded-md text-sm transition-colors pointer-coarse:h-10",
 														field.value === value
-															? "border-ring bg-accent text-accent-foreground"
-															: "border-input text-muted-foreground hover:bg-accent/50",
+															? "bg-pressed text-foreground"
+															: "text-muted-foreground hover:bg-hover hover:text-foreground",
 													)}
 												>
-													<span
-														aria-hidden
-														className={cn(
-															"size-1.5 rounded-full",
-															kindDotStyles[value],
-														)}
-													/>
 													{ACCOUNT_KIND_LABELS[value]}
 												</button>
 											))}
@@ -238,11 +217,11 @@ export function AccountFormDialog({
 							name="currency"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<Label className={labelCls}>Reporting currency</Label>
+									<Label>Reporting currency</Label>
 									<FormControl>
 										<Select value={field.value} onValueChange={field.onChange}>
 											<SelectTrigger
-												className="h-9 w-full"
+												className="w-full"
 												aria-label="Reporting currency"
 											>
 												<SelectValue />

@@ -22,7 +22,7 @@ import type { getGroupSuggestions } from "@/server/positionActions";
 
 type Suggestion = Awaited<ReturnType<typeof getGroupSuggestions>>[number];
 
-const ACTION_CLASS = "h-11 w-full sm:h-9 sm:w-auto";
+const ACTION_CLASS = "w-full sm:w-auto";
 
 const groupKey = (suggestion: Suggestion) => suggestion.tradeIds.join("-");
 
@@ -39,7 +39,7 @@ export function GroupSuggestionsNotice() {
 			: `${visible.length} possible partial closes.`;
 	return (
 		<Dialog>
-			<div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+			<div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-hover px-3 py-2 text-sm">
 				<Layers className="size-4 text-muted-foreground" aria-hidden="true" />
 				<span>{label}</span>
 				<DialogTrigger asChild>
@@ -92,7 +92,7 @@ function SuggestionCard({
 	return (
 		<li
 			aria-label={title}
-			className="section-enter space-y-2 rounded-md border border-border p-3"
+			className="space-y-2 rounded-md border border-border p-3"
 		>
 			<p className="text-sm font-medium">{title}</p>
 			<p className="text-xs text-muted-foreground">{suggestion.reason}</p>
@@ -100,7 +100,7 @@ function SuggestionCard({
 				{suggestion.legs.map((leg) => (
 					<li
 						key={leg.id}
-						className="flex flex-wrap justify-between gap-x-3 py-1.5 font-data tabular-nums"
+						className="flex flex-wrap justify-between gap-x-3 py-1.5 tabular-nums"
 					>
 						<span>
 							Ticket {leg.brokerTicket ?? leg.id} ·{" "}
@@ -117,7 +117,7 @@ function SuggestionCard({
 			</ul>
 			<p className="text-sm">
 				Position total{" "}
-				<span className="font-data tabular-nums">
+				<span className="tabular-nums">
 					{formatMoney(total, currency, { signed: true })}
 				</span>
 			</p>

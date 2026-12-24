@@ -107,7 +107,7 @@ function CalendarPage() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter space-y-6">
+			<main className="page-frame space-y-6">
 				<AppPageHeader
 					title="Calendar"
 					description="Read performance in the rhythm it happened, one trading day at a time."
@@ -117,7 +117,6 @@ function CalendarPage() {
 							<Button
 								variant="outline"
 								size="icon"
-								className="border-border h-8 w-8"
 								aria-label="Previous month"
 								onClick={() => goTo(year, month - 1)}
 							>
@@ -130,7 +129,6 @@ function CalendarPage() {
 							<Button
 								variant="outline"
 								size="icon"
-								className="border-border h-8 w-8"
 								aria-label="Next month"
 								onClick={() => goTo(year, month + 1)}
 							>

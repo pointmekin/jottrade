@@ -136,7 +136,9 @@ function ConnectForm({
 					name="portfolioId"
 					render={({ field }) => (
 						<FormItem className="space-y-1.5">
-							<FormLabel className="field-label">Save trades to</FormLabel>
+							<FormLabel className="text-xs text-muted-foreground">
+								Save trades to
+							</FormLabel>
 							<TargetSelect value={field.value} onChange={field.onChange} />
 							<FormMessage className="text-xs text-destructive" />
 						</FormItem>
@@ -191,7 +193,7 @@ function TargetSelect({
 			}
 		>
 			<FormControl>
-				<SelectTrigger className="h-9 w-full">
+				<SelectTrigger className="w-full">
 					<SelectValue />
 				</SelectTrigger>
 			</FormControl>

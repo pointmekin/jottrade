@@ -57,7 +57,6 @@ export function StrategyStatusActions({
 				type="button"
 				variant="outline"
 				size="sm"
-				className="h-11 sm:h-8"
 				disabled={archiveMut.isPending}
 				onClick={() => archiveMut.mutate(!isArchived)}
 			>
@@ -79,12 +78,7 @@ export function StrategyStatusActions({
 				}}
 			>
 				<AlertDialogTrigger asChild>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						className="h-11 text-destructive sm:h-8"
-					>
+					<Button type="button" variant="outline" size="sm">
 						<Trash2 className="size-4" /> Delete
 					</Button>
 				</AlertDialogTrigger>
