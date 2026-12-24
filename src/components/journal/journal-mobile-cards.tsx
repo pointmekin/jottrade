@@ -5,6 +5,7 @@ import type { AccountEntryRecord } from "@/lib/account-entry";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
 import { UNAVAILABLE } from "@/lib/metric";
 import type { Trade } from "@/lib/trade";
+import { toTradeListSearch } from "@/lib/trade-list";
 import {
 	AdjustmentPill,
 	Money,
@@ -46,6 +47,7 @@ export function TradeCard({
 		<Link
 			to="/trades/$tradeId"
 			params={{ tradeId: String(trade.id) }}
+			search={toTradeListSearch}
 			className="rounded-lg border bg-card block min-h-11 p-3 transition-colors hover:bg-hover focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2"
 			aria-label={`Review ${trade.symbol} ${trade.side} trade from ${entryDate}`}
 		>

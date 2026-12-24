@@ -1,20 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MetricLabel } from "@/components/metric-label";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { formatMoney } from "@/lib/currency";
 import { formatQuantity } from "@/lib/position";
-import { QueryKey } from "@/lib/query-keys";
 import { type Trade, TradeStatus } from "@/lib/trade";
 import {
 	calculatePlannedRewardRisk,
 	calculateRealizedR,
 } from "@/lib/trade-risk";
 import { RiskUnavailableReason } from "@/lib/trade-risk-schema";
-import { getTradeRuleCheckNow } from "@/server/riskRuleActions";
 import { TradeRiskCorrectionForm } from "./trade-risk-correction-form";
-import { TradeRuleCheck } from "./trade-rule-check";
 
 export function TradeRiskDetails({ trade }: { trade: Trade }) {
 	const { accounts } = useAccounts();
@@ -23,15 +19,11 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 	const snapshot = trade.initialRiskSnapshot;
 	const currency = snapshot?.accountCurrency ?? account?.currency ?? "USD";
 	const metrics = riskMetricValues(trade, currency, account?.currency);
-	const ruleIds = { portfolioId: trade.portfolioId ?? 0, tradeId: trade.id };
-	const ruleNow = useQuery({
-		queryKey: [QueryKey.RuleCompliance, ruleIds],
-		queryFn: () => getTradeRuleCheckNow({ data: ruleIds }),
-		enabled: Boolean(trade.ruleCheck && trade.portfolioId),
-	});
 	return (
 		<section className="space-y-3" aria-label="Initial risk and R">
-			<h3 className="text-sm font-medium">Original risk plan</h3>
+			<h2 className="flex min-h-[30px] items-center text-sm font-medium">
+				Original risk plan
+			</h2>
 			<dl className="grid grid-cols-2 gap-3 text-sm">
 				<div>
 					<dt className="text-muted-foreground">Initial risk</dt>
@@ -82,11 +74,6 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 				/>
 			)}
 			<RiskCorrectionHistory trade={trade} />
-			<TradeRuleCheck
-				check={trade.ruleCheck}
-				now={ruleNow.data}
-				currency={currency}
-			/>
 		</section>
 	);
 }

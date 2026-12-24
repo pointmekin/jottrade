@@ -130,7 +130,7 @@ describe("PositionTimeline", () => {
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows).toHaveLength(1);
-		expect(rows[0].textContent).toContain("Open 1.0 lots · avg 1.1");
+		expect(rows[0].textContent).toContain("Open 1.0 lots, average 1.1");
 		expect(screen.getByRole("button", { name: "Add entry" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Close part" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
@@ -153,7 +153,7 @@ describe("PositionTimeline", () => {
 			expect.stringMatching(/^Exit at/),
 		]);
 		expect(rows[2].textContent).toContain(
-			"Open 1.5 lots · avg 1.0975 USD · realized +$375.00",
+			"Open 1.5 lots, average 1.0975 USD, realized +$375.00",
 		);
 		const totals = screen.getByLabelText("Position totals");
 		expect(within(totals).getByText("2.0 lots")).toBeTruthy();
@@ -173,7 +173,7 @@ describe("PositionTimeline", () => {
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows[0].textContent).toContain("0.0000001");
-		expect(rows[1].textContent).toContain("Closed · realized");
+		expect(rows[1].textContent).toContain("Closed, realized");
 		expect(screen.queryByRole("button", { name: "Add entry" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Close part" })).toBeNull();
 	});

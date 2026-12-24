@@ -52,6 +52,14 @@ export async function fillOpened(form: Locator, value: string) {
 	await form.getByLabel("Opened", { exact: true }).fill(value);
 }
 
+/** Opens, if closed, the fills, the original risk plan, the similar trades and the screenshots of a trade page. */
+export async function openTradeDetails(page: Page) {
+	const line = page.getByRole("button", { name: /^Fills, original risk plan/ });
+	if ((await line.getAttribute("aria-expanded")) === "false")
+		await line.click();
+	await expect(line).toHaveAttribute("aria-expanded", "true");
+}
+
 /** "+$1,234.50" → 1234.5 */
 export function money(text: string): number {
 	const value = Number(text.replaceAll(/[^0-9.-]/g, ""));

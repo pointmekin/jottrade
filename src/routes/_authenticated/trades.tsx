@@ -37,6 +37,7 @@ import {
 	SCOPE_SEARCH_KEYS,
 } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
+import { toTradeListSearch } from "@/lib/trade-list";
 import {
 	isDefaultTradeSort,
 	nextTradeSort,
@@ -196,6 +197,7 @@ function JournalTradesSection({
 					navigate({
 						to: "/trades/$tradeId",
 						params: { tradeId: String(trade.id) },
+						search: toTradeListSearch(search),
 					})
 				}
 				emptyMessage={

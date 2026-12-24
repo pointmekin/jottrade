@@ -1,13 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { TradeRuleCheck } from "@/components/journal/trade-rule-check";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	TradeRuleCheck,
+	TradeRules,
+} from "@/components/journal/trade-rule-check";
 import {
 	RiskRuleKind,
 	RuleOutcome,
 	type StoredRuleCheck,
 } from "@/lib/risk-rule-evaluation";
+import type { Trade } from "@/lib/trade";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
+
+vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
+vi.mock("@/server/riskRuleActions", () => ({
+	getTradeRuleCheckNow: async () => null,
+}));
 
 const check: StoredRuleCheck = {
 	v: 1,
@@ -54,9 +64,9 @@ describe("rule check at entry", () => {
 		render(<TradeRuleCheck check={check} currency="USD" />);
 
 		const text = panel().textContent;
-		expect(text).toContain("Trades per day: 4 of 3 · Violated");
+		expect(text).toContain("Trades per day: 4 of 3 Broken");
 		expect(text).not.toContain("Risk per trade");
-		expect(text).toContain("Rules v3 · Fri 9 Oct, America/New_York");
+		expect(text).toContain("Rules v3, Fri 9 Oct, America/New_York");
 		expect(text).toContain("Why did you take it?");
 		expect(text).toContain("Clean breakout.");
 	});
@@ -76,16 +86,18 @@ describe("rule check at entry", () => {
 		};
 		render(<TradeRuleCheck check={check} now={now} currency="USD" />);
 
-		expect(panel().textContent).toContain("Now: Pass (v3)");
+		expect(panel().textContent).toContain(
+			"Checked again today: kept, rules v3.",
+		);
 	});
 
 	it("shows no today line when the result is the same", () => {
 		render(<TradeRuleCheck check={check} now={check} currency="USD" />);
 
-		expect(panel().textContent).not.toContain("Now:");
+		expect(panel().textContent).not.toContain("Checked again");
 	});
 
-	it("shows Unknown when the rules could not be read", () => {
+	it("says so when the rules could not be read", () => {
 		render(
 			<TradeRuleCheck
 				check={{
@@ -101,6 +113,85 @@ describe("rule check at entry", () => {
 			/>,
 		);
 
-		expect(panel().textContent).toContain("Unknown: rules could not be read");
+		expect(panel().textContent).toContain("Not known: rules could not be read");
+	});
+});
+
+const outcomeOf = (kind: RiskRuleKind, outcome: RuleOutcome) => ({
+	kind,
+	outcome,
+	limit: 3,
+	actual: 1,
+	reason: null,
+	until: null,
+});
+
+describe("the Rules line", () => {
+	const count = RiskRuleKind.DailyTradeCount;
+	const risk = RiskRuleKind.TradeRiskAmount;
+	it.each([
+		["No check", null],
+		["Trades per day broken", check],
+		[
+			"2 broken",
+			{
+				...check,
+				outcomes: [
+					outcomeOf(count, RuleOutcome.Violated),
+					outcomeOf(risk, RuleOutcome.Violated),
+				],
+			},
+		],
+		[
+			"Some not known",
+			{
+				...check,
+				outcomes: [
+					outcomeOf(count, RuleOutcome.Pass),
+					outcomeOf(risk, RuleOutcome.Unknown),
+				],
+			},
+		],
+		[
+			"Kept at entry",
+			{ ...check, outcomes: [outcomeOf(risk, RuleOutcome.Pass)] },
+		],
+		["No rules set", { ...check, outcomes: [] }],
+		[
+			"Not known",
+			{ ...check, outcomes: [], reason: "Rules could not be read" },
+		],
+	])("says %s", (answer, ruleCheck) => {
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<TradeRules trade={{ id: 1, portfolioId: 2, ruleCheck } as Trade} />
+			</QueryClientProvider>,
+		);
+		expect(
+			screen.getByRole("button", { name: `Rules ${answer}` }),
+		).toBeTruthy();
+	});
+
+	it("says that a kept risk rule does not count other open trades", () => {
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<TradeRules
+					trade={
+						{
+							id: 1,
+							portfolioId: 2,
+							ruleCheck: {
+								...check,
+								outcomes: [outcomeOf(risk, RuleOutcome.Pass)],
+							},
+						} as Trade
+					}
+				/>
+			</QueryClientProvider>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: /^Rules/ }));
+		expect(panel().textContent).toContain(
+			"Trades that were open at the same time are not in it.",
+		);
 	});
 });

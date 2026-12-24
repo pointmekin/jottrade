@@ -71,13 +71,19 @@ const savedCheck = buildPlaybookCheck(
 	new Date("2026-10-01T08:00:00Z"),
 );
 
-function renderWith(data: Loaded) {
+/** Opens the check from its line, which has the answer in short. */
+async function renderWith(data: Loaded, answer: string) {
 	mockGet.mockResolvedValue(data);
 	render(
 		<QueryClientProvider client={new QueryClient()}>
 			<TradePlaybookCheck tradeId={11} />
 		</QueryClientProvider>,
 	);
+	const line = await screen.findByRole("button", {
+		name: `Playbook ${answer}`,
+	});
+	expect(line.getAttribute("aria-expanded")).toBe("false");
+	fireEvent.click(line);
 }
 
 describe("TradePlaybookCheck", () => {
@@ -88,7 +94,7 @@ describe("TradePlaybookCheck", () => {
 	});
 
 	it("asks for a strategy when the trade has none", async () => {
-		renderWith(loaded({ strategy: null }));
+		await renderWith(loaded({ strategy: null }), "No strategy");
 
 		expect(
 			await screen.findByText(
@@ -98,7 +104,10 @@ describe("TradePlaybookCheck", () => {
 	});
 
 	it("links to the strategies page when the playbook has no criteria", async () => {
-		renderWith(loaded({ strategy: { ...strategy, criteria: [] } }));
+		await renderWith(
+			loaded({ strategy: { ...strategy, criteria: [] } }),
+			"No criteria yet",
+		);
 
 		expect(
 			await screen.findByText("This playbook has no criteria yet."),
@@ -110,7 +119,7 @@ describe("TradePlaybookCheck", () => {
 
 	it("saves only the answers, after every required criterion has one", async () => {
 		mockSave.mockResolvedValue({ revision: 4, check: savedCheck });
-		renderWith(loaded({}));
+		await renderWith(loaded({}), "Not checked");
 
 		const save = await screen.findByRole("button", { name: "Save check" });
 		expect(screen.getByText("Risk 1% or less.")).toBeTruthy();
@@ -138,7 +147,7 @@ describe("TradePlaybookCheck", () => {
 	});
 
 	it("shows the saved result, the score and the snapshot text", async () => {
-		renderWith(loaded({ check: savedCheck }));
+		await renderWith(loaded({ check: savedCheck }), "1 of 2 met");
 
 		expect(await screen.findByText("Followed plan")).toBeTruthy();
 		expect(screen.getByText(/1 of 2 followed/)).toBeTruthy();
@@ -147,7 +156,7 @@ describe("TradePlaybookCheck", () => {
 	});
 
 	it("keeps the old text and shows the stale notice after a playbook edit", async () => {
-		renderWith(
+		await renderWith(
 			loaded({
 				check: savedCheck,
 				isStale: true,
@@ -157,6 +166,7 @@ describe("TradePlaybookCheck", () => {
 					criteria: [{ ...strategy.criteria[0], text: "New rule." }],
 				},
 			}),
+			"1 of 2 met, old playbook",
 		);
 
 		expect(
@@ -170,7 +180,7 @@ describe("TradePlaybookCheck", () => {
 
 	it("shows a conflict from the server", async () => {
 		mockSave.mockRejectedValue(new Error("This trade changed. Reload."));
-		renderWith(loaded({}));
+		await renderWith(loaded({}), "Not checked");
 
 		fireEvent.click(
 			within(

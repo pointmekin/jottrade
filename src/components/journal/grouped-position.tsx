@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -13,37 +13,35 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
+import { usePositionExecutions } from "@/hooks/use-position-executions";
+import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
-import {
-	getPositionExecutions,
-	ungroupPosition,
-} from "@/server/positionActions";
+import { ungroupPosition } from "@/server/positionActions";
 
 interface GroupedPositionProps {
 	trade: Trade;
 	onUngrouped: () => void;
 }
 
+/** A broker row that is a part of a position says so at the top of its page. */
+export function GroupedRowNotice({ trade }: { trade: Trade }) {
+	if (!trade.groupedIntoId) return null;
+	return (
+		<p className="mb-4 text-sm text-muted-foreground">
+			This broker row is part of a grouped position.{" "}
+			<Link
+				to="/trades/$tradeId"
+				params={{ tradeId: String(trade.groupedIntoId) }}
+				className="text-foreground underline"
+			>
+				View position
+			</Link>
+		</p>
+	);
+}
+
 export function GroupedPosition({ trade, onUngrouped }: GroupedPositionProps) {
-	const query = useQuery({
-		queryKey: [QueryKey.PositionExecutions, trade.id],
-		queryFn: () => getPositionExecutions({ data: { tradeId: trade.id } }),
-		enabled: !trade.groupedIntoId,
-	});
-	if (trade.groupedIntoId)
-		return (
-			<p className="text-sm text-muted-foreground">
-				This broker row is part of a grouped position.{" "}
-				<Link
-					to="/trades/$tradeId"
-					params={{ tradeId: String(trade.groupedIntoId) }}
-					className="text-foreground underline"
-				>
-					View position
-				</Link>
-			</p>
-		);
+	const query = usePositionExecutions(trade.id, !trade.groupedIntoId);
 	const legs = query.data?.legs ?? [];
 	if (!legs.length) return null;
 	return (

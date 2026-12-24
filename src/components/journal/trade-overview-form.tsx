@@ -26,16 +26,6 @@ import { cn } from "@/lib/utils";
 import { getStrategies } from "@/server/strategyActions";
 import { updateTrade } from "@/server/tradeActions";
 
-const MISTAKE_OPTIONS = [
-	"FOMO",
-	"Revenge Trading",
-	"Oversize Position",
-	"Early Exit",
-	"Late Exit",
-	"No Trading Plan",
-	"Moved Stop Loss",
-];
-const NO_MISTAKE = "__none__";
 const INPUT_CLASS = "border-input bg-background text-sm";
 
 const overviewSchema = z.object({
@@ -48,7 +38,6 @@ const overviewSchema = z.object({
 	quantity: z.string(),
 	fees: z.string().optional(),
 	confidence: z.enum(TradeConfidence).optional(),
-	mistake: z.string().optional(),
 	setupId: z.string().optional(),
 });
 type OverviewValues = z.infer<typeof overviewSchema>;
@@ -117,11 +106,16 @@ const valuesOf = (trade: Trade): OverviewValues => ({
 	quantity: trade.quantity ?? "",
 	fees: trade.fees ?? "",
 	confidence: trade.confidence ?? undefined,
-	mistake: trade.mistake ?? undefined,
 	setupId: trade.setupId?.toString() ?? NO_STRATEGY,
 });
 
-export function TradeOverviewForm({ trade }: { trade: Trade }) {
+export function TradeOverviewForm({
+	trade,
+	onClose,
+}: {
+	trade: Trade;
+	onClose: () => void;
+}) {
 	// React Compiler caches register("field") on the stable register identity,
 	// so a new trade would keep the previous values in the DOM.
 	"use no memo";
@@ -131,11 +125,10 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 		queryKey: [QueryKey.Strategies],
 		queryFn: () => getStrategies(),
 	});
-	const { register, handleSubmit, setValue, watch, formState } =
-		useForm<OverviewValues>({
-			resolver: zodResolver(overviewSchema),
-			values: valuesOf(trade),
-		});
+	const { register, handleSubmit, setValue, watch } = useForm<OverviewValues>({
+		resolver: zodResolver(overviewSchema),
+		values: valuesOf(trade),
+	});
 	const save = useMutation({
 		mutationFn: ({ setupId, ...values }: OverviewValues) =>
 			updateTrade({
@@ -149,15 +142,19 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 					setupId: setupId === NO_STRATEGY ? null : Number(setupId),
 				},
 			}),
-		onSuccess: () => invalidateTradeQueries(queryClient),
+		onSuccess: async () => {
+			await invalidateTradeQueries(queryClient);
+			onClose();
+		},
 	});
 
 	return (
 		<form
 			onSubmit={handleSubmit((values) => save.mutate(values))}
-			className="space-y-5"
+			aria-label="Edit facts"
+			className="space-y-4"
 		>
-			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+			<div className="grid grid-cols-2 gap-3">
 				<FieldGroup label="Strategy">
 					<OptionSelect
 						value={watch("setupId") ?? NO_STRATEGY}
@@ -188,21 +185,8 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 						}))}
 					/>
 				</FieldGroup>
-				<FieldGroup label="Mistake">
-					<OptionSelect
-						value={watch("mistake") ?? ""}
-						onChange={(value) =>
-							setValue("mistake", value, { shouldDirty: true })
-						}
-						placeholder="Any mistake?"
-						options={[
-							{ value: NO_MISTAKE, label: "None" },
-							...MISTAKE_OPTIONS.map((value) => ({ value, label: value })),
-						]}
-					/>
-				</FieldGroup>
 			</div>
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+			<div className="grid grid-cols-2 gap-3">
 				<FieldGroup label="Entry price">
 					<Input
 						{...register("entryPrice")}
@@ -213,7 +197,7 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 				<FieldGroup label="Exit price">
 					<Input {...register("exitPrice")} className={INPUT_CLASS} />
 				</FieldGroup>
-				<FieldGroup label="Exit date (UTC)" className="max-sm:col-span-2">
+				<FieldGroup label="Exit date (UTC)" className="col-span-2">
 					<Input
 						type="datetime-local"
 						{...register("exitDate")}
@@ -243,7 +227,7 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 				</p>
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+				<div className="grid grid-cols-2 gap-3">
 					<FieldGroup label="Management stop price">
 						<Input
 							{...register("managementStopPrice")}
@@ -263,12 +247,17 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 					{save.error.message}
 				</p>
 			)}
-			<div className="flex items-center justify-end gap-3">
-				{save.isSuccess && !formState.isDirty && (
-					<span className="text-xs text-muted-foreground">Saved</span>
-				)}
+			<div className="flex items-center gap-2">
 				<Button type="submit" disabled={save.isPending}>
 					{save.isPending ? "Saving…" : "Save changes"}
+				</Button>
+				<Button
+					type="button"
+					variant="ghost"
+					disabled={save.isPending}
+					onClick={onClose}
+				>
+					Cancel
 				</Button>
 			</div>
 		</form>

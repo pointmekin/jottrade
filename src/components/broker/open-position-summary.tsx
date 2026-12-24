@@ -100,10 +100,10 @@ export function OpenPositionSummary({
 		trade.portfolioId,
 		trade.id,
 	);
-	if (isPending) return <Skeleton className="mb-6 h-5 w-64" />;
+	if (isPending) return <Skeleton className="h-12 w-64" />;
 	if (isError)
 		return (
-			<p className="mb-6 text-sm text-muted-foreground">
+			<p className="text-sm text-muted-foreground">
 				The current price could not be loaded.{" "}
 				<Button
 					variant="link"
@@ -120,8 +120,10 @@ export function OpenPositionSummary({
 		data.floatingResult === null ? null : Number(data.floatingResult);
 	const gap = describeGap(data, trade.symbol, currency);
 	return (
-		<section className="mb-6" aria-label="Open position">
-			{result !== null && (
+		<section aria-label="Open position">
+			{result === null ? (
+				<p className="text-3xl font-medium tracking-[-0.02em]">Open</p>
+			) : (
 				<>
 					<MetricLabel label="Floating result">
 						<p>

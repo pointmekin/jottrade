@@ -86,7 +86,7 @@ function useImageUploads(tradeId: number, onChange: () => void) {
 function dropzoneLabel(isUploading: boolean, isDragActive: boolean) {
 	if (isUploading) return "Uploading…";
 	if (isDragActive) return "Drop images here";
-	return "Drag & drop or click to upload";
+	return "Drop a chart here, or choose a file";
 }
 
 function PendingUploadRow({
@@ -163,7 +163,9 @@ export function TradeImages({
 
 	return (
 		<section className="space-y-3" aria-label="Screenshots">
-			<h3 className="text-sm font-medium">Screenshots</h3>
+			<h2 className="flex min-h-[30px] items-center text-sm font-medium">
+				Screenshots
+			</h2>
 			<div
 				{...getRootProps()}
 				className={cn(
@@ -179,7 +181,7 @@ export function TradeImages({
 					{dropzoneLabel(isUploading, isDragActive)}
 				</p>
 				<p className="mt-1 text-xs text-muted-foreground">
-					Max 10MB · JPEG, PNG, WebP, GIF · Up to 10 files
+					JPEG, PNG, WebP or GIF. Up to 10 files, 10 MB each.
 				</p>
 			</div>
 			{uploads.pending.length > 0 && (

@@ -8,7 +8,11 @@ import { useCommandPaletteStore } from "@/lib/command-palette-store";
 
 interface AppPageHeaderProps {
 	title: string;
-	back?: { to: LinkProps["to"]; label: string };
+	back?: {
+		to: LinkProps["to"];
+		search?: LinkProps["search"];
+		label: string;
+	};
 	/** The filters that decide what the page is about. */
 	filters?: ReactNode;
 	isLogTradeOpen?: boolean;
@@ -26,7 +30,7 @@ export function AppPageHeader({
 		<header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-2 bg-background px-4 md:flex-nowrap md:pr-6 md:pl-7">
 			{back && (
 				<Button asChild variant="ghost" size="icon" className="-ml-2">
-					<Link to={back.to} aria-label={back.label}>
+					<Link to={back.to} search={back.search} aria-label={back.label}>
 						<ChevronLeft />
 					</Link>
 				</Button>

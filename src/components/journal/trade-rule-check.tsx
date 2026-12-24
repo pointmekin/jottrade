@@ -1,15 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
+import { useCurrency } from "@/hooks/use-currency";
+import { QueryKey } from "@/lib/query-keys";
 import {
+	RiskRuleKind,
 	type RuleCheck,
 	RuleOutcome,
 	type StoredRuleCheck,
 } from "@/lib/risk-rule-evaluation";
-import { formatRuleDay } from "@/lib/risk-rule-format";
+import { formatRuleDay, RULE_LABEL } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
-import {
-	lowerFirst,
-	RULE_STATUS_TEXT,
-	setOutcomes,
-} from "@/lib/rule-check-text";
+import { lowerFirst, RULE_KEPT_TEXT, setOutcomes } from "@/lib/rule-check-text";
+import type { Trade } from "@/lib/trade";
+import { getTradeRuleCheckNow } from "@/server/riskRuleActions";
+import { DisclosureLine } from "./disclosure-line";
 import { RuleOutcomeList } from "./rule-check-outcomes";
 
 function outcomeOf(check: Pick<RuleCheck, "outcomes">) {
@@ -24,7 +27,7 @@ function nowText(stored: StoredRuleCheck, now: RuleCheck | null | undefined) {
 	const outcome = outcomeOf(now);
 	const storedOutcome = stored.reason ? RuleOutcome.Unknown : outcomeOf(stored);
 	if (outcome === storedOutcome && now.version === stored.version) return null;
-	return `Now: ${RULE_STATUS_TEXT[outcome]} (v${now.version})`;
+	return `Checked again today: ${lowerFirst(RULE_KEPT_TEXT[outcome])}, rules v${now.version}.`;
 }
 
 function StoredOutcomes({
@@ -36,7 +39,7 @@ function StoredOutcomes({
 }) {
 	if (check.reason || !check.version || !check.timezone || !check.dayKey)
 		return (
-			<p className="text-sm">{`Unknown: ${lowerFirst(check.reason ?? "")}`}</p>
+			<p className="text-sm">{`Not known: ${lowerFirst(check.reason ?? "")}`}</p>
 		);
 	return (
 		<>
@@ -46,9 +49,61 @@ function StoredOutcomes({
 				timeZone={check.timezone}
 			/>
 			<p className="text-xs text-muted-foreground">
-				{`Rules v${check.version} · ${formatRuleDay(check.dayKey)}, ${check.timezone}`}
+				{`Rules v${check.version}, ${formatRuleDay(check.dayKey)}, ${check.timezone}`}
 			</p>
 		</>
+	);
+}
+
+/** The saved check, in one line. It speaks about the moment of entry, because later edits do not change it. */
+function rulesLine(check: StoredRuleCheck | null | undefined) {
+	if (!check) return { value: "No check" };
+	if (check.reason) return { value: "Not known" };
+	const outcomes = setOutcomes(check.outcomes);
+	const broken = outcomes.filter(
+		(item) => item.outcome === RuleOutcome.Violated,
+	);
+	if (broken.length === 1)
+		return { value: `${RULE_LABEL[broken[0].kind]} broken`, isWarning: true };
+	if (broken.length)
+		return { value: `${broken.length} broken`, isWarning: true };
+	if (outcomes.some((item) => item.outcome === RuleOutcome.Unknown))
+		return { value: "Some not known" };
+	return { value: outcomes.length ? "Kept at entry" : "No rules set" };
+}
+
+const readsOneTrade = (check: StoredRuleCheck) =>
+	setOutcomes(check.outcomes).some(
+		({ kind }) =>
+			kind === RiskRuleKind.TradeRiskAmount ||
+			kind === RiskRuleKind.TradeRiskPercent,
+	);
+
+export function TradeRules({ trade }: { trade: Trade }) {
+	const accountCurrency = useCurrency();
+	return (
+		<DisclosureLine label="Rules" {...rulesLine(trade.ruleCheck)}>
+			<RulesNow
+				trade={trade}
+				currency={trade.initialRiskSnapshot?.accountCurrency ?? accountCurrency}
+			/>
+		</DisclosureLine>
+	);
+}
+
+function RulesNow({ trade, currency }: { trade: Trade; currency: string }) {
+	const ids = { portfolioId: trade.portfolioId ?? 0, tradeId: trade.id };
+	const now = useQuery({
+		queryKey: [QueryKey.RuleCompliance, ids],
+		queryFn: () => getTradeRuleCheckNow({ data: ids }),
+		enabled: Boolean(trade.ruleCheck && trade.portfolioId),
+	});
+	return (
+		<TradeRuleCheck
+			check={trade.ruleCheck}
+			now={now.data}
+			currency={currency}
+		/>
 	);
 }
 
@@ -64,7 +119,6 @@ export function TradeRuleCheck({
 	const today = check && nowText(check, now);
 	return (
 		<section aria-label="Rule check at entry" className="space-y-2">
-			<h3 className="text-sm font-medium">Rule check at entry</h3>
 			{check ? (
 				<StoredOutcomes check={check} currency={currency} />
 			) : (
@@ -72,7 +126,13 @@ export function TradeRuleCheck({
 					Logged before rules, or imported.
 				</p>
 			)}
-			{today && <p className="text-sm font-medium">{today}</p>}
+			{check && readsOneTrade(check) && (
+				<p className="text-xs text-muted-foreground">
+					The risk of this trade alone. Trades that were open at the same time
+					are not in it.
+				</p>
+			)}
+			{today && <p className="text-sm">{today}</p>}
 			{check?.note && (
 				<dl className="text-sm">
 					<dt className="text-muted-foreground">Why did you take it?</dt>

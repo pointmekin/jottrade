@@ -3,103 +3,96 @@ import {
 	createFileRoute,
 	useNavigate,
 	useParams,
+	useSearch,
 } from "@tanstack/react-router";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { AppPageHeader } from "@/components/app-page-header";
-import { OpenPositionSummary } from "@/components/broker/open-position-summary";
 import { TradeDetailContent } from "@/components/journal/TradeDetailSheet";
-import { TradeReturns } from "@/components/journal/trade-returns";
-import { MetricCardSkeleton } from "@/components/metric-card";
+import { TradeListNav } from "@/components/journal/trade-list-nav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
-import { MetricVariant } from "@/lib/metric";
+import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
 import { QueryKey } from "@/lib/query-keys";
-import {
-	TRADE_SIDE_LABEL,
-	TRADE_STATUS_LABEL,
-	type Trade,
-	TradeStatus,
-} from "@/lib/trade";
+import { TRADE_SIDE_LABEL } from "@/lib/trade";
+import type { TradeListSearch } from "@/lib/trade-list";
+import { tradeTimeText } from "@/lib/trade-time";
 import { getTradeById } from "@/server/getTrades";
 
 export const Route = createFileRoute("/_authenticated/trades_/$tradeId")({
-	component: JournalEntryPage,
+	// Passes the address of the list through unchanged. `tradeListOf` reads it with the rules of the list.
+	validateSearch: (search: TradeListSearch): TradeListSearch => search,
+	component: TradePage,
 });
 
-function formatEntryDate(value: Date) {
-	return new Date(value).toLocaleString("en-US", {
-		dateStyle: "medium",
-		timeStyle: "short",
-	});
-}
-
-function tradeMeta(trade: Trade) {
-	return [
-		TRADE_SIDE_LABEL[trade.side],
-		trade.status ? TRADE_STATUS_LABEL[trade.status] : "Unspecified status",
-		formatEntryDate(trade.entryDate),
-	].join(", ");
-}
-
-function JournalEntryPage() {
+function TradePage() {
 	const navigate = useNavigate({ from: "/trades/$tradeId" });
 	const { tradeId } = useParams({ from: "/_authenticated/trades_/$tradeId" });
-	const { activeAccount } = useAccounts();
+	const search = useSearch({ from: "/_authenticated/trades_/$tradeId" });
+	const accounts = useAccounts();
+	const [isMoreOpen, setIsMoreOpen] = useState<boolean | null>(null);
 	const id = Number(tradeId);
 	const isValidId = Number.isInteger(id) && id > 0;
-	const portfolioId = activeAccount?.id;
+	const portfolioId = accounts.activeAccount?.id;
 
-	const { data, isLoading, isError, refetch } = useQuery({
+	const trade = useQuery({
 		queryKey: [QueryKey.Trade, portfolioId, id],
 		queryFn: () =>
 			getTradeById({ data: { portfolioId: portfolioId as number, id } }),
 		enabled: isValidId && portfolioId !== undefined,
 	});
-	const goBack = () => navigate({ to: "/trades" });
+	const neighbours = useTradeNeighbours(
+		portfolioId,
+		isValidId ? id : 0,
+		search,
+	);
+	const { data } = trade;
+	const isLoading = accounts.isLoading || trade.isLoading;
+	// The page of the list that holds this trade, which the arrows can change.
+	const listSearch = neighbours.data
+		? { ...search, page: neighbours.data.page }
+		: search;
+	const goBack = () => navigate({ to: "/trades", search: listSearch });
 
 	return (
 		<div className="app-page">
 			<AppPageHeader
-				title={data?.symbol ?? "Trade"}
-				back={{ to: "/trades", label: "Back to Trades" }}
+				title={data ? `${data.symbol} ${TRADE_SIDE_LABEL[data.side]}` : "Trade"}
+				back={{ to: "/trades", search: listSearch, label: "Back to Trades" }}
+				filters={
+					<div className="flex min-h-[30px] flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground md:-ml-2">
+						<span>{data && tradeTimeText(data)}</span>
+						<TradeListNav neighbours={neighbours} />
+					</div>
+				}
 			/>
-			<main className="page-frame max-w-3xl">
-				{isLoading && <JournalEntrySkeleton />}
-				{!isLoading && !data && (
-					<EntryUnavailable
-						isError={isError}
-						onBack={goBack}
-						onRetry={() => refetch()}
+			<main className="page-frame">
+				{isLoading && <TradeSkeleton />}
+				{!isLoading && data && (
+					<TradeDetailContent
+						trade={data}
+						accountReturn={data.accountReturn}
+						isMoreOpen={isMoreOpen}
+						onMoreOpenChange={setIsMoreOpen}
+						onDeleted={goBack}
 					/>
 				)}
-				{!isLoading && data && (
-					<>
-						<p className="mb-4 text-sm text-muted-foreground">
-							{tradeMeta(data)}
-						</p>
-						{data.status === TradeStatus.Open && (
-							<OpenPositionSummary trade={data} />
-						)}
-						<TradeReturns trade={data} accountReturn={data.accountReturn} />
-						<TradeDetailContent trade={data} onDeleted={goBack} />
-					</>
+				{!isLoading && !data && (
+					<TradeUnavailable
+						isError={accounts.isError || trade.isError}
+						onBack={goBack}
+						onRetry={() =>
+							accounts.isError ? accounts.refetch() : trade.refetch()
+						}
+					/>
 				)}
 			</main>
 		</div>
 	);
 }
 
-function BackButton({ onClick }: { onClick: () => void }) {
-	return (
-		<Button variant="ghost" onClick={onClick}>
-			<ArrowLeft className="h-4 w-4" />
-			Back to Trades
-		</Button>
-	);
-}
-
-function EntryUnavailable({
+function TradeUnavailable({
 	isError,
 	onBack,
 	onRetry,
@@ -109,48 +102,45 @@ function EntryUnavailable({
 	onRetry: () => void;
 }) {
 	return (
-		<div className="rounded-lg border bg-card flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center">
-			<h2 className="text-base font-medium text-foreground">
-				{isError
-					? "This journal entry could not be loaded"
-					: "Journal entry not found"}
+		<div className="max-w-md space-y-3 pt-4 text-sm">
+			<h2 className="text-base font-medium">
+				{isError ? "This trade did not load" : "This trade is not here"}
 			</h2>
-			<p className="max-w-md text-sm text-muted-foreground">
+			<p className="text-muted-foreground">
 				{isError
-					? "The entry may have been removed or is temporarily unavailable."
-					: "This entry may have been removed, or you may not have access to it."}
+					? "Check your connection, then try again."
+					: "It was deleted, or it belongs to another account."}
 			</p>
-			<div className="flex flex-wrap justify-center gap-2">
-				<BackButton onClick={onBack} />
+			<div className="flex flex-wrap gap-2">
 				{isError && (
-					<Button variant="ghost" onClick={onRetry}>
-						<RefreshCw className="h-4 w-4" />
+					<Button onClick={onRetry}>
+						<RefreshCw />
 						Try again
 					</Button>
 				)}
+				<Button variant="outline" onClick={onBack}>
+					Back to Trades
+				</Button>
 			</div>
 		</div>
 	);
 }
 
-function JournalEntrySkeleton() {
+function TradeSkeleton() {
 	return (
-		<div aria-hidden="true">
-			<div className="flex flex-wrap items-end gap-x-12 gap-y-5">
-				<div>
-					<Skeleton className="h-4 w-16" />
-					<Skeleton className="mt-3 h-10 w-44" />
-				</div>
-				<div className="grid grid-cols-2 gap-x-8">
-					<MetricCardSkeleton variant={MetricVariant.Cell} />
-					<MetricCardSkeleton variant={MetricVariant.Cell} />
-				</div>
+		<div
+			aria-hidden="true"
+			className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]"
+		>
+			<div>
+				<Skeleton className="h-8 w-44" />
+				<Skeleton className="mt-2 h-4 w-64" />
+				<Skeleton className="mt-6 h-64 w-full" />
 			</div>
-			<div className="page-section space-y-5">
-				<Skeleton className="h-5 w-20" />
-				<Skeleton className="h-4 w-32" />
-				<Skeleton className="h-32 w-full" />
-				<Skeleton className="h-9 w-32" />
+			<div className="space-y-6">
+				<Skeleton className="h-28 w-full" />
+				<Skeleton className="h-16 w-full" />
+				<Skeleton className="h-52 w-full" />
 			</div>
 		</div>
 	);

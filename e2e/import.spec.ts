@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, open, SEED_PASSWORD, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	open,
+	openTradeDetails,
+	SEED_PASSWORD,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 const CSV = new URL("fixtures/exness-trades.csv", import.meta.url).pathname;
 const PARTIAL_CLOSE_CSV = new URL(
@@ -120,6 +128,7 @@ test("a partial close groups into one position only after the user confirms", as
 
 	await open(page, "/trades");
 	await audusd.click();
+	await openTradeDetails(page);
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
 	await page.getByRole("button", { name: "Ungroup" }).click();
 	await page

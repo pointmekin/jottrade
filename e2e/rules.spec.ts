@@ -74,13 +74,16 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 
 	await page.reload();
 	await page.getByRole("link", { name: /XAUUSDM/ }).click();
+	await page
+		.getByRole("button", { name: "Rules Trades per day broken" })
+		.click();
 	const stored = page.getByRole("region", { name: "Rule check at entry" });
 	await stored.scrollIntoViewIfNeeded();
 	await expect(stored).toContainText(STORED);
 	await expect(stored).toContainText(NOTE);
-	await expect(stored).toContainText(/Rules v1 · .+, UTC/);
-	await expect(stored).not.toContainText("Now:");
-	const tradeUrl = page.url();
+	await expect(stored).toContainText(/Rules v1, .+, UTC/);
+	await expect(stored).not.toContainText("Checked again");
+	const { pathname } = new URL(page.url());
 
 	await open(page, "/reviews");
 	const violations = page.getByRole("region", { name: "Rule violations" });
@@ -91,5 +94,5 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	const box = await source.boundingBox();
 	expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 	await source.click();
-	await expect(page).toHaveURL(tradeUrl);
+	await expect(page).toHaveURL(new RegExp(`${pathname}$`));
 });

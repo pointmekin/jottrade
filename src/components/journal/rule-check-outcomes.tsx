@@ -1,14 +1,11 @@
-import { CircleCheck, CircleHelp, TriangleAlert } from "lucide-react";
+import { Check, CircleHelp, Flag } from "lucide-react";
 import { RuleOutcome, type RuleResult } from "@/lib/risk-rule-evaluation";
-import {
-	RULE_STATUS_TEXT,
-	ruleLineOf,
-	setOutcomes,
-} from "@/lib/rule-check-text";
+import { RULE_KEPT_TEXT, ruleLineOf, setOutcomes } from "@/lib/rule-check-text";
+import { cn } from "@/lib/utils";
 
 const ICON = {
-	[RuleOutcome.Pass]: CircleCheck,
-	[RuleOutcome.Violated]: TriangleAlert,
+	[RuleOutcome.Pass]: Check,
+	[RuleOutcome.Violated]: Flag,
 	[RuleOutcome.Unknown]: CircleHelp,
 	[RuleOutcome.NotSet]: CircleHelp,
 };
@@ -28,10 +25,19 @@ export function RuleOutcomeList({
 				const Icon = ICON[result.outcome];
 				return (
 					<li key={result.kind} className="flex items-start gap-2">
-						<Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-						<span className="flex flex-wrap gap-x-1">
-							<span>{ruleLineOf(result, currency, timeZone)}</span>{" "}
-							<span className="font-medium">{`· ${RULE_STATUS_TEXT[result.outcome]}`}</span>
+						<Icon
+							aria-hidden
+							strokeWidth={1.5}
+							className={cn(
+								"mt-px size-4 shrink-0 text-faint",
+								result.outcome === RuleOutcome.Violated && "text-warning",
+							)}
+						/>
+						<span className="min-w-0 flex-1">
+							{ruleLineOf(result, currency, timeZone)}
+						</span>{" "}
+						<span className="shrink-0 text-muted-foreground">
+							{RULE_KEPT_TEXT[result.outcome]}
 						</span>
 					</li>
 				);

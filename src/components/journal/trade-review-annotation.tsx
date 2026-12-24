@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { ReviewSaveStatus } from "@/components/reviews/review-save-status";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useReviewAutosave } from "@/hooks/use-review-autosave";
 import { authClient } from "@/lib/auth-client";
 import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
 import { type RevisionedFields, reviewDraftKey } from "@/lib/review-draft";
+import { cn } from "@/lib/utils";
 import {
 	getTradeReviewAnnotation,
 	saveTradeReviewAnnotation,
@@ -30,14 +32,19 @@ export function TradeReviewAnnotation({ tradeId }: { tradeId: number }) {
 	if (query.isError)
 		return (
 			<p role="alert">
-				Notes could not be loaded.{" "}
+				Your note could not be loaded.{" "}
 				<Button variant="outline" onClick={() => query.refetch()}>
 					Retry
 				</Button>
 			</p>
 		);
 	if (!query.data || !userId || !portfolioId)
-		return <p className="text-sm text-muted-foreground">Loading notes...</p>;
+		return (
+			<div aria-busy="true">
+				<p className="text-sm text-muted-foreground">Your note</p>
+				<Skeleton className="mt-1 h-24 w-full" />
+			</div>
+		);
 	return (
 		<AnnotationEditor
 			key={`${userId}:${portfolioId}:${tradeId}`}
@@ -60,6 +67,9 @@ function AnnotationEditor({
 	annotation: Annotation;
 }) {
 	const queryClient = useQueryClient();
+	// Read once, so the box does not disappear while the first words are typed.
+	const [wasWritten] = useState(annotation.fields.notes !== "");
+	const [hasEdited, setHasEdited] = useState(false);
 	const scope = { portfolioId, id: tradeId };
 	const reload = useCallback(
 		() => getTradeReviewAnnotation({ data: { portfolioId, id: tradeId } }),
@@ -97,55 +107,62 @@ function AnnotationEditor({
 		onSuccess: () => invalidateTradeQueries(queryClient),
 	});
 	return (
-		<section className="space-y-3">
+		<section className="space-y-2" aria-label="Your note">
 			<label
-				className="block text-xs text-muted-foreground"
+				className="block text-sm text-muted-foreground"
 				htmlFor={`trade-notes-${tradeId}`}
 			>
-				Notes and review
+				Your note
 			</label>
 			<Textarea
 				id={`trade-notes-${tradeId}`}
 				value={autosave.fields.notes}
 				maxLength={20000}
-				className="min-h-32"
-				placeholder="Add your trade notes"
-				onChange={(event) => autosave.edit({ notes: event.target.value })}
+				className={cn(
+					"min-h-24",
+					wasWritten &&
+						"min-h-16 border-transparent bg-transparent hover:border-input",
+				)}
+				placeholder="What did you see, and what did you do?"
+				onChange={(event) => {
+					setHasEdited(true);
+					autosave.edit({ notes: event.target.value });
+				}}
 				onBlur={() => {
 					void autosave.flush();
 				}}
 			/>
-			<ReviewSaveStatus
-				{...autosave}
-				retry={() => {
-					void autosave.flush();
-				}}
-				reload={() => {
-					void autosave.reload();
-				}}
-				serverText={autosave.serverFields.notes}
-			/>
+			{(hasEdited || autosave.status !== "saved") && (
+				<ReviewSaveStatus
+					{...autosave}
+					retry={() => {
+						void autosave.flush();
+					}}
+					reload={() => {
+						void autosave.reload();
+					}}
+					serverText={autosave.serverFields.notes}
+				/>
+			)}
 			{autosave.status === "storage-error" && (
 				<Button
 					variant="outline"
 					onClick={() => navigator.clipboard.writeText(autosave.fields.notes)}
 				>
-					Copy notes
+					Copy your note
 				</Button>
 			)}
-			<div className="flex flex-wrap items-center gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+				<span>{annotation.reviewed ? "Reviewed" : "Not reviewed yet"}</span>
 				<Button
-					variant="outline"
+					variant="ghost"
+					size="sm"
+					className="-mr-[7px]"
 					disabled={autosave.status !== "saved" || review.isPending}
 					onClick={() => review.mutate()}
 				>
 					{annotation.reviewed ? "Mark unreviewed" : "Mark reviewed"}
 				</Button>
-				<span className="text-xs text-muted-foreground">
-					{annotation.reviewed
-						? "Reviewed current execution"
-						: "Awaiting review"}
-				</span>
 			</div>
 			{review.isError && (
 				<p role="alert" className="text-sm text-warning">

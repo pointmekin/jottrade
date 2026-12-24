@@ -7,6 +7,14 @@ import {
 } from "./risk-rule-evaluation";
 import { formatRuleTime, plural, RULE_LABEL } from "./risk-rule-format";
 
+/** The trader's words for one rule on one trade. */
+export const RULE_KEPT_TEXT: Record<RuleOutcome, string> = {
+	[RuleOutcome.Pass]: "Kept",
+	[RuleOutcome.Violated]: "Broken",
+	[RuleOutcome.Unknown]: "Not known",
+	[RuleOutcome.NotSet]: "Not set",
+};
+
 export const RULE_STATUS_TEXT: Record<RuleOutcome, string> = {
 	[RuleOutcome.Pass]: "Pass",
 	[RuleOutcome.Violated]: "Violated",
