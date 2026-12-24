@@ -75,8 +75,10 @@ export function reviewRows({
 }
 
 function closedResult(results: ReviewResultSnapshot | null) {
-	if (!results?.tradePnl || results.closedTradeCount === 0) return null;
-	return Number(results.tradePnl);
+	if (!results?.tradePnl) return null;
+	const netPnl = Number(results.tradePnl);
+	// A partial exit has a result, and its trade is still open.
+	return results.closedTradeCount === 0 && netPnl === 0 ? null : netPnl;
 }
 
 /** The day on the page is always in the list, also outside the period or with no trades. */
