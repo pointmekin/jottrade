@@ -33,7 +33,7 @@ export type BinanceRows = {
 	heldDealIds: string[];
 	/** Symbols whose trades still do not add up to the position after the waiting time. */
 	unexplained: string[];
-	/** The ticket of the open trade of each market whose trades add up to the position. */
+	/** The ticket of the open trade of each market that is up to date in the journal. */
 	openTickets: Map<string, string>;
 };
 
@@ -282,9 +282,7 @@ function symbolRows(input: SymbolInput) {
 			? []
 			: loose.map(({ deal, amount }) => adjustmentRow(accountId, deal, amount)),
 		openCharges: total(waiting).plus(total(unclosed.flatMap(portionsFor))),
-		openEpisodes: isExplained
-			? episodes.filter(({ closedBy }) => !closedBy)
-			: [],
+		openEpisodes: isHeld ? [] : episodes.filter(({ closedBy }) => !closedBy),
 		isHeld,
 		isUnexplained: !isExplained && !deals.some(isRecent),
 	};

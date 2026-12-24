@@ -101,13 +101,14 @@ export async function readOpenPosition(
 	if (connectionId === null || row.connectedBroker !== broker)
 		return missing(PriceGap.Disconnected);
 	if (!reading) return missing(PriceGap.NotRead, connectionId);
-	const isAccountCurrency =
-		reading.currency === (row.accountCurrency ?? DEFAULT_CURRENCY);
+	const isOtherCurrency =
+		reading.floatingResult !== null &&
+		reading.currency !== (row.accountCurrency ?? DEFAULT_CURRENCY);
 	return {
 		price: reading.price,
-		floatingResult: isAccountCurrency ? reading.floatingResult : null,
+		floatingResult: isOtherCurrency ? null : reading.floatingResult,
 		readAt: reading.readAt.toISOString(),
-		gap: isAccountCurrency ? reading.gap : PriceGap.OtherCurrency,
+		gap: isOtherCurrency ? PriceGap.OtherCurrency : reading.gap,
 		broker,
 		connectionId,
 	};
