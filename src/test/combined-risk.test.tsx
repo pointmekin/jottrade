@@ -151,6 +151,14 @@ describe("combined risk with an open trade", () => {
 		expect(screen.getByLabelText(/Why take it anyway/)).toBeTruthy();
 	});
 
+	it("names no open trade that adds no risk", async () => {
+		vi.mocked(getOpenRisk).mockResolvedValue([{ ...held, risk: 0 }]);
+		logEurusd("0.6");
+		expect(
+			await screen.findByText("Risk is $600.00, limit $500.00"),
+		).toBeTruthy();
+	});
+
 	it("gives no count when a stored rule and only the sum are over", async () => {
 		mockRules({ maxTradeRiskAmount: "500", maxTradesPerDay: 3 }, 3);
 		logEurusd("0.2");
