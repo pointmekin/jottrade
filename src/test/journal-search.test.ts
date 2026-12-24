@@ -76,6 +76,8 @@ describe("journal search", () => {
 			"tagMatch",
 			"weekday",
 			"entryHour",
+			"session",
+			"habit",
 			"period",
 			"dateFrom",
 			"dateTo",

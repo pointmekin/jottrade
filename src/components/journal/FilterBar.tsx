@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SymbolMatch } from "@/lib/analysis-scope";
+import type { TradingSession } from "@/lib/insights";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import type { PeriodPreset } from "@/lib/period";
 import type { PlanAdherence } from "@/lib/playbook-check";
@@ -34,6 +35,8 @@ export type JournalFilters = {
 	tagMatch?: TagMatch;
 	weekday?: number;
 	entryHour?: number;
+	session?: TradingSession;
+	habit?: string;
 	period?: PeriodPreset;
 	dateFrom?: string;
 	dateTo?: string;
@@ -106,6 +109,8 @@ export function FilterBar({
 		filters.tags,
 		filters.weekday !== undefined,
 		filters.entryHour !== undefined,
+		filters.session,
+		filters.habit,
 	].filter(Boolean).length;
 	const clearAll = () => {
 		setSymbolInput("");

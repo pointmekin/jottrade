@@ -13,6 +13,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import { trades } from "@/db/schema";
+import { habitCondition, sessionCondition } from "@/db/trade-habit";
 import { tagCondition } from "@/db/trade-tags";
 import { SymbolMatch, type TradeFilter } from "@/lib/analysis-scope";
 import { PlanAdherence } from "@/lib/playbook-check";
@@ -100,6 +101,8 @@ export function tradeConditions(userId: string, filter: TradeFilter) {
 					zonedPart("hour", trades.entryDate, filter.timeZone),
 					filter.entryHour,
 				),
+		sessionCondition(filter.session),
+		habitCondition(userId, filter),
 		filter.dateFrom
 			? gte(tradeScopeDate, scopeDateBound(filter.dateFrom))
 			: undefined,

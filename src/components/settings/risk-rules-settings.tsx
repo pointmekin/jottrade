@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,21 @@ import { invalidateRiskRuleQueries, QueryKey } from "@/lib/query-keys";
 import {
 	DailyLossUnit,
 	hasRiskRules,
-	type RiskRules,
 	type RiskRulesInput,
 	RULES_DISCLAIMER,
-	riskRulesInputSchema,
 } from "@/lib/risk-rules";
+import {
+	EMPTY_FORM,
+	type RulesForm,
+	toForm,
+	toInput,
+	withSuggestion,
+} from "@/lib/risk-rules-form";
+import {
+	hasSuggestion,
+	type RuleSuggestion,
+	stricterThanSaved,
+} from "@/lib/rule-suggestion";
 import type { AccountRecord } from "@/server/portfolioActions";
 import {
 	clearRiskRules,
@@ -24,54 +34,6 @@ import {
 } from "@/server/riskRuleActions";
 import { SettingsSection } from "./settings-section";
 
-type RulesForm = {
-	tradeRiskAmount: string;
-	tradeRiskPercent: string;
-	dailyLossValue: string;
-	dailyLossUnit: DailyLossUnit;
-	tradesPerDay: string;
-	cooldownAfterLosses: string;
-	cooldownMinutes: string;
-};
-
-const EMPTY_FORM: RulesForm = {
-	tradeRiskAmount: "",
-	tradeRiskPercent: "",
-	dailyLossValue: "",
-	dailyLossUnit: DailyLossUnit.Amount,
-	tradesPerDay: "",
-	cooldownAfterLosses: "1",
-	cooldownMinutes: "",
-};
-
-const toForm = (rules: RiskRules | undefined): RulesForm => ({
-	tradeRiskAmount: rules?.maxTradeRiskAmount ?? "",
-	tradeRiskPercent: rules?.maxTradeRiskPercent ?? "",
-	dailyLossValue: rules?.dailyLoss?.value ?? "",
-	dailyLossUnit: rules?.dailyLoss?.unit ?? DailyLossUnit.Amount,
-	tradesPerDay: rules?.maxTradesPerDay?.toString() ?? "",
-	cooldownAfterLosses: rules?.cooldown?.afterLosses.toString() ?? "1",
-	cooldownMinutes: rules?.cooldown?.minutes.toString() ?? "",
-});
-
-const filled = (value: string) => value.trim() || undefined;
-
-function toInput(form: RulesForm) {
-	return riskRulesInputSchema.safeParse({
-		maxTradeRiskAmount: filled(form.tradeRiskAmount),
-		maxTradeRiskPercent: filled(form.tradeRiskPercent),
-		dailyLoss: filled(form.dailyLossValue) && {
-			unit: form.dailyLossUnit,
-			value: form.dailyLossValue.trim(),
-		},
-		maxTradesPerDay: filled(form.tradesPerDay) && Number(form.tradesPerDay),
-		cooldown: filled(form.cooldownMinutes) && {
-			afterLosses: Number(form.cooldownAfterLosses || 1),
-			minutes: Number(form.cooldownMinutes),
-		},
-	});
-}
-
 const formatSince = (date: Date, timeZone: string) =>
 	new Intl.DateTimeFormat("en-GB", {
 		dateStyle: "medium",
@@ -79,17 +41,30 @@ const formatSince = (date: Date, timeZone: string) =>
 		timeZone,
 	}).format(new Date(date));
 
-export function RiskRulesSettings() {
+export function RiskRulesSettings({
+	suggestion = {},
+}: {
+	/** Values from Insights. They fill the form, and only the trader saves them. */
+	suggestion?: RuleSuggestion;
+}) {
 	return (
 		<SettingsSection title="Trading rules">
 			<AccountRequired>
-				{(account) => <AccountRules account={account} />}
+				{(account) => (
+					<AccountRules account={account} suggestion={suggestion} />
+				)}
 			</AccountRequired>
 		</SettingsSection>
 	);
 }
 
-function AccountRules({ account }: { account: AccountRecord }) {
+function AccountRules({
+	account,
+	suggestion,
+}: {
+	account: AccountRecord;
+	suggestion: RuleSuggestion;
+}) {
 	const { data: session } = authClient.useSession();
 	const portfolioId = account.id;
 	const rules = useQuery({
@@ -108,6 +83,7 @@ function AccountRules({ account }: { account: AccountRecord }) {
 				onRetry={() => rules.refetch()}
 				portfolioId={account.id}
 				currency={account.currency}
+				suggestion={suggestion}
 			/>
 			<p role="note" className="text-xs text-muted-foreground">
 				{RULES_DISCLAIMER}
@@ -122,12 +98,14 @@ function RulesBody({
 	onRetry,
 	portfolioId,
 	currency,
+	suggestion,
 }: {
 	state: RiskRulesState | undefined;
 	isError: boolean;
 	onRetry: () => void;
 	portfolioId: number;
 	currency: string | null;
+	suggestion: RuleSuggestion;
 }) {
 	if (isError)
 		return (
@@ -157,6 +135,7 @@ function RulesBody({
 			reviewTimezone={state.reviewTimezone}
 			portfolioId={portfolioId}
 			currency={currency ?? ""}
+			suggestion={suggestion}
 		/>
 	);
 }
@@ -166,13 +145,21 @@ function RulesEditor({
 	reviewTimezone,
 	portfolioId,
 	currency,
+	suggestion,
 }: {
 	state: RiskRulesState;
 	reviewTimezone: string;
 	portfolioId: number;
 	currency: string;
+	suggestion: RuleSuggestion;
 }) {
-	const [form, setForm] = useState(() => toForm(current?.rules));
+	const navigate = useNavigate();
+	const [stricter] = useState(() =>
+		stricterThanSaved(suggestion, current?.rules),
+	);
+	const [form, setForm] = useState(() =>
+		withSuggestion(toForm(current?.rules), stricter),
+	);
 	const [invalid, setInvalid] = useState<string>();
 	const [result, setResult] = useState<string>();
 	const queryClient = useQueryClient();
@@ -189,6 +176,8 @@ function RulesEditor({
 			if (!rules) setForm(EMPTY_FORM);
 			if (!saved) setResult("No change. Nothing was saved.");
 			else setResult(rules ? "Rules saved." : "Rules cleared.");
+			if (hasSuggestion(suggestion))
+				navigate({ to: "/settings/rules", search: {}, replace: true });
 			return invalidateRiskRuleQueries(queryClient);
 		},
 	});
@@ -207,6 +196,13 @@ function RulesEditor({
 				save();
 			}}
 		>
+			{hasSuggestion(suggestion) && (
+				<p className="text-sm">
+					{hasSuggestion(stricter)
+						? "Filled in from your Insights. Change it as you like. Nothing is saved until you press Save rules."
+						: "This rule is already set. Your saved limit is as strict or stricter."}
+				</p>
+			)}
 			{!hasRiskRules(current?.rules ?? {}) && (
 				<p className="text-sm text-muted-foreground">
 					Set the limits you want to check. Each one is optional.
