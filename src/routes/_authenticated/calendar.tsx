@@ -93,7 +93,6 @@ function CalendarPage() {
 				)}
 				{hasTrades !== false && (
 					<MonthAndDay
-						key={`${year}-${month}`}
 						search={search}
 						onMonthChange={goTo}
 						onDayChange={chooseDay}
