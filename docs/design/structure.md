@@ -1,0 +1,76 @@
+# Pages and where things go
+
+| Page | Answers | In view | One press away |
+| --- | --- | --- | --- |
+| Home | Can I still trade, and how is it going? | Today and what is left of the limit, the focus, one result line, open positions, one finding, four figures, five trades | Notes, drawdown and R on the chart. Stop, target and size of a position. Two more findings |
+| Trades | What did I do? | Time, symbol, strategy, R, result, note | The six filters, saved views, size, entry, exit and time held. A row opens the side panel |
+| One trade | Was it a good trade? | Result, one line on the exit, the price, the note, the facts | Fills, similar trades, screenshots, each playbook condition |
+| Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
+| Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
+| Reviews | What did I learn? | One column: the last promise, the plan, each trade, the next promise | The day in numbers |
+| Settings | | Accounts, brokers, rules, tags, reviews, appearance, data, security | Recent syncs |
+
+Find or ask (Command K) and Log trade (N) open over any page.
+
+## The frame
+
+- **Sidebar, 200px.** The account and its balance, five pages, then Find or ask and Settings at the bottom. Pressing the account opens the others. A `warn` dot means one of them needs attention, and the menu says what.
+- **Page bar, 56px.** Page name, the four Insights pages when you are there, active filters, Log trade.
+- **Period strip, 62px.** On every page that shows trades in a period. Not on one trade, and not in Settings.
+
+## Scope
+
+Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. Calendar is the one exception: its month applies on that page only.
+
+"All accounts" adds them up and labels each trade with its account. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall."
+
+## Where today's content moves
+
+| Today | New place |
+| --- | --- |
+| Dashboard: balance | Sidebar, under the account name |
+| Dashboard: equity curve | Home. Notes and drawdown switch on |
+| Dashboard: rules today | Home, the sentence under today |
+| Dashboard: onboarding checklist | Home, above the top row until it is done |
+| Dashboard: performance and breakdown charts | Insights, Performance |
+| Dashboard: tag, sizing and session findings | Insights, Habits |
+| Dashboard: rule compliance | Insights, Rules |
+| Dashboard: position size calculator | Log trade: "Size for 1% risk: 0.16 lots" |
+| Dashboard: filter bar | Trades. The period filter becomes the strip |
+| Dashboard and Journal: saved views | Trades, Views |
+| Journal: all entries and trades | Trades |
+| Journal: adjustments and funding | Settings, Accounts, under the account they belong to |
+| Journal: import and export | The last button above the table on Trades |
+| Calendar | Calendar |
+| Strategies | Insights, Strategies |
+| Reviews: six prompts | Promise, plan, each trade, next promise. "Another prompt" adds the others. Saved answers always show |
+| Reviews: queue of trades below the form | The list of days on the left |
+| Settings: eight sections on one page | Eight pages with a side menu |
+| Profile | Settings, Profile and security |
+
+## Adding a feature
+
+Ask which page's question it answers, then use the slot below before proposing a new page.
+
+| Coming | Slot |
+| --- | --- |
+| More brokers | One more row in Settings, Brokers, and one more account in the account menu |
+| AI questions | Find or ask. The answer links to the trades it used |
+| AI findings | "Worth a look" on Home, and the top of Habits. Same shape: what, how much, one action |
+| AI in reviews | The suggested promise. The trader still writes the answer |
+| TradingView charts | The price chart on the trade page, same position |
+| Economic calendar | A line in the day header on Trades, and in the day on Calendar |
+| Weekend trading | Saturday and Sunday columns appear on Calendar when the account has weekend trades |
+| Currency conversion | "All accounts" in the account menu |
+
+A new feature adds one quiet line or one switch to a page. It does not add a block to Home.
+
+AI text is set in `ink`, never `pen`.
+
+## Phone
+
+- Home, Trades, Calendar, Insights and Reviews in the tab bar. Log trade is the button at the top right. The account name under the page title opens accounts and settings.
+- The strip stays, at full width.
+- Tables become rows of two or three lines: symbol, side and strategy, then the note.
+- On a trade, the note comes straight after the chart.
+- Log trade opens full screen with the number keyboard, and its buttons stay at the bottom.
