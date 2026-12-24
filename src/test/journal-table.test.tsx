@@ -25,6 +25,29 @@ describe("JournalTable", () => {
 		).toBeTruthy();
 	});
 
+	it("puts the result before the columns that a narrow table cuts off", () => {
+		render(<JournalTable entries={[]} />);
+
+		const headers = screen
+			.getAllByRole("columnheader")
+			.map((header) => header.textContent);
+
+		expect(headers).toEqual([
+			"Date",
+			"Symbol",
+			"Side",
+			"Net P&L (USD)",
+			"Price return",
+			"Tags",
+			"Entry",
+			"Exit",
+			"Qty",
+			"Status",
+			"Exit Date",
+			"Fees",
+		]);
+	});
+
 	it.each([
 		["EURUSD", "1.09750", "1.09800", " USD"],
 		["USDJPY", "149.501", "149.502", " JPY"],

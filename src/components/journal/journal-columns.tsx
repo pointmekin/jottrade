@@ -48,6 +48,7 @@ function PriceReturn({ value }: { value: string | null }) {
 	return <span className={`font-medium ${color}`}>{percent.toFixed(2)}%</span>;
 }
 
+/** The table scrolls sideways when it is narrow, so the columns that matter least come last. */
 const buildColumns = (currency: string): JournalColumn[] => [
 	{
 		id: "date",
@@ -72,6 +73,21 @@ const buildColumns = (currency: string): JournalColumn[] => [
 		adjustment: () => <AdjustmentPill />,
 	},
 	{
+		id: "pnl",
+		header: `Net P&L (${currency})`,
+		trade: (trade) => (
+			<Money value={toNumber(trade.netPnl)} currency={currency} signed />
+		),
+		adjustment: (adjustment) => (
+			<Money value={adjustment.amount} currency={currency} signed />
+		),
+	},
+	{
+		id: "roi",
+		header: PriceReturnHeader,
+		trade: (trade) => <PriceReturn value={trade.returnPercent} />,
+	},
+	{
 		id: "tags",
 		header: "Tags",
 		trade: (trade) => <TagList tags={trade.tags} />,
@@ -93,12 +109,6 @@ const buildColumns = (currency: string): JournalColumn[] => [
 		trade: (trade) => trade.quantity || <Dash />,
 	},
 	{
-		id: "exitDate",
-		header: "Exit Date",
-		trade: (trade) =>
-			trade.exitDate ? formatEntryDate(trade.exitDate) : <Dash />,
-	},
-	{
 		id: "status",
 		header: "Status",
 		trade: (trade) => (
@@ -108,6 +118,12 @@ const buildColumns = (currency: string): JournalColumn[] => [
 		),
 	},
 	{
+		id: "exitDate",
+		header: "Exit Date",
+		trade: (trade) =>
+			trade.exitDate ? formatEntryDate(trade.exitDate) : <Dash />,
+	},
+	{
 		id: "fees",
 		header: "Fees",
 		trade: (trade) => {
@@ -115,21 +131,6 @@ const buildColumns = (currency: string): JournalColumn[] => [
 			if (!fees) return <Dash />;
 			return <span className="text-muted-foreground">{fees.toFixed(2)}</span>;
 		},
-	},
-	{
-		id: "pnl",
-		header: `Net P&L (${currency})`,
-		trade: (trade) => (
-			<Money value={toNumber(trade.netPnl)} currency={currency} signed />
-		),
-		adjustment: (adjustment) => (
-			<Money value={adjustment.amount} currency={currency} signed />
-		),
-	},
-	{
-		id: "roi",
-		header: PriceReturnHeader,
-		trade: (trade) => <PriceReturn value={trade.returnPercent} />,
 	},
 ];
 
