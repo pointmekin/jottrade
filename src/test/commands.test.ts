@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchCommands } from "@/lib/commands/matcher";
+import { settingsPages } from "@/lib/settings-pages";
 
 describe("local commands", () => {
 	it.each([
@@ -198,5 +199,31 @@ describe("local commands", () => {
 	});
 	it("offers no page for letters that only happen to be in order", () => {
 		expect(matchCommands("gold")).toEqual([]);
+	});
+	it.each([
+		["trading rules", "/settings/rules"],
+		["go to brokers", "/settings/brokers"],
+		["settings reviews", "/settings/reviews"],
+		["reviews", "/reviews"],
+		["settings", "/settings"],
+	])("opens the page that %s names", (query, path) => {
+		expect(matchCommands(query)[0]).toMatchObject({
+			intent: { type: "navigation", path },
+			isComplete: true,
+		});
+	});
+	it("lists every settings page for its first letters, below Settings", () => {
+		const titles = matchCommands("setti").map((command) => command.title);
+		expect(titles[0]).toBe("Go to Settings");
+		expect(titles.slice(1).sort()).toEqual(
+			settingsPages.map((page) => `Go to Settings: ${page.title}`).sort(),
+		);
+	});
+	it("leaves the settings pages out of the list for an empty field", () => {
+		expect(
+			matchCommands("").filter((command) =>
+				command.title.startsWith("Go to Settings:"),
+			),
+		).toEqual([]);
 	});
 });

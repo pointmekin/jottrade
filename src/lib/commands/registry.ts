@@ -1,5 +1,5 @@
 import { AccountEntryKind } from "@/lib/account-entry";
-import { navItems } from "@/lib/nav-items";
+import { commandPages } from "./pages";
 import {
 	CommandTheme,
 	IntentType,
@@ -8,16 +8,12 @@ import {
 } from "./types";
 
 export const commandRegistry: RegisteredCommand[] = [
-	...navItems.map((item) => ({
-		id: `nav:${item.url}`,
-		title: `Go to ${item.title}`,
-		aliases: [
-			...[item.title.toLowerCase(), ...(item.aliases ?? [])].flatMap((name) => [
-				name,
-				`go to ${name}`,
-			]),
-		],
-		intent: { type: IntentType.Navigation, path: item.url },
+	...commandPages.map(({ title, url, names, isSearchOnly }) => ({
+		id: `nav:${url}`,
+		title: `Go to ${title}`,
+		aliases: names.flatMap((name) => [name, `go to ${name}`]),
+		intent: { type: IntentType.Navigation, path: url },
+		isSearchOnly,
 	})),
 	{
 		id: "trade",

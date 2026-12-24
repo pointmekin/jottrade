@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { AccountEntryKind } from "@/lib/account-entry";
-import { navItems } from "@/lib/nav-items";
 import { TradeSide } from "@/lib/trade";
 import { resolveCommandSymbol } from "./aliases";
+import { commandPages } from "./pages";
 import {
 	type CommandCandidate,
 	CommandTheme,
@@ -23,7 +23,7 @@ const ENTRY_KINDS = [
 	AccountEntryKind.Deposit,
 	AccountEntryKind.Withdrawal,
 ] as const;
-const NAV_PATHS = navItems.map((item) => item.url);
+const NAV_PATHS = commandPages.map((page) => page.url);
 
 const decimal = z.string().regex(/^(?:\d+(?:\.\d+)?|\.\d+)$/);
 
@@ -82,7 +82,7 @@ function navigationCandidate(
 	if (!path) return null;
 	return {
 		id: `nav:${path}`,
-		title: `Go to ${navItems.find((item) => item.url === path)?.title}`,
+		title: `Go to ${commandPages.find((page) => page.url === path)?.title}`,
 		intent: { type: IntentType.Navigation, path },
 		confidence: AI_CONFIDENCE,
 	};

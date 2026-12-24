@@ -80,6 +80,20 @@ test("a trade of another user or another account is not found", async ({
 	await expect(panel(page).getByText("The only QQQ trade")).toBeVisible();
 });
 
+test("opens one page of Settings by its name", async ({ page }) => {
+	await signIn(page, SeedUser.Alice);
+	await openPanel(page, "/home");
+	await field(page).fill("trading rules");
+	await expect(panel(page).getByRole("option").first()).toHaveText(
+		"Go to Settings: Trading rules",
+	);
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/settings\/rules$/);
+	await expect(
+		page.getByRole("heading", { name: "Trading rules" }).first(),
+	).toBeVisible();
+});
+
 for (const width of [320, 375]) {
 	test(`the results fit a phone of ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 700 });

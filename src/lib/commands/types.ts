@@ -57,6 +57,8 @@ export type RegisteredCommand = Omit<
 	"confidence" | "isComplete"
 > & {
 	aliases: string[];
+	/** Left out of the list while the field is empty. */
+	isSearchOnly?: boolean;
 };
 
 export function isWriteIntent(intent: CommandIntent): intent is WriteIntent {
