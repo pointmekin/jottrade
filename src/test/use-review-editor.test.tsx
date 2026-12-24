@@ -12,6 +12,7 @@ import {
 	reviewPeriodKey,
 	useReviewEditor,
 } from "@/hooks/use-review-editor";
+import { QueryKey } from "@/lib/query-keys";
 import { EMPTY_REVIEW_FIELDS, ReviewKind } from "@/lib/review";
 import { getReviewPeriod, saveReviewPeriod } from "@/server/reviewActions";
 
@@ -81,4 +82,37 @@ it("keeps the saved text in the cache when an older read arrives after the save"
 	});
 	// The stopped read runs again, so its news is not lost.
 	expect(getReviewPeriod).toHaveBeenCalledTimes(2);
+});
+
+it("refreshes the list of days when the first save creates the draft", async () => {
+	const client = new QueryClient();
+	const invalidate = vi.spyOn(client, "invalidateQueries");
+	const listRefreshes = () =>
+		invalidate.mock.calls.filter(
+			([filters]) => filters?.queryKey?.[0] === QueryKey.ReviewList,
+		).length;
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={client}>{children}</QueryClientProvider>
+	);
+	const saved = (revision: number, intent: string) =>
+		vi.mocked(saveReviewPeriod).mockResolvedValueOnce({
+			revision,
+			fields: { ...EMPTY_REVIEW_FIELDS, intent },
+		} as never);
+	const review = reviewAt(0, "");
+	const { result } = renderHook(() => useReviewEditor(review, SCOPE), {
+		wrapper,
+	});
+	const write = (intent: string) =>
+		act(async () => {
+			result.current.autosave.edit({ ...EMPTY_REVIEW_FIELDS, intent });
+			await result.current.autosave.flush();
+		});
+
+	saved(1, "Rest.");
+	await write("Rest.");
+	expect(listRefreshes()).toBe(1);
+	saved(2, "Rest. Read.");
+	await write("Rest. Read.");
+	expect(listRefreshes()).toBe(1);
 });
