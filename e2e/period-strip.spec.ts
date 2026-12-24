@@ -49,6 +49,10 @@ test("a drag, the arrow keys, the buttons and the menu set the same address", as
 	await page.getByRole("button", { name: /^Period:/ }).click();
 	await page.getByRole("button", { name: "All time", exact: true }).click();
 	await expect.poll(() => period(page)).toEqual(["all", null, null]);
+	// The address changes before the strip does, so wait for the new strip first.
+	await expect(
+		page.getByRole("button", { name: "Period: All time" }),
+	).toBeVisible();
 	await expect(strip(page)).toHaveAttribute("aria-busy", "false");
 
 	const box = await strip(page).boundingBox();
