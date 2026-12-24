@@ -152,6 +152,15 @@ The `_authenticated` guard (`src/routes/_authenticated/route.tsx`) runs on the c
 - **Data**: `broker_connections` (one for each JotTrade account; the key is encrypted with AES-256-GCM, with a key from `BETTER_AUTH_SECRET`), `broker_deals`, `import_batches.broker_connection_id`. Migration `drizzle/0017_broker_sync.sql`.
 - **Verification**: Unit `exness-rows.test.ts`, `broker-match.test.ts`, `broker-client.test.ts` (key encryption, signatures, paging, error messages, host check). DB (verify) `broker-sync.integration.test.ts` (first sync, repeat, partial close with swap, CSV adoption, review, undo, rejected key, disconnect and reconnect, one sync at a time, user isolation, cron). E2E `broker.spec.ts`. All of them use a local Exness API (`scripts/verify/fake-exness.ts`) that checks the signatures. Gap: real accounts with swap and commission deals; the test account at Exness had none.
 
+### Price of an open position (issue #142)
+
+- **Entry**: the page of an open trade (`/journal/$tradeId`, `src/components/broker/open-position-summary.tsx`). Home and Trades do not show it yet (#135, #131).
+- **Flows**: the page shows the floating result, the last price, the age of a price that is more than one minute old, and "Sync now". Without a value it shows the reason: the user logged the trade by hand, it came from a file, the broker is not connected, the broker has no such value or did not return it, or the result is in another currency (`PriceGap` in `src/lib/open-position.ts`).
+- **Sync**: the Binance sync reads `markPrice` and `unRealizedProfit` from the position request that it already makes. A missing or unreadable price does not fail the sync. The Exness API has no price for a position. The daily cron job syncs once a day, so a price is usually as old as the last sync in the app.
+- **Server**: `getOpenPosition` in `brokerActions.ts`, `src/db/position-prices.ts`.
+- **Data**: `broker_position_prices`, one row for each open position, replaced by each sync. The row has no link to `trades`, and no statistic, review or export reads it. See "Floating result" in [metrics.md](metrics.md). Migration `drizzle/0019_broker_position_prices.sql`.
+- **Verification**: Unit `open-position.test.tsx` (age, reasons), `binance-rows.test.ts` (each side of a hedge). DB (verify) `binance-sync.integration.test.ts` (update, failed sync, close, no price, other currency, disconnect, unchanged totals and exports), `broker-sync.integration.test.ts` (Exness). E2E `broker.spec.ts`. Gap: no test with a real account.
+
 ### Binance account sync
 
 It uses the connection, matching, review, balance check, cron job and disconnect of the Exness sync above. This section lists only the differences.

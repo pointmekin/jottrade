@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { Broker } from "@/lib/broker";
 import { ImportAction } from "@/lib/import-batch";
+import { PriceGap } from "@/lib/open-position";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { checkTarget } from "../../scripts/db/target";
 import {
@@ -138,6 +139,121 @@ describe.skipIf(!verifyUrl)("Binance sync on the seeded database", () => {
 			error: null,
 		});
 		expect(await readTrades(portfolioId)).toEqual(before);
+	});
+
+	const priceOf = (portfolioId: number, tradeId: number) =>
+		broker.getOpenPosition({ data: { portfolioId, tradeId } });
+
+	it("updates the price of an open trade at each sync, and not its journal record", async () => {
+		const { connectionId, portfolioId } = await connect();
+		const before = await readTrades(portfolioId);
+		const openId = before[2].id;
+		const first = await priceOf(portfolioId, openId);
+		expect(first).toMatchObject({
+			price: "3150.5",
+			floatingResult: "25.25",
+			gap: null,
+			broker: Broker.Binance,
+			connectionId,
+		});
+
+		account.marks.set("ETHUSDT", "3000");
+		await sync(connectionId);
+		const second = await priceOf(portfolioId, openId);
+		expect(second).toMatchObject({ price: "3000", floatingResult: "-50" });
+		expect(Date.parse(second?.readAt ?? "")).toBeGreaterThan(
+			Date.parse(first?.readAt ?? ""),
+		);
+		expect(await readTrades(portfolioId)).toEqual(before);
+
+		account.failure = { status: 503, code: -1000 };
+		expect((await sync(connectionId)).error).toContain("did not answer");
+		expect(await priceOf(portfolioId, openId)).toEqual(second);
+	});
+
+	it("keeps the floating result out of the results, the reviews and the exports", async () => {
+		const { getTrades } = await import("@/server/getTrades");
+		const { getAnalytics } = await import("@/server/getAnalytics");
+		const { loadArchiveTables } = await import("@/db/journal-archive");
+		const { loadAccountHistory } = await import("@/db/account-history");
+		const { connectionId, portfolioId } = await connect();
+		const read = async () => ({
+			trades: await getTrades({ data: { portfolioId } }),
+			analytics: await getAnalytics({ data: { portfolioId } }),
+			history: await loadAccountHistory(session.userId, portfolioId),
+			archive: await loadArchiveTables(session.userId),
+		});
+		const before = await read();
+		account.marks.set("ETHUSDT", "98765");
+		await sync(connectionId);
+		expect(await read()).toEqual(before);
+	});
+
+	it("removes the price when the position closes", async () => {
+		const { connectionId, portfolioId } = await connect();
+		const openId = (await readTrades(portfolioId))[2].id;
+		account.trade({
+			at: ago(1),
+			symbol: "ETHUSDT",
+			quantity: -0.5,
+			price: 3200,
+		});
+		await sync(connectionId);
+		expect(await priceOf(portfolioId, openId)).toBeNull();
+		expect(
+			await db
+				.select()
+				.from(schema.brokerPositionPrices)
+				.where(orm.eq(schema.brokerPositionPrices.connectionId, connectionId)),
+		).toEqual([]);
+	});
+
+	it("syncs the trades when Binance returns no price", async () => {
+		account.marks.set("ETHUSDT", null);
+		const { portfolioId, trades, error } = await connect();
+		expect({ trades, error }).toEqual({ trades: 3, error: null });
+		const openId = (await readTrades(portfolioId))[2].id;
+		expect(await priceOf(portfolioId, openId)).toMatchObject({
+			price: null,
+			floatingResult: null,
+			gap: PriceGap.NotReturned,
+		});
+	});
+
+	it("says why a trade has no result in the account currency or no connection", async () => {
+		const { connectionId, portfolioId } = await connect();
+		const openId = (await readTrades(portfolioId))[2].id;
+		const setCurrency = (currency: string) =>
+			db
+				.update(schema.portfolios)
+				.set({ currency })
+				.where(orm.eq(schema.portfolios.id, portfolioId));
+		await setCurrency("EUR");
+		expect(await priceOf(portfolioId, openId)).toMatchObject({
+			price: "3150.5",
+			floatingResult: null,
+			gap: PriceGap.OtherCurrency,
+		});
+		await setCurrency("USD");
+		const owner = session.userId;
+		session.userId = "another-user";
+		expect(await priceOf(portfolioId, openId)).toBeNull();
+		session.userId = owner;
+
+		await broker.disconnectBroker({ data: { connectionId } });
+		expect(await priceOf(portfolioId, openId)).toMatchObject({
+			price: null,
+			gap: PriceGap.Disconnected,
+			connectionId: null,
+		});
+		await db
+			.update(schema.trades)
+			.set({ brokerSource: null })
+			.where(orm.eq(schema.trades.id, openId));
+		expect(await priceOf(portfolioId, openId)).toMatchObject({
+			price: null,
+			gap: PriceGap.Manual,
+		});
 	});
 
 	it("follows one trade through an increase, a partial close and a reversal", async () => {

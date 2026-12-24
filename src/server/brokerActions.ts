@@ -13,6 +13,7 @@ import {
 	staleConnectionIds,
 } from "@/db/broker-connections";
 import { requireOwnedPortfolio } from "@/db/portfolios";
+import { readOpenPosition } from "@/db/position-prices";
 import { BROKER_INFO } from "@/lib/broker";
 import {
 	type BrokerConnectionView,
@@ -22,6 +23,7 @@ import {
 	connectBrokerSchema,
 } from "@/lib/broker-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import type { OpenPositionPrice } from "@/lib/open-position";
 import { authMiddleware } from "./auth-middleware";
 
 const ACCOUNT_NAME_LIMIT = 64;
@@ -137,3 +139,16 @@ export const syncStaleBrokers = createServerFn({ method: "POST" })
 		const ids = await staleConnectionIds(context.userId);
 		return Promise.all(ids.map(syncConnection));
 	});
+
+export const getOpenPosition = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({
+			portfolioId: z.number().int().positive(),
+			tradeId: z.number().int().positive(),
+		}),
+	)
+	.handler(
+		async ({ data, context }): Promise<OpenPositionPrice | null> =>
+			readOpenPosition(context.userId, data.portfolioId, data.tradeId),
+	);

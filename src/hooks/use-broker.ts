@@ -19,6 +19,7 @@ import {
 } from "@/lib/query-keys";
 import {
 	getBrokerConnections,
+	getOpenPosition,
 	syncBroker,
 	syncStaleBrokers,
 } from "@/server/brokerActions";
@@ -33,10 +34,19 @@ export function useBrokerConnections() {
 	});
 }
 
+/** The last price of an open trade. Null once the trade is closed. */
+export function useOpenPosition(portfolioId: number, tradeId: number) {
+	return useQuery({
+		queryKey: [QueryKey.OpenPosition, portfolioId, tradeId],
+		queryFn: () => getOpenPosition({ data: { portfolioId, tradeId } }),
+	});
+}
+
 function refreshAfterSync(
 	queryClient: QueryClient,
 	results: BrokerSyncResult[],
 ) {
+	queryClient.invalidateQueries({ queryKey: [QueryKey.OpenPosition] });
 	if (results.some((result) => describeSync(result) !== null)) {
 		invalidateTradeQueries(queryClient);
 		invalidateAccountEntryQueries(queryClient);

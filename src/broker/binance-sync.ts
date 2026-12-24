@@ -6,11 +6,13 @@ import {
 	readOutsideFees,
 	storeDeals,
 } from "@/db/broker-deals";
+import { savePositionPrices } from "@/db/position-prices";
 import {
 	type BinanceDeal,
 	BinanceDealType,
 	type BinancePosition,
 	isTradeIncome,
+	marketKey,
 } from "@/lib/binance-ledger";
 import { startingDeals } from "@/lib/binance-positions";
 import { buildBinanceRows } from "@/lib/binance-rows";
@@ -18,6 +20,7 @@ import { Broker } from "@/lib/broker";
 import type { BrokerAccountSnapshot } from "@/lib/broker-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { PriceGap, type PriceReading } from "@/lib/open-position";
 import { TradeSide } from "@/lib/trade";
 import {
 	type BinanceClient,
@@ -28,6 +31,7 @@ import type {
 	BinanceAccount,
 	BinanceFill,
 	BinanceIncome,
+	BinancePositionRisk,
 } from "./binance-schema";
 import { BrokerError } from "./broker-error";
 import type { BrokerProvider, SyncInput } from "./broker-provider";
@@ -176,10 +180,27 @@ async function pullDeals(
 	await storeDeals(connectionId, deals);
 }
 
-const readPositions = async (
-	client: BinanceClient,
-): Promise<BinancePosition[]> =>
-	(await client.positions())
+type PricedPosition = BinancePosition & { reading: PriceReading };
+
+/** Binance gives the unrealized profit in the margin asset, which is a dollar here. */
+function toReading(
+	{ markPrice, unRealizedProfit }: BinancePositionRisk,
+	readAt: Date,
+): PriceReading {
+	const price = Number(markPrice) > 0 ? markPrice : null;
+	const isComplete = price !== null && unRealizedProfit !== null;
+	return {
+		price: price && new Decimal(price).toFixed(),
+		floatingResult: isComplete ? new Decimal(unRealizedProfit).toFixed() : null,
+		gap: isComplete ? null : PriceGap.NotReturned,
+		readAt,
+	};
+}
+
+async function readPositions(client: BinanceClient): Promise<PricedPosition[]> {
+	const positions = await client.positions();
+	const readAt = new Date();
+	return positions
 		.filter(
 			(item) =>
 				Number(item.positionAmt) !== 0 &&
@@ -191,7 +212,9 @@ const readPositions = async (
 			positionSide: item.positionSide,
 			amount: item.positionAmt,
 			entryPrice: item.entryPrice,
+			reading: toReading(item, readAt),
 		}));
+}
 
 const fingerprint = (positions: BinancePosition[]) =>
 	JSON.stringify(
@@ -302,24 +325,33 @@ async function syncBinance({
 			.filter((deal) => !known.has(deal.dealId))
 			.map((deal) => ({ ...deal, storedAt: startedAt, isProcessed: false })),
 	];
-	const { heldDealIds, unexplained, openCharges, ...rows } = buildBinanceRows({
-		accountId: connection.externalAccountId,
-		deals,
-		positions,
-		knownEntries: await loadKnownEntries(
-			connection.userId,
-			connection.portfolioId,
-			deals.flatMap((deal) =>
-				deal.type === BinanceDealType.Start ? [deal.dealId] : [],
+	const { heldDealIds, unexplained, openCharges, openTickets, ...rows } =
+		buildBinanceRows({
+			accountId: connection.externalAccountId,
+			deals,
+			positions,
+			knownEntries: await loadKnownEntries(
+				connection.userId,
+				connection.portfolioId,
+				deals.flatMap((deal) =>
+					deal.type === BinanceDealType.Start ? [deal.dealId] : [],
+				),
 			),
-		),
-		now: startedAt,
-	});
+			now: startedAt,
+		});
 	const counts = await importLedger(connection, DEFAULT_CURRENCY, {
 		...rows,
 		deals,
 		heldDealIds,
 	});
+	await savePositionPrices(
+		connection.id,
+		DEFAULT_CURRENCY,
+		positions.flatMap((position) => {
+			const ticket = openTickets.get(marketKey(position));
+			return ticket ? [{ ticket, ...position.reading }] : [];
+		}),
+	);
 	if (unexplained.length)
 		throw new BrokerError(
 			`The ${unexplained.join(", ")} trades do not add up to the position at Binance, so JotTrade did not import them. This can occur when Binance settles a contract. Disconnect this account, then connect it again.`,

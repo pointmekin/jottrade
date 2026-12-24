@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { AppPageHeader } from "@/components/app-page-header";
+import { OpenPositionSummary } from "@/components/broker/open-position-summary";
 import { TradeDetailContent } from "@/components/journal/TradeDetailSheet";
 import { TradeReturns } from "@/components/journal/trade-returns";
 import { MetricCardSkeleton } from "@/components/metric-card";
@@ -14,7 +15,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { MetricVariant } from "@/lib/metric";
 import { QueryKey } from "@/lib/query-keys";
-import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, type Trade } from "@/lib/trade";
+import {
+	TRADE_SIDE_LABEL,
+	TRADE_STATUS_LABEL,
+	type Trade,
+	TradeStatus,
+} from "@/lib/trade";
 import { getTradeById } from "@/server/getTrades";
 
 export const Route = createFileRoute("/_authenticated/journal_/$tradeId")({
@@ -70,6 +76,9 @@ function JournalEntryPage() {
 				)}
 				{!isLoading && data && (
 					<>
+						{data.status === TradeStatus.Open && (
+							<OpenPositionSummary trade={data} />
+						)}
 						<TradeReturns trade={data} accountReturn={data.accountReturn} />
 						<TradeDetailContent trade={data} onDeleted={goBack} />
 					</>

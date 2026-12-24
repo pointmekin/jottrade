@@ -295,4 +295,21 @@ describe("records that Binance reports a little apart", () => {
 		const old = build([fill(1, 1, 1, 100)], [position("2")]);
 		expect(old).toMatchObject({ trades: [], unexplained: ["BTCUSDT"] });
 	});
+
+	it("names the open trade of each side of a hedge, for its price", () => {
+		const long = { positionSide: "LONG" };
+		const short = { positionSide: "SHORT" };
+		const deals = [fill(1, 1, 1, 100, long), fill(2, 2, -3, 110, short)];
+		const { openTickets } = build(deals, [
+			position("1", long),
+			position("-3", short),
+		]);
+		expect([...openTickets]).toEqual([
+			["BTCUSDT:LONG", "BTCUSDT-1"],
+			["BTCUSDT:SHORT", "BTCUSDT-2"],
+		]);
+		// The size at Binance is not the size in the journal, so its result does not fit the trade.
+		const other = build(deals, [position("2", long), position("-3", short)]);
+		expect(other.openTickets.size).toBe(0);
+	});
 });

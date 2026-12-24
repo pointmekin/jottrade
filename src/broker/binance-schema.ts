@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const decimal = z.string().regex(/^[+-]?\d+(?:\.\d+)?$/);
+/** A price is extra, so a missing or unreadable one must not stop the sync. */
+const optionalDecimal = decimal.nullable().catch(null);
 const time = z.number().transform((value) => new Date(value).toISOString());
 
 export const errorSchema = z.object({ code: z.number() });
@@ -28,9 +30,12 @@ export const positionsSchema = z.array(
 		positionSide: z.string(),
 		positionAmt: decimal,
 		entryPrice: decimal,
+		markPrice: optionalDecimal,
+		unRealizedProfit: optionalDecimal,
 		marginAsset: z.string(),
 	}),
 );
+export type BinancePositionRisk = z.infer<typeof positionsSchema>[number];
 
 export const incomeSchema = z.array(
 	z.object({

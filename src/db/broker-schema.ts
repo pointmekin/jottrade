@@ -2,7 +2,9 @@ import {
 	index,
 	integer,
 	jsonb,
+	numeric,
 	pgTable,
+	primaryKey,
 	serial,
 	text,
 	timestamp,
@@ -14,6 +16,7 @@ import {
 	BrokerConnectionStatus,
 } from "@/lib/broker-connection";
 import type { LedgerDeal } from "@/lib/broker-ledger";
+import type { PriceGap } from "@/lib/open-position";
 import { portfolios, user } from "./trading-schema";
 
 export const brokerConnections = pgTable(
@@ -80,4 +83,24 @@ export const brokerDeals = pgTable(
 		),
 		index("idx_broker_deals_position").on(t.connectionId, t.positionId),
 	],
+);
+
+// What the broker said about each open position at the last sync. It is a table of its own,
+// so no query of the trade history, the statistics, the reviews or an export can count it.
+export const brokerPositionPrices = pgTable(
+	"broker_position_prices",
+	{
+		connectionId: integer("connection_id")
+			.notNull()
+			.references(() => brokerConnections.id, { onDelete: "cascade" }),
+		// The `broker_ticket` of the open trade.
+		ticket: text("ticket").notNull(),
+		price: numeric("price"),
+		floatingResult: numeric("floating_result"),
+		currency: text("currency").notNull(),
+		// Why the price or the floating result is missing.
+		gap: text("gap").$type<PriceGap>(),
+		readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.connectionId, t.ticket] })],
 );

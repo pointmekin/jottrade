@@ -81,7 +81,7 @@ The core tables are:
 - `import_batches` and `import_identities`, which record reconciled import batches.
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
-- `broker_connections` and `broker_deals`, which store an encrypted broker key and the deals that the broker reported.
+- `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position.
 
 Migrations live in `drizzle/`.
 

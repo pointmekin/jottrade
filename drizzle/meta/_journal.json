@@ -134,6 +134,13 @@
       "when": 1798021252663,
       "tag": "0018_broker_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798116280511,
+      "tag": "0019_broker_position_prices",
+      "breakpoints": true
     }
   ]
 }
