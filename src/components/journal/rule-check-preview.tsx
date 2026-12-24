@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Flag } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -6,11 +7,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useRuleCheck } from "@/hooks/use-rule-check";
-import { hasViolation } from "@/lib/risk-rule-evaluation";
+import {
+	hasViolation,
+	RuleOutcome,
+	type RuleResult,
+} from "@/lib/risk-rule-evaluation";
 import { formatRuleDay } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import { keptRulesText, ruleSentenceOf } from "@/lib/rule-check-text";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
-import { RuleOutcomeList } from "./rule-check-outcomes";
 
 export function RuleCheckPreview({
 	values,
@@ -60,32 +65,92 @@ export function RuleCheckPreview({
 		);
 	const { timezone } = check;
 	return (
-		<section
-			aria-label="Rule check"
-			className="space-y-2 rounded-md border p-3"
-		>
-			<RuleOutcomeList
+		<section aria-label="Rule check" className="space-y-1.5 text-sm">
+			<p className="text-muted-foreground">Your rules</p>
+			<OpenRuleList
 				outcomes={check.outcomes}
 				currency={query.data.currency}
 				timeZone={timezone}
 			/>
 			{hasViolation(check) && (
-				<div className="space-y-1.5">
-					<Label htmlFor={noteId}>Why did you take it? (optional)</Label>
+				<div className="space-y-1.5 pt-1">
+					<Label htmlFor={noteId}>Why take it anyway? (optional)</Label>
 					<Textarea
 						id={noteId}
+						rows={1}
+						className="min-h-8"
 						maxLength={500}
+						placeholder="One line is enough."
 						value={values.ruleNote ?? ""}
 						onChange={(event) => onNoteChange(event.target.value)}
 					/>
 				</div>
 			)}
-			<p className="text-xs text-muted-foreground">
-				{`${account?.name ?? "Account"} · ${formatRuleDay(check.dayKey)}, ${timezone} · Rules v${check.version}`}
-			</p>
-			<p role="note" className="text-xs text-muted-foreground">
-				{RULES_DISCLAIMER}
-			</p>
+			<details className="text-xs text-muted-foreground">
+				<summary className="cursor-pointer rounded-sm hover:text-foreground pointer-coarse:py-2.5">
+					About this check
+				</summary>
+				<p className="mt-1">
+					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${timezone}, rules v${check.version}. Each rule reads this trade alone.`}
+				</p>
+				<p role="note" className="mt-1">
+					{RULES_DISCLAIMER}
+				</p>
+			</details>
 		</section>
+	);
+}
+
+/** Only a broken rule, or one that cannot be checked, gets a line. */
+function OpenRuleList({
+	outcomes,
+	currency,
+	timeZone,
+}: {
+	outcomes: RuleResult[];
+	currency: string;
+	timeZone: string;
+}) {
+	const lines = outcomes.filter(
+		({ outcome }) =>
+			outcome === RuleOutcome.Violated || outcome === RuleOutcome.Unknown,
+	);
+	const kept = keptRulesText(outcomes);
+	return (
+		<div aria-live="polite" className="space-y-1.5">
+			{lines.length > 0 && (
+				<ul className="space-y-1">
+					{lines.map((result) => (
+						<li key={result.kind} className="flex items-start gap-2">
+							{result.outcome === RuleOutcome.Violated ? (
+								<>
+									<Flag
+										aria-hidden
+										strokeWidth={1.5}
+										className="mt-px size-4 shrink-0 text-warning"
+									/>
+									<span className="sr-only">Broken:</span>
+								</>
+							) : (
+								<span
+									aria-hidden
+									className="mx-1 mt-2 h-0.5 w-2 shrink-0 bg-faint"
+								/>
+							)}
+							<span
+								className={
+									result.outcome === RuleOutcome.Unknown
+										? "text-muted-foreground"
+										: undefined
+								}
+							>
+								{ruleSentenceOf(result, currency, timeZone)}
+							</span>
+						</li>
+					))}
+				</ul>
+			)}
+			{kept && <p className="text-muted-foreground">{kept}</p>}
+		</div>
 	);
 }

@@ -20,6 +20,9 @@ const buttonVariants = cva(
 				outline: SOFT,
 				secondary: SOFT,
 				ghost: PLAIN,
+				// Replaces the filled button when going ahead breaks a rule.
+				warning:
+					"border border-warning font-medium text-warning hover:bg-warning-wash",
 				link: "text-foreground underline-offset-4 hover:underline",
 			},
 			size: {

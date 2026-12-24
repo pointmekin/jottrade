@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { RULES_DISCLAIMER } from "../src/lib/risk-rules";
-import { expect, open, SEED_PASSWORD, test } from "./support";
+import { expect, fillOpened, open, SEED_PASSWORD, test } from "./support";
 
 // The browser runs in UTC, so this is the wall time of the entry input.
 const inMinutes = (minutes: number) =>
@@ -9,12 +9,12 @@ const inMinutes = (minutes: number) =>
 
 async function logTrade(page: Page, symbol: string, entryDate: string) {
 	await page.getByRole("button", { name: "Log Trade" }).click();
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
-	await form.getByRole("textbox", { name: "Entry date" }).fill(entryDate);
-	await form.getByRole("spinbutton", { name: "Entry price" }).fill("100");
-	await form.getByRole("spinbutton", { name: /^Quantity/ }).fill("1");
-	await form.getByRole("button", { name: "Log Long" }).click();
+	await fillOpened(form, entryDate);
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("1");
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
 }
 

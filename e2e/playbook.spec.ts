@@ -1,4 +1,4 @@
-import { expect, open, SeedUser, signIn, test } from "./support";
+import { expect, fillOpened, open, SeedUser, signIn, test } from "./support";
 
 const SYMBOL = "E2EPLAY";
 const STRATEGY = "E2E Playbook";
@@ -23,17 +23,15 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 
 	await open(page, "/journal");
 	await page.getByRole("button", { name: "Log Trade" }).click();
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
-	await form
-		.getByRole("textbox", { name: "Entry date" })
-		.fill("2026-09-02T08:00");
-	await form.getByRole("spinbutton", { name: "Entry price" }).fill("100");
-	await form.getByRole("spinbutton", { name: "Quantity (units)" }).fill("1");
+	await fillOpened(form, "2026-09-02T08:00");
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("1");
 	await form
 		.getByRole("combobox", { name: "Strategy" })
 		.selectOption({ label: STRATEGY });
-	await form.getByRole("button", { name: "Log Long" }).click();
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
 	await page.getByRole("link", { name: new RegExp(SYMBOL) }).click();
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();

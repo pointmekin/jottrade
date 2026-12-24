@@ -13,8 +13,9 @@ function DiscardDraft({ onDiscard }: { onDiscard: () => void }) {
 		<div className="flex flex-wrap items-center gap-2">
 			<Button
 				type="button"
-				variant="outline"
+				variant="link"
 				size="sm"
+				className="px-0 pointer-coarse:px-0"
 				aria-expanded={isConfirming}
 				onClick={() => setIsConfirming(!isConfirming)}
 			>
@@ -63,7 +64,7 @@ export function TradeDraftNotice({
 }) {
 	if (!savedAt && !isUnreadable && !storageError) return null;
 	return (
-		<div className="space-y-2 rounded-md border border-border bg-hover p-3 text-sm">
+		<div className="space-y-1 text-sm text-muted-foreground">
 			{storageError && (
 				<p role="alert" className="text-warning">
 					{storageError}

@@ -1,4 +1,9 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+	test as base,
+	expect,
+	type Locator,
+	type Page,
+} from "@playwright/test";
 
 let clients = 0;
 
@@ -39,6 +44,12 @@ export async function signIn(page: Page, email: SeedUser) {
 
 export async function open(page: Page, path: string) {
 	await page.goto(path, { waitUntil: "domcontentloaded" });
+}
+
+/** Fills the open time in "Log trade". The panel shows only the time until another day is chosen. */
+export async function fillOpened(form: Locator, value: string) {
+	await form.getByRole("button", { name: "Choose another day" }).click();
+	await form.getByLabel("Opened", { exact: true }).fill(value);
 }
 
 /** "+$1,234.50" → 1234.5 */

@@ -26,6 +26,7 @@ vi.mock("@/server/tradeActions", () => ({ createTrade: vi.fn() }));
 vi.mock("@/server/riskRuleActions", () => ({
 	getRuleContext: async () => ({ version: null }),
 }));
+vi.mock("@/server/tradeRiskActions", () => ({ getOpenRisk: async () => [] }));
 vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
 vi.mock("@/server/cashFlowActions", () => ({ addCashFlow: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));

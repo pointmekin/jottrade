@@ -1,4 +1,4 @@
-import { expect, open, SeedUser, signIn, test } from "./support";
+import { expect, fillOpened, open, SeedUser, signIn, test } from "./support";
 
 const SYMBOL = "E2ECRUD";
 const STRATEGY = "E2E Breakout";
@@ -25,23 +25,20 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	const row = page.getByRole("link", { name: new RegExp(SYMBOL) });
 
 	await page.getByRole("button", { name: "Log Trade" }).click();
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
-	await form
-		.getByRole("textbox", { name: "Entry date" })
-		.fill("2026-09-01T08:00");
-	await form.getByRole("spinbutton", { name: "Entry price" }).fill("100");
-	await form.getByRole("spinbutton", { name: "Quantity (units)" }).fill("2");
+	await fillOpened(form, "2026-09-01T08:00");
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("2");
 	await form
 		.getByRole("combobox", { name: "Strategy" })
 		.selectOption({ label: STRATEGY });
 	await form.getByRole("button", { name: "Show playbook" }).click();
 	await expect(form.getByText(CRITERION)).toBeVisible();
-	await form.getByRole("spinbutton", { name: "Exit price" }).fill("110");
-	await form
-		.getByRole("textbox", { name: "Exit date" })
-		.fill("2026-09-01T12:00");
-	await form.getByRole("button", { name: "Log Long" }).click();
+	await form.getByText("Closed", { exact: true }).click();
+	await form.getByLabel("Exit", { exact: true }).fill("110");
+	await form.getByRole("textbox", { name: "Closed" }).fill("2026-09-01T12:00");
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 
 	await expect(form).toBeHidden();
 	await page.reload();
@@ -87,14 +84,13 @@ test.describe("log trade draft on a phone", () => {
 		await signIn(page, SeedUser.Erin);
 		await open(page, "/journal");
 		await page.getByRole("button", { name: "Log Trade" }).click();
-		const form = page.getByRole("dialog", { name: "Log New Trade" });
+		const form = page.getByRole("dialog", { name: "Log trade" });
 		await form.getByRole("textbox", { name: "Symbol" }).fill(DRAFT_SYMBOL);
-		await form
-			.getByRole("textbox", { name: "Entry date" })
-			.fill("2026-09-02T08:00");
-		await form.getByRole("spinbutton", { name: "Entry price" }).fill("50");
-		await form.getByRole("spinbutton", { name: "Quantity (units)" }).fill("3");
-		await form.getByRole("textbox", { name: "Notes" }).fill("Draft note.");
+		await fillOpened(form, "2026-09-02T08:00");
+		await form.getByLabel("Entry", { exact: true }).fill("50");
+		await form.getByLabel(/^Size,/).fill("3");
+		await form.getByText(/and note$/).click();
+		await form.getByRole("textbox", { name: "Note" }).fill("Draft note.");
 		await expect(form.getByText(/Draft on this device/)).toBeVisible();
 
 		await page.reload();
@@ -103,7 +99,7 @@ test.describe("log trade draft on a phone", () => {
 		await expect(form.getByRole("textbox", { name: "Symbol" })).toHaveValue(
 			DRAFT_SYMBOL,
 		);
-		await expect(form.getByRole("textbox", { name: "Notes" })).toHaveValue(
+		await expect(form.getByRole("textbox", { name: "Note" })).toHaveValue(
 			"Draft note.",
 		);
 
@@ -116,11 +112,11 @@ test.describe("log trade draft on a phone", () => {
 			await route.fetch();
 			return route.abort();
 		});
-		await form.getByRole("button", { name: "Log Long" }).click();
+		await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 		await expect(form.getByRole("alert")).toContainText(
 			"Not saved. Your draft stays on this device.",
 		);
-		await form.getByRole("button", { name: "Log Long" }).click();
+		await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 		await expect(form).toBeHidden();
 		await expect(page.getByText("Trade saved to journal")).toBeVisible();
 
@@ -145,11 +141,11 @@ test("each account shows only its own draft", async ({ page }) => {
 	await signIn(page, SeedUser.Bob);
 	await open(page, "/journal");
 	const logTrade = page.getByRole("button", { name: /^Log Trade/ });
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	const symbol = form.getByRole("textbox", { name: "Symbol" });
 	await logTrade.click();
 	await symbol.fill(DRAFT_SYMBOL);
-	await form.getByRole("button", { name: "Cancel" }).click();
+	await form.getByRole("button", { name: "Keep as draft" }).click();
 	await expect(logTrade).toHaveAccessibleName("Log Trade Draft");
 
 	await page.getByRole("button", { name: /Bob Main/ }).click();

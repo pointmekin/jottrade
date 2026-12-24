@@ -20,7 +20,8 @@ export type RiskCalculationInput = RiskInputs & {
 	targetPrice?: string | null;
 	accountCurrency: string;
 };
-const positive = (value: number) => Number.isFinite(value) && value > 0;
+export const isPositive = (value: number) =>
+	Number.isFinite(value) && value > 0;
 export function riskDecimal(value: number) {
 	let text = value.toFixed(12);
 	if (!text.includes(".")) return text;
@@ -50,6 +51,23 @@ export function resolveRiskInstrument(
 	return { spec, source: SpecSource.Unknown };
 }
 
+/** True when only the trader can supply the rate from the quote to the account currency. */
+export function needsExternalRate(
+	symbol: string,
+	confirmedUnitQuoteCurrency: string | undefined,
+	accountCurrency: string,
+) {
+	const { spec } = resolveRiskInstrument(symbol, confirmedUnitQuoteCurrency);
+	if (!spec.quoteCurrency) return false;
+	const conversion = resolveQuoteToAccountConversion({
+		baseCurrency: spec.baseCurrency ?? "",
+		quoteCurrency: spec.quoteCurrency,
+		accountCurrency,
+		instrumentPrice: 1,
+	});
+	return conversion.type === "EXTERNAL_REQUIRED";
+}
+
 export function resolveRiskConversion(input: RiskCalculationInput) {
 	const { spec, source } = resolveRiskInstrument(
 		input.symbol,
@@ -68,7 +86,7 @@ export function resolveRiskConversion(input: RiskCalculationInput) {
 		return {
 			spec,
 			source,
-			rate: positive(rate) ? rate : null,
+			rate: isPositive(rate) ? rate : null,
 			conversionSource: ConversionSource.UserProvided,
 		};
 	}
@@ -79,6 +97,15 @@ export function resolveRiskConversion(input: RiskCalculationInput) {
 	return { spec, source, rate: conversion.rate, conversionSource };
 }
 
+export function isStopOnLossSide(
+	side: TradeSide,
+	entryPrice: string,
+	stopPrice: string,
+) {
+	const distance = Number(entryPrice) - Number(stopPrice);
+	return side === TradeSide.Long ? distance > 0 : distance < 0;
+}
+
 export function validateInitialStop(
 	side: TradeSide,
 	entryPrice: string,
@@ -87,10 +114,9 @@ export function validateInitialStop(
 	if (!stopPrice) return;
 	const entry = Number(entryPrice);
 	const stop = Number(stopPrice);
-	if (!positive(entry) || !positive(stop))
+	if (!isPositive(entry) || !isPositive(stop))
 		throw new Error("Entry and initial stop must be positive.");
-	const wrongSide = side === TradeSide.Long ? stop >= entry : stop <= entry;
-	if (wrongSide)
+	if (!isStopOnLossSide(side, entryPrice, stopPrice))
 		throw new Error(
 			"Initial stop must be below entry for a long and above entry for a short.",
 		);
@@ -102,7 +128,10 @@ function missingRiskReason(
 	quoteCurrency: string | null,
 ) {
 	if (!input.initialStopPrice) return RiskUnavailableReason.MissingStop;
-	if (!positive(Number(input.entryPrice)) || !positive(Number(input.quantity)))
+	if (
+		!isPositive(Number(input.entryPrice)) ||
+		!isPositive(Number(input.quantity))
+	)
 		return RiskUnavailableReason.InvalidInput;
 	if (!quoteCurrency) return RiskUnavailableReason.UnknownSpec;
 	if (rate === null) return RiskUnavailableReason.MissingFx;
@@ -120,7 +149,7 @@ export function calculateInitialRisk(
 	const amount = initialRiskAmount(input, rate, spec.contractSize, reason);
 	const balance = Number(input.balanceAccount);
 	const percent =
-		amount !== null && positive(balance) ? (amount / balance) * 100 : null;
+		amount !== null && isPositive(balance) ? (amount / balance) * 100 : null;
 	const snapshot: InitialRiskSnapshot = {
 		version: 1,
 		symbol: input.symbol,
@@ -168,11 +197,11 @@ export function calculatePositionSize(
 ) {
 	const unitRisk = calculateInitialRisk({ ...input, quantity: "1" });
 	const risk = Number(unitRisk.initialRiskAmount);
-	if (!positive(requestedRisk) || !positive(risk)) return null;
+	if (!isPositive(requestedRisk) || !isPositive(risk)) return null;
 	const quantity = requestedRisk / risk;
-	if (!positive(quantity)) return null;
+	if (!isPositive(quantity)) return null;
 	const rounded = riskDecimal(quantity);
-	return positive(Number(rounded)) ? rounded : null;
+	return isPositive(Number(rounded)) ? rounded : null;
 }
 
 export function calculatePlannedRewardRisk(
@@ -184,7 +213,7 @@ export function calculatePlannedRewardRisk(
 		(Number(snapshot.targetPrice) - Number(snapshot.entryPrice)) * direction;
 	const risk =
 		(Number(snapshot.entryPrice) - Number(snapshot.stopPrice)) * direction;
-	if (!positive(risk) || !positive(reward)) return null;
+	if (!isPositive(risk) || !isPositive(reward)) return null;
 	return reward / risk;
 }
 
@@ -208,7 +237,7 @@ export function calculateRealizedR(
 		return null;
 	const risk = Number(trade.initialRiskAmount);
 	const pnl = Number(trade.netPnl);
-	if (!positive(risk) || !Number.isFinite(pnl)) return null;
+	if (!isPositive(risk) || !Number.isFinite(pnl)) return null;
 	return pnl / risk;
 }
 
@@ -224,12 +253,13 @@ function initialRiskAmount(
 		Number(input.quantity) *
 		contractSize *
 		rate;
-	if (!positive(amount) || !positive(Number(riskDecimal(amount)))) return null;
+	if (!isPositive(amount) || !isPositive(Number(riskDecimal(amount))))
+		return null;
 	return amount;
 }
 
 function riskContext(input: RiskCalculationInput) {
-	if (positive(Number(input.entryPrice))) return resolveRiskConversion(input);
+	if (isPositive(Number(input.entryPrice))) return resolveRiskConversion(input);
 	return {
 		...resolveRiskInstrument(input.symbol, input.confirmedUnitQuoteCurrency),
 		rate: null,

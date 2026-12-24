@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, open, test } from "./support";
+import { expect, fillOpened, open, test } from "./support";
 
 const PASSWORD = "jottrade-dev-password";
 const SYMBOL = "E2EDELETE";
@@ -16,14 +16,12 @@ test("a user deletes the account with the password and cannot sign in again", as
 
 	await open(page, "/journal");
 	await page.getByRole("button", { name: "Log Trade" }).click();
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
-	await form
-		.getByRole("textbox", { name: "Entry date" })
-		.fill("2026-09-01T08:00");
-	await form.getByRole("spinbutton", { name: "Entry price" }).fill("100");
-	await form.getByRole("spinbutton", { name: "Quantity (units)" }).fill("1");
-	await form.getByRole("button", { name: "Log Long" }).click();
+	await fillOpened(form, "2026-09-01T08:00");
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("1");
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
 	await expect(
 		page.getByRole("link", { name: new RegExp(SYMBOL) }),

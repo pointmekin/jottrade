@@ -46,6 +46,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/server/tradeRiskActions", () => ({
 	correctTradeInitialRisk: vi.fn(),
+	getOpenRisk: async () => [],
 }));
 vi.mock("@/server/getAnalytics", () => ({
 	getAnalytics: async () => ({ stats: { totalBalance: 10000 } }),
@@ -246,27 +247,29 @@ describe("risk capture flows", () => {
 		);
 		const view = setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Quantity (lots)", "0.2");
-		fill("Initial stop price", "1.095");
-		fill("Planned target price", "1.11");
-		fill("Balance used for risk %", "10000");
-		expect(screen.getByText(/Initial risk \$100.00/)).toBeTruthy();
+		fill("Entry", "1.1");
+		fill("Size, lots", "0.2");
+		fill("Stop", "1.095");
+		fill("Target", "1.11");
+		fill("Balance when you opened it", "10000");
+		expect(screen.getByText("$100.00")).toBeTruthy();
+		expect(screen.getByText("1.00%")).toBeTruthy();
+		expect(screen.getByText("2.0R")).toBeTruthy();
 		state.activeAccount = state.accounts[1];
 		view.rerender(
 			<QueryClientProvider client={new QueryClient()}>
 				<TradeEntryForm />
 			</QueryClientProvider>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() =>
 			expect(screen.getByRole("alert").textContent).toContain(
 				"Synthetic save failure",
 			),
 		);
-		expect(
-			(screen.getByLabelText("Initial stop price") as HTMLInputElement).value,
-		).toBe("1.095");
+		expect((screen.getByLabelText("Stop") as HTMLInputElement).value).toBe(
+			"1.095",
+		);
 		expect(vi.mocked(createTrade).mock.calls[0][0].data.portfolioId).toBe(7);
 	});
 	it("typed and extracted commands retain the same stop, lots and original risk as the form", async () => {
@@ -357,12 +360,12 @@ describe("risk capture flows", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Use in trade" }));
 		await waitFor(() =>
-			expect(screen.getByLabelText("Quantity (lots)")).toBeTruthy(),
+			expect(screen.getByLabelText("Size, lots")).toBeTruthy(),
 		);
 		expect(
-			(screen.getByLabelText("Quantity (lots)") as HTMLInputElement).value,
+			(screen.getByLabelText("Size, lots") as HTMLInputElement).value,
 		).toBe("0.2");
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 		expect(vi.mocked(createTrade).mock.calls[0][0].data).toEqual(
 			expect.objectContaining({

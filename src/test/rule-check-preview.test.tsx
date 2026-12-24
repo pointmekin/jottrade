@@ -21,6 +21,7 @@ import {
 import { DailyLossUnit, RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { getRuleContext } from "@/server/riskRuleActions";
 import { createTrade } from "@/server/tradeActions";
+import { getOpenRisk } from "@/server/tradeRiskActions";
 
 const state = vi.hoisted(() => ({
 	accounts: [{ id: 7, name: "Main account", currency: "USD" }],
@@ -35,6 +36,10 @@ vi.mock("@/server/tradeActions", () => ({ createTrade: vi.fn() }));
 vi.mock("@/server/cashFlowActions", () => ({ addCashFlow: vi.fn() }));
 vi.mock("@/server/strategyActions", () => ({ getStrategies: async () => [] }));
 vi.mock("@/server/riskRuleActions", () => ({ getRuleContext: vi.fn() }));
+vi.mock("@/server/tradeRiskActions", () => ({ getOpenRisk: vi.fn() }));
+vi.mock("@/server/getAnalytics", () => ({
+	getAnalytics: async () => ({ stats: { totalBalance: 20000 } }),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
@@ -96,6 +101,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(NOW);
 	vi.mocked(getRuleContext).mockResolvedValue(context);
+	vi.mocked(getOpenRisk).mockResolvedValue([]);
 });
 afterEach(() => {
 	cleanup();
@@ -107,9 +113,9 @@ describe("rule check preview", () => {
 	it("shows the same text in the log form and the command palette", async () => {
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Quantity (lots)", "1");
-		fill("Initial stop price", "1.09");
+		fill("Entry", "1.1");
+		fill("Size, lots", "1");
+		fill("Stop", "1.09");
 		const manual = (await ruleCheck()).textContent;
 		cleanup();
 
@@ -119,14 +125,12 @@ describe("rule check preview", () => {
 		const command = (await ruleCheck()).textContent;
 
 		expect(command).toBe(manual);
-		expect(manual).toContain("Risk per trade: $1,000.00 of $500.00 · Violated");
-		expect(manual).toContain("Daily loss: $100.00 of $300.00 · Pass");
-		expect(manual).toContain("Trades per day: 4 of 3 · Violated");
+		expect(manual).toContain("Risk is $1,000.00, limit $500.00");
+		expect(manual).toContain("The other rule is fine.");
+		expect(manual).toContain("This is trade 4 today, limit 3");
+		expect(manual).toContain("Cooldown after 1 loss: wait until 10:15");
 		expect(manual).toContain(
-			"Cooldown: after 1 loss: wait until 10:15 · Violated",
-		);
-		expect(manual).toContain(
-			"Main account · Fri 9 Oct, America/New_York · Rules v3",
+			"Main account, Fri 9 Oct, America/New_York, rules v3",
 		);
 		expect(manual).toContain(RULES_DISCLAIMER);
 		const calls = vi.mocked(getRuleContext).mock.calls;
@@ -139,15 +143,16 @@ describe("rule check preview", () => {
 	it("shows Unknown for a missing stop and does not block the log button", async () => {
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Quantity (lots)", "1");
+		fill("Entry", "1.1");
+		fill("Size, lots", "1");
 
 		expect((await ruleCheck()).textContent).toContain(
-			"Risk per trade: no initial stop recorded · Unknown",
+			"Risk per trade not checked: no initial stop recorded",
 		);
 		expect(
-			screen.getByRole<HTMLButtonElement>("button", { name: "Log Long" })
-				.disabled,
+			screen.getByRole<HTMLButtonElement>("button", {
+				name: /^Log (trade|anyway)/,
+			}).disabled,
 		).toBe(false);
 	});
 
@@ -173,8 +178,9 @@ describe("rule check preview", () => {
 			"Could not check rules. You can still log the trade.",
 		);
 		expect(
-			screen.getByRole<HTMLButtonElement>("button", { name: "Log Long" })
-				.disabled,
+			screen.getByRole<HTMLButtonElement>("button", {
+				name: /^Log (trade|anyway)/,
+			}).disabled,
 		).toBe(false);
 		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 		await waitFor(() => expect(getRuleContext).toHaveBeenCalledTimes(2));
@@ -190,13 +196,15 @@ describe("rule check preview", () => {
 		});
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Quantity (lots)", "1");
-		fill("Initial stop price", "1.09");
+		fill("Entry", "1.1");
+		fill("Size, lots", "1");
+		fill("Stop", "1.09");
 		await ruleCheck();
 
-		fill("Why did you take it? (optional)", "News setup.");
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fill("Why take it anyway? (optional)", "News setup.");
+		fireEvent.click(
+			screen.getByRole("button", { name: /^Log (trade|anyway)/ }),
+		);
 
 		await waitFor(() =>
 			expect(createTrade).toHaveBeenCalledWith({
@@ -215,9 +223,9 @@ describe("rule check preview", () => {
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
 
-		expect((await ruleCheck()).textContent).toContain("Trades per day: 1 of 3");
+		expect((await ruleCheck()).textContent).toContain("Your rule is fine.");
 		expect(
-			screen.queryByLabelText("Why did you take it? (optional)"),
+			screen.queryByLabelText("Why take it anyway? (optional)"),
 		).toBeNull();
 	});
 
@@ -250,11 +258,13 @@ describe("rule check preview", () => {
 		});
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Quantity (lots)", "1");
+		fill("Entry", "1.1");
+		fill("Size, lots", "1");
 		await ruleCheck();
 
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: /^Log (trade|anyway)/ }),
+		);
 
 		await waitFor(() =>
 			expect(toast.warning).toHaveBeenCalledWith(
@@ -262,5 +272,124 @@ describe("rule check preview", () => {
 				{ description: "Trades per day: 5 of 3 · Violated" },
 			),
 		);
+	});
+
+	it("names the cost on the button, and still saves", async () => {
+		vi.mocked(createTrade).mockResolvedValue({
+			success: true,
+			id: 1,
+			duplicate: false,
+			ruleCheck: null,
+		});
+		setup(<TradeEntryForm />);
+		fillEurusd("1");
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Log anyway, breaks 3 rules" }),
+		);
+		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
+	});
+
+	it("never counts an unknown rule as kept", async () => {
+		vi.mocked(getRuleContext).mockResolvedValue({
+			...context,
+			version: {
+				...context.version,
+				rules: { v: 1, maxTradeRiskAmount: "500" },
+			},
+		} as RuleContext);
+		setup(<TradeEntryForm />);
+		fill("Symbol", "EURUSD");
+		const text = (await ruleCheck()).textContent;
+		expect(text).toContain("Risk per trade not checked");
+		expect(text).not.toContain("fine");
+	});
+});
+
+function fillEurusd(quantity: string) {
+	fill("Symbol", "EURUSD");
+	fill("Entry", "1.1");
+	fill("Size, lots", quantity);
+	fill("Stop", "1.09");
+}
+
+describe("suggested size and open trades", () => {
+	it("fills the size that fits every loss limit", async () => {
+		setup(<TradeEntryForm />);
+		fillEurusd("1");
+		// $200 is left today, and the daily loss rule breaks at the limit.
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "Up to 0.19 lots keeps you inside your loss limits",
+			}),
+		);
+		expect(
+			(screen.getByLabelText("Size, lots") as HTMLInputElement).value,
+		).toBe("0.19");
+	});
+
+	it("asks for the balance when a limit is a share of it, and offers the recorded one", async () => {
+		vi.mocked(getRuleContext).mockResolvedValue({
+			...context,
+			version: {
+				...context.version,
+				rules: { v: 1, maxTradeRiskPercent: "1" },
+			},
+		} as RuleContext);
+		setup(<TradeEntryForm />);
+		fillEurusd("1");
+		await screen.findByText(
+			"Add your balance to see the size that fits your loss limits.",
+		);
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "Use your balance of $20,000.00",
+			}),
+		);
+		expect(screen.getByText("5.00%")).toBeTruthy();
+		expect(
+			screen.getByRole("button", {
+				name: "Up to 0.20 lots keeps you inside your loss limits",
+			}),
+		).toBeTruthy();
+	});
+
+	it("names a missing stop", () => {
+		setup(<TradeEntryForm />);
+		fill("Symbol", "EURUSD");
+		fill("Entry", "1.1");
+		expect(screen.getByText("Add a stop to see your risk.")).toBeTruthy();
+		expect(screen.queryByText(/keeps you inside/)).toBeNull();
+	});
+
+	it("adds an open trade in the same symbol, in both forms", async () => {
+		vi.mocked(getOpenRisk).mockResolvedValue([
+			{
+				id: 1,
+				symbol: "EURUSDm",
+				side: "LONG",
+				entryDate: "2026-10-09T12:58:00.000Z",
+				quantity: 0.4,
+				risk: 400,
+			},
+		]);
+		const text =
+			/Together 0\.6 lots, \$600\.00 at risk\. That is over your limit for one trade\./;
+		setup(<TradeEntryForm />);
+		fillEurusd("0.2");
+		expect(await screen.findByText(text)).toBeTruthy();
+		cleanup();
+		setup(
+			<CommandPreview
+				intent={
+					{
+						...trade,
+						params: { ...trade.params, quantity: "0.2" },
+					} as WriteIntent
+				}
+				onBack={vi.fn()}
+				onSuccess={vi.fn()}
+			/>,
+		);
+		expect(await screen.findByText(text)).toBeTruthy();
 	});
 });

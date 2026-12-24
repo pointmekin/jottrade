@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { loadOpenRisk } from "@/db/open-risk";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { trades } from "@/db/schema";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -24,6 +25,7 @@ const correctionSchema = tradeCaptureSchema
 		exitDate: true,
 		exitQuoteToAccountRate: true,
 		fees: true,
+		confidence: true,
 	})
 	.extend({
 		id: z.number().int().positive(),
@@ -32,6 +34,14 @@ const correctionSchema = tradeCaptureSchema
 		correctExecutionInputs: z.boolean().default(false),
 	})
 	.strict();
+
+/** The open trades of one account, with what each still risks. */
+export const getOpenRisk = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(z.object({ portfolioId: z.number().int().positive() }))
+	.handler(({ data, context }) =>
+		loadOpenRisk(context.userId, data.portfolioId),
+	);
 
 export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

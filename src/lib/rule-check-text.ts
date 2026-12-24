@@ -4,7 +4,7 @@ import {
 	RuleOutcome,
 	type RuleResult,
 } from "./risk-rule-evaluation";
-import { formatRuleTime, RULE_LABEL } from "./risk-rule-format";
+import { formatRuleTime, plural, RULE_LABEL } from "./risk-rule-format";
 
 export const RULE_STATUS_TEXT: Record<RuleOutcome, string> = {
 	[RuleOutcome.Pass]: "Pass",
@@ -51,6 +51,45 @@ export const ruleLineOf = (
 	currency: string,
 	timeZone: string,
 ) => `${RULE_LABEL[result.kind]}: ${detailOf(result, currency, timeZone)}`;
+
+/** The rule in the trader's words, with the value and its limit: "This is trade 5 today, limit 4". */
+export function ruleSentenceOf(
+	result: RuleResult,
+	currency: string,
+	timeZone: string,
+) {
+	const { kind, actual, limit } = result;
+	if (result.reason)
+		return `${RULE_LABEL[kind]} not checked: ${lowerFirst(result.reason)}`;
+	const money = (value: number | null) => formatMoney(value ?? 0, currency);
+	switch (kind) {
+		case RiskRuleKind.TradeRiskAmount:
+			return `Risk is ${money(actual)}, limit ${money(limit)}`;
+		case RiskRuleKind.TradeRiskPercent:
+			return `Risk is ${(actual ?? 0).toFixed(2)}%, limit ${limit}%`;
+		case RiskRuleKind.DailyLoss:
+			return `Loss today is ${money(actual)}, limit ${money(limit)}`;
+		case RiskRuleKind.DailyTradeCount:
+			return `This is trade ${actual} today, limit ${limit}`;
+		case RiskRuleKind.Cooldown:
+			return `Cooldown ${cooldownDetail(result, timeZone)}`;
+	}
+}
+
+/** One sentence for the kept rules, or null when no rule is kept. */
+export function keptRulesText(outcomes: RuleResult[]) {
+	const set = setOutcomes(outcomes);
+	const kept = set.filter((item) => item.outcome === RuleOutcome.Pass).length;
+	if (!kept) return null;
+	const isAll = kept === set.length;
+	if (kept === 1) return `${isAll ? "Your" : "The other"} rule is fine.`;
+	return `${isAll ? "All" : "The other"} ${kept} rules are fine.`;
+}
+
+export const logButtonText = (brokenCount: number) =>
+	brokenCount
+		? `Log anyway, breaks ${plural(brokenCount, "rule")}`
+		: "Log trade";
 
 export const setOutcomes = (outcomes: RuleResult[]) =>
 	outcomes.filter((result) => result.outcome !== RuleOutcome.NotSet);
