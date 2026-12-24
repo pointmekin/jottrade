@@ -53,7 +53,7 @@ export function AccountMenu({
 					side={side}
 					align="start"
 					collisionPadding={8}
-					className="flex w-72 max-w-[calc(100vw-1rem)] flex-col p-0"
+					className="flex w-72 max-w-[calc(100vw-1rem)] flex-col p-0 motion-reduce:animate-none!"
 					// A dialog opens after the menu gave focus back, so the dialog can give it back too.
 					onCloseAutoFocus={() => {
 						const open = afterClose.current;

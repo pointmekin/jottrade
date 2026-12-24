@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Crosshair } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { SectionHeading } from "@/components/app-page-header";
 import { EmptyField } from "@/components/empty-state";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { EquityPoint } from "@/lib/analytics";

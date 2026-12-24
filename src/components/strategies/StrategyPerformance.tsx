@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { SectionHeading } from "@/components/app-page-header";
 import { EmptyField } from "@/components/empty-state";
 import { MetricCard, MetricCardSkeleton } from "@/components/metric-card";
+import { SectionHeading } from "@/components/section-heading";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";

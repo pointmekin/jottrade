@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
-import { AppPageHeader, SectionHeading } from "@/components/app-page-header";
+import { AppPageHeader } from "@/components/app-page-header";
 import { AccountDeletion } from "@/components/profile/account-deletion";
 import { PasswordSettings } from "@/components/profile/password-settings";
 import { SessionSettings } from "@/components/profile/session-settings";
 import { TwoFactorSettings } from "@/components/profile/two-factor-settings";
+import { SectionHeading } from "@/components/section-heading";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "../lib/auth-client";
 
