@@ -126,7 +126,7 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 
 The code is in `src/lib/prop-limits.ts` (issue #143). An account has them when one of its three fields is filled.
 
-- **Overall room** = overall loss limit + the realized results of all closed trades and partial exits of the account until now. Deposits, withdrawals, broker adjustments and floating results are not in it. The limit is fixed from the starting balance: it does not move up with the highest balance.
+- **Overall room** = overall loss limit + the realized results of all closed trades and partial exits of the account, whatever their exit time is. So a balance without other cash flows agrees with it. Deposits, withdrawals, broker adjustments and floating results are not in it. The limit is fixed from the starting balance: it does not move up with the highest balance.
 - **Reached**: the room is zero or less. No room is shown then, not for the day either.
 - **Missing input**: without the starting balance or the overall limit, the text names the field. When a closed trade has no result, the room is unknown.
 - **After a trade** (Log trade) = the room minus the risk of the new trade minus the current risk to the stop of all open trades. For a trade logged as closed, it is the room plus its net P&L.
