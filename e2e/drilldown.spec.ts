@@ -19,7 +19,7 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	page,
 }) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/home?period=all");
+	await open(page, "/insights/performance?period=all");
 
 	const strategyBar = page.getByRole("link", {
 		name: /^Open \d+ Breakout trades$/,
@@ -32,8 +32,8 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expect(page.getByText("Strategy: Breakout")).toBeVisible();
 	await expectListTotal(page, strategyCount);
 
-	await open(page, "/home?period=all");
-	await page.getByRole("tab", { name: "Symbol" }).click();
+	await open(page, "/insights/performance?period=all");
+	await page.getByText("Symbol", { exact: true }).first().click();
 	const symbolBar = page.getByRole("link", { name: /^Open \d+ AAPL trades$/ });
 	const symbolCount = await barCount(symbolBar);
 	await symbolBar.focus();

@@ -33,6 +33,7 @@ const DATABASE_TESTS = [
 	"src/test/trade-create-idempotency.integration.test.ts",
 	"src/test/risk-rules.integration.test.ts",
 	"src/test/rule-compliance.integration.test.ts",
+	"src/test/home.integration.test.ts",
 	"src/test/positions.integration.test.ts",
 	"src/test/position-grouping.integration.test.ts",
 	"src/test/daily-results.integration.test.ts",

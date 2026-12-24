@@ -12,6 +12,7 @@ export async function requireOwnedPortfolio(
 			id: portfolios.id,
 			name: portfolios.name,
 			currency: portfolios.currency,
+			reviewTimezone: portfolios.reviewTimezone,
 		})
 		.from(portfolios)
 		.where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));

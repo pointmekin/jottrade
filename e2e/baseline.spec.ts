@@ -27,7 +27,7 @@ test("startup and navigation baseline", async ({ page }, testInfo) => {
 		return Math.round(performance.now() - begin);
 	};
 	const dashboardReady = await timeTo("/home?period=all", () =>
-		expect(page.getByText(/Across \d+ trades/)).toBeVisible(),
+		expect(page.getByRole("region", { name: "Key numbers" })).toBeVisible(),
 	);
 	const journalReady = await timeTo("/trades?period=all", () =>
 		expect(page.getByRole("link", { name: /AAPL/ }).first()).toBeVisible(),

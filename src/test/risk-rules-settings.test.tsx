@@ -218,7 +218,7 @@ describe("RiskRulesSettings", () => {
 				).toEqual([
 					["risk-rules"],
 					["rule-context"],
-					["rule-today"],
+					["home-today"],
 					["rule-compliance"],
 					["calendar-rule-breaks"],
 					["rule-insights"],

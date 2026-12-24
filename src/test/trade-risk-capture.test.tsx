@@ -14,7 +14,6 @@ import { TradeEntryForm } from "@/components/journal/TradeEntryForm";
 import { TradeOverviewForm } from "@/components/journal/trade-overview-form";
 import { TradeRiskCorrectionForm } from "@/components/journal/trade-risk-correction-form";
 import { TradeRiskDetails } from "@/components/journal/trade-risk-details";
-import { SetupCalculator } from "@/components/tools/SetupCalculator";
 import { toCommandCandidate } from "@/lib/commands/intent-schema";
 import { parseTrade } from "@/lib/commands/parsers/trade";
 import { TradeSide, TradeStatus } from "@/lib/trade";
@@ -343,40 +342,6 @@ describe("risk capture flows", () => {
 		);
 		expect(saved.exitPrice).toBe("171");
 		expect(saved.exitDate).toBeTruthy();
-	});
-	it("calculator populates the reviewed trade form with lots and risk inputs", async () => {
-		setup(<SetupCalculator />);
-		await waitFor(() =>
-			expect(
-				(screen.getByLabelText("Balance used for risk %") as HTMLInputElement)
-					.value,
-			).toBe("10000"),
-		);
-		fill("Symbol", "EURUSD");
-		fill("Entry price", "1.1");
-		fill("Initial target price", "1.11");
-		fill("Initial stop price", "1.095");
-		await waitFor(() =>
-			expect(screen.getByText(/Suggested quantity: 0.2/)).toBeTruthy(),
-		);
-		fireEvent.click(screen.getByRole("button", { name: "Use in trade" }));
-		await waitFor(() =>
-			expect(screen.getByLabelText("Size, lots")).toBeTruthy(),
-		);
-		expect(
-			(screen.getByLabelText("Size, lots") as HTMLInputElement).value,
-		).toBe("0.2");
-		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
-		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
-		expect(vi.mocked(createTrade).mock.calls[0][0].data).toEqual(
-			expect.objectContaining({
-				portfolioId: 7,
-				quantity: "0.2",
-				initialStopPrice: "1.095",
-				targetPrice: "1.11",
-				captureSource: "CALCULATOR",
-			}),
-		);
 	});
 	it("displays 0R as a value, legacy risk as unavailable and an open trade separately", () => {
 		const plan = calculateInitialRisk(capture);

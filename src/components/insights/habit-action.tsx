@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import { isFinding } from "@/lib/habits";
-import { averageRText, ROW_ACTION_CLASS } from "@/lib/insight-text";
+import {
+	averageRText,
+	PLAIN_ACTION_CLASS,
+	ROW_ACTION_CLASS,
+} from "@/lib/insight-text";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
 import type { RuleSuggestion } from "@/lib/rule-suggestion";
@@ -21,10 +25,13 @@ export function HabitAction({
 	row,
 	rule,
 	search,
+	isPlain = false,
 }: {
 	row: BarRow;
 	rule: RuleSuggestion | null;
 	search: Partial<ScopeSearch>;
+	/** Text alone, for an action under a sentence and not in a row of a table. */
+	isPlain?: boolean;
 }) {
 	const currency = useCurrency();
 	if (!isFinding(row)) return null;
@@ -32,12 +39,18 @@ export function HabitAction({
 		return (
 			<AddToReviewButton
 				isQuiet
+				className={isPlain ? PLAIN_ACTION_CLASS : undefined}
 				text={findingText(row, currency)}
 				search={search}
 			/>
 		);
 	return (
-		<Button asChild variant="ghost" size="sm" className={ROW_ACTION_CLASS}>
+		<Button
+			asChild
+			variant="ghost"
+			size="sm"
+			className={isPlain ? PLAIN_ACTION_CLASS : ROW_ACTION_CLASS}
+		>
 			<Link
 				to="/settings/rules"
 				search={rule}

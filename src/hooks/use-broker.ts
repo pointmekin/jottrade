@@ -52,6 +52,7 @@ function refreshAfterSync(
 	results: BrokerSyncResult[],
 ) {
 	queryClient.invalidateQueries({ queryKey: [QueryKey.OpenPosition] });
+	queryClient.invalidateQueries({ queryKey: [QueryKey.HomeToday] });
 	if (results.some((result) => describeSync(result) !== null)) {
 		invalidateTradeQueries(queryClient);
 		invalidateAccountEntryQueries(queryClient);

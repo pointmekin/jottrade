@@ -5,6 +5,10 @@ import { UNAVAILABLE } from "./metric";
 export const ROW_ACTION_CLASS =
 	"h-6 rounded-sm bg-secondary px-2 text-xs font-normal text-muted-foreground hover:text-foreground pointer-coarse:h-9 max-md:mt-1";
 
+/** An action under a sentence: plain text that underlines under the pointer. */
+export const PLAIN_ACTION_CLASS =
+	"h-6 px-0 text-sm font-normal text-muted-foreground underline-offset-4 hover:bg-transparent hover:text-foreground hover:underline pointer-coarse:h-9 pointer-coarse:px-0";
+
 export const FEW_TRADES = "Few trades";
 
 export const isFew = (count: number) => count < FINDING_MIN_TRADES;

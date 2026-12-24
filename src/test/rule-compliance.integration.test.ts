@@ -22,6 +22,7 @@ const TIMEZONE = "America/New_York";
 
 describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 	let server: typeof import("@/server/riskRuleActions");
+	let home: typeof import("@/server/homeActions");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
 	let orm: typeof import("drizzle-orm");
@@ -64,6 +65,7 @@ describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 		schema = await import("@/db/schema");
 		orm = await import("drizzle-orm");
 		server = await import("@/server/riskRuleActions");
+		home = await import("@/server/homeActions");
 
 		const [account] = await db
 			.insert(schema.portfolios)
@@ -157,16 +159,18 @@ describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 
 	it("returns today with the version and the timezone, only to the owner", async () => {
 		session.userId = ALICE;
-		expect(await server.getRuleToday({ data: { portfolioId } })).toMatchObject({
+		const today = await home.getHomeToday({ data: scope() });
+		expect(today.timezone).toBe(TIMEZONE);
+		expect(today.rules).toMatchObject({
 			version: 1,
 			timezone: TIMEZONE,
 			trades: { limit: 2, entered: 0 },
 		});
 
 		session.userId = BOB;
-		await expect(
-			server.getRuleToday({ data: { portfolioId } }),
-		).rejects.toThrow("Account not found.");
+		await expect(home.getHomeToday({ data: scope() })).rejects.toThrow(
+			"Account not found.",
+		);
 		await expect(server.getRuleCompliance({ data: scope() })).rejects.toThrow(
 			"Account not found.",
 		);
@@ -174,11 +178,8 @@ describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 
 	it("returns null for an account with no rules", async () => {
 		session.userId = BOB;
-		expect(await server.getRuleToday({ data: { portfolioId: 4 } })).toBeNull();
-		expect(
-			await server.getRuleCompliance({
-				data: { portfolioId: 4, timeZone: "UTC" },
-			}),
-		).toBeNull();
+		const data = { portfolioId: 4, timeZone: "UTC" };
+		expect((await home.getHomeToday({ data })).rules).toBeNull();
+		expect(await server.getRuleCompliance({ data })).toBeNull();
 	});
 });

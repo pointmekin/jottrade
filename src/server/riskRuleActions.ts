@@ -12,7 +12,6 @@ import { evaluateCompliance } from "@/lib/risk-rule-compliance";
 import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { riskRulesInputSchema } from "@/lib/risk-rules";
 import { evaluateRuleInsights } from "@/lib/rule-insights";
-import { evaluateToday } from "@/lib/rule-today";
 import { authMiddleware } from "./auth-middleware";
 
 const portfolioIdSchema = z.object({
@@ -34,17 +33,6 @@ export const getRuleContext = createServerFn({ method: "GET" })
 	.handler(({ data, context }) =>
 		loadRuleContext(context.userId, data.portfolioId, new Date(data.entryDate)),
 	);
-
-export const getRuleToday = createServerFn({ method: "GET" })
-	.middleware([authMiddleware])
-	.validator(portfolioIdSchema)
-	.handler(async ({ data, context }) => {
-		const history = await loadComplianceHistory(
-			context.userId,
-			data.portfolioId,
-		);
-		return history && evaluateToday(history, new Date());
-	});
 
 /** Rules read only the account and the period of the scope. */
 export const getRuleCompliance = createServerFn({ method: "GET" })

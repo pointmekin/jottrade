@@ -44,7 +44,7 @@ function Figures({
 				definition={
 					<p>
 						Wins over wins plus losses. Breakeven (scratch) trades are left out
-						of both, as on Home.
+						of both.
 					</p>
 				}
 			/>

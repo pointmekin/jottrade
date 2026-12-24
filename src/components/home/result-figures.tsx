@@ -1,0 +1,126 @@
+import { HoverDetail } from "@/components/hover-detail";
+import { useCurrency } from "@/hooks/use-currency";
+import type { HomeSummary } from "@/hooks/use-home";
+import { formatMoney } from "@/lib/currency";
+import { averageRText, winRateText } from "@/lib/insight-text";
+import { UNAVAILABLE } from "@/lib/metric";
+import { computeMaxDrawdown } from "@/lib/risk-metrics";
+import { plural } from "@/lib/risk-rule-format";
+import type { HomeTrades } from "@/server/homeActions";
+
+type FigureProps = { label: string; value: string; detail: string[] };
+
+function Figure({ label, value, detail }: FigureProps) {
+	return (
+		<HoverDetail
+			detail={detail.map((line) => <p key={line}>{line}</p>)}
+			className="min-w-0"
+		>
+			<span className="block text-xs text-muted-foreground">{label}</span>
+			<span className="block text-base">{value}</span>
+		</HoverDetail>
+	);
+}
+
+function averageDetail(
+	trades: HomeTrades | undefined,
+	money: string,
+	r: string,
+) {
+	if (!trades) return ["The average did not load yet."];
+	return [
+		`${money} over ${plural(trades.count, "closed trade")}.`,
+		trades.withR
+			? `${r} over the ${trades.withR} with an original stop.`
+			: "No trade here has an original stop, so there is no R.",
+	];
+}
+
+/** The drawdown of the balance as a percent, only when the drop in view is that of the account. */
+function dropPercent(summary: HomeSummary, isAccountDrop: boolean) {
+	if (!isAccountDrop) return null;
+	const { percent } = computeMaxDrawdown(summary.equityCurve);
+	return percent === null ? null : `${percent}% of the balance at the peak.`;
+}
+
+function dropFigure(
+	{ summary, drop, isInR, isWholeAccount }: ResultFiguresProps,
+	money: (value: number) => string,
+): FigureProps {
+	const isFiltered = summary.scope.isFiltered && !isWholeAccount;
+	const percent = dropPercent(summary, drop > 0 && !isInR && !isFiltered);
+	const detail = [
+		"The largest fall of the running result from a peak. Deposits and withdrawals do not count.",
+	];
+	if (percent) detail.push(percent);
+	if (isFiltered)
+		detail.push(
+			"It is the drop of the filtered trades. Insights has the one of the account.",
+		);
+	const amount = isInR ? averageRText(-drop) : money(-drop);
+	return { label: "Deepest drop", value: drop === 0 ? "None" : amount, detail };
+}
+
+function profitFactorFigure(profitFactor: number | null): FigureProps {
+	const label = "Profit factor";
+	if (profitFactor === null)
+		return {
+			label,
+			value: UNAVAILABLE,
+			detail: ["There is no losing trade to compare with."],
+		};
+	const value = profitFactor.toFixed(2);
+	return {
+		label,
+		value,
+		detail: [`The wins add up to ${value} times the losses.`],
+	};
+}
+
+type ResultFiguresProps = {
+	summary: HomeSummary;
+	trades: HomeTrades | undefined;
+	/** The deepest drop of the line in view. */
+	drop: number;
+	isInR: boolean;
+	/** The line in view is the balance of the account. */
+	isWholeAccount: boolean;
+};
+
+/** Four numbers with nothing around them. Each one explains itself on hover and on focus. */
+export function ResultFigures(props: ResultFiguresProps) {
+	const { summary, trades, isInR } = props;
+	const currency = useCurrency();
+	const { stats } = summary;
+	const money = (value: number) =>
+		formatMoney(value, currency, { signed: true });
+	const averageMoney = trades?.count ? money(trades.avgPnl) : UNAVAILABLE;
+	const averageR = averageRText(trades?.avgR ?? null);
+	const figures: FigureProps[] = [
+		{
+			label: "Win rate",
+			value: winRateText(stats.winRate),
+			detail: [
+				`${plural(stats.winningTrades, "win")}, ${plural(stats.losingTrades, "loss", "losses")} and ${stats.breakevenTrades} at breakeven.`,
+				"A breakeven trade is not in the rate.",
+			],
+		},
+		{
+			label: "Average trade",
+			value: isInR ? averageR : averageMoney,
+			detail: averageDetail(trades, averageMoney, averageR),
+		},
+		profitFactorFigure(stats.profitFactor),
+		dropFigure(props, money),
+	];
+	return (
+		<section
+			aria-label="Key numbers"
+			className="mt-5 grid grid-cols-2 gap-x-11 gap-y-3.5 sm:flex"
+		>
+			{figures.map((figure) => (
+				<Figure key={figure.label} {...figure} />
+			))}
+		</section>
+	);
+}

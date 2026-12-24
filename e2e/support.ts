@@ -101,6 +101,19 @@ export async function expectListTotal(
 export const listResult = (page: Page) =>
 	page.locator("p", { hasText: "Result of the closed trades" });
 
+/** Home: the result of the scope and the number of closed trades behind it. */
+export async function expectHomeResult(page: Page, closed: number) {
+	const result = page.getByRole("region", { name: "Result", exact: true });
+	const average = result.getByRole("button", { name: /^Average trade/ });
+	await average.hover();
+	await expect(page.getByRole("tooltip")).toContainText(
+		`over ${closed} closed trade${closed === 1 ? "" : "s"}.`,
+	);
+	await page.mouse.move(0, 0);
+	const figure = result.getByText(/^[+-]\$[\d,.]+$/).first();
+	return money((await figure.textContent()) ?? "");
+}
+
 /** "+$1,234.50" → 1234.5 */
 export function money(text: string): number {
 	const value = Number(text.replaceAll(/[^0-9.-]/g, ""));

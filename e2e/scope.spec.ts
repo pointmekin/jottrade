@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
 	expect,
+	expectHomeResult,
 	expectListTotal,
 	money,
 	open,
@@ -21,21 +22,15 @@ async function goTo(page: Page, title: string) {
 	);
 }
 
-async function expectDashboardScope(page: Page) {
+async function expectHomeScope(page: Page) {
 	await expect(page).toHaveURL(/symbol=SPY/);
 	await expect(
-		page.getByText("Filtered: trading performance only"),
+		page.getByText(/^Filtered: .* Today, Open and Balance are the whole/),
 	).toBeVisible();
-	const summary = page.getByRole("region", { name: "Account summary" });
-	await expect(summary.getByText("Across 1 trades")).toBeVisible();
-	const netPnl = await summary
-		.getByText(/^[+-]\$[\d,.]+$/)
-		.first()
-		.textContent();
-	expect(money(netPnl ?? "")).toBeCloseTo(SPY_PNL, 2);
+	expect(await expectHomeResult(page, 1)).toBeCloseTo(SPY_PNL, 2);
 }
 
-test("one scope from the journal gives the same totals on the dashboard and the calendar", async ({
+test("one scope from the journal gives the same totals on Home and the calendar", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Bob);
@@ -48,9 +43,9 @@ test("one scope from the journal gives the same totals on the dashboard and the 
 	await expectListTotal(page, 1, "+$15.80");
 
 	await goTo(page, "Home");
-	await expectDashboardScope(page);
+	await expectHomeScope(page);
 	await page.reload({ waitUntil: "domcontentloaded" });
-	await expectDashboardScope(page);
+	await expectHomeScope(page);
 
 	await goTo(page, "Calendar");
 	await expect(page).toHaveURL(/symbol=SPY/);

@@ -81,11 +81,13 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 		NOTE,
 	);
 
-	// Home has no promise before #135: it counts the finished review.
+	// The promise is for tomorrow, so Home of today has no focus yet.
 	await open(page, "/home");
 	const guide = page.getByRole("region", { name: "Get to your first review" });
 	await expect(guide).toContainText("3 of 4 steps done");
 	await expect(guide.getByRole("link", { name: "Start review" })).toBeHidden();
+	await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
+	await expect(page.getByRole("region", { name: "Your focus" })).toBeHidden();
 
 	await open(page, `/reviews?kind=DAILY&day=${tomorrow()}`);
 	const promise = lastPromise(page);

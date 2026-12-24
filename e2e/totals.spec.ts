@@ -1,5 +1,6 @@
 import {
 	expect,
+	expectHomeResult,
 	expectListTotal,
 	money,
 	open,
@@ -13,20 +14,13 @@ import {
 const BREAKOUT_PNL = 15.8;
 const UNASSIGNED_PNL = -19;
 
-test("dashboard, calendar and strategy totals agree for one account", async ({
+test("Home, calendar and strategy totals agree for one account", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Bob);
 
 	await open(page, "/home?period=all");
-	const summary = page.getByRole("region", { name: "Account summary" });
-	await expect(summary.getByText("Across 2 trades")).toBeVisible();
-	const netPnl = money(
-		(await summary
-			.getByText(/^[+-]\$[\d,.]+$/)
-			.first()
-			.textContent()) ?? "",
-	);
+	const netPnl = await expectHomeResult(page, 2);
 	expect(netPnl).toBeCloseTo(BREAKOUT_PNL + UNASSIGNED_PNL, 2);
 
 	await open(page, "/calendar?year=2026&month=2");

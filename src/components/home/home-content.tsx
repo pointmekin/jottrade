@@ -1,0 +1,74 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
+import { PeriodStrip } from "@/components/period/period-strip";
+import { useHeldHeight } from "@/hooks/use-held-height";
+import { useHomeScope } from "@/hooks/use-home";
+import { CLEARED_TRADE_FILTERS, toPeriodSearch } from "@/lib/journal-search";
+import { PeriodPreset } from "@/lib/period";
+import { FocusRow } from "./focus-row";
+import { LatestTrades } from "./latest-trades";
+import { OpenPositions } from "./open-positions";
+import { ResultSection } from "./result-section";
+import { ScopeNotice } from "./scope-notice";
+import { TodayRow } from "./today-row";
+import { WorthALook } from "./worth-a-look";
+
+const COLUMNS = "grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_18.75rem]";
+
+/** Home of an account with trades: today first, then the chosen days. */
+export function HomeContent({
+	onFiltersChange,
+}: {
+	onFiltersChange: (filters: JournalFilters) => void;
+}) {
+	const navigate = useNavigate({ from: "/home" });
+	const search = useSearch({ from: "/_authenticated/home" });
+	const { summary, trades, habits } = useHomeScope(search);
+	const main = useHeldHeight<HTMLElement>(
+		summary.isLoading || trades.isLoading || habits.isLoading,
+	);
+	return (
+		<>
+			<div className={`${COLUMNS} gap-y-4 px-4 pt-1 pb-4 md:px-7`}>
+				<TodayRow />
+				<FocusRow />
+			</div>
+			<PeriodStrip
+				search={search}
+				onChange={(selection, options) =>
+					navigate({
+						search: (prev) => ({ ...prev, ...toPeriodSearch(selection) }),
+						...options,
+						resetScroll: false,
+					})
+				}
+			/>
+			<main ref={main} className="page-frame">
+				<FilterBar filters={search} onFiltersChange={onFiltersChange} />
+				<div className={`${COLUMNS} mt-3 gap-y-7`}>
+					<div className="min-w-0">
+						{summary.data && (
+							<ScopeNotice
+								summary={summary.data}
+								onClear={() =>
+									navigate({
+										search: {
+											...CLEARED_TRADE_FILTERS,
+											...toPeriodSearch({ preset: PeriodPreset.All }),
+										},
+									})
+								}
+							/>
+						)}
+						<ResultSection summary={summary} trades={trades} />
+					</div>
+					<div className="space-y-7 max-lg:order-first">
+						<OpenPositions />
+						<WorthALook habits={habits} />
+					</div>
+				</div>
+				<LatestTrades trades={trades} />
+			</main>
+		</>
+	);
+}

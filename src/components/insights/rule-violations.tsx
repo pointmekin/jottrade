@@ -1,44 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
-import type { AnalysisScope } from "@/lib/analysis-scope";
 import { formatMoney } from "@/lib/currency";
 import { nextDayKey, zonedDayBounds } from "@/lib/date";
 import { PeriodPreset } from "@/lib/period";
-import { QueryKey } from "@/lib/query-keys";
-import {
-	ComplianceUnit,
-	type RuleTally,
-	type RuleViolation,
-} from "@/lib/risk-rule-compliance";
+import type { RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
-import {
-	formatRuleDay,
-	plural,
-	RULE_COMPLIANCE_ID,
-	RULE_LABEL,
-	versionsText,
-} from "@/lib/risk-rule-format";
-import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import { formatRuleDay, RULE_LABEL } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
-import { getRuleCompliance } from "@/server/riskRuleActions";
 
 const PAGE_SIZE = 20;
 
 const LINK_CLASS =
 	"inline-flex min-h-11 items-center rounded-sm underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0";
-
-function tallyText({ kind, unit, pass, violated, unknown }: RuleTally) {
-	const checked = pass + violated + unknown;
-	const item = unit === ComplianceUnit.Day ? "day" : "trade";
-	return `${RULE_LABEL[kind]}: ${plural(checked, item)} checked · ${pass} pass · ${violated} violated · ${unknown} unknown`;
-}
 
 function violationDetail(violation: RuleViolation, currency: string) {
 	const { actual, limit } = violation;
@@ -132,77 +108,5 @@ export function ViolationList({ violations }: { violations: RuleViolation[] }) {
 				</Button>
 			)}
 		</>
-	);
-}
-
-export function RulesComplianceSection({
-	scope,
-	periodLabel,
-}: {
-	scope: AnalysisScope;
-	periodLabel: string;
-}) {
-	const { activeAccount } = useAccounts();
-	const query = useQuery({
-		queryKey: [QueryKey.RuleCompliance, scope],
-		queryFn: () => getRuleCompliance({ data: scope }),
-		enabled: scope.portfolioId !== undefined,
-	});
-
-	if (query.isError)
-		return (
-			<section className="page-section space-y-3">
-				<SectionHeading title="Rule compliance" />
-				<div className="flex flex-wrap items-center gap-2 text-sm">
-					<p role="alert">Could not load rule compliance.</p>
-					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
-						Retry
-					</Button>
-				</div>
-			</section>
-		);
-	if (query.isPending)
-		return (
-			<div className="page-section">
-				<Skeleton className="h-32 w-full" />
-			</div>
-		);
-	const compliance = query.data;
-	if (!compliance) return null;
-	return (
-		<section
-			id={RULE_COMPLIANCE_ID}
-			aria-label="Rule compliance"
-			className="md:scroll-mt-16 page-section space-y-3"
-		>
-			<SectionHeading title="Rule compliance" detail={periodLabel} />
-			{compliance.scopeIgnored && (
-				<p className="text-sm text-muted-foreground">
-					Rules use the account and the period only.
-				</p>
-			)}
-			{compliance.tallies.length === 0 ? (
-				<p className="text-sm">
-					No days or trades under the rules in this period.
-				</p>
-			) : (
-				<ul className="space-y-1 text-sm">
-					{compliance.tallies.map((tally) => (
-						<li key={tally.kind}>{tallyText(tally)}</li>
-					))}
-				</ul>
-			)}
-			<ViolationList violations={compliance.violations} />
-			<p className="text-xs text-muted-foreground">
-				{[
-					activeAccount?.name ?? "Account",
-					compliance.timezones.join(", ") || "No timezone",
-					versionsText(compliance.versions),
-				].join(" · ")}
-			</p>
-			<p role="note" className="text-xs text-muted-foreground">
-				{RULES_DISCLAIMER}
-			</p>
-		</section>
 	);
 }

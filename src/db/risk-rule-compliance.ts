@@ -12,19 +12,13 @@ import type { InitialRiskSnapshot } from "@/lib/trade-risk-schema";
 const toNumber = (value: string | null) =>
 	value === null ? null : Number(value);
 
-/**
- * Reads all trades of the account, not only the period: the day-start
- * balance and the cooldown streak need the earlier trades. Null when the
- * account has no rule version.
- */
-export async function loadComplianceHistory(
-	userId: string,
-	portfolioId: number,
-): Promise<ComplianceHistory | null> {
-	const account = await requireOwnedPortfolio(userId, portfolioId);
-	const owned = (table: typeof trades | typeof cashFlows) =>
+const ownedRows =
+	(userId: string, portfolioId: number) =>
+	(table: typeof trades | typeof cashFlows | typeof riskRuleVersions) =>
 		and(eq(table.userId, userId), eq(table.portfolioId, portfolioId));
-	const versionRows = await db
+
+async function loadRuleVersions(userId: string, portfolioId: number) {
+	const rows = await db
 		.select({
 			version: riskRuleVersions.version,
 			rules: riskRuleVersions.rules,
@@ -32,13 +26,19 @@ export async function loadComplianceHistory(
 			effectiveFrom: riskRuleVersions.effectiveFrom,
 		})
 		.from(riskRuleVersions)
-		.where(
-			and(
-				eq(riskRuleVersions.userId, userId),
-				eq(riskRuleVersions.portfolioId, portfolioId),
-			),
-		);
-	if (versionRows.length === 0) return null;
+		.where(ownedRows(userId, portfolioId)(riskRuleVersions));
+	return rows.map((row) => ({
+		...row,
+		rules: storedRiskRulesSchema.parse(row.rules),
+	}));
+}
+
+/**
+ * Reads all trades of the account, not only the period: the day-start
+ * balance and the cooldown streak need the earlier trades.
+ */
+async function loadRuleTrades(userId: string, portfolioId: number) {
+	const owned = ownedRows(userId, portfolioId);
 	const [tradeRows, flowRows] = await Promise.all([
 		db
 			.select({
@@ -70,11 +70,6 @@ export async function loadComplianceHistory(
 			.where(owned(cashFlows)),
 	]);
 	return {
-		currency: account.currency ?? DEFAULT_CURRENCY,
-		versions: versionRows.map((row) => ({
-			...row,
-			rules: storedRiskRulesSchema.parse(row.rules),
-		})),
 		trades: await withRealizations(
 			userId,
 			tradeRows.map(
@@ -101,5 +96,37 @@ export async function loadComplianceHistory(
 			...flow,
 			amount: Number(flow.amount),
 		})),
+	};
+}
+
+/** Null when the account has no rule version. */
+export async function loadComplianceHistory(
+	userId: string,
+	portfolioId: number,
+): Promise<ComplianceHistory | null> {
+	const account = await requireOwnedPortfolio(userId, portfolioId);
+	const versions = await loadRuleVersions(userId, portfolioId);
+	if (versions.length === 0) return null;
+	return {
+		currency: account.currency ?? DEFAULT_CURRENCY,
+		versions,
+		...(await loadRuleTrades(userId, portfolioId)),
+	};
+}
+
+/** The same facts for an account with or without rules. */
+export async function loadRuleHistory(
+	userId: string,
+	portfolioId: number,
+): Promise<ComplianceHistory> {
+	const account = await requireOwnedPortfolio(userId, portfolioId);
+	const [versions, facts] = await Promise.all([
+		loadRuleVersions(userId, portfolioId),
+		loadRuleTrades(userId, portfolioId),
+	]);
+	return {
+		currency: account.currency ?? DEFAULT_CURRENCY,
+		versions,
+		...facts,
 	};
 }

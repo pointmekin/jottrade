@@ -1,5 +1,6 @@
 import {
 	expect,
+	expectHomeResult,
 	expectListTotal,
 	listResult,
 	money,
@@ -13,7 +14,7 @@ import {
 // No other spec writes Bob's data or his saved views.
 const SCOPE = "period=custom&dateFrom=2026-02-01&dateTo=2026-02-28&symbol=SPY";
 
-test("a saved view survives a reload, opens its account and gives the dashboard the journal totals", async ({
+test("a saved view survives a reload, opens its account and gives Home the totals of Trades", async ({
 	page,
 }) => {
 	const name = `Feb SPY ${Date.now()}`;
@@ -52,13 +53,7 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 
 	await page.getByRole("link", { name: "Home", exact: true }).first().click();
 	await expect(page).toHaveURL(/\/home\?.*savedView=/);
-	const summary = page.getByRole("region", { name: "Account summary" });
-	await expect(summary.getByText(`Across ${count} trades`)).toBeVisible();
-	const dashboardPnl = await summary
-		.getByText(/^[+-]\$[\d,.]+$/)
-		.first()
-		.textContent();
-	expect(money(dashboardPnl ?? "")).toBeCloseTo(netPnl, 2);
+	expect(await expectHomeResult(page, count)).toBeCloseTo(netPnl, 2);
 
 	await page.getByRole("button", { name: "Views", exact: true }).click();
 	await page.getByRole("menuitem", { name: `Delete “${name}”…` }).click();

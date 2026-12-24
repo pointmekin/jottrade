@@ -16,11 +16,13 @@ export function AddToReviewButton({
 	text,
 	search,
 	isQuiet = false,
+	className = isQuiet ? ROW_ACTION_CLASS : undefined,
 }: {
 	text: string;
 	search: Partial<ScopeSearch>;
 	/** Plain text, for a button in each row of a table. */
 	isQuiet?: boolean;
+	className?: string;
 }) {
 	const router = useRouter();
 	const scope = useScopeSearch();
@@ -68,7 +70,7 @@ export function AddToReviewButton({
 		<Button
 			variant={isQuiet ? "ghost" : "outline"}
 			size="sm"
-			className={isQuiet ? ROW_ACTION_CLASS : undefined}
+			className={className}
 			aria-label={`Add to next review: ${text}`}
 			disabled={portfolioId === undefined || add.isPending}
 			onClick={() => portfolioId !== undefined && add.mutate(portfolioId)}

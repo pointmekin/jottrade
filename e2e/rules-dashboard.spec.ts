@@ -18,10 +18,10 @@ async function logTrade(page: Page, symbol: string, entryDate: string) {
 	await expect(form).toBeHidden();
 }
 
-test("the dashboard shows the trades left today and links a violation to its trade", async ({
+test("Home says that a limit is reached, and Insights links the break to its trade", async ({
 	page,
 }) => {
-	// Sign-up, settings, two trades and the dashboard take longer than one default test.
+	// Sign-up, settings, two trades and two pages take longer than one default test.
 	test.slow();
 	// A new user, so no other spec reads or writes these rules or trades.
 	const email = `rules-dashboard-${randomUUID()}@jottrade.test`;
@@ -44,29 +44,14 @@ test("the dashboard shows the trades left today and links a violation to its tra
 	await logTrade(page, "RULETWO", inMinutes(3));
 
 	await open(page, "/home");
-	const today = page.getByRole("region", { name: "Rules today" });
-	await expect(today).toContainText("Trades left0 of 1");
-	await expect(today).toContainText("2 trades entered today");
-	await expect(today).toContainText("UTC · Rules v1");
+	const today = page.getByRole("region", { name: "Today" });
+	await expect(today).toContainText("Trade limit reached.");
+	await expect(today.getByRole("link", { name: "Set rules" })).toBeVisible();
 	await expect(today.getByRole("note")).toHaveText(RULES_DISCLAIMER);
-
-	const compliance = page.getByRole("region", { name: "Rule compliance" });
-	await expect(compliance).toContainText(
-		"Trades per day: 1 day checked · 0 pass · 1 violated · 0 unknown",
-	);
-	const violation = compliance
-		.getByRole("list", { name: "Rule violations" })
-		.getByRole("listitem");
-	await expect(violation).toHaveCount(1);
-	await expect(violation).toContainText("Trades per day: 2 of 1");
-
-	await page.setViewportSize({ width: 375, height: 812 });
-	const source = violation.getByRole("link", { name: /^Open trade #/ });
-	await source.scrollIntoViewIfNeeded();
-	const box = await source.boundingBox();
-	expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-	await source.click();
-	await expect(page.getByRole("heading", { name: "RULETWO" })).toBeVisible();
+	await today.getByRole("button", { name: /^Today/ }).hover();
+	const detail = page.getByRole("tooltip");
+	await expect(detail).toContainText("2 of 1 trade opened today.");
+	await expect(detail).toContainText("midnight, UTC. Rules v1.");
 
 	await open(page, "/insights/rules");
 	await expect(
@@ -75,9 +60,16 @@ test("the dashboard shows the trades left today and links a violation to its tra
 	await page
 		.getByRole("button", { name: "Show 1 break of Trades per day" })
 		.click();
-	await page
+	const violation = page
 		.getByRole("list", { name: "Rule violations" })
-		.getByRole("link", { name: /^Open trade #/ })
-		.click();
+		.getByRole("listitem");
+	await expect(violation).toHaveCount(1);
+	await expect(violation).toContainText("Trades per day: 2 of 1");
+	await page.setViewportSize({ width: 375, height: 812 });
+	const source = violation.getByRole("link", { name: /^Open trade #/ });
+	await source.scrollIntoViewIfNeeded();
+	const box = await source.boundingBox();
+	expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+	await source.click();
 	await expect(page.getByRole("heading", { name: "RULETWO" })).toBeVisible();
 });

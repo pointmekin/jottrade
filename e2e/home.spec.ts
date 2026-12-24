@@ -1,0 +1,162 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { Client } from "pg";
+import {
+	expect,
+	open,
+	SEED_PASSWORD,
+	SeedUser,
+	signIn,
+	test,
+	tradeLinks,
+} from "./support";
+
+const PROMISE = "Wait for the candle to close before entering.";
+const DAY_MS = 86_400_000;
+const yesterday = () =>
+	new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+
+/** A new user with the review timezone UTC, two open trades (one is old) and an old loss, so no other spec reads or writes them. */
+async function signUpWithTrades(page: Page) {
+	const email = `home-${randomUUID()}@jottrade.test`;
+	const signUp = await page.request.post("/api/auth/sign-up/email", {
+		data: { name: "Home Fixture", email, password: SEED_PASSWORD },
+	});
+	expect(signUp.ok(), `sign up ${email}`).toBe(true);
+	const database = new Client({
+		connectionString: process.env.VERIFY_DATABASE_URL,
+	});
+	await database.connect();
+	await database.query(
+		`UPDATE portfolios SET review_timezone = 'UTC', review_week_starts_on = 1
+		 WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
+		[email],
+	);
+	await database.query(
+		`INSERT INTO trades (user_id, portfolio_id, symbol, side, status, quantity, entry_price, entry_date, exit_price, exit_date, net_pnl)
+		 SELECT p.user_id, p.id, t.symbol, 'LONG', t.status, 1, 100, t.entry_date, t.exit_price, t.exit_date, t.net_pnl
+		 FROM portfolios p JOIN "user" u ON u.id = p.user_id,
+			(VALUES
+				('OLDOPEN', 'OPEN', timestamp '2023-01-05 10:00', null::numeric, null::timestamp, null::numeric),
+				('NEWOPEN', 'OPEN', now()::timestamp - interval '1 minute', null, null, null),
+				('LOSER', 'CLOSED', timestamp '2024-01-05 10:00', 90, timestamp '2024-01-05 11:00', -10)
+			) AS t(symbol, status, entry_date, exit_price, exit_date, net_pnl)
+		 WHERE u.email = $1`,
+		[email],
+	);
+	await database.end();
+}
+
+const focus = (page: Page) => page.getByRole("region", { name: "Your focus" });
+const today = (page: Page) => page.getByRole("region", { name: "Today" });
+
+test("Kept it on Home is the answer in the review of today, and Undo works in both places", async ({
+	page,
+}) => {
+	test.slow();
+	await signUpWithTrades(page);
+	await open(page, `/reviews?kind=DAILY&day=${yesterday()}`);
+	const review = page.getByRole("region", { name: "Review", exact: true });
+	await review.getByLabel("One thing to do differently tomorrow").fill(PROMISE);
+	await review.getByRole("button", { name: "Finish review" }).click();
+	await expect(
+		review.getByRole("button", { name: "Reopen review" }),
+	).toBeVisible();
+
+	await open(page, "/home");
+	await expect(focus(page)).toContainText(PROMISE);
+	await focus(page).getByRole("button", { name: "Kept it" }).click();
+	await expect(focus(page)).toContainText("Kept today");
+	await expect(
+		focus(page).getByRole("button", { name: "Undo" }),
+	).not.toHaveAttribute("aria-disabled", "true");
+
+	await open(page, "/reviews?kind=DAILY");
+	const promise = page.getByRole("region", { name: "Last promise" });
+	await expect(promise).toContainText("Kept it");
+	await promise.getByRole("button", { name: "Undo" }).click();
+	await expect(promise.getByRole("button", { name: "Did not" })).toBeVisible();
+
+	await open(page, "/home");
+	await focus(page).getByRole("button", { name: "Not today" }).click();
+	await expect(focus(page)).toContainText("Not today. It is noted");
+	const undo = focus(page).getByRole("button", { name: "Undo" });
+	await expect(undo).not.toHaveAttribute("aria-disabled", "true");
+	await undo.click();
+	await expect(
+		focus(page).getByRole("button", { name: "Kept it" }),
+	).toBeVisible();
+	await page.reload();
+	await expect(
+		focus(page).getByRole("button", { name: "Kept it" }),
+	).toBeVisible();
+});
+
+test("the open positions are the Open group of Trades, whatever the period and the filters are", async ({
+	page,
+}) => {
+	await signUpWithTrades(page);
+	await open(page, "/home?period=7d&symbol=NOTHING");
+	const positions = page.getByRole("list", { name: "Open positions" });
+	await expect(positions.getByRole("listitem")).toHaveCount(2);
+	await expect(positions).toContainText("OLDOPEN");
+	await expect(
+		page.getByRole("heading", { name: "No closed trades match these filters" }),
+	).toBeVisible();
+
+	const position = positions.getByRole("button", { name: /^OLDOPEN/ });
+	await position.click();
+	await expect(position).toHaveAttribute("aria-expanded", "true");
+	await page.getByRole("link", { name: "Open, 2. Show in Trades" }).click();
+	await expect(page).toHaveURL(/\/trades\?.*status=OPEN/);
+	await expect(tradeLinks(page)).toHaveCount(2);
+});
+
+test("Home keeps today when the period and the filters change", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await open(page, "/home?period=all");
+	const figure = today(page).getByRole("button", { name: /^Today/ });
+	const before = await figure.textContent();
+	await open(page, "/home?period=custom&dateFrom=2026-02-01&symbol=AAPL");
+	await expect(page.getByText(/^Filtered: Result, /)).toBeVisible();
+	await expect(figure).toHaveText(before ?? "");
+});
+
+for (const width of [375, 1280]) {
+	test(`a failed load on Home is not $0, and each part can be tried again at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await signIn(page, SeedUser.Alice);
+		let isDown = true;
+		await page.route("**/_serverFn/**", async (route) => {
+			const response = await route.fetch();
+			const body = await response.text();
+			// Only the list of accounts loads.
+			if (isDown && !body.includes("isDefault")) await route.abort();
+			else await route.fulfill({ response, body });
+		});
+		await open(page, "/home?period=all&symbol=AAPL");
+		const parts = ["Today", "Result", "Open", "Worth a look", "Latest trades"];
+		// React Query tries three times before it gives up.
+		for (const name of parts)
+			await expect(
+				page.getByRole("region", { name, exact: true }).getByRole("alert"),
+			).toContainText("did not load.", { timeout: 20_000 });
+		await expect(page.getByRole("main")).not.toContainText("$0");
+		await expect(page.getByRole("main")).not.toContainText("Nothing");
+
+		isDown = false;
+		for (const name of parts) {
+			const part = page.getByRole("region", { name, exact: true });
+			await part.getByRole("button", { name: "Try again" }).click();
+			await expect(part.getByRole("alert")).toHaveCount(0);
+		}
+		await expect(page).toHaveURL(/period=all&symbol=AAPL/);
+		await expect(
+			page.getByRole("region", { name: "Key numbers" }),
+		).toBeVisible();
+	});
+}

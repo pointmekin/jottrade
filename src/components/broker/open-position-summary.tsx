@@ -1,59 +1,18 @@
-import { useEffect, useState } from "react";
+import { SyncNow } from "@/components/broker/sync-now";
 import { MetricLabel } from "@/components/metric-label";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOpenPosition, useSyncBroker } from "@/hooks/use-broker";
+import { useOpenPosition } from "@/hooks/use-broker";
 import { useCurrency } from "@/hooks/use-currency";
-import { BROKER_INFO, Broker } from "@/lib/broker";
+import { useNow } from "@/hooks/use-now";
+import { Broker } from "@/lib/broker";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
-import {
-	describePriceAge,
-	type OpenPositionPrice,
-	PriceGap,
-} from "@/lib/open-position";
+import { describePriceAge } from "@/lib/open-position";
+import { describeGap } from "@/lib/price-gap-text";
 import { cn } from "@/lib/utils";
-
-const AGE_TICK_MS = 15_000;
-
-function useNow() {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), AGE_TICK_MS);
-		return () => clearInterval(timer);
-	}, []);
-	return now;
-}
-
-function describeGap(
-	{ gap, broker }: OpenPositionPrice,
-	symbol: string,
-	currency: string,
-): string | null {
-	const name = broker ? BROKER_INFO[broker].name : "The broker";
-	switch (gap) {
-		case PriceGap.Manual:
-			return "You logged this trade by hand, so it has no live price.";
-		case PriceGap.FromFile:
-			return "This trade came from a file, so it has no live price.";
-		case PriceGap.Disconnected:
-			return `${name} is not connected to this account, so this trade has no live price.`;
-		case PriceGap.OtherQuote:
-			return `${symbol} is not quoted in ${currency}, so JotTrade does not calculate a result.`;
-		case PriceGap.OtherCurrency:
-			return `The result is not in ${currency}, the currency of this account.`;
-		case PriceGap.NotRead:
-			return "The last sync has no price for this trade.";
-		case PriceGap.NotReturned:
-			return `The last sync could not get a price from ${name}.`;
-		case PriceGap.NoResult:
-			return `The last sync could not get the data for a result from ${name}.`;
-		default:
-			return null;
-	}
-}
 
 function PriceLine({
 	price,
@@ -71,21 +30,6 @@ function PriceLine({
 			{` at ${formatEntryDate(readAt)}`}
 			{age && ` (${age})`}
 		</span>
-	);
-}
-
-function SyncNow({ connectionId }: { connectionId: number }) {
-	const sync = useSyncBroker();
-	return (
-		<Button
-			variant="link"
-			size="sm"
-			className="h-auto px-0 pointer-coarse:min-h-9 pointer-coarse:px-0"
-			disabled={sync.isPending}
-			onClick={() => sync.mutate(connectionId)}
-		>
-			{sync.isPending ? "Syncing…" : "Sync now"}
-		</Button>
 	);
 }
 
