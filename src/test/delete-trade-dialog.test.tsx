@@ -90,6 +90,7 @@ describe("DeleteTradeDialog", () => {
 				["import-batch"],
 				["import-undo"],
 				["broker-connections"],
+				["open-position"],
 				["trades"],
 				["trade"],
 				["position-executions"],

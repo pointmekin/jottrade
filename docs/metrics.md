@@ -18,6 +18,15 @@ This file defines each performance metric in JotTrade. The code is in `src/lib/a
 - **Win rate** = wins ÷ (wins + losses). Breakeven trades are out of the numerator and the denominator, because a scratch is neither a win nor a loss. Every screen uses this rule. With no win and no loss, the win rate is unavailable (`—`).
 - **Profit factor** = gross profit ÷ gross loss. It is unavailable with no loss.
 
+## Floating result
+
+- **Floating result** is what the broker says an open position gains or loses at its last price. JotTrade does not calculate it. For Binance it is `unRealizedProfit` at the mark price. Fees and funding are not in it.
+- It is never in Net P&L, win rate, R, drawdown, Sharpe, the balance, the calendar, the rules, a review or an export. It is in a table of its own (`broker_position_prices`) that only the open trade page reads. The trade keeps an empty net P&L until it closes.
+- It is in the account currency. When it is not, or when the broker does not return it, the page shows the reason and no number. It never shows zero for a missing result.
+- Each successful sync replaces the prices of all open positions, with the time of the reading. A position that closed keeps none. A failed sync keeps the last price and its time.
+- A price that is more than one minute old shows its age.
+- The Exness API has no current price and no floating result for a position, so an open Exness trade says so. A manual trade has no live price.
+
 ## Two curves
 
 | Curve | Moves with | Does not move with |

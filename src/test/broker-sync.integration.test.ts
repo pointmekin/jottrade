@@ -14,6 +14,7 @@ import { AccountEntryKind } from "@/lib/account-entry";
 import { Broker } from "@/lib/broker";
 import { BrokerConnectionStatus } from "@/lib/broker-connection";
 import { ImportAction, ImportKind } from "@/lib/import-batch";
+import { PriceGap } from "@/lib/open-position";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { checkTarget } from "../../scripts/db/target";
 import {
@@ -180,6 +181,21 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 		const text = JSON.stringify(connection);
 		expect(text).not.toContain(FAKE_PRIVATE_KEY);
 		expect(text).not.toContain(FAKE_API_KEY);
+	});
+
+	it("says that Exness has no price for an open position", async () => {
+		const { portfolioId } = await connect();
+		const [, , open] = await readTrades(portfolioId);
+		expect(
+			await broker.getOpenPosition({
+				data: { portfolioId, tradeId: open.id },
+			}),
+		).toMatchObject({
+			price: null,
+			floatingResult: null,
+			gap: PriceGap.Unsupported,
+			broker: Broker.Exness,
+		});
 	});
 
 	it("changes nothing when the same history syncs again", async () => {

@@ -33,6 +33,8 @@ export type BinanceRows = {
 	heldDealIds: string[];
 	/** Symbols whose trades still do not add up to the position after the waiting time. */
 	unexplained: string[];
+	/** The ticket of the open trade of each market whose trades add up to the position. */
+	openTickets: Map<string, string>;
 };
 
 /** Binance can report a trade, its profit and the new position a little apart. */
@@ -280,6 +282,9 @@ function symbolRows(input: SymbolInput) {
 			? []
 			: loose.map(({ deal, amount }) => adjustmentRow(accountId, deal, amount)),
 		openCharges: total(waiting).plus(total(unclosed.flatMap(portionsFor))),
+		openEpisodes: isExplained
+			? episodes.filter(({ closedBy }) => !closedBy)
+			: [],
 		isHeld,
 		isUnexplained: !isExplained && !deals.some(isRecent),
 	};
@@ -322,6 +327,7 @@ export function buildBinanceRows({
 		openCharges: "0",
 		heldDealIds: [],
 		unexplained: [],
+		openTickets: new Map(),
 	};
 	let openCharges = new Decimal(0);
 	for (const symbol of new Set([...groups.keys(), ...open.keys()])) {
@@ -338,6 +344,8 @@ export function buildBinanceRows({
 		openCharges = openCharges.plus(result.openCharges);
 		if (result.isHeld)
 			rows.heldDealIds.push(...group.map((deal) => deal.dealId));
+		for (const { market, ticket } of result.openEpisodes)
+			rows.openTickets.set(market, ticket);
 		if (result.isUnexplained) rows.unexplained.push(symbol);
 	}
 	return { ...rows, openCharges: openCharges.toFixed() };

@@ -161,6 +161,12 @@ async function seedUser() {
 		dealId: "1",
 		deal: {} as never,
 	});
+	await db.insert(schema.brokerPositionPrices).values({
+		connectionId: connection.id,
+		ticket: "1",
+		currency: "USD",
+		readAt: new Date(),
+	});
 	await db
 		.insert(schema.userOnboarding)
 		.values({ userId })
@@ -210,6 +216,7 @@ async function rowCounts({ userId, tradeId, reviewId, connectionId }: Fixture) {
 	await count("review_source_trades", "review_id", reviewId);
 	await count("review_source_cash_flows", "review_id", reviewId);
 	await count("broker_deals", "connection_id", connectionId);
+	await count("broker_position_prices", "connection_id", connectionId);
 	return counts;
 }
 

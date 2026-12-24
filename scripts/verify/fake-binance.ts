@@ -57,6 +57,8 @@ export class FakeBinance {
 	failure?: { status: number; code: number };
 	/** Symbols that Binance removed: it answers "Invalid symbol" for them. */
 	delisted = new Set<string>();
+	/** The mark price of a symbol, by default its entry price. Null leaves the price out of the answer. */
+	marks = new Map<string, string | null>();
 	private positions = new Map<string, Position>();
 	private transaction = FIRST_TRANSACTION;
 
@@ -133,11 +135,20 @@ export class FakeBinance {
 			.filter(([, position]) => !position.amount.isZero())
 			.map(([key, { amount, entryPrice }]) => {
 				const [symbol, positionSide] = key.split(":");
+				const mark = this.marks.get(symbol);
+				const markPrice = new Decimal(mark ?? entryPrice);
 				return {
 					symbol,
 					positionSide,
 					positionAmt: amount.toFixed(),
 					entryPrice: entryPrice.toFixed(),
+					...(mark !== null && {
+						markPrice: markPrice.toFixed(8),
+						unRealizedProfit: markPrice
+							.minus(entryPrice)
+							.times(amount)
+							.toFixed(8),
+					}),
 					marginAsset: "USDT",
 				};
 			});
@@ -273,5 +284,6 @@ export function sampleBinance(now = Date.now()) {
 	account.trade({ ...eth, at: ago(50), quantity: -1, price: 3000 });
 	account.trade({ ...eth, at: ago(48), quantity: 1, price: 3020 });
 	account.trade({ ...eth, at: ago(5), quantity: 0.5, price: 3100 });
+	account.marks.set("ETHUSDT", "3150.5");
 	return account;
 }
