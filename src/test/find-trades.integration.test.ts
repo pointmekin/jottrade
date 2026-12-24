@@ -42,15 +42,13 @@ describe.skipIf(!verifyUrl)("find trades on the seeded database", () => {
 		schema = await import("@/db/schema");
 		({ findTrades } = await import("@/server/findActions"));
 		({ getTrades } = await import("@/server/getTrades"));
-		await db
-			.insert(schema.user)
-			.values(
-				[ME, OTHER].map((id) => ({
-					id,
-					name: id,
-					email: `${id}@jottrade.test`,
-				})),
-			);
+		await db.insert(schema.user).values(
+			[ME, OTHER].map((id) => ({
+				id,
+				name: id,
+				email: `${id}@jottrade.test`,
+			})),
+		);
 		const accounts = await db
 			.insert(schema.portfolios)
 			.values([

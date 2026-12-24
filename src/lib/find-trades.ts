@@ -36,6 +36,10 @@ export type FoundTrades = {
 	hasMore: boolean;
 };
 
+/** The names of the rows in the panel. */
+export const RETRY_ROW = "retry";
+export const tradeRow = (id: number) => `trade:${id}`;
+
 export const findWords = (text: string) => [
 	...new Set(text.trim().toLowerCase().split(/\s+/).filter(Boolean)),
 ];

@@ -117,6 +117,8 @@ function readUnlabelledPrices(rest: string, params: TradeParams): TradeParams {
 	return params;
 }
 
+/** "sell stop 2650" and "buy at 2400" name no symbol. */
+const NOT_A_SYMBOL = new Set<string>([...vocabulary, "at", "tp", "sl"]);
 const SAYS_LOG = /^(?:please\s+)?log\s/i;
 
 /**
@@ -131,7 +133,10 @@ function isTradeToLog(query: string, params: TradeParams, rest: string) {
 			params.targetPrice ||
 			params.initialStopPrice,
 	);
-	return Boolean(params.symbol) && hasNumber && !rest;
+	const hasSymbol =
+		params.symbol !== undefined &&
+		!NOT_A_SYMBOL.has(params.symbol.toLowerCase());
+	return hasSymbol && hasNumber && !rest;
 }
 
 export function parseTrade(query: string): CommandCandidate | null {

@@ -8,10 +8,9 @@ import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { FindStatus, type useFindTrades } from "@/hooks/use-find-trades";
 import { type CommandCandidate, isWriteIntent } from "@/lib/commands/types";
+import { RETRY_ROW, tradeRow } from "@/lib/find-trades";
 
-export const tradeValue = (id: number) => `trade:${id}`;
-
-export const GROUP_CLASS =
+const GROUP_CLASS =
 	"[&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-faint";
 const NOTICE_CLASS = "block px-4 py-2 text-sm text-muted-foreground";
 
@@ -50,7 +49,7 @@ export function TradeResults({
 				<TradeRow
 					key={trade.id}
 					trade={trade}
-					value={tradeValue(trade.id)}
+					value={tradeRow(trade.id)}
 					disabled={isDisabled || isOld}
 					onSelect={() => onOpenTrade(trade.id)}
 				/>
@@ -97,7 +96,7 @@ export function CommandRow({
 	);
 }
 
-export function InterpretRow({
+function InterpretRow({
 	isInterpreting,
 	onSelect,
 }: {
@@ -116,5 +115,44 @@ export function InterpretRow({
 				</span>
 			</span>
 		</FindRow>
+	);
+}
+
+export function RetryRow({ onSelect }: { onSelect: () => void }) {
+	return (
+		<FindRow value={RETRY_ROW} onSelect={onSelect}>
+			Your trades could not be searched. Try again
+		</FindRow>
+	);
+}
+
+export function CommandResults({
+	commands,
+	canInterpret,
+	isInterpreting,
+	onChoose,
+	onInterpret,
+}: {
+	commands: CommandCandidate[];
+	canInterpret: boolean;
+	isInterpreting: boolean;
+	onChoose: (candidate: CommandCandidate) => void;
+	onInterpret: () => void;
+}) {
+	if (!commands.length && !canInterpret) return null;
+	return (
+		<Command.Group heading="Pages and actions" className={GROUP_CLASS}>
+			{commands.map((candidate) => (
+				<CommandRow
+					key={candidate.id}
+					candidate={candidate}
+					disabled={isInterpreting}
+					onSelect={() => onChoose(candidate)}
+				/>
+			))}
+			{canInterpret && (
+				<InterpretRow isInterpreting={isInterpreting} onSelect={onInterpret} />
+			)}
+		</Command.Group>
 	);
 }
