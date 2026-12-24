@@ -92,9 +92,11 @@ describe("account deletion", () => {
 	});
 
 	it("a password user must enter the password", async () => {
-		mocks.deleteUser.mockResolvedValue({
-			data: { success: true },
-			error: null,
+		// The client drops the session after onSuccess, so the page must leave there.
+		mocks.deleteUser.mockImplementation(async (_body, options) => {
+			await options.onSuccess();
+			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" });
+			return { data: { success: true }, error: null };
 		});
 		renderDeletion("credential");
 
@@ -105,13 +107,13 @@ describe("account deletion", () => {
 		fireEvent.click(confirmButton());
 
 		await waitFor(() =>
-			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+			expect(mocks.toast.success).toHaveBeenCalledWith(
+				"Your account was deleted.",
+			),
 		);
-		expect(mocks.deleteUser).toHaveBeenCalledWith({
-			password: "secret-password",
-		});
-		expect(mocks.toast.success).toHaveBeenCalledWith(
-			"Your account was deleted.",
+		expect(mocks.deleteUser).toHaveBeenCalledWith(
+			{ password: "secret-password" },
+			expect.anything(),
 		);
 	});
 
@@ -129,7 +131,9 @@ describe("account deletion", () => {
 		fireEvent.change(email, { target: { value: EMAIL } });
 		fireEvent.click(confirmButton());
 
-		await waitFor(() => expect(mocks.deleteUser).toHaveBeenCalledWith({}));
+		await waitFor(() =>
+			expect(mocks.deleteUser).toHaveBeenCalledWith({}, expect.anything()),
+		);
 	});
 
 	it.each([
