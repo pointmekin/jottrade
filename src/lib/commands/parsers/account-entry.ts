@@ -20,6 +20,7 @@ export function parseAccountEntry(query: string): CommandCandidate | null {
 			type: IntentType.AccountEntry,
 			params: { kind, amount, currency: currency?.toUpperCase() },
 		},
+		isComplete: Boolean(match),
 		confidence: amount && Number(amount) > 0 ? 0.95 : 0.75,
 		...(!match
 			? { warning: "Enter the amount and review the account before saving." }

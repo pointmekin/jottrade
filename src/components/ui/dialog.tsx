@@ -48,16 +48,15 @@ function DialogContent({
 	className,
 	children,
 	showCloseButton = true,
-	backdrop,
+	overlayClassName,
 	...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
 	showCloseButton?: boolean;
-	/** Drawn on the overlay: above the dimmed page, below the dialog. */
-	backdrop?: React.ReactNode;
+	overlayClassName?: string;
 }) {
 	return (
 		<DialogPortal data-slot="dialog-portal">
-			<DialogOverlay>{backdrop}</DialogOverlay>
+			<DialogOverlay className={overlayClassName} />
 			<DialogPrimitive.Content
 				data-slot="dialog-content"
 				className={cn(

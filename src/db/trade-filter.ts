@@ -53,10 +53,14 @@ function setupCondition(setupId: TradeFilter["setupId"]) {
 	return eq(trades.setupId, setupId);
 }
 
+/** Matches the text itself: a % or _ that a person types is not a wildcard. */
+export const containsPattern = (text: string) =>
+	`%${text.replaceAll(/[\\%_]/g, "\\$&")}%`;
+
 function symbolCondition({ symbol, symbolMatch }: TradeFilter) {
 	if (!symbol) return undefined;
 	if (symbolMatch === SymbolMatch.Exact) return eq(trades.symbol, symbol);
-	return like(trades.symbol, `%${symbol.replaceAll(/[\\%_]/g, "\\$&")}%`);
+	return like(trades.symbol, containsPattern(symbol));
 }
 
 /** A leg is a broker row grouped into a position. Only by-id reads return it. */

@@ -56,6 +56,7 @@ Backend operations live in `src/server/` as TanStack Start `createServerFn` func
 Key server modules include:
 
 - `getTrades.ts` for trade queries.
+- `findActions.ts` for the trade search in Find or ask.
 - `getAnalytics.ts` and `getAdvancedAnalytics.ts` for trading analytics.
 - `tradeActions.ts` for trade mutations.
 - `importActions.ts` for trade and adjustment imports, import history, and batch undo.
@@ -108,7 +109,7 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/reviews/` contains daily and weekly reviews.
 - `src/components/broker/` contains the broker connection settings, the sync notice and the review dialog.
 - `src/components/account/` contains the account menu and account dialogs.
-- `src/components/command-palette/` contains the `Cmd/Ctrl+K` command palette.
+- `src/components/command-palette/` contains Find or ask, the `Cmd/Ctrl+K` command palette.
 - `src/components/tools/` contains trading calculators and tools.
 - `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page. Import a section title from `section-heading.tsx`, which does not load the bar.
 

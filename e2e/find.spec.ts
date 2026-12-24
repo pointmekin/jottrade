@@ -1,0 +1,99 @@
+import type { Page } from "@playwright/test";
+import { expect, open, SeedUser, signIn, test } from "./support";
+
+const panel = (page: Page) => page.getByRole("dialog", { name: "Find or ask" });
+const field = (page: Page) =>
+	panel(page).getByRole("combobox", { name: "Find or ask" });
+
+async function openPanel(page: Page, path: string) {
+	await open(page, path);
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(async () => {
+		await page.keyboard.press("ControlOrMeta+k");
+		await expect(field(page)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+}
+
+test("finds a trade by symbol and by a Thai note, open ones first", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await openPanel(page, "/home");
+
+	await field(page).fill("nvda");
+	const first = panel(page).getByRole("option").first();
+	await expect(first).toContainText("Open");
+	await expect(first).toContainText("NVDA");
+	await expect(first).toHaveAttribute("aria-selected", "true");
+	await expect(panel(page).getByRole("option").nth(1)).not.toContainText(
+		"Open",
+	);
+
+	await field(page).fill("บันทึก");
+	await expect(first).toContainText("VERYLONGSYMBOLNAME.EXCHANGE");
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/trades\/\d+$/);
+	await expect(
+		page.getByRole("heading", { name: "VERYLONGSYMBOLNAME.EXCHANGE" }),
+	).toBeVisible();
+	await expect(panel(page)).toBeHidden();
+});
+
+test("Enter pressed before the results still opens the first one", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await openPanel(page, "/calendar");
+	await field(page).fill("leap day");
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("heading", { name: "TSLA" })).toBeVisible();
+});
+
+test("the full set has the same count as the Trades list, without the filters before it", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await openPanel(page, "/trades?side=SHORT&period=ytd");
+	await field(page).fill("tsla");
+	const all = panel(page).getByText(/^All \d+ TSLA trades$/);
+	const count = /\d+/.exec((await all.textContent()) ?? "")?.[0];
+	await all.click();
+	await expect(page).toHaveURL(/period=all/);
+	await expect(page).not.toHaveURL(/side=/);
+	await expect(
+		page.getByText(new RegExp(`^${count} trades, .* closed`)),
+	).toBeVisible();
+});
+
+test("a trade of another user or another account is not found", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Bob);
+	await openPanel(page, "/home");
+	for (const text of ["nvda", "leap day", "btcusd"]) {
+		await field(page).fill(text);
+		await expect(
+			panel(page).getByText(`No trade in Bob Main matches “${text}”.`),
+		).toBeVisible();
+	}
+	await field(page).fill("qqq");
+	await expect(panel(page).getByText("The only QQQ trade")).toBeVisible();
+});
+
+for (const width of [320, 375]) {
+	test(`the results fit a phone of ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 700 });
+		await signIn(page, SeedUser.Alice);
+		await open(page, "/home");
+		await page.getByRole("button", { name: "Find or ask" }).click();
+		await field(page).fill("verylong");
+		await expect(panel(page).getByRole("option").first()).toBeInViewport({
+			ratio: 1,
+		});
+		for (const target of [page.locator("html"), panel(page)]) {
+			expect(
+				await target.evaluate((node) => node.scrollWidth - node.clientWidth),
+			).toBe(0);
+		}
+	});
+}

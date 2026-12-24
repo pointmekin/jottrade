@@ -10,7 +10,7 @@ import {
 export const commandRegistry: RegisteredCommand[] = [
 	...navItems.map((item) => ({
 		id: `nav:${item.url}`,
-		title: item.title,
+		title: `Go to ${item.title}`,
 		aliases: [
 			...[item.title.toLowerCase(), ...(item.aliases ?? [])].flatMap((name) => [
 				name,
@@ -22,6 +22,7 @@ export const commandRegistry: RegisteredCommand[] = [
 	{
 		id: "trade",
 		title: "Log trade",
+		shortcut: "N",
 		aliases: ["log trade", "new trade", "buy", "sell", "long", "short"],
 		intent: { type: IntentType.Trade, params: {} },
 	},

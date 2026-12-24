@@ -205,9 +205,9 @@ describe("AppSidebar navigation", () => {
 		expect(screen.getByRole("link", { name: "Reviews" })).toBeTruthy();
 	});
 
-	it("opens the commands", () => {
+	it("opens Find or ask", () => {
 		renderSidebar();
-		fireEvent.click(screen.getByRole("button", { name: "Commands" }));
+		fireEvent.click(screen.getByRole("button", { name: "Find or ask" }));
 		expect(useCommandPaletteStore.getState().isOpen).toBe(true);
 	});
 

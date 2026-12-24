@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/react";
-import { useState } from "react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { CommandPalette } from "@/components/command-palette/command-palette";
+import { openPalette, stubListLayout } from "./find-panel-fixture";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
@@ -24,41 +17,27 @@ vi.mock("@/components/theme-provider", () => ({
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: mocks.session }) },
 }));
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ activeAccount: undefined, isLoading: false }),
+}));
+vi.mock("@/server/findActions", () => ({ findTrades: vi.fn() }));
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: vi.fn(),
 }));
 vi.mock("@/components/command-palette/command-preview", () => ({
 	CommandPreview: () => <div>Review before saving</div>,
 }));
-beforeAll(() => {
-	vi.stubGlobal(
-		"ResizeObserver",
-		class {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		},
-	);
-	HTMLElement.prototype.scrollIntoView = vi.fn();
-});
+beforeAll(stubListLayout);
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 	mocks.session = { user: { id: "u1" } };
 });
-function setup() {
-	function Harness() {
-		const [open, setOpen] = useState(false);
-		return <CommandPalette open={open} onOpenChange={setOpen} />;
-	}
-	render(<Harness />);
-}
 describe("palette keyboard flow", () => {
 	it.each(["ctrlKey", "metaKey"])(
 		"opens with %s+K and navigates on Enter",
 		async (modifier) => {
-			setup();
-			fireEvent.keyDown(document, { key: "k", [modifier]: true });
+			openPalette(undefined, { [modifier]: true });
 			const input = screen.getByRole("combobox");
 			fireEvent.change(input, { target: { value: "journal" } });
 			await waitFor(() =>
@@ -73,8 +52,7 @@ describe("palette keyboard flow", () => {
 		},
 	);
 	it("supports arrow selection", async () => {
-		setup();
-		fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+		openPalette();
 		const input = screen.getByRole("combobox");
 		await waitFor(() =>
 			expect(
@@ -88,8 +66,7 @@ describe("palette keyboard flow", () => {
 		expect(mocks.navigate).toHaveBeenCalledWith({ to: "/trades" });
 	});
 	it("changes theme and requires a separate preview for writes", async () => {
-		setup();
-		fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+		openPalette();
 		fireEvent.change(screen.getByRole("combobox"), {
 			target: { value: "dark mode" },
 		});
@@ -104,8 +81,7 @@ describe("palette keyboard flow", () => {
 	});
 	it("does not open without a session", () => {
 		mocks.session = null;
-		setup();
-		fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+		openPalette();
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 });

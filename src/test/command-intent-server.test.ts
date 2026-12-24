@@ -71,7 +71,7 @@ describe("extractCommandIntent", () => {
 		vi.stubGlobal("fetch", fetchMock);
 		process.env.GEMINI_API_KEY = "";
 
-		await expect(run("deposit 1000")).rejects.toThrow("not configured");
+		await expect(run("deposit 1000")).rejects.toThrow("not set up");
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 

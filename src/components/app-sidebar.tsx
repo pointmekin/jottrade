@@ -79,7 +79,7 @@ function ReviewsDue() {
 
 export function AppSidebar() {
 	const { state, toggleSidebar } = useSidebar();
-	const openCommands = useCommandPaletteStore((store) => store.setIsOpen);
+	const openFind = useCommandPaletteStore((store) => store.setIsOpen);
 	const isCollapsed = state === "collapsed";
 
 	return (
@@ -120,12 +120,12 @@ export function AppSidebar() {
 				<SidebarMenu className="gap-0">
 					<SidebarMenuItem>
 						<SidebarMenuButton
-							onClick={() => openCommands(true)}
-							tooltip="Commands (⌘K / Ctrl+K)"
+							onClick={() => openFind(true)}
+							tooltip="Find or ask (⌘K / Ctrl+K)"
 							className={NAV_CLASS}
 						>
 							<Search className="size-4" />
-							<span>Commands</span>
+							<span>Find or ask</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 					<SidebarLink item={settingsItem} />

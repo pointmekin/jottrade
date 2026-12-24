@@ -47,8 +47,15 @@ export type CommandCandidate = {
 	intent: CommandIntent;
 	confidence: number;
 	warning?: string;
+	/** The text says all of it, so it comes before the trades that match. */
+	isComplete?: boolean;
+	/** The key that does the same when the panel is closed. */
+	shortcut?: string;
 };
-export type RegisteredCommand = Omit<CommandCandidate, "confidence"> & {
+export type RegisteredCommand = Omit<
+	CommandCandidate,
+	"confidence" | "isComplete"
+> & {
 	aliases: string[];
 };
 
