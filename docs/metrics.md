@@ -53,7 +53,8 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 - **Initial account risk percent** = initial risk ÷ user-reviewed balance at entry × 100. "Log trade" suggests the recorded balance from all history; the user must review it, especially for a backdated entry.
 - **Suggested size** ("Log trade" and the command palette, for an open trade) = the smallest room ÷ the initial risk of one lot or unit, rounded down to a step of 0.01 (0.001 for a symbol quoted in USDT). The rooms are:
   - max risk per trade (amount, and % of the reviewed balance) minus the open risk in the same symbol;
-  - the daily loss limit plus the realized P&L of the day, minus the open risk of all trades in the account. The room must stay above zero, because the rule breaks at the limit.
+  - the daily loss limit plus the realized P&L of the day, minus the open risk of all trades in the account. The room must stay above zero, because the rule breaks at the limit;
+  - the overall room of a prop challenge, minus the open risk of all trades in the account.
 
   The open risk of a trade uses its current stop (the management stop, else the initial stop) and the quantity that is still open. It is zero when the stop is past the entry. When a needed fact is unknown, there is no size. The stored rule check does not read open risk: it reads one trade alone.
 - **Planned RR** = favorable entry-to-original-target distance ÷ entry-to-initial-stop distance. It describes the original plan and ignores costs.
@@ -120,6 +121,17 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 - **In R** = the running sum of the R of the closed trades with an original stop, on the day of the exit. Trades without one are counted beside it.
 - **Deepest drop** = the largest fall of the running result from its highest point in the scope, never below zero. Without a trade filter it equals Max drawdown. With a filter, it is the drop of the matching trades, and Max drawdown on Insights stays the whole account.
 - **At risk** beside "Open" = the current risk to the stop of the open trades. A trade without a stop or a rate counts as unknown, not as zero.
+
+## Prop challenge limits
+
+The code is in `src/lib/prop-limits.ts` (issue #143). An account has them when one of its three fields is filled.
+
+- **Overall room** = overall loss limit + the realized results of all closed trades and partial exits of the account until now. Deposits, withdrawals, broker adjustments and floating results are not in it. The limit is fixed from the starting balance: it does not move up with the highest balance.
+- **Reached**: the room is zero or less. No room is shown then, not for the day either.
+- **Missing input**: without the starting balance or the overall limit, the text names the field. When a closed trade has no result, the room is unknown.
+- **After a trade** (Log trade) = the room minus the risk of the new trade minus the current risk to the stop of all open trades. For a trade logged as closed, it is the room plus its net P&L.
+- **Profit target**: what is left = the target minus the same realized results.
+- The room is a calculation from the journal. JotTrade cannot stop orders or guarantee prop-firm compliance, and the screen says so.
 
 ## Rule compliance
 

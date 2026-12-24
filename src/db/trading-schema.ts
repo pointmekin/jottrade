@@ -143,6 +143,10 @@ export const portfolios = pgTable(
 		reviewWeekStartsOn: integer("review_week_starts_on").default(1).notNull(),
 		kind: text("kind").default(AccountKind.Real).notNull(),
 		currency: text("currency").default(DEFAULT_CURRENCY),
+		// The limits of a prop challenge, in the account currency. The daily limit is a trading rule.
+		startingBalance: numeric("starting_balance"),
+		overallLossLimit: numeric("overall_loss_limit"),
+		profitTarget: numeric("profit_target"),
 		isDefault: boolean("is_default").default(false),
 		createdAt: timestamp("created_at").defaultNow(),
 	},

@@ -69,6 +69,7 @@ const today = (patch: Partial<HomeToday> = {}): HomeToday => ({
 	open: { result: 80, count: 1, pricedCount: 1, readAt: null },
 	rules,
 	savedRules: null,
+	overall: null,
 	...patch,
 });
 

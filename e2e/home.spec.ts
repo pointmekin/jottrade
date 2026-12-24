@@ -112,6 +112,52 @@ test("the open positions are the Open group of Trades, whatever the period and t
 	await expect(tradeLinks(page)).toHaveCount(2);
 });
 
+test("a prop challenge shows the overall room on Home and in Log trade", async ({
+	page,
+}) => {
+	test.slow();
+	await signUpWithTrades(page);
+	await open(page, "/home");
+	await expect(today(page)).toContainText("No daily loss limit yet.");
+	await expect(today(page)).not.toContainText("overall");
+
+	await open(page, "/settings/accounts");
+	const edit = page.getByRole("button", { name: /^Edit / });
+	const form = page.getByRole("dialog");
+	const save = form.getByRole("button", { name: "Save changes" });
+	await edit.click();
+	await form.getByText("Prop challenge limits").click();
+	await form.getByLabel("Overall loss limit").fill("1000");
+	await save.click();
+	await expect(form).toBeHidden();
+	await open(page, "/home");
+	await expect(today(page)).toContainText(
+		"Your overall room needs the starting balance of this account.",
+	);
+
+	await today(page).getByRole("link", { name: "Edit account" }).click();
+	await edit.click();
+	await form.getByLabel("Starting balance").fill("10000");
+	await save.click();
+	await expect(form).toBeHidden();
+	await open(page, "/home");
+	// The limit of 1000 minus the closed loss of 10.
+	await expect(today(page)).toContainText("$990.00 left overall.");
+	await expect(today(page).getByRole("note")).toContainText(
+		"They cannot stop orders at your broker or guarantee prop-firm compliance.",
+	);
+
+	await page.getByRole("button", { name: "Log trade" }).click();
+	const log = page.getByRole("dialog", { name: "Log trade" });
+	await log.getByLabel("Symbol", { exact: true }).fill("AAPL");
+	await log.getByLabel("Entry", { exact: true }).fill("100");
+	await log.getByLabel("Size, units").fill("2");
+	await log.getByLabel("Stop", { exact: true }).fill("90");
+	const overall = log.getByRole("region", { name: "Overall loss limit" });
+	await expect(overall).toContainText("left overall if this trade stops out.");
+	await expect(overall).toContainText("cannot stop orders at your broker");
+});
+
 test("Home keeps today when the period and the filters change", async ({
 	page,
 }) => {

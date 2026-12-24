@@ -1,9 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { type FieldErrors, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -13,52 +12,38 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import {
-	Form,
-	FormControl,
-	FormField,
-	FormItem,
-	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
-import {
-	currencySymbol,
-	DEFAULT_CURRENCY,
-	SUPPORTED_CURRENCIES,
-} from "@/lib/currency";
+import { Form } from "@/components/ui/form";
+import { AccountKind } from "@/lib/account";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { hasPropLimits } from "@/lib/prop-limits";
 import { QueryKey } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
 import {
 	type AccountRecord,
 	createAccount,
 	updateAccount,
 } from "@/server/portfolioActions";
+import { AccountFormFields } from "./account-form-fields";
+import {
+	type AccountFormValues,
+	accountFormSchema,
+} from "./account-form-schema";
 
-const accountFormSchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.min(1, "Name is required")
-		.max(64, "Keep the name under 64 characters"),
-	description: z
-		.string()
-		.trim()
-		.max(500, "Keep the description under 500 characters"),
-	kind: z.enum([AccountKind.Real, AccountKind.Demo]),
-	currency: z.string().length(3),
+const hasLimitError = (errors: FieldErrors<AccountFormValues>) =>
+	Boolean(
+		errors.startingBalance || errors.overallLossLimit || errors.profitTarget,
+	);
+
+const formValuesOf = (
+	account: AccountRecord | null | undefined,
+): AccountFormValues => ({
+	name: account?.name ?? "",
+	description: account?.description ?? "",
+	kind: account?.kind ?? AccountKind.Real,
+	currency: account?.currency ?? DEFAULT_CURRENCY,
+	startingBalance: account?.startingBalance ?? "",
+	overallLossLimit: account?.overallLossLimit ?? "",
+	profitTarget: account?.profitTarget ?? "",
 });
-
-type AccountFormValues = z.infer<typeof accountFormSchema>;
 
 interface AccountFormDialogProps {
 	open: boolean;
@@ -75,24 +60,16 @@ export function AccountFormDialog({
 	const queryClient = useQueryClient();
 	// The dialog has no DialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
+	const [isLimitsOpen, setIsLimitsOpen] = useState(false);
 	const form = useForm<AccountFormValues>({
 		resolver: zodResolver(accountFormSchema),
-		defaultValues: {
-			name: "",
-			description: "",
-			kind: AccountKind.Real,
-			currency: DEFAULT_CURRENCY,
-		},
+		defaultValues: formValuesOf(null),
 	});
 
 	useEffect(() => {
 		if (!open) return;
-		form.reset({
-			name: account?.name ?? "",
-			description: account?.description ?? "",
-			kind: account?.kind ?? AccountKind.Real,
-			currency: account?.currency ?? DEFAULT_CURRENCY,
-		});
+		form.reset(formValuesOf(account));
+		setIsLimitsOpen(Boolean(account && hasPropLimits(account)));
 	}, [open, account, form]);
 
 	const saveMutation = useMutation({
@@ -101,7 +78,8 @@ export function AccountFormDialog({
 				? updateAccount({ data: { id: account.id, ...values } })
 				: createAccount({ data: values }),
 		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey: [QueryKey.Accounts] });
+			for (const key of [QueryKey.Accounts, QueryKey.HomeToday])
+				queryClient.invalidateQueries({ queryKey: [key] });
 			toast.success(account ? "Account updated" : "Account created");
 			onOpenChange(false);
 		},
@@ -135,109 +113,23 @@ export function AccountFormDialog({
 					<DialogTitle>{account ? "Edit account" : "New account"}</DialogTitle>
 					<DialogDescription>
 						{account
-							? "Update the name, description, type, or reporting currency."
+							? "Update the name, description, type, reporting currency or limits."
 							: "Each account keeps its own trades, cash flows, and analytics."}
 					</DialogDescription>
 				</DialogHeader>
 				<Form {...form}>
 					<form
-						onSubmit={form.handleSubmit((values) =>
-							saveMutation.mutate(values),
+						onSubmit={form.handleSubmit(
+							(values) => saveMutation.mutate(values),
+							// A field in the closed group cannot show its error.
+							(errors) => hasLimitError(errors) && setIsLimitsOpen(true),
 						)}
 						className="space-y-4"
 					>
-						<FormField
-							control={form.control}
-							name="name"
-							render={({ field }) => (
-								<FormItem className="space-y-1.5">
-									<Label>Name</Label>
-									<FormControl>
-										<Input placeholder="Exness Standard" {...field} />
-									</FormControl>
-									<FormMessage className="text-xs text-warning" />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="description"
-							render={({ field }) => (
-								<FormItem className="space-y-1.5">
-									<Label>Description</Label>
-									<FormControl>
-										<Textarea
-											placeholder="Optional. Broker, purpose, notes…"
-											className="resize-none"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage className="text-xs text-warning" />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="kind"
-							render={({ field }) => (
-								<FormItem className="space-y-1.5">
-									<Label>Type</Label>
-									<FormControl>
-										<fieldset
-											aria-label="Account type"
-											className="grid grid-cols-2 gap-2 border-0 p-0"
-										>
-											{[AccountKind.Real, AccountKind.Demo].map((value) => (
-												<button
-													key={value}
-													type="button"
-													aria-pressed={field.value === value}
-													onClick={() => field.onChange(value)}
-													className={cn(
-														"flex h-[30px] items-center justify-center rounded-md text-sm transition-colors pointer-coarse:h-10",
-														field.value === value
-															? "bg-pressed text-foreground"
-															: "text-muted-foreground hover:bg-hover hover:text-foreground",
-													)}
-												>
-													{ACCOUNT_KIND_LABELS[value]}
-												</button>
-											))}
-										</fieldset>
-									</FormControl>
-									<FormMessage className="text-xs text-warning" />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="currency"
-							render={({ field }) => (
-								<FormItem className="space-y-1.5">
-									<Label>Reporting currency</Label>
-									<FormControl>
-										<Select value={field.value} onValueChange={field.onChange}>
-											<SelectTrigger
-												className="w-full"
-												aria-label="Reporting currency"
-											>
-												<SelectValue />
-											</SelectTrigger>
-											<SelectContent>
-												{SUPPORTED_CURRENCIES.map((code) => (
-													<SelectItem key={code} value={code}>
-														{currencySymbol(code)} {code}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-									</FormControl>
-									<FormMessage className="text-xs text-warning" />
-								</FormItem>
-							)}
+						<AccountFormFields
+							form={form}
+							isLimitsOpen={isLimitsOpen}
+							onLimitsToggle={setIsLimitsOpen}
 						/>
 
 						{saveMutation.isError && (

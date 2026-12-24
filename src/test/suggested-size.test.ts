@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type OpenRisk, togetherText, toOpenRisk } from "@/lib/open-risk";
+import type { OverallFacts } from "@/lib/prop-limits";
 import {
 	evaluateEntry,
 	type RuleContext,
@@ -67,6 +68,57 @@ describe("suggested size", () => {
 		],
 	])("respects %s", (_name, rules, size) => {
 		expect(suggestSize(values, contextOf(rules), [])).toEqual({ size });
+	});
+
+	describe("with the overall loss limit of a prop account", () => {
+		// One lot risks $840.
+		const overall = (patch: Partial<OverallFacts> = {}): OverallFacts => ({
+			startingBalance: 10_000,
+			lossLimit: 1_000,
+			profitTarget: null,
+			result: -916,
+			missingCount: 0,
+			...patch,
+		});
+		const none = contextOf({});
+
+		it("stays below the overall room, also without rules", () => {
+			expect(suggestSize(values, none, [], overall())).toEqual({
+				size: "0.09",
+			});
+			const context = contextOf({ maxTradeRiskAmount: "42" });
+			expect(suggestSize(values, context, [], overall())).toEqual({
+				size: "0.05",
+			});
+		});
+
+		it("takes the open trades off, and suggests nothing past the limit", () => {
+			const small = openTrade({ risk: 42 });
+			expect(suggestSize(values, none, [small], overall())).toEqual({
+				size: "0.04",
+			});
+			for (const result of [-1_000, -999])
+				expect(suggestSize(values, none, [], overall({ result }))).toEqual({
+					reason: "No size fits your loss limits.",
+				});
+		});
+
+		it("says why there is no size when the room or an open risk is unknown", () => {
+			expect(
+				suggestSize(values, none, [], overall({ missingCount: 1 })),
+			).toEqual({
+				reason:
+					"No size to suggest. Your overall room is unknown. 1 closed trade has no result.",
+			});
+			expect(
+				suggestSize(values, none, [openTrade({ risk: null })], overall()),
+			).toMatchObject({ reason: expect.stringContaining("overall room") });
+		});
+
+		it("changes nothing without an overall limit", () => {
+			const target = overall({ lossLimit: null, profitTarget: 500 });
+			expect(suggestSize(values, none, [], target)).toBeNull();
+		});
 	});
 
 	it("keeps the money rules after a stop-out, and one more step does not", () => {

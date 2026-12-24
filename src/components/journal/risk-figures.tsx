@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useOpenRisk } from "@/hooks/use-open-risk";
+import { useOverall } from "@/hooks/use-overall";
 import { useRuleCheck } from "@/hooks/use-rule-check";
 import { formatMoney } from "@/lib/currency";
 import { plannedRiskOf, planOf, stopSideError, unitOf } from "@/lib/log-trade";
@@ -86,6 +87,7 @@ export function RiskAgainstAccount({
 }) {
 	const openRisk = useOpenRisk(portfolioId);
 	const { query } = useRuleCheck(values, portfolioId);
+	const overall = useOverall(portfolioId);
 	if (values.exitPrice || !values.symbol.trim()) return null;
 	if (openRisk.isError)
 		return <p>Could not read your open trades, so there is no size here.</p>;
@@ -100,8 +102,8 @@ export function RiskAgainstAccount({
 		openedAt,
 	);
 	const suggestion =
-		query.data && !missingForRisk(values, currency)
-			? suggestSize(values, query.data, openRisk.data)
+		query.data && !overall.isUnread && !missingForRisk(values, currency)
+			? suggestSize(values, query.data, openRisk.data, overall.facts)
 			: null;
 	return (
 		<>

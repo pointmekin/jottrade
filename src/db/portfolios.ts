@@ -13,6 +13,9 @@ export async function requireOwnedPortfolio(
 			name: portfolios.name,
 			currency: portfolios.currency,
 			reviewTimezone: portfolios.reviewTimezone,
+			startingBalance: portfolios.startingBalance,
+			overallLossLimit: portfolios.overallLossLimit,
+			profitTarget: portfolios.profitTarget,
 		})
 		.from(portfolios)
 		.where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));

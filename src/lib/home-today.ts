@@ -1,5 +1,10 @@
 import { roundCents } from "./currency";
 import type { OpenPositionPrice } from "./open-position";
+import {
+	type OverallFacts,
+	overallFacts,
+	type PropLimits,
+} from "./prop-limits";
 import type { ComplianceHistory } from "./risk-rule-compliance";
 import { buildRuleContext, versionInEffect } from "./risk-rule-evaluation";
 import type { RiskRules } from "./risk-rules";
@@ -21,6 +26,8 @@ export type HomeToday = {
 	/** Null when no rule is set. */
 	rules: RuleToday | null;
 	savedRules: RiskRules | null;
+	/** Null for an account without prop limits. */
+	overall: OverallFacts | null;
 };
 
 function openResult(prices: OpenPositionPrice[]) {
@@ -42,7 +49,11 @@ function openResult(prices: OpenPositionPrice[]) {
 export function evaluateHomeToday(
 	history: ComplianceHistory,
 	prices: OpenPositionPrice[],
-	{ timezone, now }: { timezone: string; now: Date },
+	{
+		timezone,
+		now,
+		limits,
+	}: { timezone: string; now: Date; limits: PropLimits },
 ): HomeToday {
 	const rules = evaluateToday(history, now);
 	const day = rules?.timezone ?? timezone;
@@ -71,5 +82,6 @@ export function evaluateHomeToday(
 		open: openResult(prices),
 		rules,
 		savedRules: versionInEffect(history.versions, now)?.rules ?? null,
+		overall: overallFacts(limits, history.trades, now),
 	};
 }

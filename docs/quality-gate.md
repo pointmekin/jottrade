@@ -127,7 +127,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini 
 | `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect; connect a local Binance API | New users |
 | `import.spec.ts` | Import a synthetic Exness CSV, then import it again: no duplicates | Erin |
 | `totals.spec.ts` | Home, calendar and strategy totals agree for Bob Main | Bob |
-| `home.spec.ts` | "Kept it" and "Undo" are the same on Home and Reviews; the open trades equal the Open group of Trades; today does not follow the filters; a failed load with "Try again" at 375px and 1280px | Alice (read only), new users |
+| `home.spec.ts` | "Kept it" and "Undo" are the same on Home and Reviews; the open trades equal the Open group of Trades; today does not follow the filters; the limits of a prop challenge on Home and in Log trade; a failed load with "Try again" at 375px and 1280px | Alice (read only), new users |
 | `calendar.spec.ts` | The day, week and month of the calendar open the same totals in Trades; keyboard, weekend columns, 320px and a failed load | Bob (read only), new users |
 | `frame.spec.ts` | Old addresses redirect; `N` and focus return; account menu retry; 15 accounts at 320×568 and 768×400 | Alice, Bob, Sam, new users |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |

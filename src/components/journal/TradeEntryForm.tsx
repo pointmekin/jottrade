@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
+import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
@@ -31,11 +32,7 @@ import {
 import { TradeDraftChoice, TradeDraftNotice } from "./trade-draft-notice";
 import type { CaptureForm } from "./trade-entry-fields";
 import { TradeStrategyField } from "./trade-entry-fields";
-import {
-	FoldedFields,
-	QuoteCurrencyField,
-	RiskSummary,
-} from "./trade-risk-fields";
+import { QuoteCurrencyField, RiskSummary } from "./trade-risk-fields";
 
 type TradeEntryFormProps = LogTradePanelParts & {
 	onSuccess?: () => void;

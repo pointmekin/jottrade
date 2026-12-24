@@ -1,0 +1,67 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { useOpenRisk } from "@/hooks/use-open-risk";
+import { useOverall } from "@/hooks/use-overall";
+import { plannedRiskOf } from "@/lib/log-trade";
+import { sumRisk } from "@/lib/open-risk";
+import { overallAfterTrade, overallRoom } from "@/lib/prop-limits";
+import { ruleEntryOf } from "@/lib/risk-rule-evaluation";
+import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import type { TradeCaptureValues } from "@/lib/trade-capture";
+import { cn } from "@/lib/utils";
+
+/** What is left before the overall loss limit of a prop account after this trade. */
+export function OverallAfterTrade({
+	values,
+	currency,
+	portfolioId,
+}: {
+	values: TradeCaptureValues;
+	currency: string;
+	portfolioId: number | undefined;
+}) {
+	const { facts, isError, retry } = useOverall(portfolioId);
+	const openRisk = useOpenRisk(portfolioId);
+	if (isError)
+		return (
+			<p role="alert" className="text-sm">
+				Could not read your overall room.{" "}
+				<Button type="button" variant="link" onClick={() => retry()}>
+					Retry
+				</Button>
+			</p>
+		);
+	if (!facts || openRisk.isPending) return null;
+	const { exit } = ruleEntryOf(values, currency);
+	const { text, isWarning } = overallAfterTrade(
+		facts,
+		{ risk: plannedRiskOf(values, currency), exit },
+		{
+			count: openRisk.data?.length ?? 1,
+			risk: openRisk.data ? sumRisk(openRisk.data) : null,
+		},
+		currency,
+	);
+	const isMissing = overallRoom(facts).kind === "missing";
+	return (
+		<section
+			aria-label="Overall loss limit"
+			className="space-y-1 text-sm text-muted-foreground"
+		>
+			<p aria-live="polite" className={cn(isWarning && "text-warning")}>
+				{text}
+			</p>
+			{isMissing && (
+				<Link
+					to="/settings/accounts"
+					className="text-foreground underline underline-offset-4"
+				>
+					Edit account
+				</Link>
+			)}
+			<p role="note" className="text-xs">
+				It counts closed trades only, not open results. {RULES_DISCLAIMER}
+			</p>
+		</section>
+	);
+}

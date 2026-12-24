@@ -1,6 +1,12 @@
 import { formatMoney } from "./currency";
 import type { HomeToday } from "./home-today";
 import { describePriceAge } from "./open-position";
+import {
+	OVERALL_REACHED,
+	type OverallRoom,
+	overallDetail,
+	overallRoom,
+} from "./prop-limits";
 import { RuleOutcome, type RuleResult } from "./risk-rule-evaluation";
 import { formatRuleDay, formatRuleTime, plural } from "./risk-rule-format";
 
@@ -9,23 +15,20 @@ export type TodayText = {
 	warnings: string[];
 	/** What is left before a limit. */
 	room: string | null;
-	/** There is no loss limit to say anything about. */
+	/** There is no daily loss limit to say anything about. */
 	needsRules: boolean;
+	/** A field of the account that the overall room needs. */
+	missing: string | null;
 };
 
-function dailyRoom(result: RuleResult, currency: string): string | null {
-	if (result.outcome === RuleOutcome.Violated) return null;
-	if (result.outcome === RuleOutcome.Unknown || result.limit === null)
-		return `Your room left today is unknown. ${result.reason ?? "No limit"}.`;
-	const left = result.limit - (result.actual ?? 0);
-	return `${formatMoney(left, currency)} left before your daily limit.`;
-}
+const money = (value: number, currency: string) => formatMoney(value, currency);
 
-function warningsOf(today: HomeToday, now: number) {
-	const { rules } = today;
-	if (!rules) return [];
-	const { dailyLoss, trades, cooldown } = rules;
+function warningsOf({ rules, overall }: HomeToday, now: number) {
 	const warnings: string[] = [];
+	if (overall && overallRoom(overall).kind === "reached")
+		warnings.push(OVERALL_REACHED);
+	if (!rules) return warnings;
+	const { dailyLoss, trades, cooldown } = rules;
 	if (dailyLoss?.outcome === RuleOutcome.Violated)
 		warnings.push("Daily loss limit reached.");
 	if (trades && trades.entered >= trades.limit)
@@ -37,6 +40,31 @@ function warningsOf(today: HomeToday, now: number) {
 	return warnings;
 }
 
+/** The daily room as a number, or why there is none. Null without a limit, or when it is reached. */
+function dailyRoom(result: RuleResult | null | undefined) {
+	if (!result || result.outcome === RuleOutcome.Violated) return null;
+	if (result.outcome === RuleOutcome.Unknown || result.limit === null)
+		return `Your room left today is unknown. ${result.reason ?? "No limit"}.`;
+	return result.limit - (result.actual ?? 0);
+}
+
+function roomText(
+	daily: ReturnType<typeof dailyRoom>,
+	overall: OverallRoom | null,
+	currency: string,
+) {
+	const parts: string[] = [];
+	const total = overall?.kind === "room" ? money(overall.room, currency) : null;
+	if (typeof daily === "number" && total)
+		return [`${money(daily, currency)} left today, ${total} overall.`];
+	if (typeof daily === "number")
+		parts.push(`${money(daily, currency)} left before your daily limit.`);
+	else if (daily) parts.push(daily);
+	if (total) parts.push(`${total} left overall.`);
+	if (overall?.kind === "unknown") parts.push(overall.text);
+	return parts;
+}
+
 /** "Can I still trade?" in one line: a reached limit first, then what is left. */
 export function todayText(
 	today: HomeToday,
@@ -44,20 +72,23 @@ export function todayText(
 	now: number,
 ): TodayText {
 	const { rules } = today;
+	const overall = today.overall && overallRoom(today.overall);
 	const warnings = warningsOf(today, now);
-	if (rules?.dailyLoss)
-		return {
-			warnings,
-			room: dailyRoom(rules.dailyLoss, currency),
-			needsRules: false,
-		};
+	const needsRules = !rules?.dailyLoss;
+	const missing = overall?.kind === "missing" ? overall.text : null;
+	// The challenge is over, so any room left today would say the opposite.
+	if (overall?.kind === "reached")
+		return { warnings, room: null, needsRules, missing };
+	const parts = roomText(dailyRoom(rules?.dailyLoss), overall, currency);
 	const left = rules?.trades ? rules.trades.limit - rules.trades.entered : 0;
-	return {
-		warnings,
-		room: left > 0 ? `${plural(left, "trade")} left today.` : null,
-		needsRules: true,
-	};
+	if (needsRules && left > 0)
+		parts.unshift(`${plural(left, "trade")} left today.`);
+	return { warnings, room: parts.join(" ") || null, needsRules, missing };
 }
+
+/** True when the page shows what is left before a loss limit. */
+export const hasLossRoom = ({ rules, overall }: HomeToday) =>
+	Boolean(rules?.dailyLoss || overall?.lossLimit);
 
 /** The part of today that the figure leaves out. Null when it counts everything. */
 export function leftOutText({ closed, open }: HomeToday): string | null {
@@ -102,12 +133,13 @@ export function todayDetail(
 	currency: string,
 	now: number,
 ): string[] {
-	const { closed, rules, dayKey, timezone } = today;
+	const { closed, rules, overall, dayKey, timezone } = today;
 	const version = rules ? ` Rules v${rules.version}.` : "";
 	return [
 		`Closed today ${formatMoney(closed.result, currency, { signed: true })}, after fees.`,
 		...openPart(today, currency, now),
 		...(rules ? rulePart(rules) : []),
+		...(overall ? overallDetail(overall, currency) : []),
 		`${formatRuleDay(dayKey)}. The day ends at midnight, ${timezone}.${version}`,
 	];
 }

@@ -1,6 +1,7 @@
 import { roundCents } from "./currency";
 import { type InstrumentSpec, resolveInstrumentSpec } from "./instruments";
 import { type OpenRisk, openTradesOf, sumRisk } from "./open-risk";
+import { type OverallFacts, overallRoom } from "./prop-limits";
 import { dailyLossLimit, type RuleContext } from "./risk-rule-evaluation";
 import type { RiskRules } from "./risk-rules";
 import type { TradeCaptureValues } from "./trade-capture";
@@ -14,7 +15,7 @@ import { RiskUnavailableReason } from "./trade-risk-schema";
 /** A size to use, or a sentence that says why there is none. */
 export type SuggestedSize = { size: string } | { reason: string };
 
-export const hasLossLimit = (rules: RiskRules) =>
+const hasLossLimit = (rules: RiskRules) =>
 	Boolean(
 		rules.maxTradeRiskAmount || rules.maxTradeRiskPercent || rules.dailyLoss,
 	);
@@ -114,6 +115,24 @@ function dailyLossRooms(
 	return [{ room: limit + context.realizedPnl - held, isStrict: true }];
 }
 
+const ROOM_OF_OPEN_UNKNOWN =
+	"No size to suggest: the risk of an open trade is unknown, so your overall room is too.";
+
+/** No room at all for an account without an overall limit. */
+function overallRooms(
+	overall: OverallFacts | null,
+	openTrades: OpenRisk[],
+): Room[] {
+	if (!overall?.lossLimit) return [];
+	const found = overallRoom(overall);
+	if (found.kind === "missing" || found.kind === "unknown")
+		return [{ reason: `No size to suggest. ${found.text}` }];
+	const held = sumRisk(openTrades);
+	if (held === null) return [{ reason: ROOM_OF_OPEN_UNKNOWN }];
+	const room = found.kind === "reached" ? 0 : found.room;
+	return [{ room: room - held, isStrict: true }];
+}
+
 /**
  * The largest size that stays inside every loss limit, with the open trades
  * counted. Null when the account has no loss limit.
@@ -122,9 +141,10 @@ export function suggestSize(
 	values: TradeCaptureValues,
 	context: RuleContext,
 	openTrades: OpenRisk[],
+	overall: OverallFacts | null = null,
 ): SuggestedSize | null {
-	const rules = context.version?.rules;
-	if (!rules || !hasLossLimit(rules)) return null;
+	const rules: RiskRules = context.version?.rules ?? { v: 1 };
+	if (!hasLossLimit(rules) && !overall?.lossLimit) return null;
 	const missing = missingForRisk(values, context.currency);
 	if (missing)
 		return {
@@ -134,6 +154,7 @@ export function suggestSize(
 	const rooms = [
 		...tradeRiskRooms(rules, values, held),
 		...dailyLossRooms(rules, context, openTrades),
+		...overallRooms(overall, openTrades),
 	];
 	const risk = { ...values, accountCurrency: context.currency };
 	const decimals = stepDecimals(resolveInstrumentSpec(values.symbol));

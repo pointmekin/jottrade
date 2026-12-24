@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateHomeToday } from "@/lib/home-today";
 import type { OpenPositionPrice } from "@/lib/open-position";
+import type { PropLimits } from "@/lib/prop-limits";
 import type {
 	ComplianceHistory,
 	ComplianceTrade,
@@ -54,8 +55,21 @@ const history = (
 		: [],
 });
 
-const evaluate = (facts: ComplianceHistory, prices: OpenPositionPrice[] = []) =>
-	evaluateHomeToday(facts, prices, { timezone: "UTC", now: NOW });
+const NO_LIMITS: PropLimits = {
+	startingBalance: null,
+	overallLossLimit: null,
+	profitTarget: null,
+};
+const evaluate = (
+	facts: ComplianceHistory,
+	prices: OpenPositionPrice[] = [],
+	limits: Partial<PropLimits> = {},
+) =>
+	evaluateHomeToday(facts, prices, {
+		timezone: "UTC",
+		now: NOW,
+		limits: { ...NO_LIMITS, ...limits },
+	});
 
 const dailyLoss = (value: string) => ({
 	dailyLoss: { unit: DailyLossUnit.Amount, value },
@@ -115,6 +129,7 @@ describe("todayText", () => {
 			warnings: [],
 			room: "$40.00 left before your daily limit.",
 			needsRules: false,
+			missing: null,
 		});
 	});
 
@@ -124,6 +139,7 @@ describe("todayText", () => {
 			warnings: ["Daily loss limit reached.", "Trade limit reached."],
 			room: null,
 			needsRules: false,
+			missing: null,
 		});
 	});
 
@@ -133,6 +149,7 @@ describe("todayText", () => {
 			warnings: [],
 			room: "Your room left today is unknown. 1 closed trade today has no P&L.",
 			needsRules: false,
+			missing: null,
 		});
 	});
 
@@ -153,11 +170,82 @@ describe("todayText", () => {
 			warnings: [],
 			room: null,
 			needsRules: true,
+			missing: null,
 		});
 		expect(text(evaluate(history([loss], { maxTradesPerDay: 3 })))).toEqual({
 			warnings: [],
 			room: "2 trades left today.",
 			needsRules: true,
+			missing: null,
 		});
+	});
+});
+
+describe("todayText of a prop account", () => {
+	const LIMITS = { startingBalance: "10000", overallLossLimit: "1000" };
+	const loss = closed(1, JUST_NOW, -60);
+	const old = (netPnl: number | null) =>
+		closed(2, "2025-01-03T02:59:00Z", netPnl);
+	const say = (
+		trades: ComplianceTrade[],
+		limits: Partial<PropLimits> = LIMITS,
+		rules: Omit<RiskRules, "v"> | undefined = dailyLoss("100"),
+	) => text(evaluate(history(trades, rules), [], limits));
+
+	it("says what is left today and overall, from all closed trades", () => {
+		expect(say([loss, old(-200)]).room).toBe(
+			"$40.00 left today, $740.00 overall.",
+		);
+	});
+
+	it("does not move the overall limit up with a profit", () => {
+		// A trailing limit would leave $1,000 after a new high.
+		expect(say([loss, old(500)]).room).toBe(
+			"$40.00 left today, $1,440.00 overall.",
+		);
+	});
+
+	it("does not count open results", () => {
+		const facts = history([loss], dailyLoss("100"));
+		const found = evaluate(facts, [price("-900", JUST_NOW)], LIMITS);
+		expect(text(found).room).toBe("$40.00 left today, $940.00 overall.");
+	});
+
+	it("says nothing about room today when the overall limit is reached", () => {
+		expect(say([loss, old(-940)])).toMatchObject({
+			warnings: ["Overall loss limit reached."],
+			room: null,
+		});
+	});
+
+	it("keeps the overall room when the daily limit is reached", () => {
+		expect(say([loss], LIMITS, dailyLoss("60"))).toMatchObject({
+			warnings: ["Daily loss limit reached."],
+			room: "$940.00 left overall.",
+		});
+	});
+
+	it("shows the overall room without rules, and still offers them", () => {
+		const facts = history([loss]);
+		expect(text(evaluate(facts, [], LIMITS))).toMatchObject({
+			room: "$940.00 left overall.",
+			needsRules: true,
+		});
+	});
+
+	it("names the missing field of the account", () => {
+		expect(say([loss], { overallLossLimit: "1000" })).toMatchObject({
+			room: "$40.00 left before your daily limit.",
+			missing: "Your overall room needs the starting balance of this account.",
+		});
+		expect(say([loss], { profitTarget: "500" }).missing).toBe(
+			"Your overall room needs the starting balance and the overall loss limit of this account.",
+		);
+	});
+
+	it("is unknown, not a number, when a closed trade has no result", () => {
+		expect(say([loss, old(null)]).room).toBe(
+			"$40.00 left before your daily limit. Your overall room is unknown. 1 closed trade has no result.",
+		);
 	});
 });

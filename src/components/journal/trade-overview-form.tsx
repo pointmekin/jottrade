@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { FoldedFields } from "@/components/journal/trade-risk-fields";
+import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

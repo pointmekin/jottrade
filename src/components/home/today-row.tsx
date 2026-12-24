@@ -2,15 +2,20 @@ import { Link } from "@tanstack/react-router";
 import { HoverDetail } from "@/components/hover-detail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
-import { useHomeToday } from "@/hooks/use-home";
 import { useNow } from "@/hooks/use-now";
+import { useHomeToday } from "@/hooks/use-today";
 import { BROKER_SYNC_STALE_MS } from "@/lib/broker-connection";
 import { formatMoney, roundCents } from "@/lib/currency";
 import type { HomeToday } from "@/lib/home-today";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { describePriceAge } from "@/lib/open-position";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
-import { leftOutText, todayDetail, todayText } from "@/lib/today-text";
+import {
+	hasLossRoom,
+	leftOutText,
+	todayDetail,
+	todayText,
+} from "@/lib/today-text";
 import { cn } from "@/lib/utils";
 import { HomeQuery } from "./home-query";
 
@@ -26,7 +31,11 @@ function TodayDetail({ today, now }: { today: HomeToday; now: number }) {
 
 function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 	const currency = useCurrency();
-	const { warnings, room, needsRules } = todayText(today, currency, now);
+	const { warnings, room, needsRules, missing } = todayText(
+		today,
+		currency,
+		now,
+	);
 	return (
 		<p className="text-base text-muted-foreground">
 			{warnings.map((warning) => (
@@ -35,6 +44,14 @@ function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 				</span>
 			))}
 			{room}{" "}
+			{missing && (
+				<>
+					{missing}{" "}
+					<Link to="/settings/accounts" className={cn(LINK_CLASS, "mr-2")}>
+						Edit account
+					</Link>{" "}
+				</>
+			)}
 			{needsRules && (
 				<>
 					No daily loss limit yet.{" "}
@@ -50,7 +67,7 @@ function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 function Today({ today }: { today: HomeToday }) {
 	const currency = useCurrency();
 	const now = useNow();
-	const { closed, open, rules } = today;
+	const { closed, open, rules, overall } = today;
 	const total = roundCents(closed.result + open.result);
 	const leftOut = leftOutText(today);
 	const isStale =
@@ -78,9 +95,9 @@ function Today({ today }: { today: HomeToday }) {
 						` The open prices are ${describePriceAge(open.readAt, now)}.`}
 				</p>
 			)}
-			{rules && (
+			{(rules || overall) && (
 				<p role="note" className="mt-1 max-w-prose text-xs text-faint">
-					{rules.dailyLoss && "What is left counts closed trades only. "}
+					{hasLossRoom(today) && "What is left counts closed trades only. "}
 					{RULES_DISCLAIMER}
 				</p>
 			)}
