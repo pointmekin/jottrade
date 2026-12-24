@@ -3,6 +3,7 @@ import { resolveInstrumentSpec } from "@/lib/instruments";
 import { TRADE_SIDE_LABEL, TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import {
+	calculateInitialRisk,
 	isPositive,
 	isStopOnLossSide,
 	needsExternalRate,
@@ -49,4 +50,18 @@ export function moreTitle(
 	].filter((name) => name !== false);
 	const text = `${names.join(", ")} and note`;
 	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function planOf(values: TradeCaptureValues, accountCurrency: string) {
+	try {
+		return calculateInitialRisk({ ...values, accountCurrency });
+	} catch {
+		return null;
+	}
+}
+
+/** The initial risk in account money, or null when it is unknown. */
+export function plannedRiskOf(values: TradeCaptureValues, currency: string) {
+	const amount = planOf(values, currency)?.initialRiskAmount;
+	return amount ? Number(amount) : null;
 }

@@ -6,12 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useRuleCheck } from "@/hooks/use-rule-check";
-import {
-	hasViolation,
-	RuleOutcome,
-	type RuleResult,
-} from "@/lib/risk-rule-evaluation";
+import { useRulePreview } from "@/hooks/use-rule-preview";
+import { isOverOnlyTogether, type PreviewResult } from "@/lib/combined-risk";
+import { hasViolation, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { formatRuleDay } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { keptRulesText, ruleSentenceOf } from "@/lib/rule-check-text";
@@ -29,9 +26,12 @@ export function RuleCheckPreview({
 	const noteId = useId();
 	const { accounts } = useAccounts();
 	const account = accounts.find((item) => item.id === portfolioId);
-	const { entryDate, query, check } = useRuleCheck(values, portfolioId);
+	const { entryDate, query, check, lines, isPending } = useRulePreview(
+		values,
+		portfolioId,
+	);
 	if (!entryDate) return null;
-	if (query.isPending)
+	if (isPending)
 		return (
 			<Skeleton className="h-5 w-full">
 				<span className="sr-only">Checking rules…</span>
@@ -51,7 +51,7 @@ export function RuleCheckPreview({
 				</Button>
 			</div>
 		);
-	if (!check?.version || !check.timezone || !check.dayKey)
+	if (!query.data || !check?.version || !check.timezone || !check.dayKey)
 		return (
 			<p className="text-sm text-muted-foreground">
 				No rules for this account.{" "}
@@ -68,10 +68,17 @@ export function RuleCheckPreview({
 		<section aria-label="Rule check" className="space-y-1.5 text-sm">
 			<p className="text-muted-foreground">Your rules</p>
 			<OpenRuleList
-				outcomes={check.outcomes}
+				outcomes={lines}
 				currency={query.data.currency}
 				timeZone={timezone}
 			/>
+			{lines.some(isOverOnlyTogether) && (
+				<p className="text-muted-foreground">
+					The saved check reads this trade alone, so it does not count your open
+					trades.
+				</p>
+			)}
+			{/* The server keeps a reason only with a rule that this trade breaks alone. */}
 			{hasViolation(check) && (
 				<div className="space-y-1.5 pt-1">
 					<Label htmlFor={noteId}>Why take it anyway? (optional)</Label>
@@ -91,7 +98,7 @@ export function RuleCheckPreview({
 					About this check
 				</summary>
 				<p className="mt-1">
-					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${timezone}, rules v${check.version}. Each rule reads this trade alone.`}
+					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${timezone}, rules v${check.version}. The saved check reads this trade alone.`}
 				</p>
 				<p role="note" className="mt-1">
 					{RULES_DISCLAIMER}
@@ -107,7 +114,7 @@ function OpenRuleList({
 	currency,
 	timeZone,
 }: {
-	outcomes: RuleResult[];
+	outcomes: PreviewResult[];
 	currency: string;
 	timeZone: string;
 }) {

@@ -2,21 +2,12 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useOpenRisk } from "@/hooks/use-open-risk";
 import { useRuleCheck } from "@/hooks/use-rule-check";
-import { formatMoney, roundCents } from "@/lib/currency";
-import { stopSideError, unitOf } from "@/lib/log-trade";
-import {
-	type OpenRisk,
-	openTradesOf,
-	sumRisk,
-	togetherText,
-} from "@/lib/open-risk";
-import type { RiskRules } from "@/lib/risk-rules";
+import { formatMoney } from "@/lib/currency";
+import { plannedRiskOf, planOf, stopSideError, unitOf } from "@/lib/log-trade";
+import { openTradesOf, togetherText } from "@/lib/open-risk";
 import { missingForRisk, suggestSize } from "@/lib/suggested-size";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
-import {
-	calculateInitialRisk,
-	calculatePlannedRewardRisk,
-} from "@/lib/trade-risk";
+import { calculatePlannedRewardRisk } from "@/lib/trade-risk";
 
 const EMPTY = "–";
 const TIME = new Intl.DateTimeFormat("en-GB", {
@@ -33,14 +24,6 @@ function openedAt(iso: string) {
 	const time = TIME.format(date);
 	const isToday = date.toDateString() === new Date().toDateString();
 	return isToday ? time : `${DAY.format(date)}, ${time}`;
-}
-
-function planOf(values: TradeCaptureValues, accountCurrency: string) {
-	try {
-		return calculateInitialRisk({ ...values, accountCurrency });
-	} catch {
-		return null;
-	}
 }
 
 /** The risk, its share of the balance and the reward, updated while the trader types. */
@@ -109,17 +92,13 @@ export function RiskAgainstAccount({
 	if (!openRisk.data) return null;
 	const unit = unitOf(values.symbol);
 	const inSymbol = openTradesOf(openRisk.data, values.symbol);
-	const amount = planOf(values, currency)?.initialRiskAmount;
-	const risk = amount ? Number(amount) : null;
+	const risk = plannedRiskOf(values, currency);
 	const together = togetherText(
 		inSymbol,
 		{ side: values.side, quantity: values.quantity, risk, unit },
 		currency,
 		openedAt,
 	);
-	const isOver =
-		risk !== null &&
-		isOverTradeLimit(query.data?.version?.rules, inSymbol, risk, values);
 	const suggestion =
 		query.data && !missingForRisk(values, currency)
 			? suggestSize(values, query.data, openRisk.data)
@@ -136,32 +115,8 @@ export function RiskAgainstAccount({
 					{`Up to ${suggestion.size} ${unit} keeps you inside your loss limits`}
 				</Button>
 			)}
-			{together && (
-				<p>
-					{together}
-					{isOver && " That is over your limit for one trade."}
-				</p>
-			)}
+			{together && <p>{together}</p>}
 			{suggestion && "reason" in suggestion && <p>{suggestion.reason}</p>}
 		</>
-	);
-}
-
-// The stored rule check reads one trade alone, so this stays a sentence and not a broken rule.
-function isOverTradeLimit(
-	rules: RiskRules | undefined,
-	inSymbol: OpenRisk[],
-	risk: number,
-	values: TradeCaptureValues,
-) {
-	const held = sumRisk(inSymbol);
-	if (!rules || !inSymbol.length || held === null) return false;
-	const total = held + risk;
-	const balance = Number(values.balanceAccount);
-	return (
-		roundCents(total) > Number(rules.maxTradeRiskAmount ?? Infinity) ||
-		(balance > 0 &&
-			roundCents((total / balance) * 100) >
-				Number(rules.maxTradeRiskPercent ?? Infinity))
 	);
 }

@@ -360,36 +360,4 @@ describe("suggested size and open trades", () => {
 		expect(screen.getByText("Add a stop to see your risk.")).toBeTruthy();
 		expect(screen.queryByText(/keeps you inside/)).toBeNull();
 	});
-
-	it("adds an open trade in the same symbol, in both forms", async () => {
-		vi.mocked(getOpenRisk).mockResolvedValue([
-			{
-				id: 1,
-				symbol: "EURUSDm",
-				side: "LONG",
-				entryDate: "2026-10-09T12:58:00.000Z",
-				quantity: 0.4,
-				risk: 400,
-			},
-		]);
-		const text =
-			/Together 0\.6 lots, \$600\.00 at risk\. That is over your limit for one trade\./;
-		setup(<TradeEntryForm />);
-		fillEurusd("0.2");
-		expect(await screen.findByText(text)).toBeTruthy();
-		cleanup();
-		setup(
-			<CommandPreview
-				intent={
-					{
-						...trade,
-						params: { ...trade.params, quantity: "0.2" },
-					} as WriteIntent
-				}
-				onBack={vi.fn()}
-				onSuccess={vi.fn()}
-			/>,
-		);
-		expect(await screen.findByText(text)).toBeTruthy();
-	});
 });

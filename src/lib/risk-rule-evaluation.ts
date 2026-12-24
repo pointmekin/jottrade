@@ -121,11 +121,11 @@ export type StoredRuleCheck = z.infer<typeof ruleCheckSchema>;
 
 export const RULES_UNREADABLE = "Rules could not be read";
 
-export const brokenRulesOf = (check: Pick<RuleCheck, "outcomes">) =>
-	check.outcomes.filter((item) => item.outcome === RuleOutcome.Violated);
+export const brokenRulesOf = <Result extends RuleResult>(outcomes: Result[]) =>
+	outcomes.filter((item) => item.outcome === RuleOutcome.Violated);
 
 export const hasViolation = (check: Pick<RuleCheck, "outcomes">) =>
-	brokenRulesOf(check).length > 0;
+	brokenRulesOf(check.outcomes).length > 0;
 
 const NO_BALANCE = "Day-start balance unavailable";
 

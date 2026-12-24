@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useRuleCheck } from "@/hooks/use-rule-check";
+import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
@@ -232,7 +232,7 @@ function TradeEntryCapture({
 	}, [form, schedule, isMoved]);
 	const observed = useWatch({ control: form.control });
 	const values = { ...form.getValues(), ...observed };
-	const { check, notifyStored } = useRuleCheck(values, account?.id);
+	const { lines, notifyStored } = useRulePreview(values, account?.id);
 	const save = useSaveTrade({ account, draft, notifyStored, onSuccess });
 	const discard = () => {
 		draft.discard();
@@ -351,7 +351,7 @@ function TradeEntryCapture({
 						{!isNoticeFirst && notice}
 					</div>
 					<LogTradeFooter
-						brokenCount={check ? brokenRulesOf(check).length : 0}
+						broken={brokenRulesOf(lines)}
 						isSaving={save.isPending}
 						isDisabled={!account}
 						canKeepDraft={hasDraftContent(values) && !hasDraftProblem}
