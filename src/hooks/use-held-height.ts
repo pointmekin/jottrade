@@ -10,9 +10,12 @@ export function useHeldHeight<T extends HTMLElement>(isLoading: boolean) {
 		isLoading,
 	});
 	useLayoutEffect(() => {
-		const { element, height } = held.current;
+		const { element, height, isLoading: wasLoading } = held.current;
 		held.current.isLoading = isLoading;
-		if (element) element.style.minHeight = isLoading ? `${height}px` : "";
+		if (!element) return;
+		element.style.minHeight = isLoading ? `${height}px` : "";
+		// The last answer can keep the height, and then the observer stays silent.
+		if (wasLoading && !isLoading) held.current.height = element.offsetHeight;
 	});
 	return useCallback((element: T | null) => {
 		if (!element) return;

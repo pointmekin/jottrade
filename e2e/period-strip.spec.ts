@@ -121,6 +121,8 @@ test.describe("in a tall window", () => {
 	});
 
 	test("a new period keeps the scroll position on Home", async ({ page }) => {
+		// Home is shorter than Trades, and it must scroll here.
+		await page.setViewportSize({ width: 1280, height: 700 });
 		await signIn(page, SeedUser.Sam);
 		await open(page, "/home?period=all");
 		await expect(
