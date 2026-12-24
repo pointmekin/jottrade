@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useWasOpened } from "@/hooks/use-was-opened";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
@@ -72,7 +72,7 @@ export function TradeDetailContent({
 			</aside>
 			<TradeMore
 				trade={trade}
-				isOpen={isMoreOpen ?? !hasPriceLine(trade)}
+				choice={isMoreOpen}
 				onOpenChange={onMoreOpenChange}
 				onUngrouped={onDeleted}
 			/>
@@ -88,17 +88,20 @@ function moreLabel(trade: Trade) {
 
 function TradeMore({
 	trade,
-	isOpen,
+	choice,
 	onOpenChange,
 	onUngrouped,
 }: {
 	trade: OwnedTrade;
-	isOpen: boolean;
+	choice: boolean | null;
 	onOpenChange: (isOpen: boolean) => void;
 	onUngrouped: () => void;
 }) {
 	const queryClient = useQueryClient();
 	const panelId = useId();
+	// Read once per trade: a new stop or exit gives a price line, and must not close the form in use.
+	const [isOpenByDefault] = useState(!hasPriceLine(trade));
+	const isOpen = choice ?? isOpenByDefault;
 	const wasOpened = useWasOpened(isOpen);
 	const refreshTrade = () => {
 		queryClient.invalidateQueries({ queryKey: [QueryKey.Trades] });
