@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";
+import { useWasOpened } from "@/hooks/use-was-opened";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import { plural } from "@/lib/risk-rule-format";
@@ -98,6 +99,7 @@ function TradeMore({
 }) {
 	const queryClient = useQueryClient();
 	const panelId = useId();
+	const wasOpened = useWasOpened(isOpen);
 	const refreshTrade = () => {
 		queryClient.invalidateQueries({ queryKey: [QueryKey.Trades] });
 		queryClient.invalidateQueries({ queryKey: [QueryKey.Trade] });
@@ -119,7 +121,7 @@ function TradeMore({
 				/>
 			</button>
 			<div id={panelId} hidden={!isOpen}>
-				{isOpen && (
+				{wasOpened && (
 					<div className="mt-4 grid gap-x-10 gap-y-8 xl:grid-cols-2">
 						<div className="min-w-0 space-y-4">
 							<GroupedPosition trade={trade} onUngrouped={onUngrouped} />

@@ -45,10 +45,11 @@ const AVERAGED: Partial<Record<PriceLevelKind, string>> = {
 	[PriceLevelKind.Exit]: "Average exit",
 };
 
-function levelName(level: PriceLevel, trade: Trade) {
+function levelName(level: PriceLevel, moments: Moment[]) {
+	const isAverage = (kind: PriceLevelKind) =>
+		moments.filter((moment) => moment.kind === kind).length > 1;
 	const names = level.kinds.map(
-		(kind) =>
-			((trade.executionCount ?? 0) > 2 && AVERAGED[kind]) || LEVEL_NAME[kind],
+		(kind) => (isAverage(kind) && AVERAGED[kind]) || LEVEL_NAME[kind],
 	);
 	return names
 		.map((name, index) => (index ? name.toLowerCase() : name))
@@ -126,7 +127,7 @@ function scaleOf(prices: number[]) {
 function describe(levels: PriceLevel[], moments: Moment[], trade: Trade) {
 	const prices = levels.map(
 		(level) =>
-			`${levelName(level, trade)} ${formatInstrumentPrice(level.text, trade.symbol)}`,
+			`${levelName(level, moments)} ${formatInstrumentPrice(level.text, trade.symbol)}`,
 	);
 	const times = moments.map(
 		({ kind, at, label }) =>
@@ -257,7 +258,7 @@ export function TradePriceLine({
 							style={{ top: labels[index] }}
 						>
 							<div className="whitespace-nowrap text-faint">
-								{levelName(level, trade)}
+								{levelName(level, moments)}
 							</div>
 							<div className="whitespace-nowrap text-muted-foreground">
 								{formatInstrumentPrice(level.text, trade.symbol)}

@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DisclosureLine } from "@/components/journal/disclosure-line";
 import { TradeFacts } from "@/components/journal/trade-facts";
 import { TradeListNav } from "@/components/journal/trade-list-nav";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
@@ -147,6 +148,30 @@ describe("the price line", () => {
 			/>,
 		);
 		expect(await screen.findByText("Exit 1.11 USD")).toBeTruthy();
+		expect(screen.getByText("Entry")).toBeTruthy();
+	});
+
+	it("says that the entry of two entry fills is an average", async () => {
+		const fill = { quantity: "1", fee: "0", editRevision: 1, kind: "entry" };
+		vi.mocked(getPositionExecutions).mockResolvedValue({
+			fills: ["1.09", "1.11"].map((price, id) => ({
+				...fill,
+				id,
+				price,
+				executedAt: new Date(2026, 8, 1, 8 + id),
+			})),
+		} as unknown as Awaited<ReturnType<typeof getPositionExecutions>>);
+		show(
+			<TradePriceLine
+				trade={{
+					...bare,
+					status: TradeStatus.Open,
+					targetPrice: "1.12",
+					executionCount: 2,
+				}}
+			/>,
+		);
+		expect(await screen.findByText("Average entry")).toBeTruthy();
 	});
 
 	it("has no time for a pending trade", () => {
@@ -195,6 +220,27 @@ describe("the facts", () => {
 		expect(screen.getByRole("group", { name: "Exit price" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(screen.getByLabelText("Trade facts")).toBeTruthy();
+	});
+});
+
+describe("a line that opens", () => {
+	it("keeps what the trader typed when it closes", () => {
+		show(
+			<DisclosureLine label="Playbook" value="Not checked">
+				<input aria-label="Answer" />
+			</DisclosureLine>,
+		);
+		const line = screen.getByRole("button", { name: "Playbook Not checked" });
+		expect(screen.queryByLabelText("Answer")).toBeNull();
+		fireEvent.click(line);
+		fireEvent.change(screen.getByLabelText("Answer"), {
+			target: { value: "Followed" },
+		});
+		fireEvent.click(line);
+		fireEvent.click(line);
+		expect(screen.getByLabelText<HTMLInputElement>("Answer").value).toBe(
+			"Followed",
+		);
 	});
 });
 

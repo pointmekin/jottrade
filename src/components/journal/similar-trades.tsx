@@ -6,12 +6,13 @@ import { useCurrency } from "@/hooks/use-currency";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { formatMoney } from "@/lib/currency";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
-import { JournalView } from "@/lib/journal-search";
+import { CLEARED_TRADE_FILTERS, JournalView } from "@/lib/journal-search";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { PeriodPreset } from "@/lib/period";
 import { QueryKey } from "@/lib/query-keys";
 import { plural } from "@/lib/risk-rule-format";
 import { TRADE_SIDE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
+import type { TradeListSearch } from "@/lib/trade-list";
 import { calculateRealizedR } from "@/lib/trade-risk";
 import { rText } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
@@ -44,8 +45,13 @@ export function SimilarTrades({
 	);
 	const total =
 		(query.data?.total ?? 0) - (trade.status === TradeStatus.Closed ? 1 : 0);
+	// The Trades page keeps each scope param that a link leaves out, so this link clears them.
 	const listSearch = {
+		...CLEARED_TRADE_FILTERS,
 		...filter,
+		savedView: undefined,
+		dateFrom: undefined,
+		dateTo: undefined,
 		period: PeriodPreset.All,
 		view: JournalView.Trades,
 	};
@@ -104,7 +110,7 @@ function SimilarRow({
 }: {
 	trade: Trade;
 	currency: string;
-	search: Record<string, string>;
+	search: TradeListSearch;
 }) {
 	const result = toNumber(trade.netPnl);
 	const realizedR = calculateRealizedR(trade, currency);
