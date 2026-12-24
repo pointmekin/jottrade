@@ -42,10 +42,11 @@ export function ReviewEditor({
 }) {
 	const { portfolioId, kind } = scope;
 	const numbersId = useId();
+	const promptsId = useId();
+	const fieldId = (prompt: OtherPrompt) => `${promptsId}-${prompt}`;
 	const editor = useReviewEditor(review, scope);
 	const { isComplete, isFinishing, autosave } = editor;
 	const [opened, setOpened] = useState<OtherPrompt[]>([]);
-	const [focused, setFocused] = useState<OtherPrompt>();
 	const [hasEdited, setHasEdited] = useState(false);
 	const isWeek = kind === ReviewKind.Weekly;
 	const unit = isWeek ? "week" : "day";
@@ -78,7 +79,7 @@ export function ReviewEditor({
 			<ReviewPrompt
 				key={prompt}
 				label={OTHER_PROMPTS[prompt]}
-				autoFocus={focused === prompt}
+				fieldId={fieldId(prompt)}
 				onFocus={() => keepOpen(prompt)}
 				{...field(prompt)}
 			/>
@@ -135,10 +136,8 @@ export function ReviewEditor({
 					{!isReadOnly && (
 						<AnotherPrompt
 							hidden={OTHER_PROMPT_KEYS.filter((prompt) => !isShown(prompt))}
-							onOpen={(prompt) => {
-								keepOpen(prompt);
-								setFocused(prompt);
-							}}
+							fieldId={fieldId}
+							onOpen={keepOpen}
 						/>
 					)}
 				</div>

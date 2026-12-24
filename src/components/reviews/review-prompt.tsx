@@ -4,30 +4,31 @@ import { cn } from "@/lib/utils";
 
 /** One question and the answer of the trader. A written answer has no box until you point at it. */
 export function ReviewPrompt({
+	fieldId,
 	label,
 	value,
 	placeholder,
 	readOnly,
 	className,
-	autoFocus,
 	children,
 	onChange,
 	onFocus,
 	onBlur,
 }: {
+	fieldId?: string;
 	label: string;
 	value: string;
 	placeholder?: string;
 	readOnly: boolean;
 	className?: string;
-	autoFocus?: boolean;
 	/** Between the question and the answer. */
 	children?: React.ReactNode;
 	onChange: (value: string) => void;
 	onFocus?: FocusEventHandler;
 	onBlur: () => void;
 }) {
-	const id = useId();
+	const ownId = useId();
+	const id = fieldId ?? ownId;
 	// Read once, so the box does not disappear while the first words are typed.
 	const [wasWritten] = useState(value !== "");
 	return (
@@ -42,7 +43,6 @@ export function ReviewPrompt({
 				placeholder={placeholder}
 				readOnly={readOnly}
 				maxLength={10000}
-				autoFocus={autoFocus}
 				className={cn(
 					"mt-1 min-h-9",
 					(wasWritten || readOnly) &&
