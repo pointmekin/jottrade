@@ -33,7 +33,7 @@ export function TradeRows({
 						search={{ ...scope, status: TradeStatus.Closed, ...search }}
 						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
 					>
-						<span className="w-14 shrink-0 text-faint">
+						<span className="min-w-14 shrink-0 text-faint">
 							{dayText(trade.closedAt)}
 						</span>
 						<span className="shrink-0">

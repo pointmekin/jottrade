@@ -10,8 +10,10 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FocusRow } from "@/components/home/focus-row";
+import { ScopeNotice } from "@/components/home/scope-notice";
 import { TodayRow } from "@/components/home/today-row";
 import { ViolationList } from "@/components/insights/rule-violations";
+import type { HomeSummary } from "@/hooks/use-home";
 import type { HomeToday } from "@/lib/home-today";
 import type { RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
@@ -271,4 +273,29 @@ describe("ViolationList", () => {
 		setup(<ViolationList violations={[]} />);
 		expect(screen.getByText("No violations in this period.")).toBeTruthy();
 	});
+});
+
+describe("an account with only open trades", () => {
+	const summary = {
+		scope: { isFiltered: false, excludedAdjustments: 0 },
+		stats: { totalTrades: 0 },
+	} as HomeSummary;
+
+	it.each([
+		[true, "No closed trades yet", 0],
+		[false, "No closed trades in this period", 1],
+	])(
+		"offers all time only for a shorter period (all time: %s)",
+		(isAllTime, title, buttons) => {
+			setup(
+				<ScopeNotice
+					summary={summary}
+					isAllTime={isAllTime}
+					onClear={vi.fn()}
+				/>,
+			);
+			expect(screen.getByRole("heading").textContent).toBe(title);
+			expect(screen.queryAllByRole("button")).toHaveLength(buttons);
+		},
+	);
 });

@@ -7,6 +7,7 @@ import { useOpenPositions } from "@/hooks/use-home";
 import { useNow } from "@/hooks/use-now";
 import { Broker } from "@/lib/broker";
 import { formatMoney } from "@/lib/currency";
+import { CLEARED_TRADE_FILTERS, toPeriodSearch } from "@/lib/journal-search";
 import { describePriceAge } from "@/lib/open-position";
 import { PeriodPreset } from "@/lib/period";
 import { TradeStatus } from "@/lib/trade";
@@ -15,6 +16,14 @@ import { HomeQuery } from "./home-query";
 import { OpenPositionRow } from "./open-position-row";
 
 const FIRST_SIZE = 5;
+
+/** Without the filters of Home, because Trades keeps each one that is not named here. */
+const OPEN_GROUP = {
+	...CLEARED_TRADE_FILTERS,
+	...toPeriodSearch({ preset: PeriodPreset.All }),
+	savedView: undefined,
+	status: TradeStatus.Open,
+};
 
 function riskText(positions: OpenPosition[], currency: string) {
 	const known = positions.flatMap(({ risk }) => (risk === null ? [] : [risk]));
@@ -61,7 +70,7 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 					{positions.length ? (
 						<Link
 							to="/trades"
-							search={{ status: TradeStatus.Open, period: PeriodPreset.All }}
+							search={OPEN_GROUP}
 							aria-label={`Open, ${positions.length}. Show in Trades`}
 							className="underline-offset-4 hover:underline"
 						>

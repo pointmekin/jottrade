@@ -102,7 +102,7 @@ function Result({
 	const { stats } = summary;
 	const figure = {
 		[LineUnit.Money]: format(stats.totalPnL, true),
-		[LineUnit.R]: format(points.at(-1)?.value ?? 0, true),
+		[LineUnit.R]: trades?.withR ? format(points.at(-1)?.value ?? 0, true) : "—",
 		[LineUnit.Balance]: format(stats.totalBalance, false),
 	}[unit];
 	const toggle = (next: LineUnit) => (isOn: boolean) =>
@@ -129,6 +129,11 @@ function Result({
 					/>
 				</div>
 			</div>
+			{unit === LineUnit.Money && (
+				<p className="text-sm text-muted-foreground">
+					Trades only, without deposits and withdrawals.
+				</p>
+			)}
 			{isBalance && <BalanceNote summary={summary} />}
 			{isInR && trades && <RNote trades={trades} />}
 			<div className="mt-3">

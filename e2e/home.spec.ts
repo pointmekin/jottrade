@@ -153,6 +153,9 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await log.getByLabel("Entry", { exact: true }).fill("100");
 	await log.getByLabel("Size, units").fill("2");
 	await log.getByLabel("Stop", { exact: true }).fill("90");
+	await log
+		.getByLabel("Confirm unit-based quantity: quote currency")
+		.fill("USD");
 	const overall = log.getByRole("region", { name: "Overall loss limit" });
 	await expect(overall).toContainText("left overall if this trade stops out.");
 	await expect(overall).toContainText("cannot stop orders at your broker");
