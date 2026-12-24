@@ -51,11 +51,11 @@ Future features must preserve a simple and intuitive core workflow. Desktop and 
 
 ## Brand Commitments
 
-The current product name is JotTrade. The interface should be minimal, clean, robust, intuitive, and customizable.
+The current product name is JotTrade. The idea in one line: the numbers are ink, your words are pen.
 
-Vercel's product interface is the primary design-language reference: restrained color, crisp hierarchy, compact navigation, thin dividers, information-dense operational layouts, and clear data presentation. The supplied dark Vercel Observability screenshots are the primary visual evidence.
+The interface is calm and neutral. Text, buttons and the chosen row are ink on a plain ground. Green and red mark results only. One blue, `pen`, marks what the trader wrote. Each screen has one large figure or one thing to do, and the rest is quiet text of the same size, with the details one press away. Type is one family, Instrument Sans, with IBM Plex Sans Thai for Thai.
 
-The supplied Lexend dashboard and Glide software-systems images are secondary inspiration. They may inform strong grid structure, technical precision, selective color, and information grouping, but must not override the Vercel-led language or turn the product into a marketing-page aesthetic.
+[DESIGN.md](DESIGN.md) is the only design source. [docs/design/structure.md](docs/design/structure.md) says which page answers which question.
 
 ## Evidence on Hand
 
@@ -64,8 +64,7 @@ The supplied Lexend dashboard and Glide software-systems images are secondary in
 - `src/server/importActions.ts` validates and imports mapped trades.
 - `src/db/schema.ts` defines private user, portfolio, trade, and strategy records.
 - `docs/research/2026-08-06-stonkjournal-feature-inventory.md` is the product-feature reference for StonkJournal. Its evidence labels and uncertainty notes must be preserved when drawing comparisons; it does not prove behavior hidden behind StonkJournal's login.
-- `/Users/dhanabordeemekintharanggur/Documents/Screenshots/Screenshot 2569-09-11 at 23.48.26.png` and `/Users/dhanabordeemekintharanggur/Documents/Screenshots/Screenshot 2569-09-11 at 23.48.16.png` capture the primary Vercel interface reference.
-- The supplied Lexend dark dashboard and Glide light software-systems images are secondary visual inspiration. Their temporary clipboard paths are deliberately omitted because they are not durable project assets.
+- `docs/design/screens/` shows the target design of each page, in dark and light.
 - No testimonials, customer claims, usage benchmarks, pricing claims, or third-party endorsements have been provided; future work must not fabricate them.
 
 ## Product Principles

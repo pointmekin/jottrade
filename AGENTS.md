@@ -93,6 +93,10 @@ Migrations live in `drizzle/`.
 
 Better Auth is configured in `src/lib/auth.ts` for the server and `src/lib/auth-client.ts` for the client. Access client session state through `authClient.useSession()`. Auth API routes are mounted under `/api/auth/*`.
 
+### Design
+
+[DESIGN.md](DESIGN.md) is the only design source: colour, type, density, charts and words. [docs/design/structure.md](docs/design/structure.md) says which page answers which question, and where a new feature goes. [docs/design/screens/](docs/design/screens/README.md) shows each page. Read them before a UI change. When a screen and an issue disagree, the issue is right.
+
 ### Components
 
 Shared shadcn/ui primitives live in `src/components/ui/`. Product components are grouped by feature under `src/components/`. Add shadcn components with `pnpx shadcn@latest add <component>` and preserve the existing new-york style.

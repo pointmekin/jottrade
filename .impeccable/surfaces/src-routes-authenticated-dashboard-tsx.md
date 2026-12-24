@@ -5,6 +5,8 @@ primary_target: "src/routes/_authenticated/dashboard.tsx"
 related_targets: ["src/routes/_authenticated/journal.tsx","src/routes/_authenticated/calendar.tsx","src/routes/_authenticated/strategies.tsx","src/routes/_authenticated/settings.tsx","src/routes/_unauthenticated/sign-in.tsx","src/routes/_unauthenticated/sign-up.tsx","src/routes/profile.tsx","src/components/app-sidebar.tsx","src/components/bottom-nav.tsx"]
 ---
 
+> Replaced by [DESIGN.md](../../DESIGN.md). Kept as a record. Do not follow it.
+
 Scope: every JotTrade product route and shared interface element. Mode: Operate. Preserve authentication, trade data, calculations, imports, mutations, routing, and both themes.
 
 ## Direction contract
