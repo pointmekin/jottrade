@@ -98,6 +98,8 @@ describe("DeleteTradeDialog", () => {
 				["position-executions"],
 				["group-suggestions"],
 				["calendar"],
+				["calendar-rule-breaks"],
+				["calendar-weekend"],
 				["daily-results"],
 				["analytics"],
 				["advanced-analytics"],

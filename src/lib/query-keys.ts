@@ -22,6 +22,8 @@ export const QueryKey = {
 	PositionExecutions: "position-executions",
 	GroupSuggestions: "group-suggestions",
 	Calendar: "calendar",
+	CalendarRuleBreaks: "calendar-rule-breaks",
+	CalendarWeekend: "calendar-weekend",
 	DailyResults: "daily-results",
 	Analytics: "analytics",
 	AdvancedAnalytics: "advanced-analytics",
@@ -58,6 +60,8 @@ const TRADE_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.PositionExecutions,
 	QueryKey.GroupSuggestions,
 	QueryKey.Calendar,
+	QueryKey.CalendarRuleBreaks,
+	QueryKey.CalendarWeekend,
 	QueryKey.DailyResults,
 	QueryKey.Analytics,
 	QueryKey.AdvancedAnalytics,
@@ -85,6 +89,7 @@ const ACCOUNT_ENTRY_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.RuleContext,
 	QueryKey.RuleToday,
 	QueryKey.RuleCompliance,
+	QueryKey.CalendarRuleBreaks,
 	QueryKey.Onboarding,
 ];
 
@@ -106,6 +111,7 @@ export const invalidateRiskRuleQueries = (queryClient: QueryClient) =>
 		QueryKey.RuleContext,
 		QueryKey.RuleToday,
 		QueryKey.RuleCompliance,
+		QueryKey.CalendarRuleBreaks,
 	]);
 
 export const invalidateImportQueries = (queryClient: QueryClient) =>

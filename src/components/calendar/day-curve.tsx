@@ -1,0 +1,94 @@
+import { useCurrency } from "@/hooks/use-currency";
+import { type CalendarDay, dayCurve } from "@/lib/calendar-days";
+import { hourLabel } from "@/lib/date";
+import { formatResult } from "./calendar-money";
+
+const HEIGHT = 100;
+const EDGE = 8;
+const HOUR = 60;
+const DAY_MINUTES = 24 * HOUR;
+const AXIS_HOURS = [0, 12, 24];
+
+const minuteOf = (at: Date) => at.getHours() * HOUR + at.getMinutes();
+
+const clock = (minute: number) =>
+	`${hourLabel(Math.floor(minute / HOUR)).slice(0, 2)}:${String(minute % HOUR).padStart(2, "0")}`;
+
+/** The result through one day. It moves in steps, when a trade closes. Today it stops at now. */
+export function DayCurve({
+	day,
+	isToday,
+}: {
+	day: CalendarDay;
+	isToday: boolean;
+}) {
+	const currency = useCurrency();
+	const points = dayCurve(day, minuteOf);
+	const last = points[points.length - 1];
+	if (!last) return null;
+	const totals = [0, ...points.map((point) => point.total)];
+	const top = Math.max(...totals);
+	const span = top - Math.min(...totals) || 1;
+	const y = (total: number) =>
+		EDGE + ((top - total) / span) * (HEIGHT - 2 * EDGE);
+	const end = isToday
+		? Math.max(minuteOf(new Date()), last.minute)
+		: DAY_MINUTES;
+	const steps = points.map(
+		({ minute, total }) => `H${minute}V${y(total).toFixed(1)}`,
+	);
+	const text = points
+		.map(
+			({ minute, total }) =>
+				`${clock(minute)} ${formatResult(total, currency)}`,
+		)
+		.join(", ");
+	return (
+		<div className="mt-4">
+			<div className="relative h-[84px]">
+				<svg
+					viewBox={`0 0 ${DAY_MINUTES} ${HEIGHT}`}
+					preserveAspectRatio="none"
+					role="img"
+					aria-label={`Result through the day: ${text}`}
+					className="absolute inset-0 size-full overflow-visible"
+				>
+					<line
+						x1="0"
+						x2={DAY_MINUTES}
+						y1={y(0)}
+						y2={y(0)}
+						className="stroke-pressed"
+						vectorEffect="non-scaling-stroke"
+					/>
+					<path
+						d={`M0 ${y(0).toFixed(1)}${steps.join("")}H${end}`}
+						fill="none"
+						className="stroke-foreground"
+						strokeWidth="1.6"
+						strokeLinejoin="round"
+						vectorEffect="non-scaling-stroke"
+					/>
+				</svg>
+				{isToday && (
+					<span
+						aria-hidden
+						className="absolute size-[7px] -translate-1/2 rounded-full bg-foreground"
+						style={{
+							left: `${(end / DAY_MINUTES) * 100}%`,
+							top: `${y(last.total)}%`,
+						}}
+					/>
+				)}
+			</div>
+			<div
+				aria-hidden
+				className="flex justify-between text-[11px] leading-4 text-faint tabular-nums"
+			>
+				{AXIS_HOURS.map((hour) => (
+					<span key={hour}>{hourLabel(hour)}</span>
+				))}
+			</div>
+		</div>
+	);
+}

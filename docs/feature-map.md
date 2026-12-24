@@ -34,7 +34,7 @@ To run one file: `npx vitest run src/test/<file>`.
 | `/trades` | `src/routes/_authenticated/trades.tsx` | Signed in | Search: the scope (see "Analysis scope"; `tags` are comma-separated tag ids, `tagMatch` is `any`/`all`), `view`, `page` (an integer from 1; a bad value reads as 1), `sort` (`entryDate`, `scopeDate`, `symbol`, `netPnl`, `returnPercent`) and `dir` (`asc`/`desc`), `intent=log` (`src/lib/journal-search.ts`). |
 | `/trades/$tradeId` | `src/routes/_authenticated/trades_.$tradeId.tsx` | Signed in | Trade page. |
 | `/dashboard`, `/journal`, `/journal/$tradeId` | `dashboard.tsx`, `journal.tsx`, `journal_.$tradeId.tsx` in the same folder | Signed in | Old addresses. Each redirects to `/home`, `/trades` or `/trades/$tradeId` with every search param and the hash. `/journal?view=funding` and `/journal?view=adjustments` open `/settings/accounts` with the entries of the active account. Keep them: bookmarks, saved links and the installed app use them. |
-| `/calendar` | `src/routes/_authenticated/calendar.tsx` | Signed in | Search: the scope (see "Analysis scope"), `year`, `month`. |
+| `/calendar` | `src/routes/_authenticated/calendar.tsx` | Signed in | Search: the scope (see "Analysis scope"), `year`, `month`, `day` (the chosen day). |
 | `/strategies` | `src/routes/_authenticated/strategies.tsx` | Signed in | |
 | `/reviews` | `src/routes/_authenticated/reviews.tsx` | Signed in | Search: `kind` (`daily`/`weekly`), `day`, `start`, `account`. |
 | `/settings` | `settings.tsx` (side menu), `settings.index.tsx` | Signed in | `ssr: false`. On a phone, the list of pages. From 768px up, it opens `/settings/accounts`. A hash that names a page (`#rules`) opens that page. |
@@ -261,11 +261,15 @@ It uses the connection, matching, review, balance check, cron job and disconnect
 
 ### Calendar
 
-- **Entry**: `/calendar`; month navigation. A user with no trades sees an empty state with "Log your first trade".
-- **Flows**: daily P&L per month; select a day → trade list (`DayTradesPopover.tsx`) → open a trade. A closed trade counts on its exit day, or its entry day when it has no exit. A position with fills puts the P&L of each exit on its exit day; a day before the final close shows the row as "Partial exit" and does not count it as a trade.
-- **Server**: `calendarActions.ts` (`getCalendarData`). Logic in `src/lib/calendar-days.ts`.
-- **Data**: reads `trades`, and the exit fills in `trade_executions`.
-- **Verification**: Unit `calendar-days.test.ts`, `position-metrics.test.ts`, `day-trades-popover.test.tsx`. E2E `totals.spec.ts` (day cells for February 2026 add up to the dashboard total, within the whole-unit rounding of the cells).
+- **Entry**: `/calendar`; the month arrows, "Today" and the period strip choose the month. It applies on this page only. A user with no trades sees an empty state with "Log your first trade".
+- **Month** (issue #139): `month-grid.tsx`, `month-day.tsx` and `month-header.tsx` in `src/components/calendar/`. A day shows the date, the result, and a flag when a rule was broken. The tint is 5% to 18% by the size of the result, against the largest day of the month. Trades won are in the tooltip. A narrow cell shows a short amount without the currency ("-15K"). Each week has its total at the right (below the week on a narrow screen), and the month has its total at the top. The week starts on the day of the review settings. Saturday and Sunday show only when the account has a trade or an exit on a weekend, in any month (`getHasWeekendTrades`). Arrow keys move between days, and Enter opens a day.
+- **Day panel**: `day-panel.tsx` shows the result, the line through the day (`day-curve.tsx`), the trades, the broken rules and the notes, beside the month from 1024px up and below it on a narrow screen. `DayPanel`, `DayTrades`, `DayRuleBreaks`, `DayNotes` and `DayCurve` read only props, so another page can use them. `day` in the address holds the choice; without it, the page opens on the last day with trades. "Review" opens the daily review, also for a day without trades.
+- **Rules of a day**: a closed trade counts on its exit day, or its entry day when it has no exit. A position with fills puts the P&L of each exit on its exit day. A day before the final close shows the row as "Partial exit" and does not count it as a trade; the day of the close shows "Last exit". A line under the month says that Trades counts a position once.
+- **Links**: the day, the week and the month open Trades with the same days and filters (`tradesOfDays`). A trade opens with the list of its day, so its arrows go through that day. A partial exit opens without a list, because Trades does not list it on that day.
+- **Broken rules**: `getCalendarRuleBreaks` uses the compliance check of Home and Reviews (`evaluateCompliance`), so imported trades are checked too. A filter keeps the breaks of the trades that match it.
+- **Server**: `calendarActions.ts` (`getCalendarData`, `getCalendarRuleBreaks`, `getHasWeekendTrades`), `src/db/calendar-days.ts`. Client: `src/hooks/use-calendar-month.ts`. Logic in `src/lib/calendar-days.ts`.
+- **Data**: reads `trades`, the exit fills in `trade_executions`, `risk_rule_versions`, `cash_flows` and the week start in `portfolios`.
+- **Verification**: Unit `calendar-days.test.ts`, `calendar-month.test.tsx`, `position-metrics.test.ts`. DB (verify) `daily-results.integration.test.ts` (each day, week and month equals `getTrades` in three time zones, with and without a filter; weekend by time zone; broken rules by day and filter; another user reads nothing). E2E `calendar.spec.ts` (the day, week and month links give the same totals in Trades; the period stays; keyboard; 320px; a failed load), `totals.spec.ts`, `scope.spec.ts`.
 
 ### Strategies
 

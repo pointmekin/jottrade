@@ -1,0 +1,268 @@
+import { Link } from "@tanstack/react-router";
+import { format, parseISO } from "date-fns";
+import type { Ref } from "react";
+import { useCurrency } from "@/hooks/use-currency";
+import {
+	type CalendarDay,
+	type CalendarTrade,
+	daySummaryLabel,
+	hasResult,
+	type RuleBreak,
+	tradesOfDays,
+} from "@/lib/calendar-days";
+import type { ScopeSearch } from "@/lib/journal-search";
+import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { ReviewKind } from "@/lib/review";
+import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
+import { RULE_LABEL } from "@/lib/risk-rule-format";
+import { ruleLineOf } from "@/lib/rule-check-text";
+import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
+import { toTradeListSearch } from "@/lib/trade-list";
+import { cn } from "@/lib/utils";
+import { formatResult } from "./calendar-money";
+import { DayCurve } from "./day-curve";
+
+const TEXT_LINK =
+	"rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2.5";
+
+const timeOf = (trade: CalendarTrade) => format(trade.at, "HH:mm");
+
+const keyOf = (trade: CalendarTrade) =>
+	`${trade.id}-${trade.isPartialExit ? "partial" : "trade"}`;
+
+/** The list of the day holds each trade that closed or opened on it, but not one with only a partial exit. */
+const linkToTrade = (trade: CalendarTrade, date: string, search: ScopeSearch) =>
+	({
+		to: "/trades/$tradeId",
+		params: { tradeId: String(trade.id) },
+		search: trade.isPartialExit
+			? {}
+			: toTradeListSearch(tradesOfDays(search, date, date)),
+	}) as const;
+
+function exitMark(trade: CalendarTrade) {
+	if (trade.isPartialExit) return "Partial exit";
+	return trade.isFinalExit ? "Last exit" : null;
+}
+
+function TradeAmount({ trade }: { trade: CalendarTrade }) {
+	const currency = useCurrency();
+	if (trade.netPnl !== null)
+		return (
+			<span className={METRIC_TONE_CLASS[toneOf(trade.netPnl)]}>
+				{formatResult(trade.netPnl, currency)}
+			</span>
+		);
+	const isWaiting = trade.status && trade.status !== TradeStatus.Closed;
+	return (
+		<span className="text-muted-foreground">
+			{isWaiting && trade.status
+				? TRADE_STATUS_LABEL[trade.status]
+				: UNAVAILABLE}
+		</span>
+	);
+}
+
+/** The trades of one day, in the order in which they count. */
+export function DayTrades({
+	trades,
+	date,
+	search,
+}: {
+	trades: CalendarTrade[];
+	date: string;
+	search: ScopeSearch;
+}) {
+	return (
+		<ul className="-mx-2">
+			{trades.map((trade) => (
+				<li key={keyOf(trade)}>
+					<Link
+						{...linkToTrade(trade, date, search)}
+						className="flex min-h-[35px] items-center gap-3 rounded-sm px-2 py-1 text-sm hover:bg-hover pointer-coarse:min-h-10"
+					>
+						<span className="w-10 shrink-0 text-faint tabular-nums">
+							{timeOf(trade)}
+						</span>
+						<span className="flex min-w-0 flex-1 flex-wrap gap-x-1.5">
+							<span className="truncate">{trade.symbol}</span>
+							<span className="text-muted-foreground">
+								{TRADE_SIDE_LABEL[trade.side]}
+							</span>
+							{exitMark(trade) && (
+								<span className="text-faint">{exitMark(trade)}</span>
+							)}
+						</span>
+						<span className="shrink-0 tabular-nums">
+							<TradeAmount trade={trade} />
+						</span>
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** What the trader wrote about the trades of one day. */
+export function DayNotes({
+	trades,
+	date,
+	search,
+}: {
+	trades: CalendarTrade[];
+	date: string;
+	search: ScopeSearch;
+}) {
+	// A position can have two rows on one day: its entry and a partial exit.
+	const noted = trades.filter(
+		(trade, index) =>
+			trade.notes?.trim() &&
+			trades.findIndex((other) => other.id === trade.id) === index,
+	);
+	if (!noted.length) return null;
+	return (
+		<section aria-label="Notes" className="mt-4 border-t pt-4">
+			<h3 className="text-sm font-medium">Notes</h3>
+			{noted.map((trade) => (
+				<Link
+					key={trade.id}
+					{...linkToTrade(trade, date, search)}
+					className="group mt-2 block rounded-sm text-sm"
+				>
+					<span className="line-clamp-6 whitespace-pre-line text-pen underline-offset-4 group-hover:underline">
+						{trade.notes?.trim()}
+					</span>
+					<span className="text-xs text-faint">
+						{`${trade.symbol}, ${timeOf(trade)}`}
+					</span>
+				</Link>
+			))}
+		</section>
+	);
+}
+
+function breakText({ kind, limit, actual }: RuleBreak, currency: string) {
+	if (kind === RiskRuleKind.Cooldown)
+		return `${RULE_LABEL[kind]}: entry inside the ${limit} min wait`;
+	return ruleLineOf(
+		{
+			kind,
+			limit,
+			actual,
+			outcome: RuleOutcome.Violated,
+			reason: null,
+			until: null,
+		},
+		currency,
+		"UTC",
+	);
+}
+
+/** The rules that the day broke. Nothing when it broke none. */
+export function DayRuleBreaks({ breaks }: { breaks: RuleBreak[] }) {
+	const currency = useCurrency();
+	if (!breaks.length) return null;
+	return (
+		<section aria-label="Rules broken" className="mt-4">
+			<h3 className="text-sm font-medium">Rules broken</h3>
+			<ul className="mt-1 space-y-1 text-sm text-muted-foreground">
+				{breaks.map((item) => (
+					<li key={`${item.kind}-${item.tradeId}`}>
+						{item.tradeId ? (
+							<Link
+								to="/trades/$tradeId"
+								params={{ tradeId: String(item.tradeId) }}
+								className={TEXT_LINK}
+							>
+								{breakText(item, currency)}
+							</Link>
+						) : (
+							breakText(item, currency)
+						)}
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+interface DayPanelProps {
+	/** YYYY-MM-DD */
+	date: string;
+	day: CalendarDay | undefined;
+	breaks: RuleBreak[];
+	isToday: boolean;
+	/** The filters of the page. The links to Trades keep them. */
+	search: ScopeSearch;
+	isFiltered: boolean;
+	summaryRef?: Ref<HTMLDivElement>;
+}
+
+/** What happened on one day: the result, the line through the day, the trades, the broken rules and the notes. */
+export function DayPanel({
+	date,
+	day,
+	breaks,
+	isToday,
+	search,
+	isFiltered,
+	summaryRef,
+}: DayPanelProps) {
+	const currency = useCurrency();
+	const trades = [...(day?.trades ?? [])].sort(
+		(a, b) => a.at.getTime() - b.at.getTime(),
+	);
+	const isThisYear = date.slice(0, 4) === String(new Date().getFullYear());
+	return (
+		<section aria-label="Chosen day">
+			<div ref={summaryRef} aria-live="polite" className="scroll-mb-24">
+				<div className="flex items-baseline justify-between gap-3">
+					<h2 className="text-sm font-medium">
+						{format(
+							parseISO(date),
+							isThisYear ? "EEEE, MMM d" : "EEEE, MMM d, yyyy",
+						)}
+					</h2>
+					<Link
+						to="/reviews"
+						search={{ kind: ReviewKind.Daily, day: date }}
+						className={TEXT_LINK}
+					>
+						Review
+					</Link>
+				</div>
+				{day && hasResult(day) && (
+					<p
+						className={cn(
+							"mt-0.5 text-3xl font-medium tracking-[-0.02em] tabular-nums",
+							isToday && METRIC_TONE_CLASS[toneOf(day.netPnl)],
+						)}
+					>
+						{formatResult(day.netPnl, currency)}
+					</p>
+				)}
+				<p className="text-xs text-muted-foreground">
+					{day && daySummaryLabel(day)}
+					{!day && (isFiltered ? "No trades match the filters" : "No trades")}
+				</p>
+			</div>
+			{day && <DayCurve day={day} isToday={isToday} />}
+			{day && (
+				<div className="mt-3">
+					<DayTrades trades={trades} date={date} search={search} />
+					{day.tradeCount > 0 && (
+						<Link
+							to="/trades"
+							search={tradesOfDays(search, date, date)}
+							className={cn(TEXT_LINK, "mt-1 inline-block")}
+						>
+							Open in Trades
+						</Link>
+					)}
+				</div>
+			)}
+			<DayRuleBreaks breaks={breaks} />
+			<DayNotes trades={trades} date={date} search={search} />
+		</section>
+	);
+}

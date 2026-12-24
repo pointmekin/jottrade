@@ -1,8 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { hasAnyTrade, loadCalendarDays } from "@/db/calendar-days";
-import { analysisScopeSchema } from "@/lib/analysis-scope";
-import { toDailyResults } from "@/lib/calendar-days";
+import {
+	filteredTradeIds,
+	hasAnyTrade,
+	hasWeekendTrade,
+	loadCalendarDays,
+} from "@/db/calendar-days";
+import { loadComplianceHistory } from "@/db/risk-rule-compliance";
+import {
+	analysisScopeSchema,
+	isTradeAttributeFiltered,
+} from "@/lib/analysis-scope";
+import { ruleBreaksByDay, toDailyResults } from "@/lib/calendar-days";
+import { evaluateCompliance } from "@/lib/risk-rule-compliance";
 import { authMiddleware } from "./auth-middleware";
 
 const calendarSchema = analysisScopeSchema.extend({
@@ -33,8 +43,38 @@ export const getCalendarData = createServerFn({ method: "GET" })
 	.handler(async ({ data, context }) => {
 		const range = monthInPeriod(data);
 		if (range.from >= range.to) return {};
-		return loadCalendarDays(context.userId, data, range);
+		return loadCalendarDays(context.userId, data, range, { withNotes: true });
 	});
+
+/** The broken rules of each day, as Reviews and Home count them. A filter keeps the breaks of its own trades. */
+export const getCalendarRuleBreaks = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(calendarSchema)
+	.handler(async ({ data, context }) => {
+		const { userId } = context;
+		const [history, shownIds] = await Promise.all([
+			loadComplianceHistory(userId, data.portfolioId),
+			isTradeAttributeFiltered(data) ? filteredTradeIds(userId, data) : null,
+		]);
+		if (!history) return {};
+		const { violations } = evaluateCompliance(history, {
+			from: new Date(data.from),
+			to: new Date(Date.parse(data.to) - 1),
+		});
+		const shown = shownIds
+			? violations.filter((violation) =>
+					violation.sourceTradeIds.some((id) => shownIds.has(id)),
+				)
+			: violations;
+		return ruleBreaksByDay(shown, data.timeZone);
+	});
+
+export const getHasWeekendTrades = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(analysisScopeSchema.pick({ portfolioId: true, timeZone: true }))
+	.handler(({ data, context }) =>
+		hasWeekendTrade(context.userId, data.portfolioId, data.timeZone),
+	);
 
 /** The bars of the period strip: trades and result per day, in one read. */
 export const getDailyResults = createServerFn({ method: "GET" })

@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, lt, or } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { withRealizations } from "@/db/positions";
 import { tradeExecutions, trades } from "@/db/schema";
@@ -12,11 +12,15 @@ import type { AnalysisScope } from "@/lib/analysis-scope";
 import { groupTradesByDay } from "@/lib/calendar-days";
 import { ExecutionKind } from "@/lib/position";
 
-/** The calendar days of a half-open range. The calendar and the period strip share it. */
+/**
+ * The calendar days of a half-open range. The calendar and the period strip share it.
+ * Only the calendar shows notes, so the strip does not read them.
+ */
 export async function loadCalendarDays(
 	userId: string,
 	scope: AnalysisScope,
 	range: { from: Date; to: Date },
+	{ withNotes = false } = {},
 ) {
 	const from = scopeDateBound(range.from.toISOString());
 	const to = scopeDateBound(range.to.toISOString());
@@ -41,6 +45,7 @@ export async function loadCalendarDays(
 			entryDate: trades.entryDate,
 			exitDate: trades.exitDate,
 			executionCount: trades.executionCount,
+			notes: withNotes ? trades.notes : sql<string | null>`null`,
 		})
 		.from(trades)
 		.where(
@@ -79,4 +84,57 @@ export async function hasAnyTrade(userId: string, portfolioId: number) {
 		)
 		.limit(1);
 	return rows.length > 0;
+}
+
+const WEEKEND = [0, 6];
+
+/** True when a trade or an exit of the account counts on a Saturday or a Sunday, in any month. */
+export async function hasWeekendTrade(
+	userId: string,
+	portfolioId: number,
+	timeZone: string,
+) {
+	const isOnWeekend = (column: typeof tradeScopeDate) =>
+		inArray(
+			sql`extract(dow from ${column} at time zone 'UTC' at time zone ${timeZone})`,
+			WEEKEND,
+		);
+	const weekendExit = db
+		.select({ id: tradeExecutions.id })
+		.from(tradeExecutions)
+		.where(
+			and(
+				eq(tradeExecutions.tradeId, trades.id),
+				eq(tradeExecutions.kind, ExecutionKind.Exit),
+				isOnWeekend(sql`${tradeExecutions.executedAt}`),
+			),
+		);
+	const rows = await db
+		.select({ id: trades.id })
+		.from(trades)
+		.where(
+			and(
+				positionRow,
+				eq(trades.userId, userId),
+				eq(trades.portfolioId, portfolioId),
+				or(isOnWeekend(tradeScopeDate), exists(weekendExit)),
+			),
+		)
+		.limit(1);
+	return rows.length > 0;
+}
+
+/** The ids of the trades that match the filters, on any day. */
+export async function filteredTradeIds(userId: string, scope: AnalysisScope) {
+	const rows = await db
+		.select({ id: trades.id })
+		.from(trades)
+		.where(
+			tradeConditions(userId, {
+				...scope,
+				dateFrom: undefined,
+				dateTo: undefined,
+			}),
+		);
+	return new Set(rows.map((row) => row.id));
 }
