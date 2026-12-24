@@ -64,7 +64,7 @@ for (const width of [1440, 768, 390, 375, 320]) {
 			const note = page.getByRole("textbox", { name: "Your note" });
 			await expect(note).toHaveValue("Keep this draft.");
 			await expect(
-				page.getByRole("img", { name: /^Entry 100 USD; Stop 90 USD/ }),
+				page.getByRole("img", { name: /^Entry 100; Stop 90\. / }),
 			).toBeVisible();
 			await expect(page.getByLabel("Trade facts")).toContainText("$20.00");
 			const overflow = await page.evaluate(
