@@ -123,11 +123,12 @@ test.describe("in a tall window", () => {
 	test("a new period keeps the scroll position on Home", async ({ page }) => {
 		await signIn(page, SeedUser.Sam);
 		await open(page, "/home?period=all");
-		await expect(page.getByText(/Across \d+ trades/)).toBeVisible();
+		await expect(
+			page.getByRole("region", { name: "Key numbers" }),
+		).toBeVisible();
 		await page.waitForFunction(
 			() => document.documentElement.scrollHeight > window.innerHeight + 300,
 		);
-		await page.getByText("Position size calculator").click();
 		await strip(page).focus();
 		await page.evaluate(() =>
 			window.scrollTo(0, document.documentElement.scrollHeight),
@@ -145,7 +146,9 @@ test.describe("in a tall window", () => {
 		});
 		await page.keyboard.press("ArrowLeft");
 		await expect.poll(() => period(page)[0]).toBe("custom");
-		await expect(page.getByText("Loading trades")).toBeVisible();
+		await expect(
+			page.getByText("Loading your result", { exact: true }),
+		).toBeVisible();
 		expect(await scrollY()).toBe(before);
 		release();
 	});

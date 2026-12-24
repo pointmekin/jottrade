@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import {
 	expect,
+	expectHomeResult,
 	fillOpened,
 	open,
 	openTradeDetails,
@@ -122,9 +123,9 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 	await expectTotals(page, "0.5 lots", "+$250.00");
 
 	await open(page, "/home?period=all");
+	// The partial exit of the open trade is a result, but not a closed trade.
+	expect(await expectHomeResult(page, 1)).toBeCloseTo(1000, 2);
 	await expect(
-		page
-			.getByRole("region", { name: "Account summary" })
-			.getByText("Across 1 trades"),
-	).toBeVisible();
+		page.getByRole("list", { name: "Open positions" }).getByRole("listitem"),
+	).toHaveCount(1);
 });

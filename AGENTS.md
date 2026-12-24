@@ -56,6 +56,7 @@ Backend operations live in `src/server/` as TanStack Start `createServerFn` func
 Key server modules include:
 
 - `getTrades.ts` for trade queries.
+- `homeActions.ts` for Home: today, the open trades, the focus and the latest trades.
 - `findActions.ts` for the trade search in Find or ask.
 - `getAnalytics.ts` and `getAdvancedAnalytics.ts` for trading analytics.
 - `tradeActions.ts` for trade mutations.
@@ -102,7 +103,8 @@ Better Auth is configured in `src/lib/auth.ts` for the server and `src/lib/auth-
 
 Shared shadcn/ui primitives live in `src/components/ui/`. Product components are grouped by feature under `src/components/`. Add shadcn components with `pnpx shadcn@latest add <component>` and preserve the existing new-york style.
 
-- `src/components/dashboard/` contains analytics charts and statistics.
+- `src/components/home/` contains the parts of Home. `src/components/insights/` contains the pages of Insights.
+- `src/components/dashboard/` contains the risk metrics, the findings and the chart theme that Insights uses.
 - `src/components/journal/` contains the trade table, filters, import flow, detail sheet, and entry form.
 - `src/components/calendar/` contains the trading calendar.
 - `src/components/strategies/` contains strategy management.
@@ -110,7 +112,6 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/broker/` contains the broker connection settings, the sync notice and the review dialog.
 - `src/components/account/` contains the account menu and account dialogs.
 - `src/components/command-palette/` contains Find or ask, the `Cmd/Ctrl+K` command palette.
-- `src/components/tools/` contains trading calculators and tools.
 - `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page. Import a section title from `section-heading.tsx`, which does not load the bar.
 
 Use the `@/*` alias for imports from `src/`.

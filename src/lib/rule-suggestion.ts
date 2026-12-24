@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { formatMoney } from "./currency";
+import { plural } from "./risk-rule-format";
 import type { RiskRules } from "./risk-rules";
 
 /** The values that "Make it a rule" puts in the form of Trading rules. A bad value is left out. */
@@ -30,4 +32,21 @@ export function stricterThanSaved(
 				? minutes
 				: undefined,
 	};
+}
+
+/** The saved limit that already does what the suggestion asks for. Null when a suggestion is stricter. */
+export function savedRuleText(
+	suggestion: RuleSuggestion,
+	saved: RiskRules,
+	currency: string,
+): string | null {
+	if (hasSuggestion(stricterThanSaved(suggestion, saved))) return null;
+	const { cooldown, maxTradesPerDay, maxTradeRiskAmount } = saved;
+	if (suggestion.tradesPerDay !== undefined && maxTradesPerDay)
+		return `Your rule: ${plural(maxTradesPerDay, "trade")} a day.`;
+	if (suggestion.minutes !== undefined && cooldown)
+		return `Your rule: wait ${cooldown.minutes} min after ${plural(cooldown.afterLosses, "loss", "losses")} in a row.`;
+	if (suggestion.riskAmount !== undefined && maxTradeRiskAmount)
+		return `Your rule: ${formatMoney(Number(maxTradeRiskAmount), currency)} at risk per trade.`;
+	return null;
 }

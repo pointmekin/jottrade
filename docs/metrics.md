@@ -50,7 +50,7 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
   - Only realized P&L counts. Open positions are not marked to market, so the value can be higher than a mark-to-market Sharpe.
 - **Payoff ratio** = average win ÷ absolute average loss. Breakeven trades are out. It is unavailable without at least one win and one loss. It is not a reward-to-risk ratio.
 - **Initial risk** = absolute entry-to-initial-stop distance × original quantity × saved contract size × entry-time quote-to-account FX. It excludes fees, swaps and slippage. The saved plan keeps the original inputs, currencies, conversion source and reviewed balance. Missing stop, confirmed instrument specification or required FX makes monetary risk unavailable. Missing or zero balance makes only risk percent unavailable.
-- **Initial account risk percent** = initial risk ÷ user-reviewed balance at entry × 100. The calculator suggests recorded balance from all history; the user must review it, especially for a backdated entry.
+- **Initial account risk percent** = initial risk ÷ user-reviewed balance at entry × 100. "Log trade" suggests the recorded balance from all history; the user must review it, especially for a backdated entry.
 - **Suggested size** ("Log trade" and the command palette, for an open trade) = the smallest room ÷ the initial risk of one lot or unit, rounded down to a step of 0.01 (0.001 for a symbol quoted in USDT). The rooms are:
   - max risk per trade (amount, and % of the reviewed balance) minus the open risk in the same symbol;
   - the daily loss limit plus the realized P&L of the day, minus the open risk of all trades in the account. The room must stay above zero, because the rule breaks at the limit.
@@ -90,9 +90,9 @@ The **balance at entry** is every deposit, withdrawal, adjustment and closed tra
 
 ## Strategy totals
 
-The strategy chart on Home, the tables of Insights and the page of one strategy use one aggregation, `summarizeGroup`. For the same period and filters, they show the same trade count, average P&L and win rate. The test "strategy reconciliation fixture" in `src/test/group-summary.test.ts` checks this on 80 trades.
+The tables of Insights and the page of one strategy use one aggregation, `summarizeGroup`. For the same period and filters, they show the same trade count, average P&L and win rate. The test "strategy reconciliation fixture" in `src/test/group-summary.test.ts` checks this on 80 trades.
 
-The dashboard tag chart ("Avg P&L by tag") uses the same aggregation over the closed trades in scope, grouped by tag (`summarizeTagGroups`). A trade with 2 tags is in both groups, so the groups can add up to more than the scope. Trades with no tag are in no group. The chart shows the 10 tags with the most trades. Under a tag filter, the chart on Home is hidden, because a tag bar would not open the same trades. The table on Habits stays: its row asks for the tags of the filter and its own tag, and has no link when the address cannot say that. The difference between groups is an association in the journal, not a cause.
+The tag table on Habits uses the same aggregation over the closed trades in scope, grouped by tag (`summarizeTagGroups`). A trade with 2 tags is in both groups, so the groups can add up to more than the scope. Trades with no tag are in no group. Under a tag filter, a row asks for the tags of the filter and its own tag, and has no link when the address cannot say that. The difference between groups is an association in the journal, not a cause.
 
 The page of one strategy also splits the same closed trades by plan adherence (`summarizeAdherence`). The bucket of a trade comes from `tradeAdherence` in `src/db/trade-filter.ts`:
 
@@ -101,7 +101,7 @@ The page of one strategy also splits the same closed trades by plan adherence (`
 
 The three buckets add up to the "all" totals. The journal `adherence` filter uses the same expression, so "Open N trades" shows the same closed count and net P&L. "Followed" is the trader's own answer, not a measured fact.
 
-The dashboard chart "Avg P&L by plan adherence" uses the same buckets for all closed trades in scope (`summarizeCheckGroups`). The chart "Avg P&L by rule check" splits the same trades by the entry check stored on `trades.rule_check`. The bucket comes from `tradeRuleCheck` in `src/db/trade-filter.ts`: "Violated" when a rule is violated, else "Unknown" when a rule is unknown or the check could not read the rules, else "Pass" when a rule passed, else "Not checked" (no check, or no rule set). The journal `ruleCheck` filter uses the same expression. Each trade is in one bucket, so the bars add up to the scope. A bucket with no trades has no bar. When no trade is checked, the chart shows "Not enough trades".
+"Result by plan adherence" on Habits uses the same buckets for all closed trades in scope (`summarizeCheckGroups`). "Result by the check at entry" on Rules splits the same trades by the entry check stored on `trades.rule_check`. The bucket comes from `tradeRuleCheck` in `src/db/trade-filter.ts`: "Violated" when a rule is violated, else "Unknown" when a rule is unknown or the check could not read the rules, else "Pass" when a rule passed, else "Not checked" (no check, or no rule set). The journal `ruleCheck` filter uses the same expression. Each trade is in one bucket, so the bars add up to the scope. A bucket with no trades has no bar.
 
 Each of these 3 insight charts shows its annotated share: the closed trades in scope with at least one tag, with a plan check (not "Not checked"), or with a rule check (not "Not checked"), out of all closed trades in scope (`countTagged`, `countChecked`). A trade with 2 tags counts once. The share shows how much of the scope the groups describe; trades with no annotation can differ from the others. The footer "Association in your journal. Not a cause and not a prediction." shows on each insight chart. There are no p-values or confidence numbers.
 
@@ -113,19 +113,27 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 
 `scripts/reconcile-metrics.ts` runs the same check on a real database. It reads every account in one read-only transaction and compares the headline and the strategy chart with SQL totals. It also counts the closed trades whose stored `return_percent` is not the price return.
 
+## Home
+
+- **Today** = the realized results of the exits of today, partial exits included, plus the floating result of every open trade with a price. Broker adjustments are not in it. The figure names the trades that it leaves out. The floating part has the limits of the broker price: for Exness, JotTrade calculates it from the last one-minute price, without swap and commission.
+- **Result line** = the running sum of the daily result of the scope, from zero. Without a trade filter it includes broker adjustments, as Net P&L does. Its last point equals Net P&L.
+- **In R** = the running sum of the R of the closed trades with an original stop, on the day of the exit. Trades without one are counted beside it.
+- **Deepest drop** = the largest fall of the running result from its highest point in the scope, never below zero. Without a trade filter it equals Max drawdown. With a filter, it is the drop of the matching trades, and Max drawdown on Insights stays the whole account.
+- **At risk** beside "Open" = the current risk to the stop of the open trades. A trade without a stop or a rate counts as unknown, not as zero.
+
 ## Rule compliance
 
-The dashboard "Rules today" card and the "Rule compliance" section check the trades of the active account against its risk and discipline rules (issue #19). The code is in `src/lib/risk-rule-compliance.ts` and `src/lib/rule-today.ts`. It reuses the rule functions of the entry check (`src/lib/risk-rule-evaluation.ts`).
+The sentence under "Today" on Home and the Rules page of Insights check the trades of the active account against its risk and discipline rules (issue #19). The code is in `src/lib/risk-rule-compliance.ts` and `src/lib/rule-today.ts`. It reuses the rule functions of the entry check (`src/lib/risk-rule-evaluation.ts`).
 
 - **Version.** Each event uses the version in effect at that time: the latest version with `effective_from` at or before the event. A version is effective from the start of its save minute, because entry dates have minute precision. An event before the first version is not checked (no backfill). A rule edit does not change old events. A trade edit or a risk correction changes the result, because the check reads the current trade.
 - **Day.** A day ends at midnight in the timezone saved with the version. The browser timezone does not change it.
 - **Per trade.** Risk per trade (amount and %) and cooldown are checked at the entry time of each trade in the period.
 - **Per day.** Daily loss and trades per day are checked once for each day with an event in the period. The latest event of the day selects the version.
-  - Daily loss: the realized net loss of the closed trades that day, by exit time. Open trades and cash-flow adjustments are not included ("Realized only"). A % limit uses the day-start balance: deposits, withdrawals, adjustments and realized P&L before midnight, as the dashboard balance. The day is Violated when the loss reaches the limit. The sources are the closed trades of the day.
+  - Daily loss: the realized net loss of the closed trades that day, by exit time. Open trades and cash-flow adjustments are not included ("Realized only"). A % limit uses the day-start balance: deposits, withdrawals, adjustments and realized P&L before midnight, as the account balance. The day is Violated when the loss reaches the limit. The sources are the closed trades of the day.
   - Trades per day: every trade entered that day, open or closed, also trades entered before the version started. The sources are the trades after the limit. A partial close that imports as two rows counts as two trades.
 - **Unknown.** Missing data gives Unknown, never Pass: no stop, no FX rate, no balance for a %, a plan in another currency, a closed trade with no P&L, or a day-start balance that is not positive. Unknown has its own count. It is not in the pass count.
-- **Today.** "Loss left today" is the limit minus the realized loss of today. "Trades left" is the limit minus the trades entered today. "Cooldown" shows the end of the wait after the last losing trades in a row. "Open initial risk" adds the saved initial risk of the open trades; it does not change the allowance. An open trade with no saved risk in the account currency counts as unknown risk.
-- **Filters.** Compliance reads only the account and the period. With a trade attribute filter, it shows "Rules use the account and the period only."
+- **Today.** "Left before your daily limit" is the limit minus the realized loss of today. Open trades do not change it. "Left today" for trades is the limit minus the trades entered today. "Resting until" is the end of the wait after the last losing trades in a row.
+- **Filters.** Compliance reads only the account and the period. A trade attribute filter does not change it.
 - **Meaning.** Pass means "inside your rule with the data in the journal". It does not mean broker or prop-firm compliance. Do not read compliance as a profit claim.
 
 "Days that kept every rule" (Insights, `src/lib/rule-insights.ts`) takes the worst result of all checks of a day: a violation, else an unknown check, else a pass. A day with an unknown check never counts as kept. "Kept" of a rule is pass ÷ (pass + violated); the unknown checks are named beside it. "Those trades" is the net P&L of the closed trades behind the violations of the rule, each trade once.

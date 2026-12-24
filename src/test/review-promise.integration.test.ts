@@ -22,6 +22,7 @@ const PROMISE = "Wait for the candle to close.";
 
 describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 	let reviews: typeof import("@/server/reviewActions");
+	let home: typeof import("@/server/homeActions");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
 	let orm: typeof import("drizzle-orm");
@@ -48,6 +49,7 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 				complete,
 			},
 		});
+	const focus = () => home.getReviewFocus({ data: { portfolioId } });
 	const answer = (kept: boolean | null, start?: string) =>
 		reviews.answerReviewPromise({
 			data: {
@@ -68,6 +70,7 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 		schema = await import("@/db/schema");
 		orm = await import("drizzle-orm");
 		reviews = await import("@/server/reviewActions");
+		home = await import("@/server/homeActions");
 		session.userId = ALICE;
 		const [account] = await db
 			.insert(schema.portfolios)
@@ -117,11 +120,18 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 		});
 		expect(found).toMatchObject({ commitmentKept: null, revision: 0 });
 		expect(found.period).toBeUndefined();
+		expect(await focus()).toEqual({
+			reviewId: promiseReviewId,
+			text: PROMISE,
+			kept: null,
+			isComplete: false,
+		});
 	});
 
 	it("does not let another user answer or read the list", async () => {
 		session.userId = BOB;
 		await expect(answer(true)).rejects.toThrow("Account not found.");
+		await expect(focus()).rejects.toThrow("Account not found.");
 		await expect(
 			reviews.getReviewList({
 				data: { portfolioId, kind: ReviewKind.Daily, to: today },
@@ -139,8 +149,10 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 		const kept = await review(today);
 		expect(kept).toMatchObject({ commitmentKept: true, revision: 0 });
 		expect(kept.period?.status).toBe(ReviewStatus.Draft);
+		expect((await focus())?.kept).toBe(true);
 		await answer(null, today);
 		expect((await review(today)).commitmentKept).toBeNull();
+		expect((await focus())?.kept).toBeNull();
 	});
 
 	it("does not conflict with text that was typed before the answer", async () => {
@@ -186,6 +198,7 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 			"This review is finished.",
 		);
 		expect((await review(today)).commitmentKept).toBe(true);
+		expect(await focus()).toMatchObject({ kept: true, isComplete: true });
 	});
 
 	it("lists the days with their result, and a dot when a review is due", async () => {

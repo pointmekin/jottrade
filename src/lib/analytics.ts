@@ -227,7 +227,8 @@ export function summarizeTrades(
 /**
  * Under a trade attribute filter, the trade metrics read only the matching
  * trades and leave out broker adjustments, which have no trade attributes.
- * The balance metrics and the equity curve stay account-wide.
+ * The balance metrics and the equity curve stay account-wide. The performance
+ * of the result curve belongs to the trades that `totalPnL` counts.
  */
 export function summarizeScope(
 	history: { trades: TradeRecord[]; cashFlows: CashFlow[] },
@@ -242,9 +243,18 @@ export function summarizeScope(
 		timeZone,
 	);
 	if (!matching)
-		return { ...account, scope: { isFiltered: false, excludedAdjustments: 0 } };
+		return {
+			...account,
+			resultCurve: account.equityCurve,
+			scope: { isFiltered: false, excludedAdjustments: 0 },
+		};
 
-	const { stats } = summarizeTrades(matching, [], range, timeZone);
+	const { stats, equityCurve: resultCurve } = summarizeTrades(
+		matching,
+		[],
+		range,
+		timeZone,
+	);
 	const { openingBalance, netDeposits, totalBalance } = account.stats;
 	const excludedAdjustments = history.cashFlows.filter(
 		(flow) =>
@@ -255,6 +265,7 @@ export function summarizeScope(
 	return {
 		stats: { ...stats, openingBalance, netDeposits, totalBalance },
 		equityCurve: account.equityCurve,
+		resultCurve,
 		scope: { isFiltered: true, excludedAdjustments },
 	};
 }

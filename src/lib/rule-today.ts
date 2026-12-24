@@ -1,4 +1,3 @@
-import { roundCents } from "./currency";
 import type { ComplianceHistory } from "./risk-rule-compliance";
 import {
 	buildRuleContext,
@@ -8,7 +7,6 @@ import {
 	type RuleResult,
 } from "./risk-rule-evaluation";
 import { hasRiskRules } from "./risk-rules";
-import { TradeStatus } from "./trade";
 
 export type RuleToday = {
 	version: number;
@@ -17,30 +15,7 @@ export type RuleToday = {
 	dailyLoss: RuleResult | null;
 	trades: { limit: number; entered: number } | null;
 	cooldown: RuleResult | null;
-	openRisk: { amount: number; count: number; unknownCount: number };
 };
-
-function openRisk(history: ComplianceHistory) {
-	const open = history.trades.filter(
-		(trade) => trade.status !== TradeStatus.Closed,
-	);
-	const known = open.filter(
-		({ plan }) =>
-			plan.initialRiskAmount !== null &&
-			plan.initialRiskSnapshot?.accountCurrency ===
-				history.currency.toUpperCase(),
-	);
-	return {
-		amount: roundCents(
-			known.reduce(
-				(total, trade) => total + Number(trade.plan.initialRiskAmount),
-				0,
-			),
-		),
-		count: known.length,
-		unknownCount: open.length - known.length,
-	};
-}
 
 export function evaluateToday(
 	history: ComplianceHistory,
@@ -60,6 +35,5 @@ export function evaluateToday(
 			? { limit: rules.maxTradesPerDay, entered: context.enteredCount }
 			: null,
 		cooldown: rules.cooldown ? cooldown(rules, context, entry) : null,
-		openRisk: openRisk(history),
 	};
 }

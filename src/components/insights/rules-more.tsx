@@ -1,8 +1,8 @@
 import { useSearch } from "@tanstack/react-router";
-import { ViolationList } from "@/components/dashboard/rules-compliance-section";
 import { BarTable } from "@/components/insights/bar-table";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
+import { ViolationList } from "@/components/insights/rule-violations";
 import { Button } from "@/components/ui/button";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
 import { INSIGHT_FOOTER } from "@/lib/insights";

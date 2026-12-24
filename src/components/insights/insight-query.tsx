@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function InsightQuery<T>({
 	query,
 	name,
+	loading,
 	children,
 }: {
 	query: Pick<
@@ -15,6 +16,8 @@ export function InsightQuery<T>({
 	>;
 	/** What did not load, in the middle of a sentence. */
 	name: string;
+	/** Has the size of the part that loads. */
+	loading?: ReactNode;
 	children: (data: T) => ReactNode;
 }) {
 	if (query.data !== undefined) return children(query.data);
@@ -35,9 +38,13 @@ export function InsightQuery<T>({
 	return (
 		<div className="space-y-4">
 			<output className="sr-only">Loading your {name}</output>
-			<Skeleton className="h-5 w-48" />
-			<Skeleton className="h-40 w-full" />
-			<Skeleton className="h-40 w-full" />
+			{loading ?? (
+				<>
+					<Skeleton className="h-5 w-48" />
+					<Skeleton className="h-40 w-full" />
+					<Skeleton className="h-40 w-full" />
+				</>
+			)}
 		</div>
 	);
 }

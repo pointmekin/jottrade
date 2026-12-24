@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ViolationItem } from "@/components/dashboard/rules-compliance-section";
+import { ViolationItem } from "@/components/insights/rule-violations";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import { useReviewRules } from "@/hooks/use-review-rules";
 import { PeriodPreset } from "@/lib/period";
 import { ReviewKind, type ReviewWindow } from "@/lib/review";
-import { RULE_COMPLIANCE_ID, RULE_LABEL } from "@/lib/risk-rule-format";
+import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import type { RuleComplianceResult } from "@/server/riskRuleActions";
 
@@ -55,12 +55,11 @@ function WeekViolations({
 				</ul>
 			)}
 			<Link
-				to="/home"
+				to="/insights/rules"
 				search={{ period: PeriodPreset.Custom, ...bounds }}
-				hash={RULE_COMPLIANCE_ID}
 				className="inline-flex min-h-11 items-center rounded-sm text-sm underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0"
 			>
-				Open the week on Home
+				Open the week in Insights
 			</Link>
 		</>
 	);

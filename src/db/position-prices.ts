@@ -6,6 +6,7 @@ import {
 	portfolios,
 	trades,
 } from "@/db/schema";
+import { positionRow } from "@/db/trade-filter";
 import { Broker } from "@/lib/broker";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
@@ -44,45 +45,15 @@ const brokerOf = (source: string) =>
 		(broker) => BROKER_SYNC_SOURCES[broker] === source,
 	) ?? null;
 
-/** The last price of an open trade, or why it has none. Null for a trade that is not open. */
-export async function readOpenPosition(
-	userId: string,
-	portfolioId: number,
-	tradeId: number,
-): Promise<OpenPositionPrice | null> {
-	const [row] = await db
-		.select({
-			source: trades.brokerSource,
-			accountCurrency: portfolios.currency,
-			connectionId: brokerConnections.id,
-			connectedBroker: brokerConnections.broker,
-			reading: brokerPositionPrices,
-		})
-		.from(trades)
-		.innerJoin(portfolios, eq(portfolios.id, trades.portfolioId))
-		.leftJoin(
-			brokerConnections,
-			and(
-				eq(brokerConnections.portfolioId, trades.portfolioId),
-				eq(brokerConnections.userId, trades.userId),
-			),
-		)
-		.leftJoin(
-			brokerPositionPrices,
-			and(
-				eq(brokerPositionPrices.connectionId, brokerConnections.id),
-				eq(brokerPositionPrices.ticket, trades.brokerTicket),
-			),
-		)
-		.where(
-			and(
-				eq(trades.id, tradeId),
-				eq(trades.portfolioId, portfolioId),
-				eq(trades.userId, userId),
-				eq(trades.status, TradeStatus.Open),
-			),
-		);
-	if (!row) return null;
+type PositionRow = {
+	source: string | null;
+	accountCurrency: string | null;
+	connectionId: number | null;
+	connectedBroker: Broker | null;
+	reading: typeof brokerPositionPrices.$inferSelect | null;
+};
+
+function toPositionPrice(row: PositionRow): OpenPositionPrice {
 	const { source, connectionId, reading } = row;
 	const broker = source ? brokerOf(source) : null;
 	const missing = (
@@ -112,6 +83,58 @@ export async function readOpenPosition(
 		broker,
 		connectionId,
 	};
+}
+
+/** The last price of each open trade of the account, or why it has none. */
+export async function readOpenPrices(
+	userId: string,
+	portfolioId: number,
+	tradeId?: number,
+) {
+	const rows = await db
+		.select({
+			id: trades.id,
+			source: trades.brokerSource,
+			accountCurrency: portfolios.currency,
+			connectionId: brokerConnections.id,
+			connectedBroker: brokerConnections.broker,
+			reading: brokerPositionPrices,
+		})
+		.from(trades)
+		.innerJoin(portfolios, eq(portfolios.id, trades.portfolioId))
+		.leftJoin(
+			brokerConnections,
+			and(
+				eq(brokerConnections.portfolioId, trades.portfolioId),
+				eq(brokerConnections.userId, trades.userId),
+			),
+		)
+		.leftJoin(
+			brokerPositionPrices,
+			and(
+				eq(brokerPositionPrices.connectionId, brokerConnections.id),
+				eq(brokerPositionPrices.ticket, trades.brokerTicket),
+			),
+		)
+		.where(
+			and(
+				tradeId === undefined ? positionRow : eq(trades.id, tradeId),
+				eq(trades.portfolioId, portfolioId),
+				eq(trades.userId, userId),
+				eq(trades.status, TradeStatus.Open),
+			),
+		);
+	return new Map(rows.map((row) => [row.id, toPositionPrice(row)]));
+}
+
+/** The last price of an open trade, or why it has none. Null for a trade that is not open. */
+export async function readOpenPosition(
+	userId: string,
+	portfolioId: number,
+	tradeId: number,
+): Promise<OpenPositionPrice | null> {
+	const prices = await readOpenPrices(userId, portfolioId, tradeId);
+	return prices.get(tradeId) ?? null;
 }
 
 /** The floating results of open trades in one read. A trade without a usable result is not in the map. */

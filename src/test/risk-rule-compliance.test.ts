@@ -431,7 +431,6 @@ describe("evaluateToday", () => {
 				outcome: RuleOutcome.Violated,
 				until: "2026-03-02T15:30:00.000Z",
 			},
-			openRisk: { amount: 80, count: 1, unknownCount: 1 },
 		});
 	});
 
