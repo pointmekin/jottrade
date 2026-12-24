@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, open, SEED_PASSWORD, test } from "./support";
+import { expect, fillOpened, open, SEED_PASSWORD, test } from "./support";
 
 async function logTrade(
 	page: Page,
@@ -10,17 +10,13 @@ async function logTrade(
 ) {
 	await open(page, "/journal");
 	await page.getByRole("button", { name: "Log Trade" }).click();
-	const form = page.getByRole("dialog", { name: "Log New Trade" });
+	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
-	await form
-		.getByRole("combobox", { name: "Side" })
-		.selectOption({ label: side });
-	await form
-		.getByRole("textbox", { name: "Entry date" })
-		.fill("2026-09-01T08:00");
-	await form.getByRole("spinbutton", { name: "Entry price" }).fill(price);
-	await form.getByRole("spinbutton", { name: /^Quantity/ }).fill("1");
-	await form.getByRole("button", { name: `Log ${side}` }).click();
+	await form.getByText(side, { exact: true }).click();
+	await fillOpened(form, "2026-09-01T08:00");
+	await form.getByLabel("Entry", { exact: true }).fill(price);
+	await form.getByLabel(/^Size,/).fill("1");
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
 	await page.getByRole("link", { name: new RegExp(symbol) }).click();
 	await expect(page.getByRole("heading", { name: symbol })).toBeVisible();

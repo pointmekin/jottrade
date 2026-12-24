@@ -1,11 +1,10 @@
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Drawer,
+	DrawerClose,
 	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
 	DrawerTitle,
 	DrawerTrigger,
 } from "@/components/ui/drawer";
@@ -57,35 +56,36 @@ export function LogTradeDrawer({
 				</Button>
 			</DrawerTrigger>
 			<DrawerContent
+				aria-describedby={undefined}
 				className={cn(
 					"bg-popover text-popover-foreground",
 					isDesktop
-						? "inset-y-0 right-0 left-auto mt-0 h-screen w-[440px] max-w-[90vw] flex-col rounded-md border-l"
-						: "inset-x-0 bottom-0 top-auto max-h-[92vh] flex-col rounded-md border-t",
+						? "inset-y-2 right-2 w-[432px] max-w-[calc(100%-1rem)] rounded-xl border border-border shadow-lg"
+						: "inset-0 h-dvh",
 				)}
 			>
-				<div className="h-px w-full flex-shrink-0 bg-border" />
-				{!isDesktop && (
-					<div className="flex flex-shrink-0 justify-center pt-3 pb-1">
-						<div className="h-1 w-10 bg-border" />
-					</div>
-				)}
-				<DrawerHeader className="flex-shrink-0 border-b border-border px-5 pt-5 pb-4">
-					<DrawerTitle className="text-lg font-medium">
-						Log New Trade
-					</DrawerTitle>
-					<DrawerDescription className="mt-1 text-sm text-muted-foreground">
-						Record the setup, execution, and outcome in one place.
-					</DrawerDescription>
-				</DrawerHeader>
-				<div className="flex-1 overflow-y-auto px-5 py-5">
-					<TradeEntryForm
-						key={initialDraft?.portfolioId}
-						initialDraft={initialDraft}
-						onSuccess={close}
-						onCancel={close}
-					/>
-				</div>
+				<TradeEntryForm
+					key={initialDraft?.portfolioId}
+					initialDraft={initialDraft}
+					title={
+						<DrawerTitle className="text-lg font-medium">Log trade</DrawerTitle>
+					}
+					close={
+						<DrawerClose asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label="Close"
+								className="-mr-1.5"
+							>
+								<X strokeWidth={1.5} />
+							</Button>
+						</DrawerClose>
+					}
+					onSuccess={close}
+					onCancel={close}
+				/>
 			</DrawerContent>
 		</Drawer>
 	);

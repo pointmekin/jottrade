@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TradeSide, TradeStatus } from "./trade";
+import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import {
 	optionalPositiveDecimal,
 	positiveDecimal,
@@ -42,6 +42,7 @@ export const tradeCaptureSchema = riskInputSchema.extend({
 	ruleNote: z.string().trim().max(500).optional(),
 	status: z.enum(TradeStatus).optional(),
 	setupId: z.number().int().positive().nullable().optional(),
+	confidence: z.enum(TradeConfidence).nullable().optional(),
 });
 export type TradeCaptureValues = z.infer<typeof tradeCaptureSchema>;
 export type TradeCaptureDraft = Partial<TradeCaptureValues> & {

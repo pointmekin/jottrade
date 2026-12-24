@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DraftStorage } from "./review-autosave";
-import { TradeSide } from "./trade";
+import { TradeConfidence, TradeSide } from "./trade";
 import { RiskCaptureSource } from "./trade-risk-schema";
 
 export const TRADE_DRAFT_PREFIX = "jottrade.trade-draft.v1:";
@@ -32,6 +32,7 @@ const tradeDraftSchema = z.object({
 		notes: draftText,
 		ruleNote: draftText,
 		setupId: z.number().int().positive().nullable().optional(),
+		confidence: z.enum(TradeConfidence).nullable().optional(),
 	}),
 });
 export type TradeDraft = z.infer<typeof tradeDraftSchema>;
@@ -50,6 +51,27 @@ export type StoredTradeDraft =
 export function tradeDraftKey(userId: string, portfolioId: number): string {
 	return `${TRADE_DRAFT_PREFIX}${encodeURIComponent(userId)}:${portfolioId}`;
 }
+
+const DRAFT_TEXT_FIELDS = [
+	"symbol",
+	"entryPrice",
+	"quantity",
+	"targetPrice",
+	"initialStopPrice",
+	"entryQuoteToAccountRate",
+	"balanceAccount",
+	"confirmedUnitQuoteCurrency",
+	"exitPrice",
+	"exitDate",
+	"exitQuoteToAccountRate",
+	"fees",
+	"notes",
+	"ruleNote",
+] as const satisfies (keyof TradeDraftValues)[];
+
+/** True when the trader wrote something. The default side and time do not count. */
+export const hasDraftContent = (values: TradeDraftValues) =>
+	DRAFT_TEXT_FIELDS.some((name) => values[name]);
 
 export function readTradeDraft(
 	storage: DraftStorage,

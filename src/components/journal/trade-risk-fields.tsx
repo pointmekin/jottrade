@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { useFormContext } from "react-hook-form";
 import {
 	FormControl,
@@ -11,14 +11,11 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMoney } from "@/lib/currency";
 import { resolveInstrumentSpec } from "@/lib/instruments";
+import { isEntryRateShown } from "@/lib/log-trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
-import {
-	calculateInitialRisk,
-	calculatePlannedRewardRisk,
-} from "@/lib/trade-risk";
 import type { RiskInputs } from "@/lib/trade-risk-schema";
+import { RiskAgainstAccount, RiskFigures } from "./risk-figures";
 import { RuleCheckPreview } from "./rule-check-preview";
 
 const FIELDS = [
@@ -26,15 +23,24 @@ const FIELDS = [
 	["entryQuoteToAccountRate", "Entry FX rate (account money per quote unit)"],
 	["balanceAccount", "Balance used for risk %"],
 ] as const;
+type RiskPatch = Partial<RiskInputs & { ruleNote: string; quantity: string }>;
+
 interface RiskFieldsProps {
 	values: TradeCaptureValues;
 	currency: string;
 	portfolioId?: number;
-	onChange: (patch: Partial<RiskInputs & { ruleNote: string }>) => void;
+	onChange: (patch: RiskPatch) => void;
 	/** Shows the stop next to `leading` and folds the rare inputs away. */
 	isCompact?: boolean;
 	leading?: ReactNode;
 }
+
+const RISK_NOTE = (
+	<p className="text-xs text-muted-foreground">
+		Stop-distance risk excludes costs. Entry FX is historical and separate from
+		exit FX. Balance is optional; review it at the original entry time.
+	</p>
+);
 
 export function RiskFields({
 	values,
@@ -44,8 +50,10 @@ export function RiskFields({
 	isCompact = false,
 	leading,
 }: RiskFieldsProps) {
-	const unknown = !resolveInstrumentSpec(values.symbol).quoteCurrency;
-	const inputs = FIELDS.map(([name, label]) => (
+	const isRateShown = isEntryRateShown(values, currency);
+	const [stop, ...rare] = FIELDS.filter(
+		([name]) => name !== "entryQuoteToAccountRate" || isRateShown,
+	).map(([name, label]) => (
 		<RiskInput
 			key={name}
 			name={name}
@@ -54,45 +62,25 @@ export function RiskFields({
 			onChange={(value) => onChange({ [name]: value })}
 		/>
 	));
-	const quoteInput = (unknown ||
-		Boolean(values.confirmedUnitQuoteCurrency)) && (
-		<RiskInput
-			name="confirmedUnitQuoteCurrency"
-			label="Confirm unit-based quantity: quote currency"
-			value={values.confirmedUnitQuoteCurrency ?? ""}
-			onChange={(value) =>
-				onChange({ confirmedUnitQuoteCurrency: value.toUpperCase() })
-			}
+	const quoteInput = <QuoteCurrencyField values={values} onChange={onChange} />;
+	const summary = (
+		<RiskSummary
+			values={values}
+			currency={currency}
+			portfolioId={portfolioId}
+			onChange={onChange}
 		/>
-	);
-	const note = (
-		<p className="text-xs text-muted-foreground">
-			Stop-distance risk excludes costs. Entry FX is historical and separate
-			from exit FX. Balance is optional; review it at the original entry time.
-		</p>
-	);
-	const previews = (
-		<>
-			<RiskPreview values={values} currency={currency} />
-			{portfolioId !== undefined && (
-				<RuleCheckPreview
-					values={values}
-					portfolioId={portfolioId}
-					onNoteChange={(ruleNote) => onChange({ ruleNote })}
-				/>
-			)}
-		</>
 	);
 	if (!isCompact)
 		return (
 			<section className="space-y-3" aria-label="Original risk plan">
-				{inputs}
+				{stop}
+				{rare}
 				{quoteInput}
-				{previews}
-				{note}
+				{summary}
+				{RISK_NOTE}
 			</section>
 		);
-	const [stop, ...rare] = inputs;
 	const hasRareValues = Boolean(
 		values.entryQuoteToAccountRate || values.balanceAccount,
 	);
@@ -103,12 +91,74 @@ export function RiskFields({
 				{stop}
 			</div>
 			{quoteInput}
-			{previews}
-			<FoldedFields title="FX rate and balance" isOpen={hasRareValues}>
+			{summary}
+			<FoldedFields
+				title={isRateShown ? "FX rate and balance" : "Balance"}
+				isOpen={hasRareValues}
+			>
 				{rare}
-				{note}
+				{RISK_NOTE}
 			</FoldedFields>
 		</section>
+	);
+}
+
+export function QuoteCurrencyField({
+	values,
+	onChange,
+}: {
+	values: TradeCaptureValues;
+	onChange: (patch: RiskPatch) => void;
+}) {
+	const isUnknown =
+		Boolean(values.symbol.trim()) &&
+		!resolveInstrumentSpec(values.symbol).quoteCurrency;
+	if (!isUnknown && !values.confirmedUnitQuoteCurrency) return null;
+	return (
+		<RiskInput
+			name="confirmedUnitQuoteCurrency"
+			label="Confirm unit-based quantity: quote currency"
+			value={values.confirmedUnitQuoteCurrency ?? ""}
+			onChange={(value) =>
+				onChange({ confirmedUnitQuoteCurrency: value.toUpperCase() })
+			}
+		/>
+	);
+}
+
+/** The risk, the open trades and the rules of the account, from the same values. */
+export function RiskSummary({
+	values,
+	currency,
+	portfolioId,
+	onChange,
+	errorId,
+	children,
+}: Pick<RiskFieldsProps, "values" | "currency" | "portfolioId" | "onChange"> & {
+	errorId?: string;
+	children?: ReactNode;
+}) {
+	return (
+		<>
+			<RiskFigures values={values} currency={currency} errorId={errorId}>
+				{portfolioId !== undefined && (
+					<RiskAgainstAccount
+						values={values}
+						currency={currency}
+						portfolioId={portfolioId}
+						onSizeChange={(quantity) => onChange({ quantity })}
+					/>
+				)}
+				{children}
+			</RiskFigures>
+			{portfolioId !== undefined && (
+				<RuleCheckPreview
+					values={values}
+					portfolioId={portfolioId}
+					onNoteChange={(ruleNote) => onChange({ ruleNote })}
+				/>
+			)}
+		</>
 	);
 }
 
@@ -116,17 +166,26 @@ export function FoldedFields({
 	title,
 	hint,
 	isOpen,
+	onToggle,
+	ref,
 	children,
 }: {
 	title: string;
 	hint?: string;
 	isOpen: boolean;
+	onToggle?: (isOpen: boolean) => void;
+	ref?: Ref<HTMLDetailsElement>;
 	children: ReactNode;
 }) {
 	return (
-		<details className="group" open={isOpen}>
+		<details
+			ref={ref}
+			className="group"
+			open={isOpen}
+			onToggle={(event) => onToggle?.(event.currentTarget.open)}
+		>
 			<summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-				<ChevronRight className="size-4 transition-transform duration-200 group-open:rotate-90" />
+				<ChevronRight className="size-4 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" />
 				<span className="font-medium">{title}</span>
 				{hint && <span className="text-xs">{hint}</span>}
 			</summary>
@@ -137,16 +196,21 @@ export function FoldedFields({
 
 type RiskFieldName = (typeof FIELDS)[number][0] | "confirmedUnitQuoteCurrency";
 
-function RiskInput({
+export function RiskInput({
 	name,
 	label,
 	value,
 	onChange,
+	isInvalid,
+	errorId,
 }: {
 	name: RiskFieldName;
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
+	/** An error that depends on other fields. `errorId` names its sentence. */
+	isInvalid?: boolean;
+	errorId?: string;
 }) {
 	const form = useFormContext<TradeCaptureValues>();
 	const id = useId();
@@ -161,6 +225,7 @@ function RiskInput({
 		value,
 		onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
 			onChange(event.target.value),
+		...(isInvalid && { "aria-invalid": true, "aria-describedby": errorId }),
 	};
 	if (!form)
 		return (
@@ -194,35 +259,5 @@ function RiskInput({
 				</FormItem>
 			)}
 		/>
-	);
-}
-
-export function RiskPreview({
-	values,
-	currency,
-}: {
-	values: TradeCaptureValues;
-	currency: string;
-}) {
-	let text: string;
-	try {
-		const plan = calculateInitialRisk({ ...values, accountCurrency: currency });
-		if (plan.initialRiskAmount === null)
-			text = plan.initialRiskSnapshot?.unavailableReason ?? "Risk unavailable";
-		else {
-			text = `Initial risk ${formatMoney(Number(plan.initialRiskAmount), currency)}`;
-			if (plan.initialRiskPercent !== null)
-				text += ` · ${Number(plan.initialRiskPercent).toFixed(2)}%`;
-			else text += " · risk % unavailable without positive balance";
-			const rr = calculatePlannedRewardRisk(plan.initialRiskSnapshot);
-			if (rr !== null) text += ` · planned RR 1:${rr.toFixed(2)}`;
-		}
-	} catch (error) {
-		text = error instanceof Error ? error.message : "Risk unavailable";
-	}
-	return (
-		<output className="block text-sm" aria-live="polite">
-			{text}
-		</output>
 	);
 }

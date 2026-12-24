@@ -46,6 +46,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 		strategies: typeof import("@/server/strategyActions");
 		views: typeof import("@/server/savedViewActions");
 		checks: typeof import("@/server/playbookCheckActions");
+		risk: typeof import("@/server/tradeRiskActions");
 	};
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
@@ -73,6 +74,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 			strategies: await import("@/server/strategyActions"),
 			views: await import("@/server/savedViewActions"),
 			checks: await import("@/server/playbookCheckActions"),
+			risk: await import("@/server/tradeRiskActions"),
 		};
 		const { eq, or } = await import("drizzle-orm");
 		const [trade] = await db
@@ -149,6 +151,15 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 		expect(accounts.map((account) => account.id)).not.toContain(ALICE_ACCOUNT);
 		expect(cashFlows).toEqual([]);
 		expect(strategies.map((strategy) => strategy.userId)).toEqual([BOB]);
+	});
+
+	it("does not return the open risk of another user's account", async () => {
+		const read = () =>
+			server.risk.getOpenRisk({ data: { portfolioId: ALICE_ACCOUNT } });
+		session.userId = ALICE;
+		await expect(read()).resolves.not.toHaveLength(0);
+		session.userId = BOB;
+		await expect(read()).rejects.toThrow("Account not found.");
 	});
 
 	it("rejects every write to another user's data and leaves it unchanged", async () => {

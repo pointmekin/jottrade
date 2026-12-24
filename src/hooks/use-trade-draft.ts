@@ -57,12 +57,12 @@ class TradeDraftController {
 		for (const listener of this.listeners) listener();
 		window.dispatchEvent(new Event(TRADE_DRAFT_EVENT));
 	}
-	schedule(values: TradeDraftValues) {
+	schedule = (values: TradeDraftValues) => {
 		if (this.state.isUnreadable) return;
 		this.pending = values;
 		clearTimeout(this.timer);
 		this.timer = setTimeout(() => this.flush(), TRADE_DRAFT_SAVE_DELAY_MS);
-	}
+	};
 	flush() {
 		clearTimeout(this.timer);
 		const values = this.pending;
@@ -130,7 +130,7 @@ export function useTradeDraft(
 	return {
 		...state,
 		restored: controller.restored,
-		schedule: (values: TradeDraftValues) => controller.schedule(values),
+		schedule: controller.schedule,
 		flush: () => controller.flush(),
 		discard: () => controller.discard(),
 		logged: () => controller.logged(),
@@ -146,20 +146,25 @@ function subscribeToDrafts(listener: () => void) {
 	};
 }
 
-export function useHasTradeDraft(
+export function hasStoredTradeDraft(
 	userId: string | undefined,
 	portfolioId: number | undefined,
 ) {
 	const key = draftKey(userId, portfolioId);
+	try {
+		return key ? localStorage.getItem(key) !== null : false;
+	} catch {
+		return false;
+	}
+}
+
+export function useHasTradeDraft(
+	userId: string | undefined,
+	portfolioId: number | undefined,
+) {
 	return useSyncExternalStore(
 		subscribeToDrafts,
-		() => {
-			try {
-				return key ? localStorage.getItem(key) !== null : false;
-			} catch {
-				return false;
-			}
-		},
+		() => hasStoredTradeDraft(userId, portfolioId),
 		() => false,
 	);
 }

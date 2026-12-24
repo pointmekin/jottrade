@@ -1,0 +1,52 @@
+import { toDateTimeLocalValue } from "@/lib/date";
+import { resolveInstrumentSpec } from "@/lib/instruments";
+import { TRADE_SIDE_LABEL, TradeSide } from "@/lib/trade";
+import type { TradeCaptureValues } from "@/lib/trade-capture";
+import {
+	isPositive,
+	isStopOnLossSide,
+	needsExternalRate,
+} from "@/lib/trade-risk";
+
+export const isOnToday = (value: string) =>
+	value.slice(0, 10) === toDateTimeLocalValue(new Date()).slice(0, 10);
+
+export const unitOf = (symbol: string) =>
+	resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
+
+export function stopSideError(values: TradeCaptureValues): string | null {
+	const { side, entryPrice, initialStopPrice } = values;
+	if (!isPositive(Number(entryPrice)) || !isPositive(Number(initialStopPrice)))
+		return null;
+	if (isStopOnLossSide(side, entryPrice, initialStopPrice ?? "")) return null;
+	const entry = Number(entryPrice).toLocaleString("en-US", {
+		minimumFractionDigits: entryPrice.split(".")[1]?.length ?? 0,
+		maximumFractionDigits: 12,
+	});
+	const place = side === TradeSide.Long ? "below" : "above";
+	return `A ${TRADE_SIDE_LABEL[side].toLowerCase()} needs its stop ${place} ${entry}.`;
+}
+
+/** The rate shows when the symbol needs it, or when it holds a value to correct or clear. */
+export const isEntryRateShown = (
+	values: TradeCaptureValues,
+	currency: string,
+) =>
+	Boolean(values.entryQuoteToAccountRate) ||
+	needsExternalRate(values.symbol, values.confirmedUnitQuoteCurrency, currency);
+
+/** The names in the title of the fold, so nothing inside is a surprise. */
+export function moreTitle(
+	values: TradeCaptureValues,
+	currency: string,
+	isClosed: boolean,
+) {
+	const names = [
+		isEntryRateShown(values, currency) && "FX rate",
+		"balance",
+		!isClosed && "fees",
+		"confidence",
+	].filter((name) => name !== false);
+	const text = `${names.join(", ")} and note`;
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}

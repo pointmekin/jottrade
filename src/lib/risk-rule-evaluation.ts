@@ -121,8 +121,11 @@ export type StoredRuleCheck = z.infer<typeof ruleCheckSchema>;
 
 export const RULES_UNREADABLE = "Rules could not be read";
 
+export const brokenRulesOf = (check: Pick<RuleCheck, "outcomes">) =>
+	check.outcomes.filter((item) => item.outcome === RuleOutcome.Violated);
+
 export const hasViolation = (check: Pick<RuleCheck, "outcomes">) =>
-	check.outcomes.some((item) => item.outcome === RuleOutcome.Violated);
+	brokenRulesOf(check).length > 0;
 
 const NO_BALANCE = "Day-start balance unavailable";
 
@@ -310,7 +313,7 @@ export function tradeRiskPercent(
 	return compare(kind, limit, actual, actual > limit);
 }
 
-function dailyLossLimit(rules: RiskRules, balance: number | null) {
+export function dailyLossLimit(rules: RiskRules, balance: number | null) {
 	if (!rules.dailyLoss) return null;
 	const value = Number(rules.dailyLoss.value);
 	if (rules.dailyLoss.unit === DailyLossUnit.Amount) return value;

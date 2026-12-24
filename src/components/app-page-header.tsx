@@ -25,9 +25,7 @@ export function AppPageHeader({
 					{meta && <p className="text-xs text-muted-foreground mt-1">{meta}</p>}
 				</div>
 				{actions && (
-					<div className="flex shrink-0 flex-wrap items-center gap-2">
-						{actions}
-					</div>
+					<div className="flex flex-wrap items-center gap-2">{actions}</div>
 				)}
 			</div>
 			{toolbar && <div className="toolbar mt-4">{toolbar}</div>}

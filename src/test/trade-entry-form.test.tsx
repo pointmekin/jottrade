@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TradeEntryForm } from "@/components/journal/TradeEntryForm";
+import { toDateTimeLocalValue } from "@/lib/date";
 import { type TradeDraft, tradeDraftKey } from "@/lib/trade-draft";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import { createTrade } from "@/server/tradeActions";
@@ -34,6 +35,10 @@ vi.mock("@/server/riskRuleActions", () => ({
 vi.mock("@/server/strategyActions", () => ({
 	getStrategies: async () => state.strategies,
 }));
+vi.mock("@/server/tradeRiskActions", () => ({ getOpenRisk: async () => [] }));
+vi.mock("@/server/getAnalytics", () => ({
+	getAnalytics: async () => ({ stats: { totalBalance: 10000 } }),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
@@ -41,6 +46,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
+const RATE = "Entry FX rate (USD per quote unit)";
 const KEY_7 = tradeDraftKey("u1", 7);
 const KEY_8 = tradeDraftKey("u1", 8);
 
@@ -63,18 +69,18 @@ function stored(key: string): TradeDraft {
 }
 function fillTrade() {
 	fill("Symbol", "AAPL");
-	fill("Entry price", "100");
-	fill("Quantity (units)", "2");
-	fill("Notes", "Waited for the retest.");
+	fill("Entry", "100");
+	fill("Size, units", "2");
+	fill("Note", "Waited for the retest.");
 }
-function storeDraft(values: TradeDraft["values"]) {
+function storeDraft(values: TradeDraft["values"], key = KEY_7) {
 	const draft: TradeDraft = {
 		v: 1,
 		draftId: "7b0f8a52-61f3-4c1e-9c51-1f6f0f4c2b10",
 		savedAt: new Date().toISOString(),
 		values,
 	};
-	localStorage.setItem(KEY_7, JSON.stringify(draft));
+	localStorage.setItem(key, JSON.stringify(draft));
 	return draft;
 }
 
@@ -97,18 +103,13 @@ afterEach(() => {
 describe("log trade draft", () => {
 	it.each([
 		[
-			"Balance used for risk %",
+			"Balance when you opened it",
 			"oops",
 			"10000",
 			"Balance must be nonnegative.",
 		],
-		[
-			"Entry FX rate (account money per quote unit)",
-			"oops",
-			"1",
-			"Enter a positive decimal number.",
-		],
-		["Initial stop price", "-1", "90", "Enter a positive decimal number."],
+		[RATE, "oops", "1", "Enter a positive decimal number."],
+		["Stop", "-1", "90", "Enter a positive decimal number."],
 		[
 			"Confirm unit-based quantity: quote currency",
 			"US1",
@@ -121,6 +122,9 @@ describe("log trade draft", () => {
 			const view = setup();
 			fillTrade();
 			fill("Symbol", "SYNTHETIC");
+			// The rate shows only for a quote currency that is not the account currency.
+			if (label === RATE)
+				fill("Confirm unit-based quantity: quote currency", "THB");
 			fill(label, invalid);
 			await waitFor(() =>
 				expect(stored(KEY_7)?.values.symbol).toBe("SYNTHETIC"),
@@ -132,7 +136,7 @@ describe("log trade draft", () => {
 					<TradeEntryForm />
 				</QueryClientProvider>,
 			);
-			fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+			fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 			await waitFor(() => expect(document.activeElement).toBe(input(label)));
 			expect(createTrade).not.toHaveBeenCalled();
 			expect(input(label).getAttribute("aria-invalid")).toBe("true");
@@ -141,9 +145,9 @@ describe("log trade draft", () => {
 				input(label).getAttribute("aria-describedby")?.split(" "),
 			).toContain(error.id);
 			expect(error.parentElement).toBe(input(label).parentElement);
-			expect(input("Notes").value).toBe("Waited for the retest.");
+			expect(input("Note").value).toBe("Waited for the retest.");
 			fill(label, valid);
-			fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+			fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 			await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 			expect(vi.mocked(createTrade).mock.calls[0][0].data).toEqual(
 				expect.objectContaining({
@@ -161,21 +165,21 @@ describe("log trade draft", () => {
 		fill("Symbol", "SYNTHETIC");
 		fill("Confirm unit-based quantity: quote currency", "US1");
 		fill("Symbol", "EURUSD");
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() =>
 			expect(document.activeElement).toBe(
 				input("Confirm unit-based quantity: quote currency"),
 			),
 		);
 		fill("Confirm unit-based quantity: quote currency", "");
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 	});
 
 	it("saves blank optional risk as unknown rather than zero", async () => {
 		setup();
 		fillTrade();
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 		const data = vi.mocked(createTrade).mock.calls[0][0].data;
 		expect(data.initialStopPrice).toBe("");
@@ -193,12 +197,12 @@ describe("log trade draft", () => {
 		expect(
 			screen.getByText(/Draft on this device\. Not in your journal yet\./),
 		).toBeTruthy();
-		fill("Notes", "Changed before close.");
+		fill("Note", "Changed before close.");
 		view.unmount();
 
 		setup();
 		expect(input("Symbol").value).toBe("AAPL");
-		expect(input("Notes").value).toBe("Changed before close.");
+		expect(input("Note").value).toBe("Changed before close.");
 		expect(screen.getByText(/Last change/)).toBeTruthy();
 	});
 
@@ -210,7 +214,9 @@ describe("log trade draft", () => {
 		expect(stored(KEY_7).values.symbol).toBe("AAPL");
 
 		const other = setup();
-		expect(screen.getByText(/THB account/)).toBeTruthy();
+		expect((screen.getByLabelText("Account") as HTMLSelectElement).value).toBe(
+			"8",
+		);
 		expect(input("Symbol").value).toBe("");
 		expect(screen.queryByText(/Draft on this device/)).toBeNull();
 		other.unmount();
@@ -233,7 +239,7 @@ describe("log trade draft", () => {
 		const onSuccess = vi.fn();
 		setup(<TradeEntryForm onSuccess={onSuccess} />);
 		fillTrade();
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() =>
 			expect(screen.getByRole("alert").textContent).toContain(
 				"Not saved. Your draft stays on this device.",
@@ -242,7 +248,7 @@ describe("log trade draft", () => {
 		expect(screen.getByRole("alert").textContent).toContain("Network error");
 		expect(stored(KEY_7).values.notes).toBe("Waited for the retest.");
 
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
 		const [first, second] = vi
 			.mocked(createTrade)
@@ -260,7 +266,7 @@ describe("log trade draft", () => {
 			quantity: "2",
 		});
 		setup();
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 		expect(vi.mocked(createTrade).mock.calls[0][0].data.clientDraftId).toBe(
 			draft.draftId,
@@ -308,7 +314,7 @@ describe("log trade draft", () => {
 		});
 		setup();
 		await waitFor(() => expect(stored(KEY_7).values.setupId).toBeNull());
-		fireEvent.click(screen.getByRole("button", { name: "Log Long" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 		expect(vi.mocked(createTrade).mock.calls[0][0].data.setupId).toBeNull();
 	});
@@ -327,5 +333,139 @@ describe("log trade draft", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Start new" }));
 		expect(input("Symbol").value).toBe("EURUSD");
 		expect(localStorage.getItem(KEY_7)).toBeNull();
+	});
+
+	it("moves the values to another account, without the balance of the first one", async () => {
+		setup();
+		fillTrade();
+		fill("Balance when you opened it", "10000");
+		await waitFor(() => expect(stored(KEY_7)?.values.symbol).toBe("AAPL"));
+		fireEvent.change(screen.getByLabelText("Account"), {
+			target: { value: "8" },
+		});
+
+		expect(input("Symbol").value).toBe("AAPL");
+		expect(input("Balance when you opened it").value).toBe("");
+		expect(localStorage.getItem(KEY_7)).toBeNull();
+		await waitFor(() => expect(stored(KEY_8)?.values.symbol).toBe("AAPL"));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
+		expect(vi.mocked(createTrade).mock.calls[0][0].data.portfolioId).toBe(8);
+		await waitFor(() =>
+			expect(toast.success).toHaveBeenCalledWith("Trade saved to THB account"),
+		);
+	});
+
+	it("keeps both drafts when the other account has its own", () => {
+		storeDraft({ symbol: "EURUSD" }, KEY_8);
+		setup();
+		fillTrade();
+		fireEvent.change(screen.getByLabelText("Account"), {
+			target: { value: "8" },
+		});
+		expect(input("Symbol").value).toBe("EURUSD");
+		expect(stored(KEY_7).values.symbol).toBe("AAPL");
+	});
+});
+
+describe("open and closed", () => {
+	const status = (name: string) =>
+		fireEvent.click(screen.getByRole("radio", { name }));
+
+	it("shows the exit fields only for a closed trade, and saves an open trade without them", async () => {
+		setup();
+		fillTrade();
+		expect(screen.queryByLabelText("Exit")).toBeNull();
+		status("Closed");
+		fill("Exit", "110");
+		status("Open");
+		expect(screen.queryByLabelText("Exit")).toBeNull();
+		status("Closed");
+		expect(input("Exit").value).toBe("110");
+		status("Open");
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
+		expect(vi.mocked(createTrade).mock.calls[0][0].data.exitPrice).toBe("");
+	});
+
+	it("does not save a closed trade as open when the exit price is missing", async () => {
+		setup();
+		fillTrade();
+		status("Closed");
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await screen.findByText("Enter the exit price, or switch to Open.");
+		expect(document.activeElement).toBe(input("Exit"));
+		expect(createTrade).not.toHaveBeenCalled();
+	});
+
+	it("opens on Closed for a restored exit", () => {
+		storeDraft({ symbol: "AAPL", exitPrice: "110" });
+		setup();
+		expect(input("Exit").value).toBe("110");
+	});
+});
+
+describe("fields behind the fold", () => {
+	const fold = () => input("Note").closest("details") as HTMLDetailsElement;
+
+	it("starts closed, and starts open for a restored value", () => {
+		const view = setup();
+		expect(fold().open).toBe(false);
+		view.unmount();
+		storeDraft({ notes: "Kept." });
+		setup();
+		expect(fold().open).toBe(true);
+	});
+
+	it("opens and gets focus when a hidden field has an error", async () => {
+		setup();
+		fillTrade();
+		fill("Balance when you opened it", "oops");
+		expect(fold().open).toBe(false);
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(fold().open).toBe(true));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(input("Balance when you opened it")),
+		);
+		expect(createTrade).not.toHaveBeenCalled();
+	});
+
+	it("saves the confidence", async () => {
+		setup();
+		fillTrade();
+		fill("Confidence", "HIGH");
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
+		expect(vi.mocked(createTrade).mock.calls[0][0].data.confidence).toBe(
+			"HIGH",
+		);
+	});
+});
+
+describe("time and stop", () => {
+	it("changes the time of today, or another day", () => {
+		setup();
+		const today = toDateTimeLocalValue(new Date()).slice(0, 10);
+		fill("Opened today at", "08:15");
+		fireEvent.click(screen.getByRole("button", { name: "Choose another day" }));
+		expect(input("Opened").value).toBe(`${today}T08:15`);
+		fill("Opened", "2026-01-05T09:30");
+		expect(input("Opened").value).toBe("2026-01-05T09:30");
+	});
+
+	it("says what fixes a stop on the wrong side, and keeps it from the server", async () => {
+		setup();
+		fillTrade();
+		fill("Entry", "4446.20");
+		fill("Stop", "4500");
+		const error = screen.getByText("A long needs its stop below 4,446.20.");
+		expect(input("Stop").getAttribute("aria-invalid")).toBe("true");
+		expect(input("Stop").getAttribute("aria-describedby")).toBe(error.id);
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(document.activeElement).toBe(input("Stop")));
+		expect(createTrade).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("radio", { name: "Short" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
+		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 	});
 });

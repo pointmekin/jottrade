@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Calculator } from "lucide-react";
 import { useId, useState } from "react";
 import { LogTradeDrawer } from "@/components/journal/log-trade-drawer";
@@ -12,15 +11,14 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
 import { toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { calculatePositionSize } from "@/lib/trade-risk";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
-import { getAnalytics } from "@/server/getAnalytics";
 
 export function SetupCalculator() {
 	const { activeAccount } = useAccounts();
@@ -45,17 +43,8 @@ function CalculatorInputs() {
 		confirmedUnitQuoteCurrency: "",
 		captureSource: RiskCaptureSource.Calculator,
 	});
-	const range = {
-		portfolioId: activeAccount?.id ?? 0,
-		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-	};
-	const balanceQuery = useQuery({
-		queryKey: [QueryKey.Analytics, range],
-		queryFn: () => getAnalytics({ data: range }),
-		enabled: Boolean(activeAccount),
-	});
-	const balance =
-		balanceOverride ?? String(balanceQuery.data?.stats.totalBalance ?? "");
+	const recordedBalance = useAccountBalance(activeAccount?.id);
+	const balance = balanceOverride ?? String(recordedBalance ?? "");
 	let quantity: string | null = null;
 	let error: string | undefined;
 	try {

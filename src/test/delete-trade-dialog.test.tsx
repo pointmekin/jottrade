@@ -101,6 +101,7 @@ describe("DeleteTradeDialog", () => {
 				["strategy-performance"],
 				["playbook-check"],
 				["rule-context"],
+				["open-risk"],
 				["rule-today"],
 				["rule-compliance"],
 				["accounts"],

@@ -1,6 +1,6 @@
 import { expect, open, SeedUser, signIn, test } from "./support";
 
-for (const width of [1280, 375]) {
+for (const width of [1440, 768, 390, 375, 320]) {
 	test.describe(`risk capture at ${width}px`, () => {
 		test.use({ viewport: { width, height: 812 } });
 
@@ -11,20 +11,22 @@ for (const width of [1280, 375]) {
 			await signIn(page, SeedUser.Erin);
 			await open(page, "/journal");
 			await page.getByRole("button", { name: "Log Trade" }).click();
-			const form = page.getByRole("dialog", { name: "Log New Trade" });
+			const form = page.getByRole("dialog", { name: "Log trade" });
 			await form.getByLabel("Symbol", { exact: true }).fill(symbol);
-			await form.getByLabel("Entry price", { exact: true }).fill("100");
-			await form.getByLabel("Quantity (units)").fill("2");
-			await form.getByLabel("Notes", { exact: true }).fill("Keep this draft.");
+			await form.getByLabel("Entry", { exact: true }).fill("100");
+			await form.getByLabel("Size, units").fill("2");
+			const more = form.getByText(/confidence and note$/);
+			await more.click();
+			await form.getByLabel("Note", { exact: true }).fill("Keep this draft.");
+			// Focus order: the stop is always in view, the balance is behind the fold.
 			const fields = [
-				["Initial stop price", "bad", "90", "Enter a positive decimal number."],
+				["Stop", "bad", "90", "Enter a positive decimal number."],
 				[
-					"Entry FX rate (account money per quote unit)",
+					"Balance when you opened it",
 					"bad",
-					"1",
-					"Enter a positive decimal number.",
+					"",
+					"Balance must be nonnegative.",
 				],
-				["Balance used for risk %", "bad", "", "Balance must be nonnegative."],
 				[
 					"Confirm unit-based quantity: quote currency",
 					"US1",
@@ -34,7 +36,10 @@ for (const width of [1280, 375]) {
 			] as const;
 			for (const [label, invalid] of fields)
 				await form.getByLabel(label, { exact: true }).fill(invalid);
-			const submit = form.getByRole("button", { name: "Log Long" });
+			await more.click();
+			await expect(form.getByLabel("Balance when you opened it")).toBeHidden();
+			const submit = form.getByRole("button", { name: /^Log (trade|anyway)/ });
+			await expect(submit).toBeInViewport({ ratio: 1 });
 			await submit.focus();
 			await page.keyboard.press("Enter");
 			for (const [label, , valid, message] of fields) {
@@ -48,9 +53,7 @@ for (const width of [1280, 375]) {
 				await input.fill(valid);
 				await page.keyboard.press("Tab");
 				await expect(input).not.toBeFocused();
-				await expect(form.getByLabel("Notes", { exact: true })).toHaveValue(
-					"Keep this draft.",
-				);
+				await expect(submit).toBeInViewport({ ratio: 1 });
 				await submit.focus();
 				await page.keyboard.press("Enter");
 			}
