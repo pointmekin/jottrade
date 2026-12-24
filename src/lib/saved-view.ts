@@ -4,6 +4,7 @@ import {
 	type ScopeSearch,
 	scopeSearchSchema,
 } from "./journal-search";
+import { PeriodPreset } from "./period";
 import { parseTagIds } from "./trade-tag";
 
 export const SAVED_VIEW_NAME_MAX_LENGTH = 60;
@@ -22,6 +23,8 @@ export const savedViewNameSchema = z
 export const savedViewScopeSchema = scopeSearchSchema
 	.omit({ savedView: true })
 	.extend({
+		// A view with no period was saved under "all time", so it does not follow the default of a new visit.
+		period: z.enum(PeriodPreset).default(PeriodPreset.All),
 		dateFrom: z.iso.date().optional(),
 		dateTo: z.iso.date().optional(),
 	});

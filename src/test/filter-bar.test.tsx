@@ -44,17 +44,6 @@ vi.mock("@/hooks/use-saved-views", () => ({
 	useAppliedView: () => appliedView.current,
 }));
 
-vi.mock("@/components/period-picker", () => ({
-	PeriodPicker: ({ onChange }: { onChange: (value: unknown) => void }) => (
-		<button
-			type="button"
-			onClick={() => onChange({ preset: PeriodPreset.Last7Days })}
-		>
-			Reporting period
-		</button>
-	),
-}));
-
 function renderFilterBar(filters: JournalFilters = {}) {
 	const onFiltersChange = vi.fn();
 	const view = render(
@@ -109,7 +98,7 @@ describe("FilterBar", () => {
 		});
 	});
 
-	it("keeps period and clear-all changes URL-ready", () => {
+	it("keeps the period when the user clears all filters", () => {
 		const { onFiltersChange } = renderFilterBar({
 			symbol: "AAPL",
 			status: "OPEN",
@@ -117,15 +106,6 @@ describe("FilterBar", () => {
 		});
 
 		expect(screen.getByText("2")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Reporting period" }));
-		expect(onFiltersChange).toHaveBeenCalledWith({
-			symbol: "AAPL",
-			status: "OPEN",
-			period: PeriodPreset.Last7Days,
-			dateFrom: undefined,
-			dateTo: undefined,
-		});
-
 		fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
 		expect(onFiltersChange).toHaveBeenLastCalledWith({
 			...CLEARED_TRADE_FILTERS,
@@ -198,7 +178,6 @@ describe("FilterBar", () => {
 		});
 
 		for (const chip of [
-			"Closed in: This month",
 			"Symbol: SPY",
 			"LONG",
 			"CLOSED",
@@ -214,10 +193,10 @@ describe("FilterBar", () => {
 			).toBeTruthy();
 	});
 
-	it("says closed or opened when the status is not closed", () => {
+	it("leaves the period to the strip and names a missing strategy", () => {
 		renderFilterBar({ period: PeriodPreset.ThisMonth, setupId: "none" });
 
-		expect(screen.getByText("Closed or opened in: This month")).toBeTruthy();
+		expect(screen.queryByText(/This month/)).toBeNull();
 		expect(screen.getByText("Strategy: None")).toBeTruthy();
 	});
 

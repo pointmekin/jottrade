@@ -71,7 +71,8 @@ describe.skipIf(!verifyUrl)("strategy isolation on the seeded database", () => {
 		const bobTrades = () =>
 			db.select().from(schema.trades).where(eq(schema.trades.userId, BOB));
 		const before = await bobTrades();
-		const bobTrade = before[0];
+		const bobTrade = before.find((trade) => trade.portfolioId === BOB_ACCOUNT);
+		if (!bobTrade) throw new Error("The seed has no trade of Bob.");
 		const writes = [
 			server.trades.createTrade({
 				data: {

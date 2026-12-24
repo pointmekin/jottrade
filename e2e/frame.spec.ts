@@ -47,7 +47,7 @@ test("an old address opens the new page with every search param and the hash", a
 		utm: "mail",
 	});
 	await expect(
-		page.getByText("Closed or opened in: Feb 1, 2026"),
+		page.getByRole("button", { name: /^Period: Feb 1 – Feb 28/ }),
 	).toBeVisible();
 
 	await open(page, "/journal?view=trades&page=1&symbol=AAPL&utm=mail");
@@ -60,7 +60,7 @@ test("an old address opens the new page with every search param and the hash", a
 		"true",
 	);
 
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	await page.getByRole("link", { name: /AAPL/ }).first().click();
 	await expect(page).toHaveURL(/\/trades\/\d+(\?|$)/);
 	const { pathname } = new URL(page.url());

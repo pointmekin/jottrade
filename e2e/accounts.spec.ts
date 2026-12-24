@@ -4,7 +4,7 @@ test("switching the account changes the journal and stays after a reload", async
 	page,
 }) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	const switcher = page.getByRole("button", { name: /Main USD/ });
 	await expect(switcher).toBeVisible();
 	await expect(page.getByRole("link", { name: /AAPL/ }).first()).toBeVisible();

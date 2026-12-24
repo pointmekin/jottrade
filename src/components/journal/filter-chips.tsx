@@ -7,12 +7,10 @@ import { useTags } from "@/hooks/use-tags";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { hourLabel, WEEKDAY_NAMES } from "@/lib/date";
 import { NO_STRATEGY } from "@/lib/journal-search";
-import { describePeriod, PeriodPreset } from "@/lib/period";
 import { strategyLabel } from "@/lib/playbook";
 import { PLAN_ADHERENCE_LABEL } from "@/lib/playbook-check";
 import { QueryKey } from "@/lib/query-keys";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
-import { TradeStatus } from "@/lib/trade";
 import { parseTagIds, TagMatch } from "@/lib/trade-tag";
 import { getStrategies } from "@/server/strategyActions";
 import type { FilterBarProps, JournalFilters } from "./FilterBar";
@@ -101,13 +99,8 @@ function SavedViewChip({
 	);
 }
 
-/** The scope date is the exit time for closed trades and the entry time for the others. */
-const periodPrefix = (status?: TradeStatus) =>
-	status === TradeStatus.Closed ? "Closed in" : "Closed or opened in";
-
 /** The active filters in the page bar. Each one can be cleared. */
 export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
-	const period = filters.period ?? PeriodPreset.All;
 	const update = (patch: Partial<JournalFilters>) =>
 		onFiltersChange({ ...filters, ...patch });
 	return (
@@ -116,25 +109,6 @@ export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
 				filters={filters}
 				onClear={() => update({ savedView: undefined })}
 			/>
-			{period !== PeriodPreset.All && (
-				<FilterChip
-					clearLabel="Clear period filter"
-					onClear={() =>
-						update({
-							period: PeriodPreset.All,
-							dateFrom: undefined,
-							dateTo: undefined,
-						})
-					}
-				>
-					{periodPrefix(filters.status)}:{" "}
-					{describePeriod({
-						preset: period,
-						from: filters.dateFrom,
-						to: filters.dateTo,
-					})}
-				</FilterChip>
-			)}
 			{filters.symbol && (
 				<FilterChip
 					clearLabel="Clear symbol filter"

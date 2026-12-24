@@ -7,7 +7,7 @@ test("a sort by net P&L brings the largest trade from page 2 to page 1", async (
 	page,
 }) => {
 	await signIn(page, SeedUser.Sam);
-	await open(page, "/trades?page=2");
+	await open(page, "/trades?period=all&page=2");
 	const table = page.getByRole("table");
 	await expect(table.getByText("NFLX")).toBeVisible();
 

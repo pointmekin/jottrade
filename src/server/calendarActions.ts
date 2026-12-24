@@ -1,17 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, eq, exists, gte, lt, or } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { withRealizations } from "@/db/positions";
-import { tradeExecutions, trades } from "@/db/schema";
-import {
-	scopeDateBound,
-	tradeConditions,
-	tradeScopeDate,
-} from "@/db/trade-filter";
+import { hasAnyTrade, loadCalendarDays } from "@/db/calendar-days";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
-import { groupTradesByDay } from "@/lib/calendar-days";
-import { ExecutionKind } from "@/lib/position";
+import { toDailyResults } from "@/lib/calendar-days";
 import { authMiddleware } from "./auth-middleware";
 
 const calendarSchema = analysisScopeSchema.extend({
@@ -20,6 +11,11 @@ const calendarSchema = analysisScopeSchema.extend({
 	from: z.iso.datetime(),
 	to: z.iso.datetime(),
 });
+
+/** Without `from`, the days start at the first trade. The end is not in the range. */
+const dailyResultsSchema = analysisScopeSchema
+	.omit({ dateFrom: true, dateTo: true })
+	.extend({ from: z.iso.datetime().optional(), to: z.iso.datetime() });
 
 /** The month inside the period. The period end is inclusive; the month end is not. */
 function monthInPeriod(data: z.infer<typeof calendarSchema>) {
@@ -35,53 +31,25 @@ export const getCalendarData = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(calendarSchema)
 	.handler(async ({ data, context }) => {
-		const { userId } = context;
 		const range = monthInPeriod(data);
 		if (range.from >= range.to) return {};
-		const from = scopeDateBound(range.from.toISOString());
-		const to = scopeDateBound(range.to.toISOString());
-		const exitInRange = db
-			.select({ id: tradeExecutions.id })
-			.from(tradeExecutions)
-			.where(
-				and(
-					eq(tradeExecutions.tradeId, trades.id),
-					eq(tradeExecutions.kind, ExecutionKind.Exit),
-					gte(tradeExecutions.executedAt, from),
-					lt(tradeExecutions.executedAt, to),
-				),
-			);
-		const rows = await db
-			.select({
-				id: trades.id,
-				symbol: trades.symbol,
-				side: trades.side,
-				status: trades.status,
-				netPnl: trades.netPnl,
-				entryDate: trades.entryDate,
-				exitDate: trades.exitDate,
-				executionCount: trades.executionCount,
-			})
-			.from(trades)
-			.where(
-				and(
-					tradeConditions(userId, {
-						...data,
-						dateFrom: undefined,
-						dateTo: undefined,
-					}),
-					or(
-						and(gte(tradeScopeDate, from), lt(tradeScopeDate, to)),
-						exists(exitInRange),
-					),
-				),
-			);
-		const withExits = await withRealizations(
-			userId,
-			rows.map((row) => ({
-				...row,
-				netPnl: row.netPnl === null ? null : Number(row.netPnl),
-			})),
+		return loadCalendarDays(context.userId, data, range);
+	});
+
+/** The bars of the period strip: trades and result per day, in one read. */
+export const getDailyResults = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(dailyResultsSchema)
+	.handler(async ({ data, context }) => {
+		const { userId } = context;
+		const days = toDailyResults(
+			await loadCalendarDays(userId, data, {
+				from: new Date(data.from ?? 0),
+				to: new Date(data.to),
+			}),
 		);
-		return groupTradesByDay(withExits, range, data.timeZone);
+		const hasTrades =
+			Object.keys(days).length > 0 ||
+			(await hasAnyTrade(userId, data.portfolioId));
+		return { days, hasTrades };
 	});

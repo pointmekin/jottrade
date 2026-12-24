@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AccountEntryRecord } from "./account-entry";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
-import { PeriodPreset } from "./period";
+import { DEFAULT_PERIOD, PeriodPreset, type PeriodSelection } from "./period";
 import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
@@ -36,7 +36,7 @@ export const scopeSearchSchema = z.object({
 	tagMatch: z.enum(TagMatch).optional(),
 	weekday: tradeFilterSchema.shape.weekday.catch(undefined),
 	entryHour: tradeFilterSchema.shape.entryHour.catch(undefined),
-	period: z.enum(PeriodPreset).default(PeriodPreset.All),
+	period: z.enum(PeriodPreset).default(DEFAULT_PERIOD),
 	dateFrom: z.string().optional(),
 	dateTo: z.string().optional(),
 	savedView: z.number().int().positive().optional().catch(undefined),
@@ -45,6 +45,21 @@ export const scopeSearchSchema = z.object({
 export type ScopeSearch = z.infer<typeof scopeSearchSchema>;
 
 export const SCOPE_SEARCH_KEYS = scopeSearchSchema.keyof().options;
+
+export const toSelection = (
+	search: Pick<ScopeSearch, "period" | "dateFrom" | "dateTo">,
+): PeriodSelection => ({
+	preset: search.period,
+	from: search.dateFrom,
+	to: search.dateTo,
+});
+
+/** Always has the three names, so old custom dates leave the address with their period. */
+export const toPeriodSearch = ({ preset, from, to }: PeriodSelection) => ({
+	period: preset,
+	dateFrom: from,
+	dateTo: to,
+});
 
 /** Explicit undefined values, so a merge with the current search and retainSearchParams both drop them. */
 export const CLEARED_TRADE_FILTERS = {

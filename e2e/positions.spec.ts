@@ -15,7 +15,7 @@ async function logTrade(
 	side: "Long" | "Short",
 	price: string,
 ) {
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
@@ -95,7 +95,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 	await expect(facts).toContainText("1.5 of 2.0 lots open");
 	await expect(facts).toContainText("+$375.00");
 
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toContainText(
 		"Partly closed · 1.5 of 2.0 open",
 	);

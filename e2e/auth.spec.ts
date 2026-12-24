@@ -55,7 +55,7 @@ test("a user cannot open another user's trade", async ({
 	extraHTTPHeaders,
 }, testInfo) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	await page.getByRole("link", { name: /AAPL/ }).first().click();
 	await expect(page.getByRole("heading", { name: "AAPL" })).toBeVisible();
 
@@ -159,7 +159,7 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 	extraHTTPHeaders,
 }, testInfo) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	await page.getByRole("button", { name: /^Log trade/ }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(NOTE_SYMBOL);

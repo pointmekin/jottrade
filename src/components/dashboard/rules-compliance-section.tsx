@@ -177,7 +177,7 @@ export function RulesComplianceSection({
 		<section
 			id={RULE_COMPLIANCE_ID}
 			aria-label="Rule compliance"
-			className="page-section space-y-3"
+			className="md:scroll-mt-16 page-section space-y-3"
 		>
 			<SectionHeading title="Rule compliance" detail={periodLabel} />
 			{compliance.scopeIgnored && (
