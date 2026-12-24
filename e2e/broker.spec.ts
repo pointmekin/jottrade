@@ -134,6 +134,11 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	await expect(section).toContainText(
 		"The journal matches the Exness balance.",
 	);
+	await expect(section.getByRole("link", { name: /trade/ })).toBeVisible();
+	await expect(
+		section.getByRole("link", { name: /account entr/ }),
+		"a record that waits for a decision is not a sync that changed the account",
+	).toHaveCount(0);
 
 	await section.getByRole("button", { name: "Review" }).click();
 	const review = page.getByRole("dialog", { name: "Review synced records" });

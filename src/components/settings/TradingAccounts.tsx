@@ -115,10 +115,13 @@ function AccountItem({
 	const entriesId = useId();
 	const isOpenAtFirst = useRef(view !== undefined);
 
-	// A link can open an account that is far down the list.
+	// A link can open an account that is far down the list. The router scrolls to the top after it renders a page, so wait for the next frame.
 	useEffect(() => {
-		if (isOpenAtFirst.current)
-			itemRef.current?.scrollIntoView({ block: "nearest" });
+		if (!isOpenAtFirst.current) return;
+		const frame = requestAnimationFrame(() =>
+			itemRef.current?.scrollIntoView({ block: "nearest" }),
+		);
+		return () => cancelAnimationFrame(frame);
 	}, []);
 
 	return (

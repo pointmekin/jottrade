@@ -78,7 +78,10 @@ function RecentSyncs({
 		enabled: Boolean(session?.user.id),
 	});
 	const syncs = history.data
-		?.filter((batch) => batch.brokerConnectionId === id)
+		?.filter(
+			// A staged batch holds records that wait for a decision. It changed nothing.
+			(batch) => batch.brokerConnectionId === id && batch.state !== "staged",
+		)
 		.slice(0, RECENT_SYNCS);
 	return (
 		<div className="space-y-1 text-sm">
@@ -92,7 +95,7 @@ function RecentSyncs({
 					</Button>
 				</div>
 			)}
-			{syncs?.length === 0 && <p>No sync has changed this account.</p>}
+			{syncs?.length === 0 && <p>No recent sync has changed this account.</p>}
 			<ul>
 				{syncs?.map((sync) => (
 					<li key={sync.id}>
