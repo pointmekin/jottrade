@@ -34,7 +34,11 @@ const isOpen = eq(trades.status, TradeStatus.Open);
 /** Also true for a trade with no status. */
 const isNotOpen = sql`${trades.status} is distinct from ${TradeStatus.Open}`;
 
-function matchRows(userId: string, where: SQL | undefined) {
+function matchRows(
+	userId: string,
+	portfolioId: number,
+	matches: SQL | undefined,
+) {
 	return db
 		.select({
 			id: trades.id,
@@ -57,7 +61,7 @@ function matchRows(userId: string, where: SQL | undefined) {
 			strategies,
 			and(eq(strategies.id, trades.setupId), eq(strategies.userId, userId)),
 		)
-		.where(where)
+		.where(and(tradeConditions(userId, { portfolioId }), matches))
 		.orderBy(desc(tradeScopeDate), desc(trades.id))
 		.limit(FIND_ROW_LIMIT + 1);
 }
@@ -70,9 +74,7 @@ export const findTrades = createServerFn({ method: "GET" })
 		const { userId } = context;
 		const { portfolioId } = data;
 		const words = findWords(data.text);
-		const onAccount = tradeConditions(userId, { portfolioId });
 		const matches = and(
-			onAccount,
 			...words.map((word) =>
 				or(
 					ilike(trades.symbol, containsPattern(word)),
@@ -83,12 +85,17 @@ export const findTrades = createServerFn({ method: "GET" })
 		);
 		const total = count();
 		const [open, others, symbols] = await Promise.all([
-			matchRows(userId, and(matches, isOpen)),
-			matchRows(userId, and(matches, isNotOpen)),
+			matchRows(userId, portfolioId, and(matches, isOpen)),
+			matchRows(userId, portfolioId, and(matches, isNotOpen)),
 			db
 				.select({ symbol: trades.symbol, count: total })
 				.from(trades)
-				.where(and(onAccount, ilike(trades.symbol, containsPattern(data.text))))
+				.where(
+					and(
+						tradeConditions(userId, { portfolioId }),
+						ilike(trades.symbol, containsPattern(data.text)),
+					),
+				)
 				.groupBy(trades.symbol)
 				.orderBy(
 					ne(sql`lower(${trades.symbol})`, data.text.toLowerCase()),
