@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, open, SEED_PASSWORD, test } from "./support";
 
 const BROKEN = "This is trade 4 today, limit 3";
-const STORED = "Trades per day: 4 of 3 · Violated";
+const STORED = "Trades per day: 4 of 3 Broken";
 const NOTE = "Planned breakout before the open.";
 
 test.use({ viewport: { width: 375, height: 812 } });

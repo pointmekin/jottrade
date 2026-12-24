@@ -77,6 +77,7 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await expect(eurusd.getByText("1.1 USD", { exact: true })).toBeVisible();
 	await expect(eurusd.getByText("1.105 USD", { exact: true })).toBeVisible();
 	await gbpusd.click();
+	await openTradeDetails(page);
 	const fills = page.getByRole("listitem").filter({ hasText: "Price" });
 	await expect(fills.getByText("1.3 USD", { exact: true })).toBeVisible();
 	await expect(fills.getByText("1.295 USD", { exact: true })).toBeVisible();

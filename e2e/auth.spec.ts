@@ -67,7 +67,7 @@ test("a user cannot open another user's trade", async ({
 	await signIn(bob, SeedUser.Bob);
 	await open(bob, page.url());
 
-	await expect(bob.getByText("Journal entry not found")).toBeVisible();
+	await expect(bob.getByText("This trade is not here")).toBeVisible();
 	await expect(bob.getByRole("heading", { name: "AAPL" })).toHaveCount(0);
 	await bobContext.close();
 });

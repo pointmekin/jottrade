@@ -23,6 +23,7 @@ async function captureTradeSave(page: Page) {
 		saved = route.request();
 		return route.abort();
 	});
+	await page.getByRole("button", { name: "Edit facts" }).click();
 	await page.getByRole("button", { name: "Save Changes" }).click();
 	await expect.poll(() => saved).toBeDefined();
 	await page.unrouteAll({ behavior: "ignoreErrors" });
