@@ -6,8 +6,8 @@ import {
 	FormError,
 	FormNotice,
 	PasswordPageLayout,
-	SUBMIT_CLASS,
 } from "@/components/auth/password-page-layout";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/_unauthenticated/forgot-password")({
@@ -64,13 +64,18 @@ function ForgotPassword() {
 							value={email}
 							onChange={setEmail}
 						/>
-						<button type="submit" disabled={loading} className={SUBMIT_CLASS}>
+						<Button
+							type="submit"
+							size="lg"
+							disabled={loading}
+							className="mt-2 w-full"
+						>
 							{loading ? (
 								<Loader2 className="h-4 w-4 animate-spin" />
 							) : (
 								"Send reset link"
 							)}
-						</button>
+						</Button>
 					</form>
 				</>
 			)}

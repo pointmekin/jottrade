@@ -5,7 +5,6 @@ import {
 	AuthAside,
 	type AuthAsideProps,
 } from "@/components/auth/auth-page-parts";
-import { buttonVariants } from "@/components/ui/button";
 
 const PASSWORD_ASIDE: AuthAsideProps = {
 	heading: "Get back to your trading record.",
@@ -69,8 +68,3 @@ export function FormNotice({ children }: { children: ReactNode }) {
 		</output>
 	);
 }
-
-export const SUBMIT_CLASS = buttonVariants({
-	size: "lg",
-	className: "mt-2 w-full",
-});
