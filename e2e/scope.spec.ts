@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, money, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	expectListTotal,
+	money,
+	open,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 // Bob Main (scripts/db/seed-trades.ts): SPY closed on 10 Feb 2026 (+15.80),
 // QQQ closed on 11 Feb 2026 (-19.00). No spec writes Bob's data.
@@ -30,13 +38,12 @@ test("one scope from the journal gives the same totals on the dashboard and the 
 }) => {
 	await signIn(page, SeedUser.Bob);
 	await open(page, `/trades?${FEBRUARY}`);
-	await page.getByRole("button", { name: /Filters/ }).click();
 	await page.getByRole("textbox", { name: "Symbol" }).fill("SPY");
 	await expect(page).toHaveURL(/symbol=SPY/);
 	await expect(
 		page.getByRole("button", { name: /^Period: Feb 1 – Feb 28/ }),
 	).toBeVisible();
-	await expect(page.getByText("1 closed, net P&L +$15.80")).toBeVisible();
+	await expectListTotal(page, 1, "+$15.80");
 
 	await goTo(page, "Home");
 	await expectDashboardScope(page);

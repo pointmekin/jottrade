@@ -177,7 +177,10 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 
 			const bars = sum(days);
 			expect(bars.netPnl + adjustments).toBeCloseTo(stats.totalPnL, 2);
-			expect(bars.trades).toBe(list.total);
+			// The list also shows the trades that were open before the range.
+			expect(bars.trades).toBe(
+				list.total - list.open.earlier - list.pending.earlier,
+			);
 		},
 	);
 
@@ -281,7 +284,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 				expect(
 					group.reduce((sum, day) => sum + (data[day]?.tradeCount ?? 0), 0),
 					label,
-				).toBe(list.total);
+				).toBe(list.total - list.open.earlier - list.pending.earlier);
 			}
 		},
 	);

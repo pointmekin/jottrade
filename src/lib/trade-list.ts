@@ -1,9 +1,24 @@
+import { format, isThisYear, isToday } from "date-fns";
+import { realizedAt } from "./analytics";
+import { toDayKey } from "./date";
 import { type JournalSearch, journalSearchSchema } from "./journal-search";
+import { type Trade, TradeStatus } from "./trade";
+
+export const TRADE_PAGE_SIZE = 50;
+export const TRADE_COUNTS_LIMIT = 200;
+
+/** Takes the page and the order out of a query that is about the trades alone. */
+export const NO_PLACE = { page: undefined, sort: undefined, dir: undefined };
+
+export const tradePage = (position: number) =>
+	Math.ceil(position / TRADE_PAGE_SIZE);
 
 /** The search params of the list that a trade was opened from. Empty for a direct link. */
 export type TradeListSearch = Partial<JournalSearch>;
 
-const LIST_KEYS = journalSearchSchema.omit({ intent: true }).keyof().options;
+const LIST_KEYS = journalSearchSchema
+	.omit({ intent: true, trade: true })
+	.keyof().options;
 
 /** The list of the search params, or null when the trade was not opened from a list. */
 export function tradeListOf(search: TradeListSearch): JournalSearch | null {
@@ -15,4 +30,82 @@ export function tradeListOf(search: TradeListSearch): JournalSearch | null {
 /** Without the intent, because a trade page must not open the Log trade panel again on the way back. */
 export const toTradeListSearch = (
 	search: TradeListSearch,
-): TradeListSearch => ({ ...search, intent: undefined });
+): TradeListSearch => ({ ...search, intent: undefined, trade: undefined });
+
+/** The link of a trade in the list, for the focus after its panel closes. */
+export const rowLinkOf = (tradeId: number) =>
+	document.querySelector<HTMLElement>(`[data-trade-link="${tradeId}"]`);
+
+/** One day of the list. The numbers cover every page. */
+export type ListDay = {
+	count: number;
+	/** Null when no trade of the day is closed. */
+	netPnl: number | null;
+	/** The part of `netPnl` from exits on earlier days. Null when there are none. */
+	earlierPnl: number | null;
+	isReviewed: boolean;
+};
+
+export const TradeGroupKind = {
+	Open: "open",
+	Pending: "pending",
+	Day: "day",
+} as const;
+export type TradeGroupKind =
+	(typeof TradeGroupKind)[keyof typeof TradeGroupKind];
+
+export type TradeGroup = {
+	/** The day, or the kind of a group without one. */
+	key: string;
+	kind: TradeGroupKind;
+	trades: Trade[];
+};
+
+type DatedTrade = Pick<Trade, "status" | "entryDate" | "exitDate">;
+
+/** The instant that decides the day of a trade: the exit when it is closed, as in Calendar. */
+export const tradeDate = (trade: DatedTrade) =>
+	new Date(
+		trade.status === TradeStatus.Closed ? realizedAt(trade) : trade.entryDate,
+	);
+
+export const tradeDay = (trade: DatedTrade, timeZone?: string) =>
+	toDayKey(tradeDate(trade), timeZone);
+
+function groupOf(trade: Trade, timeZone: string) {
+	if (trade.status === TradeStatus.Open)
+		return { kind: TradeGroupKind.Open, key: TradeGroupKind.Open };
+	if (trade.status === TradeStatus.Pending)
+		return { kind: TradeGroupKind.Pending, key: TradeGroupKind.Pending };
+	return { kind: TradeGroupKind.Day, key: tradeDay(trade, timeZone) };
+}
+
+/** The rows of one page under their headings, in the order of the server. */
+export function groupTrades(trades: Trade[], timeZone: string): TradeGroup[] {
+	const groups: TradeGroup[] = [];
+	for (const trade of trades) {
+		const group = groupOf(trade, timeZone);
+		const last = groups.at(-1);
+		if (last?.key === group.key) last.trades.push(trade);
+		else groups.push({ ...group, trades: [trade] });
+	}
+	return groups;
+}
+
+/** "Thu Dec 24", with the year when it is not this year. */
+export function dayTitle(day: string) {
+	const date = new Date(`${day}T00:00:00`);
+	return format(date, isThisYear(date) ? "EEE MMM d" : "EEE MMM d, yyyy");
+}
+
+export const timeText = (date: Date) => format(date, "HH:mm");
+
+/** "Dec 24", with the year when it is not this year. */
+export const compactDate = (date: Date) =>
+	format(date, isThisYear(date) ? "MMM d" : "MMM d, yyyy");
+
+/** The time alone for today, else the day alone. */
+export function openedText(value: Date | string) {
+	const date = new Date(value);
+	return isToday(date) ? timeText(date) : compactDate(date);
+}

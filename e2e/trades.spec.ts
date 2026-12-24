@@ -3,9 +3,12 @@ import {
 	fillOpened,
 	open,
 	openTradeDetails,
+	openTradePage,
 	SeedUser,
 	signIn,
 	test,
+	tradeLinks,
+	tradeRow,
 } from "./support";
 
 const SYMBOL = "E2ECRUD";
@@ -30,7 +33,7 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(page.getByText("Saved.")).toBeVisible();
 
 	await open(page, "/trades?period=all");
-	const row = page.getByRole("link", { name: new RegExp(SYMBOL) });
+	const row = tradeRow(page, SYMBOL);
 
 	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
@@ -53,7 +56,7 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(row).toContainText("+$20.00");
 
 	await open(page, `/trades?period=all&symbol=${SYMBOL}`);
-	await row.click();
+	await openTradePage(page, row);
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();
 	const facts = page.getByLabel("Trade facts");
 	await expect(facts).toContainText(STRATEGY);
@@ -80,7 +83,9 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(page).toHaveURL(/period=all/);
 	await expect(page).toHaveURL(new RegExp(`symbol=${SYMBOL}`));
 	await page.reload();
-	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Trades", exact: true }),
+	).toBeVisible();
 	await expect(row).toHaveCount(0);
 });
 
@@ -184,9 +189,9 @@ test("the arrows of a trade walk the filtered, sorted list, and Back returns to 
 }) => {
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all&sort=symbol&dir=asc&page=1");
-	const rows = page.getByRole("table").getByRole("link");
+	const rows = tradeLinks(page);
 	await expect(rows).toHaveCount(50);
-	await rows.last().click();
+	await openTradePage(page, rows.last());
 	const heading = page.getByRole("heading", { level: 1 });
 	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
 	await expect(arrows).toContainText("50 of 55");
@@ -210,7 +215,7 @@ test("the arrows of a trade walk the filtered, sorted list, and Back returns to 
 	await expect(page).toHaveURL(/page=2/);
 	await expect(page).toHaveURL(/sort=symbol/);
 	await expect(rows).toHaveCount(5);
-	await rows.first().click();
+	await openTradePage(page, rows.first());
 	await arrows.getByRole("button", { name: "Previous trade" }).click();
 	await expect(arrows).toContainText("50 of 55");
 	expect(new URL(page.url()).pathname).toBe(new URL(fiftieth).pathname);
@@ -221,8 +226,8 @@ test("All time stays All time after an old trade, and the trade page adds no per
 }) => {
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all&symbol=NFLX");
-	const row = page.getByRole("table").getByRole("link", { name: /NFLX/ });
-	await row.click();
+	const row = tradeRow(page, "NFLX");
+	await openTradePage(page, row);
 	await expect(page).toHaveURL(/\/trades\/\d+\?.*period=all/);
 	const trade = new URL(page.url()).pathname;
 	const back = page.getByRole("link", { name: "Back to Trades" });
@@ -251,7 +256,7 @@ test("the arrows keep a filter, and a direct link has no arrows", async ({
 }) => {
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all&symbol=NFLX");
-	await page.getByRole("table").getByRole("link").first().click();
+	await openTradePage(page, tradeLinks(page).first());
 	await expect(page.getByRole("heading", { name: "NFLX" })).toBeVisible();
 	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
 	await expect(arrows).toContainText("1 of 1");
@@ -262,7 +267,9 @@ test("the arrows keep a filter, and a direct link has no arrows", async ({
 	);
 	await expect(arrows).toHaveCount(0);
 	await page.getByRole("link", { name: "Back to Trades" }).click();
-	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Trades", exact: true }),
+	).toBeVisible();
 });
 
 test("similar trades open their own list, and the way back shows no arrows of that list", async ({
@@ -270,7 +277,7 @@ test("similar trades open their own list, and the way back shows no arrows of th
 }) => {
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all&symbol=QQQ&weekday=1");
-	await page.getByRole("table").getByRole("link").first().click();
+	await openTradePage(page, tradeLinks(page).first());
 	await expect(page.getByRole("heading", { name: "QQQ" })).toBeVisible();
 	const trade = new URL(page.url()).pathname;
 	await openTradeDetails(page);

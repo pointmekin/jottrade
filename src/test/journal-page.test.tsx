@@ -10,30 +10,43 @@ import { PeriodPreset } from "@/lib/period";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
+	retry: vi.fn(),
 	search: {} as JournalSearch,
-	journal: { isLoading: false, totalPages: 2 } as Record<string, unknown>,
+	hasPanel: false,
+	hasTrades: true,
+	list: {} as Record<string, unknown>,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
+	redirect: vi.fn(),
 	retainSearchParams: () => vi.fn(),
 	useNavigate: () => mocks.navigate,
 	useSearch: () => mocks.search,
+	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 	Navigate: (props: object) => {
 		mocks.navigate(props);
 		return null;
 	},
 }));
 
-vi.mock("@/hooks/use-journal-entries", () => ({
-	useJournalEntries: () => ({
-		entries: [],
-		total: 60,
-		closedSummary: { count: 40, netPnl: 12.5 },
-		page: 1,
-		adjustmentCount: 0,
-		filter: undefined,
-		...mocks.journal,
+const DATA = {
+	trades: [{ id: 5 }],
+	total: 60,
+	closedSummary: { count: 40, netPnl: 12.5 },
+	page: 1,
+	pageSize: 50,
+};
+vi.mock("@/hooks/use-trade-list", () => ({
+	useTradeList: () => ({
+		data: DATA,
+		filter: { portfolioId: 1 },
+		account: { id: 1 },
+		isError: false,
+		isLoading: false,
+		isFetching: false,
+		retry: mocks.retry,
+		...mocks.list,
 	}),
 }));
 
@@ -68,29 +81,52 @@ vi.mock("@/components/period/period-strip", () => ({
 vi.mock("@/components/broker/broker-sync-notice", () => ({
 	BrokerSyncNotice: Empty,
 }));
-vi.mock("@/components/journal/AccountEntriesPanel", () => ({
-	AccountEntriesPanel: Empty,
-}));
 vi.mock("@/components/journal/bulk-edit-bar", () => ({ BulkEditBar: Empty }));
 vi.mock("@/components/journal/group-positions-dialog", () => ({
 	GroupSuggestionsNotice: Empty,
 }));
-vi.mock("@/components/journal/export-dialog", () => ({ ExportDialog: Empty }));
-vi.mock("@/components/journal/import-dialog", () => ({ ImportDialog: Empty }));
+vi.mock("@/components/journal/import-export-menu", () => ({
+	ImportExportMenu: Empty,
+}));
 vi.mock("@/components/journal/filter-chips", () => ({ FilterChips: Empty }));
 vi.mock("@/components/journal/JournalTable", () => ({
-	JournalTable: Empty,
-	JournalTableSkeleton: Empty,
+	JournalTable: () => <p>Rows</p>,
+	JournalTableSkeleton: () => <p>Loading</p>,
 }));
+vi.mock("@/components/journal/trade-panel", () => ({
+	TradePanel: ({
+		tradeId,
+		onOpen,
+		onClose,
+	}: {
+		tradeId: number;
+		onOpen: (id: number, position: number) => void;
+		onClose: () => void;
+	}) => (
+		<aside aria-label="Trade">
+			{tradeId}
+			<button type="button" onClick={() => onOpen(9, 51)}>
+				Next
+			</button>
+			<button type="button" onClick={onClose}>
+				Close
+			</button>
+		</aside>
+	),
+}));
+vi.mock("@/hooks/use-has-side-panel", () => ({
+	useHasSidePanel: () => mocks.hasPanel,
+}));
+vi.mock("@/hooks/use-review-link", () => ({ useReviewLink: () => undefined }));
 vi.mock("@/components/app-page-header", () => ({
 	AppPageHeader: Empty,
 }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/hooks/use-onboarding", () => ({
-	useIsJournalFirstRun: () => false,
+	useOnboarding: () => ({ hasTrades: mocks.hasTrades }),
 }));
 vi.mock("@/hooks/use-trade-selection", () => ({
-	useTradeSelection: () => ({ selectedIds: new Set() }),
+	useTradeSelection: () => ({ selectedIds: new Set(), isSelecting: false }),
 }));
 
 class ResizeObserverStub {
@@ -112,15 +148,17 @@ function renderJournal(search: Record<string, unknown> = {}) {
 
 afterEach(() => {
 	vi.clearAllMocks();
-	mocks.journal = { isLoading: false, totalPages: 2 };
+	mocks.list = {};
+	mocks.hasPanel = false;
+	mocks.hasTrades = true;
 });
 
 describe("journal page", () => {
-	it("shows the closed count and net P&L of the scope", () => {
+	it("shows the count and the result of the whole list", () => {
 		const view = renderJournal();
-		expect(
-			view.getByText("60 trades, 40 closed, net P&L +$12.50, 0 adjustments"),
-		).toBeTruthy();
+		expect(view.getByText("60 trades, 40 closed")).toBeTruthy();
+		expect(view.getByText("+$12.50")).toBeTruthy();
+		expect(view.getByText("Page 1 of 2")).toBeTruthy();
 	});
 
 	it("goes to page 1 when a filter changes", () => {
@@ -146,25 +184,80 @@ describe("journal page", () => {
 		});
 	});
 
-	it("has no strip on adjustments and funding, which do not follow the period", () => {
-		for (const view of ["adjustments", "funding"]) {
-			const page = renderJournal({ view });
-			expect(page.queryByRole("button", { name: "Choose days" })).toBeNull();
-			page.unmount();
-		}
-	});
+	const none = { data: { ...DATA, trades: [], total: 0 } };
 
-	it("offers all time when the period is empty, not when all time is empty", () => {
-		mocks.journal = { isLoading: false, totalPages: 0, total: 0 };
+	it("offers all time when the period is empty", () => {
+		mocks.list = none;
 		const view = renderJournal();
+		expect(view.getByText("No trades in this period")).toBeTruthy();
 		fireEvent.click(view.getByRole("button", { name: "Show all time" }));
 		expect(mocks.navigate).toHaveBeenLastCalledWith({
 			search: expect.objectContaining({ period: PeriodPreset.All, page: 1 }),
 		});
-		view.unmount();
+	});
 
-		const all = renderJournal({ period: PeriodPreset.All });
-		expect(all.queryByRole("button", { name: "Show all time" })).toBeNull();
+	it("offers to clear the filters when they match nothing", () => {
+		mocks.list = { ...none, filter: { portfolioId: 1, symbol: "SPY" } };
+		const view = renderJournal({ symbol: "SPY", period: PeriodPreset.All });
+		expect(view.queryByRole("button", { name: "Show all time" })).toBeNull();
+		fireEvent.click(view.getByRole("button", { name: "Clear filters" }));
+		expect(mocks.navigate).toHaveBeenLastCalledWith({
+			search: expect.objectContaining({ symbol: undefined, page: 1 }),
+		});
+	});
+
+	it("offers a broker when there is no trade yet", () => {
+		mocks.list = none;
+		mocks.hasTrades = false;
+		const view = renderJournal();
+		expect(view.getByText("No trades yet")).toBeTruthy();
+		expect(view.getByRole("link", { name: "Connect a broker" })).toBeTruthy();
+	});
+
+	it("says that the trades did not load, and never that there are none", () => {
+		mocks.list = { data: undefined, isError: true };
+		const view = renderJournal({ page: 2, symbol: "SPY" });
+		expect(view.getByRole("alert").textContent).toContain(
+			"Your trades did not load",
+		);
+		expect(view.queryByText(/No trades|0 trades/)).toBeNull();
+		fireEvent.click(view.getByRole("button", { name: "Retry" }));
+		expect(mocks.retry).toHaveBeenCalledOnce();
+		expect(mocks.navigate).not.toHaveBeenCalled();
+	});
+
+	it("keeps the list and says that it can be old when a refresh fails", () => {
+		mocks.list = { isError: true };
+		const view = renderJournal();
+		expect(view.getByText("Rows")).toBeTruthy();
+		expect(view.getByRole("alert").textContent).toContain("out of date");
+	});
+
+	it("shows a loading list", () => {
+		mocks.list = { data: undefined, isLoading: true };
+		expect(renderJournal().getByText("Loading")).toBeTruthy();
+	});
+
+	it("keeps the open trade in the address, with the page that holds it", () => {
+		mocks.hasPanel = true;
+		const view = renderJournal({ trade: 5 });
+		expect(view.getByRole("complementary").textContent).toContain("5");
+		fireEvent.click(view.getByRole("button", { name: "Next" }));
+		const [{ search, replace }] = mocks.navigate.mock.calls.at(-1) ?? [];
+		expect(replace).toBe(true);
+		expect(search({ trade: 5, page: 1, symbol: "SPY" })).toEqual({
+			trade: 9,
+			page: 2,
+			symbol: "SPY",
+		});
+		fireEvent.click(view.getByRole("button", { name: "Close" }));
+		expect(
+			mocks.navigate.mock.calls.at(-1)?.[0].search({ trade: 5, page: 1 }),
+		).toEqual({ trade: undefined, page: 1 });
+	});
+
+	it("has no panel where the window is narrow", () => {
+		expect(renderJournal({ trade: 5 }).queryByRole("complementary")).toBeNull();
 	});
 
 	it("goes to page 1 when the account changes", () => {
@@ -173,9 +266,10 @@ describe("journal page", () => {
 
 		const [{ search, replace }] = mocks.navigate.mock.calls.at(-1) ?? [];
 		expect(replace).toBe(true);
-		expect(search({ page: 2, symbol: "SPY" })).toEqual({
+		expect(search({ page: 2, symbol: "SPY", trade: 5 })).toEqual({
 			page: 1,
 			symbol: "SPY",
+			trade: undefined,
 		});
 	});
 

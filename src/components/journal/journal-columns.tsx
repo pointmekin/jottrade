@@ -1,162 +1,173 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import { MetricLabel } from "@/components/metric-label";
 import { TagList } from "@/components/tags/tag-chip";
-import type { AccountEntryRecord } from "@/lib/account-entry";
-import { type JournalEntry, JournalEntryKind } from "@/lib/journal-entries";
-import { formatEntryDate, toNumber } from "@/lib/journal-format";
-import type { Trade } from "@/lib/trade";
-import { TradeSortField } from "@/lib/trade-sort";
-import {
-	AdjustmentPill,
-	Dash,
-	Money,
-	Price,
-	SidePill,
-	TradeStatusText,
-} from "./journal-cells";
+import { formatMoney } from "@/lib/currency";
+import { toNumber } from "@/lib/journal-format";
+import { formatQuantity } from "@/lib/position";
+import { type Trade, TradeStatus } from "@/lib/trade";
+import { compactDate, openedText, timeText, tradeDate } from "@/lib/trade-list";
+import { calculateRealizedR } from "@/lib/trade-risk";
+import { isDaySort, type TradeSort, TradeSortField } from "@/lib/trade-sort";
+import { heldText, rText } from "@/lib/trade-story";
+import { NoteLine, Price, ResultCell } from "./journal-cells";
 
-export type JournalRow = JournalEntry<Trade>;
+export type ListContext = { currency: string; sort: TradeSort };
 
-/** One column renders both entry kinds, so trades and adjustments share one grid. */
-type JournalColumn = {
+export type TradeColumn = {
 	id: string;
-	header: string | (() => ReactNode);
-	trade: (trade: Trade) => ReactNode;
-	adjustment?: (adjustment: AccountEntryRecord) => ReactNode;
+	header: ReactNode;
+	/** For the heading and the cells. */
+	className?: string;
+	/** The order that a press on the heading gives. */
+	sort?: TradeSortField;
+	sortLabel?: string;
+	isExtra?: boolean;
+	cell: (trade: Trade, context: ListContext) => ReactNode;
 };
 
-function PriceReturnHeader() {
+/** The room where every column fits. A narrower list puts the strategy and the note under the symbol. */
+const WIDE_ONLY = "hidden @2xl:table-cell";
+const NUMBER = "text-right tabular-nums";
+const EXTRA = `${WIDE_ONLY} ${NUMBER}`;
+
+function TimeCell({ trade, sort }: { trade: Trade; sort: TradeSort }) {
+	const isClosed = trade.status === TradeStatus.Closed;
+	if (isDaySort(sort))
+		return isClosed ? timeText(tradeDate(trade)) : openedText(trade.entryDate);
+	const date =
+		sort.sort === TradeSortField.EntryDate
+			? new Date(trade.entryDate)
+			: tradeDate(trade);
 	return (
-		<MetricLabel label="Price return" className="text-faint">
-			<p>
-				The move from entry to exit as a percent of the entry price. It is
-				positive when the price moved in the trade direction.
-			</p>
-			<p>
-				Fees, leverage, swaps and currency conversion are not in it. The trade
-				page also shows the account return.
-			</p>
-		</MetricLabel>
+		<>
+			{compactDate(date)}
+			<span className="hidden @2xl:inline">, {timeText(date)}</span>
+		</>
 	);
 }
 
-function PriceReturn({ value }: { value: string | null }) {
-	const percent = toNumber(value);
-	if (percent === null) return <Dash />;
-	return <>{percent.toFixed(2)}%</>;
+function RCell({ trade, currency }: { trade: Trade; currency: string }) {
+	const value = calculateRealizedR(trade, currency);
+	return value === null ? null : rText(value);
 }
 
-/** The table scrolls sideways when it is narrow, so the columns that matter least come last. */
-const buildColumns = (currency: string): JournalColumn[] => [
+function Fees({ trade, currency }: { trade: Trade; currency: string }) {
+	const fees = toNumber(trade.fees);
+	return fees ? formatMoney(fees, currency) : null;
+}
+
+export const TIME_COLUMN = "time";
+export const RESULT_COLUMN = "result";
+export const SYMBOL_COLUMN = "symbol";
+
+/** The symbol cell is the link of the row, so the row builds it. */
+const COLUMNS: TradeColumn[] = [
 	{
-		id: "date",
-		header: "Date",
-		trade: (trade) => formatEntryDate(trade.entryDate),
-		adjustment: (adjustment) => formatEntryDate(adjustment.occurredAt),
+		id: TIME_COLUMN,
+		header: "Time",
+		className: "text-muted-foreground tabular-nums",
+		cell: (trade, { sort }) => <TimeCell trade={trade} sort={sort} />,
 	},
 	{
-		id: "symbol",
+		id: SYMBOL_COLUMN,
 		header: "Symbol",
-		trade: (trade) => <span className="font-medium">{trade.symbol}</span>,
-		adjustment: (adjustment) => (
-			<span className="text-muted-foreground">
-				{adjustment.note || "Account adjustment"}
-			</span>
+		className: "w-full max-w-0 @2xl:w-auto @2xl:max-w-none",
+		sort: TradeSortField.Symbol,
+		sortLabel: "symbol",
+		cell: () => null,
+	},
+	{
+		id: "strategy",
+		header: "Strategy",
+		className: `${WIDE_ONLY} max-w-44 truncate text-muted-foreground`,
+		cell: (trade) => trade.strategyName ?? "No strategy",
+	},
+	{
+		id: "r",
+		header: "R",
+		className: `${NUMBER} text-muted-foreground`,
+		cell: (trade, { currency }) => <RCell trade={trade} currency={currency} />,
+	},
+	{
+		id: RESULT_COLUMN,
+		header: "Result",
+		className: NUMBER,
+		sort: TradeSortField.NetPnl,
+		sortLabel: "result",
+		cell: (trade, { currency }) => (
+			<ResultCell trade={trade} currency={currency} />
 		),
 	},
 	{
-		id: "side",
-		header: "Side",
-		trade: (trade) => <SidePill side={trade.side} />,
-		adjustment: () => <AdjustmentPill />,
+		id: "size",
+		header: "Size",
+		className: EXTRA,
+		isExtra: true,
+		cell: ({ quantity }) => quantity && formatQuantity(Number(quantity)),
 	},
 	{
-		id: "pnl",
-		header: `Net P&L (${currency})`,
-		trade: (trade) => (
-			<Money
-				value={toNumber(trade.netPnl)}
-				currency={currency}
-				signed
-				isResult
-			/>
-		),
-		adjustment: (adjustment) => (
-			<Money value={adjustment.amount} currency={currency} signed />
-		),
-	},
-	{
-		id: "roi",
-		header: PriceReturnHeader,
-		trade: (trade) => <PriceReturn value={trade.returnPercent} />,
-	},
-	{
-		id: "tags",
-		header: "Tags",
-		trade: (trade) => <TagList tags={trade.tags} />,
-		adjustment: () => null,
-	},
-	{
-		id: "entryPrice",
+		id: "entry",
 		header: "Entry",
-		trade: (trade) => <Price value={trade.entryPrice} symbol={trade.symbol} />,
+		className: EXTRA,
+		isExtra: true,
+		cell: (trade) => <Price value={trade.entryPrice} symbol={trade.symbol} />,
 	},
 	{
-		id: "exitPrice",
+		id: "exit",
 		header: "Exit",
-		trade: (trade) => <Price value={trade.exitPrice} symbol={trade.symbol} />,
+		className: EXTRA,
+		isExtra: true,
+		cell: (trade) => <Price value={trade.exitPrice} symbol={trade.symbol} />,
 	},
 	{
-		id: "quantity",
-		header: "Qty",
-		trade: (trade) => trade.quantity || <Dash />,
-	},
-	{
-		id: "status",
-		header: "Status",
-		trade: (trade) => (
-			<span className="text-xs text-muted-foreground">
-				<TradeStatusText trade={trade} />
-			</span>
-		),
-	},
-	{
-		id: "exitDate",
-		header: "Exit Date",
-		trade: (trade) =>
-			trade.exitDate ? formatEntryDate(trade.exitDate) : <Dash />,
+		id: "held",
+		header: "Held",
+		className: EXTRA,
+		isExtra: true,
+		cell: (trade) => heldText(trade.entryDate, trade.exitDate),
 	},
 	{
 		id: "fees",
 		header: "Fees",
-		trade: (trade) => {
-			const fees = toNumber(trade.fees);
-			if (!fees) return <Dash />;
-			return <span className="text-muted-foreground">{fees.toFixed(2)}</span>;
-		},
+		className: EXTRA,
+		isExtra: true,
+		cell: (trade, { currency }) => <Fees trade={trade} currency={currency} />,
+	},
+	{
+		id: "return",
+		header: (
+			<MetricLabel label="Price return" className="text-faint">
+				<p>
+					The move from entry to exit as a percent of the entry price. It is
+					positive when the price moved in the trade direction.
+				</p>
+				<p>
+					Fees, leverage, swaps and currency conversion are not in it. The trade
+					page also shows the account return.
+				</p>
+			</MetricLabel>
+		),
+		className: EXTRA,
+		isExtra: true,
+		sort: TradeSortField.ReturnPercent,
+		sortLabel: "price return",
+		cell: ({ returnPercent }) =>
+			returnPercent && `${Number(returnPercent).toFixed(2)}%`,
+	},
+	{
+		id: "tags",
+		header: "Tags",
+		className: WIDE_ONLY,
+		isExtra: true,
+		cell: (trade) => <TagList tags={trade.tags} />,
+	},
+	{
+		id: "note",
+		header: "Your note",
+		className: `${WIDE_ONLY} w-full min-w-40 max-w-0`,
+		cell: (trade) => <NoteLine trade={trade} />,
 	},
 ];
 
-/** The exit date column sorts by the scope date: closed trades by exit, other trades by entry. */
-export const SORTABLE_COLUMNS: Partial<
-	Record<string, { field: TradeSortField; label: string }>
-> = {
-	date: { field: TradeSortField.EntryDate, label: "date" },
-	symbol: { field: TradeSortField.Symbol, label: "symbol" },
-	exitDate: { field: TradeSortField.ScopeDate, label: "exit date" },
-	pnl: { field: TradeSortField.NetPnl, label: "net P&L" },
-	roi: { field: TradeSortField.ReturnPercent, label: "price return" },
-};
-
-export const journalColumnDefs = (currency: string): ColumnDef<JournalRow>[] =>
-	buildColumns(currency).map((column) => ({
-		id: column.id,
-		header: column.header,
-		cell: ({ row }) => {
-			const entry = row.original;
-			if (entry.kind === JournalEntryKind.Trade)
-				return column.trade(entry.trade);
-			return column.adjustment?.(entry.adjustment) ?? <Dash />;
-		},
-	}));
+export const tradeColumns = (hasMoreColumns: boolean) =>
+	COLUMNS.filter((column) => hasMoreColumns || !column.isExtra);

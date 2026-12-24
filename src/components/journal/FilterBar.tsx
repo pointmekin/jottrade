@@ -1,7 +1,7 @@
-import { Filter, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Search } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { SymbolMatch } from "@/lib/analysis-scope";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import type { PeriodPreset } from "@/lib/period";
@@ -16,6 +16,8 @@ const SYMBOL_DEBOUNCE_MS = 300;
 
 /** Read from and written to the URL search params. */
 export type JournalFilters = {
+	/** The trade next to the list. A saved view closes it, because the view can change the account. */
+	trade?: number;
 	symbol?: string;
 	symbolMatch?: SymbolMatch;
 	side?: TradeSide;
@@ -38,9 +40,16 @@ export type JournalFilters = {
 	savedView?: number;
 };
 
-export interface FilterBarProps {
+export interface FilterChipsProps {
 	filters: JournalFilters;
 	onFiltersChange: (filters: JournalFilters) => void;
+}
+
+interface FilterBarProps extends FilterChipsProps {
+	/** Each option shows how many trades of the Trades list it would leave. */
+	hasCounts?: boolean;
+	/** More buttons at the end of the row. */
+	children?: ReactNode;
 }
 
 function useDebouncedSymbol(
@@ -62,7 +71,13 @@ function useDebouncedSymbol(
 	return [symbolInput, setSymbolInput] as const;
 }
 
-export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
+/** Search, Filter, Views and the buttons of the page. "Filter" opens the filters in a second row. */
+export function FilterBar({
+	filters,
+	onFiltersChange,
+	hasCounts = false,
+	children,
+}: FilterBarProps) {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const fieldsId = useId();
 	const update = useCallback(
@@ -98,34 +113,44 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 	};
 
 	return (
-		<section aria-label="Filters" className="border-y border-border">
-			<div className="flex min-w-0 flex-wrap items-center gap-2 py-2.5">
-				<SavedViewsMenu filters={filters} update={update} />
+		<section aria-label="Filters">
+			<div className="flex min-h-11 items-center gap-1">
+				<div className="relative mr-auto flex min-w-0 flex-1 items-center sm:max-w-52">
+					<Search
+						aria-hidden
+						className="pointer-events-none absolute left-0 size-4 text-faint"
+						strokeWidth={1.5}
+					/>
+					<Input
+						aria-label="Symbol"
+						placeholder="Symbol"
+						value={symbolInput}
+						onChange={(event) => setSymbolInput(event.target.value)}
+						className="border-transparent bg-transparent pl-6"
+					/>
+				</div>
 				<Button
-					variant="outline"
+					variant="ghost"
 					aria-expanded={isExpanded}
-					aria-controls={fieldsId}
+					aria-controls={isExpanded ? fieldsId : undefined}
+					className="aria-expanded:bg-secondary aria-expanded:text-foreground"
 					onClick={() => setIsExpanded(!isExpanded)}
 				>
-					<Filter className="size-3.5" />
-					Filters
+					Filter
 					{activeCount > 0 && (
-						<Badge className="px-1.5 py-0">{activeCount}</Badge>
+						<span className="text-foreground">{activeCount}</span>
 					)}
 				</Button>
-				{activeCount > 0 && (
-					<Button variant="ghost" className="sm:ml-auto" onClick={clearAll}>
-						<X className="size-3.5" /> Clear all
-					</Button>
-				)}
+				<SavedViewsMenu filters={filters} update={update} />
+				{children}
 			</div>
 			{isExpanded && (
 				<FilterFields
 					id={fieldsId}
 					filters={filters}
-					symbolInput={symbolInput}
-					onSymbolInput={setSymbolInput}
+					hasCounts={hasCounts}
 					update={update}
+					onClear={activeCount > 0 ? clearAll : undefined}
 				/>
 			)}
 		</section>

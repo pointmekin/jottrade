@@ -1,4 +1,13 @@
-import { expect, money, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	expectListTotal,
+	listResult,
+	money,
+	open,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 // Bob Main (scripts/db/seed-trades.ts): SPY closed on 10 Feb 2026 (+15.80).
 // No other spec writes Bob's data or his saved views.
@@ -10,7 +19,7 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 	const name = `Feb SPY ${Date.now()}`;
 	await signIn(page, SeedUser.Bob);
 	await open(page, `/trades?${SCOPE}`);
-	await expect(page.getByText("1 closed, net P&L +$15.80")).toBeVisible();
+	await expectListTotal(page, 1, "+$15.80");
 
 	await page.getByRole("button", { name: "Views", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Save current as…" }).click();
@@ -23,18 +32,23 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 	await page.getByRole("button", { name: /Bob Main/ }).click();
 	await page.getByRole("menuitem", { name: /^Bob Crypto/ }).click();
 	await expect(page.getByRole("button", { name: /Bob Crypto/ })).toBeVisible();
+	// A trade that is open next to the list does not go to the other account.
+	await open(page, "/trades?trade=999999");
+	await expect(
+		page.getByRole("complementary", { name: "Trade" }),
+	).toBeVisible();
 	await page.getByRole("button", { name: "Views", exact: true }).click();
-	await page.getByRole("menuitem", { name: new RegExp(name) }).click();
+	const saved = page.getByRole("menuitem", { name: new RegExp(name) });
+	await expect(saved).toContainText(/1 trade$|1 tradeOpens/);
+	await saved.click();
 
 	await expect(page).toHaveURL(/symbol=SPY/);
+	await expect(page).not.toHaveURL(/trade=/);
 	await expect(page.getByRole("button", { name: /Bob Main/ })).toBeVisible();
 	await expect(page.getByText(`View: ${name}`)).toBeVisible();
-	const header = page.getByText("closed, net P&L");
-	await expect(header).toContainText("1 closed");
-	// "3 trades, 1 closed, net P&L +$15.80, 0 adjustments"
-	const parts = ((await header.textContent()) ?? "").split(", ");
-	const count = Number.parseInt(parts[1], 10);
-	const netPnl = money(parts[2]);
+	const count = 1;
+	await expectListTotal(page, count, "+$15.80");
+	const netPnl = money((await listResult(page).textContent()) ?? "");
 
 	await page.getByRole("link", { name: "Home", exact: true }).first().click();
 	await expect(page).toHaveURL(/\/home\?.*savedView=/);

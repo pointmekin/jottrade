@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { AccountEntryRecord } from "./account-entry";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
 import { DEFAULT_PERIOD, PeriodPreset, type PeriodSelection } from "./period";
 import { PlanAdherence } from "./playbook-check";
@@ -80,7 +79,10 @@ export const CLEARED_TRADE_FILTERS = {
 
 export const journalSearchSchema = scopeSearchSchema.extend({
 	intent: z.enum(JournalIntent).optional(),
-	view: z.enum(JournalView).default(JournalView.All),
+	/** Old addresses have it. Trades shows one list, and the other two views open in Settings. */
+	view: z.enum(JournalView).optional().catch(undefined),
+	/** The trade in the side panel. */
+	trade: z.number().int().positive().optional().catch(undefined),
 	page: z.number().int().min(1).default(1).catch(1),
 	sort: z.enum(TradeSortField).optional().catch(undefined),
 	dir: z.enum(SortDirection).optional().catch(undefined),
@@ -172,28 +174,4 @@ function groupFilter(group: ChartGroup, key: string) {
 		case ChartGroup.EntryHour:
 			return { entryHour: Number(key) };
 	}
-}
-
-const isBetween = (date: Date, from?: Date | null, to?: Date | null) =>
-	!(from && date < from) && !(to && date > to);
-
-/** The journal is newest first, so a page of trades spans a date window; adjustments outside it belong to another page. */
-export function adjustmentsOnPage(
-	adjustments: AccountEntryRecord[],
-	page: { number: number; totalPages: number; newest?: Date; oldest?: Date },
-) {
-	const upper = page.number > 1 ? page.newest : undefined;
-	const lower = page.number < page.totalPages ? page.oldest : undefined;
-	return adjustments.filter((entry) =>
-		isBetween(new Date(entry.occurredAt), lower, upper),
-	);
-}
-
-export function adjustmentsInRange(
-	entries: AccountEntryRecord[],
-	range: { from: Date | null; to: Date | null },
-) {
-	return entries.filter((entry) =>
-		isBetween(new Date(entry.occurredAt), range.from, range.to),
-	);
 }

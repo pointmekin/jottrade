@@ -1,4 +1,12 @@
-import { expect, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SeedUser,
+	signIn,
+	test,
+	tradeRow,
+} from "./support";
 
 for (const width of [1440, 768, 390, 375, 320]) {
 	test.describe(`risk capture at ${width}px`, () => {
@@ -59,7 +67,7 @@ for (const width of [1440, 768, 390, 375, 320]) {
 			}
 			await expect(form).toBeHidden();
 			await page.reload();
-			await page.getByRole("link", { name: new RegExp(symbol) }).click();
+			await openTradePage(page, tradeRow(page, symbol));
 			await expect(page.getByRole("heading", { name: symbol })).toBeVisible();
 			const note = page.getByRole("textbox", { name: "Your note" });
 			await expect(note).toHaveValue("Keep this draft.");

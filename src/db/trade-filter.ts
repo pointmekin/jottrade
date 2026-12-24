@@ -8,6 +8,7 @@ import {
 	isNull,
 	like,
 	lte,
+	or,
 	type SQLWrapper,
 	sql,
 } from "drizzle-orm";
@@ -40,12 +41,18 @@ const hasRuleOutcome = (outcome: RuleOutcome) =>
 export const tradeRuleCheck = sql<RuleOutcome>`case when ${hasRuleOutcome(RuleOutcome.Violated)} then ${RuleOutcome.Violated} when ${hasRuleOutcome(RuleOutcome.Unknown)} or ${trades.ruleCheck}->>'reason' is not null then ${RuleOutcome.Unknown} when ${hasRuleOutcome(RuleOutcome.Pass)} then ${RuleOutcome.Pass} else ${RuleOutcome.NotSet} end`;
 
 /** The columns are UTC timestamps without a zone. */
+const zoned = (column: SQLWrapper, timeZone = "UTC") =>
+	sql`${column} at time zone 'UTC' at time zone ${timeZone}`;
+
 const zonedPart = (
 	part: "dow" | "hour",
 	column: SQLWrapper,
 	timeZone = "UTC",
-) =>
-	sql`extract(${sql.raw(part)} from ${column} at time zone 'UTC' at time zone ${timeZone})`;
+) => sql`extract(${sql.raw(part)} from ${zoned(column, timeZone)})`;
+
+/** The civil day of a timestamp, as in `toDayKey`. */
+export const zonedDay = (column: SQLWrapper, timeZone?: string) =>
+	sql<string>`to_char(${zoned(column, timeZone)}, 'YYYY-MM-DD')`;
 
 function setupCondition(setupId: TradeFilter["setupId"]) {
 	if (setupId === "none") return isNull(trades.setupId);
@@ -102,7 +109,32 @@ export function tradeConditions(userId: string, filter: TradeFilter) {
 	);
 }
 
+/** Open and pending trades have no day yet. */
+export const isUnclosed = inArray(trades.status, [
+	TradeStatus.Open,
+	TradeStatus.Pending,
+]);
+
+/**
+ * The trades of the Trades list. An open or pending trade is in every period from its entry on,
+ * so a new visit does not hide a position that is older than its first day. Results and
+ * the period strip use `tradeConditions`, where each trade has one day.
+ */
+export const listConditions = (
+	userId: string,
+	{ dateFrom, ...filter }: TradeFilter,
+) =>
+	and(
+		tradeConditions(userId, filter),
+		dateFrom
+			? or(isUnclosed, gte(tradeScopeDate, scopeDateBound(dateFrom)))
+			: undefined,
+	);
+
+const listGroup = sql`case ${trades.status} when ${TradeStatus.Open} then 0 when ${TradeStatus.Pending} then 1 else 2 end`;
+
 const SORT_COLUMN = {
+	[TradeSortField.Day]: tradeScopeDate,
 	[TradeSortField.EntryDate]: trades.entryDate,
 	[TradeSortField.ScopeDate]: tradeScopeDate,
 	[TradeSortField.Symbol]: trades.symbol,
@@ -112,7 +144,16 @@ const SORT_COLUMN = {
 
 /** The id breaks ties, so a page boundary never repeats or skips a row. */
 export function tradeOrder({ sort, dir }: TradeSort) {
+	const groups = sort === TradeSortField.Day ? [asc(listGroup)] : [];
 	if (dir === SortDirection.Asc)
-		return [sql`${SORT_COLUMN[sort]} asc nulls last`, asc(trades.id)];
-	return [sql`${SORT_COLUMN[sort]} desc nulls last`, desc(trades.id)];
+		return [
+			...groups,
+			sql`${SORT_COLUMN[sort]} asc nulls last`,
+			asc(trades.id),
+		];
+	return [
+		...groups,
+		sql`${SORT_COLUMN[sort]} desc nulls last`,
+		desc(trades.id),
+	];
 }

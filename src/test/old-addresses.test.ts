@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Route as JournalRoute } from "@/routes/_authenticated/journal";
 import { Route as ProfileRoute } from "@/routes/_authenticated/profile";
+import { Route as TradesRoute } from "@/routes/_authenticated/trades";
+
+vi.mock("@/db", () => ({ db: {} }));
 
 type Redirect = { options: { to: string; search: unknown; hash?: string } };
 
@@ -10,7 +13,7 @@ function redirectOf(
 ) {
 	const beforeLoad = route.options.beforeLoad as (context: object) => void;
 	try {
-		beforeLoad({ location: { search, hash: "part" } });
+		beforeLoad({ search, location: { search, hash: "part" } });
 	} catch (thrown) {
 		const { to, search: next, hash } = (thrown as Redirect).options;
 		return { to, search: next, hash };
@@ -47,6 +50,18 @@ describe("old addresses", () => {
 			});
 		},
 	);
+
+	it("opens the entries in Settings from an old address of Trades, and nothing else", () => {
+		for (const view of ["funding", "adjustments"])
+			expect(redirectOf(TradesRoute, { view, page: 2 })).toMatchObject({
+				to: "/settings/accounts",
+				search: { entries: view },
+			});
+		for (const view of ["all", "trades", undefined])
+			expect(() => redirectOf(TradesRoute, { view })).toThrow(
+				"The address did not redirect.",
+			);
+	});
 
 	it("sends the profile to Profile and security", () => {
 		expect(redirectOf(ProfileRoute, { from: "mail" })).toEqual({

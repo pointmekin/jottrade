@@ -1,53 +1,78 @@
-import { SlidersHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Flag } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { toNumber } from "@/lib/journal-format";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { partlyClosedLabel } from "@/lib/position";
-import type { Trade, TradeSide } from "@/lib/trade";
+import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
+import { RULE_LABEL } from "@/lib/risk-rule-format";
+import { mistakeLabel, mistakeOf, type Trade, TradeStatus } from "@/lib/trade";
+import { knownPrices } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
 
-export function Dash() {
-	return <span className="text-muted-foreground">{UNAVAILABLE}</span>;
-}
-
-export function SidePill({ side }: { side: TradeSide }) {
-	return <Badge variant="secondary">{side}</Badge>;
-}
-
-export function TradeStatusText({
+/** The result of a closed trade, or what an open one is worth at the last broker sync. */
+export function ResultCell({
 	trade,
+	currency,
 }: {
-	trade: Pick<Trade, "status" | "quantity" | "closedQuantity">;
+	trade: Trade;
+	currency: string;
 }) {
-	return <>{partlyClosedLabel(trade) ?? trade.status ?? UNAVAILABLE}</>;
-}
-
-export function AdjustmentPill() {
+	const value = toNumber(trade.netPnl) ?? toNumber(trade.floatingResult);
+	if (value === null) return null;
 	return (
-		<Badge variant="secondary">
-			<SlidersHorizontal className="size-3" />
-			Adjustment
-		</Badge>
+		<span className={METRIC_TONE_CLASS[toneOf(value)]}>
+			{formatMoney(value, currency, { signed: true })}
+		</span>
 	);
 }
 
-export function Money({
-	value,
-	currency,
-	signed,
-	isResult,
-}: {
-	value: number | null;
-	currency: string;
-	signed?: boolean;
-	/** The result of a trade. Only a result is green or red. */
-	isResult?: boolean;
-}) {
-	if (value === null) return <Dash />;
+/** One small mark for a trade that broke a rule. Its label names the rules. */
+export function BrokenRuleFlag({ trade }: { trade: Trade }) {
+	const check = trade.ruleCheck;
+	if (!check) return null;
+	const broken = brokenRulesOf(check.outcomes);
+	if (!broken.length) return null;
+	const label = `Broken: ${broken.map(({ kind }) => RULE_LABEL[kind].toLowerCase()).join(", ")}`;
 	return (
-		<span className={cn(isResult && METRIC_TONE_CLASS[toneOf(value)])}>
-			{formatMoney(value, currency, { signed })}
+		<span
+			role="img"
+			aria-label={label}
+			title={label}
+			className="relative z-1 ml-1.5 inline-flex align-[-2px] text-warning"
+		>
+			<Flag aria-hidden className="size-3.5" strokeWidth={1.5} />
+		</span>
+	);
+}
+
+/** The plan of a trade that is not closed, in the place of a note. */
+function planText(trade: Trade) {
+	if (trade.status === TradeStatus.Closed) return "";
+	const { stop, target } = knownPrices(trade);
+	const levels = [
+		stop && `stop ${stop.text}`,
+		target && `target ${target.text}`,
+	]
+		.filter(Boolean)
+		.join(", ");
+	return levels && levels[0].toUpperCase() + levels.slice(1);
+}
+
+/** One line: what is still open, the mistake, then the words of the trader. */
+export function NoteLine({ trade }: { trade: Trade }) {
+	const mistake = mistakeOf(trade.mistake);
+	const facts = [
+		partlyClosedLabel(trade),
+		mistake && mistakeLabel(mistake),
+	].filter(Boolean);
+	const note = trade.notes?.trim();
+	const plan = planText(trade);
+	if (!facts.length && !note && !plan) return null;
+	return (
+		<span className="block truncate text-muted-foreground">
+			{facts.length > 0 && `${facts.join(". ")}. `}
+			{note ? <span className="text-pen">{note}</span> : plan}
 		</span>
 	);
 }
@@ -55,11 +80,16 @@ export function Money({
 export function Price({
 	value,
 	symbol,
+	className,
 }: {
-	value: string | null;
+	value: string | null | undefined;
 	symbol: string;
+	className?: string;
 }) {
+	if (!value) return null;
 	return (
-		<span className="break-all">{formatInstrumentPrice(value, symbol)}</span>
+		<span className={cn(className)}>
+			{formatInstrumentPrice(value, symbol)}
+		</span>
 	);
 }

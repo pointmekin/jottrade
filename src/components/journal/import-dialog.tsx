@@ -1,33 +1,33 @@
 import { Link } from "@tanstack/react-router";
-import { Upload } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import type { RefObject } from "react";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TRADE_REQUIRED_HEADERS } from "@/lib/trade-import";
 import { AdjustmentImportZone } from "./AdjustmentImportZone";
 import { ImportZone } from "./ImportZone";
 
-export function ImportDialog() {
-	const [isOpen, setIsOpen] = useState(false);
-	const close = () => setIsOpen(false);
-
+export function ImportDialog({
+	onClose,
+	returnFocus,
+}: {
+	onClose: () => void;
+	returnFocus: RefObject<HTMLElement | null>;
+}) {
 	return (
-		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<Button variant="outline">
-					<Upload className="h-4 w-4" />
-					Import CSV
-				</Button>
-			</DialogTrigger>
-			<DialogContent className="bg-card sm:max-w-3xl">
+		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+			<DialogContent
+				className="bg-card sm:max-w-3xl"
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					returnFocus.current?.focus();
+				}}
+			>
 				<DialogHeader>
 					<DialogTitle>Import journal data</DialogTitle>
 					<DialogDescription>
@@ -59,10 +59,10 @@ export function ImportDialog() {
 								{TRADE_REQUIRED_HEADERS.join(", ")}. Only buy and sell trades
 								import.
 							</p>
-							<ImportZone onSuccess={close} />
+							<ImportZone onSuccess={onClose} />
 						</TabsContent>
 						<TabsContent value="adjustments">
-							<AdjustmentImportZone onSuccess={close} />
+							<AdjustmentImportZone onSuccess={onClose} />
 						</TabsContent>
 					</div>
 				</Tabs>

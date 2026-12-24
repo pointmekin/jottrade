@@ -5,8 +5,10 @@ import {
 	fillOpened,
 	open,
 	openTradeDetails,
+	openTradePage,
 	SEED_PASSWORD,
 	test,
+	tradeRow,
 } from "./support";
 
 async function logTrade(
@@ -25,7 +27,7 @@ async function logTrade(
 	await form.getByLabel(/^Size,/).fill("1");
 	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
-	await page.getByRole("link", { name: new RegExp(symbol) }).click();
+	await openTradePage(page, tradeRow(page, symbol));
 	await expect(page.getByRole("heading", { name: symbol })).toBeVisible();
 	await openTradeDetails(page);
 }
@@ -96,10 +98,10 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 	await expect(facts).toContainText("+$375.00");
 
 	await open(page, "/trades?period=all");
-	await expect(page.getByRole("link", { name: /EURUSD/ })).toContainText(
-		"Partly closed · 1.5 of 2.0 open",
+	await expect(tradeRow(page, "EURUSD")).toContainText(
+		"Partly closed, 1.5 of 2.0 open",
 	);
-	await page.getByRole("link", { name: /EURUSD/ }).click();
+	await openTradePage(page, tradeRow(page, "EURUSD"));
 	await openTradeDetails(page);
 
 	form = await addFill(page, "Close part", {

@@ -68,24 +68,29 @@ function sortValue(trade: Trade, sort: TradeSortField) {
 	if (sort === TradeSortField.ReturnPercent)
 		return trade.returnPercent === null ? null : Number(trade.returnPercent);
 	const date =
-		sort === TradeSortField.ScopeDate && trade.status === "CLOSED"
+		sort !== TradeSortField.EntryDate && trade.status === "CLOSED"
 			? (trade.exitDate ?? trade.entryDate)
 			: trade.entryDate;
 	return new Date(date).getTime();
 }
 
+/** Open trades stay above the days in both directions. */
+const groupOf = (trade: Trade, sort: TradeSortField) =>
+	sort === TradeSortField.Day && trade.status !== "OPEN" ? 1 : 0;
+
 /** The expected order: nulls last in both directions, then the id in the same direction. */
 function expectedIds(rows: Trade[], { sort, dir }: TradeSort) {
 	const sign = dir === SortDirection.Asc ? 1 : -1;
+	const byValue = (a: Trade, b: Trade) => {
+		const left = sortValue(a, sort);
+		const right = sortValue(b, sort);
+		if (left === null || right === null)
+			return Number(left === null) - Number(right === null);
+		if (left !== right) return (left < right ? -1 : 1) * sign;
+		return (a.id - b.id) * sign;
+	};
 	return [...rows]
-		.sort((a, b) => {
-			const left = sortValue(a, sort);
-			const right = sortValue(b, sort);
-			if (left === null || right === null)
-				return (left === null ? 1 : 0) - (right === null ? 1 : 0);
-			if (left !== right) return (left < right ? -1 : 1) * sign;
-			return (a.id - b.id) * sign;
-		})
+		.sort((a, b) => groupOf(a, sort) - groupOf(b, sort) || byValue(a, b))
 		.map((trade) => trade.id);
 }
 
