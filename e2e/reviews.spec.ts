@@ -59,7 +59,11 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 	await trade.getByRole("textbox", { name: "Your note" }).fill(NOTE);
 	await review.getByLabel("What was the plan?").fill(PLAN);
 	await review.getByLabel("One thing to do differently tomorrow").fill(PROMISE);
-	await review.getByRole("button", { name: "Another prompt" }).click();
+	const more = review.getByRole("button", { name: "Another prompt" });
+	await more.click();
+	await page.keyboard.press("Escape");
+	await expect(more).toBeFocused();
+	await more.click();
 	await page.getByRole("menuitem", { name: "What did you learn?" }).click();
 	const lesson = review.getByLabel("What did you learn?");
 	await expect(lesson).toBeFocused();
