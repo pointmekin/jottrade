@@ -11,6 +11,8 @@ const SENT = "If an account exists for this email, we sent a reset link.";
 // or log the link. The spec reads the token from the disposable database.
 const pool = new Pool({ connectionString: process.env.VERIFY_DATABASE_URL });
 test.afterAll(() => pool.end());
+// One worker can get this file twice when its tests run apart, and `end` works only once.
+test.describe.configure({ mode: "default" });
 
 async function resetToken(email: string) {
 	const { rows } = await pool.query<{ identifier: string }>(

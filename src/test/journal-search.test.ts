@@ -7,6 +7,8 @@ import {
 	journalSearchSchema,
 	NO_STRATEGY,
 	SCOPE_SEARCH_KEYS,
+	toPeriodSearch,
+	toSelection,
 	toTradeQuery,
 } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
@@ -21,6 +23,42 @@ describe("journal search", () => {
 
 	it("keeps a valid page", () => {
 		expect(journalSearchSchema.parse({ page: 3 }).page).toBe(3);
+	});
+
+	it("opens a new visit on the last three months", () => {
+		expect(journalSearchSchema.parse({}).period).toBe(PeriodPreset.Last90Days);
+		expect(dashboardSearchSchema.parse({}).period).toBe(
+			PeriodPreset.Last90Days,
+		);
+	});
+
+	it.each(Object.values(PeriodPreset))(
+		"keeps the period %s of a link",
+		(period) => {
+			expect(journalSearchSchema.parse({ period }).period).toBe(period);
+			expect(dashboardSearchSchema.parse({ period }).period).toBe(period);
+		},
+	);
+
+	it("removes old custom dates from the address with their period", () => {
+		const search = {
+			period: PeriodPreset.Custom,
+			dateFrom: "2026-02-01",
+			dateTo: "2026-02-28",
+		};
+		expect(toSelection(search)).toEqual({
+			preset: PeriodPreset.Custom,
+			from: "2026-02-01",
+			to: "2026-02-28",
+		});
+		expect({
+			...search,
+			...toPeriodSearch({ preset: PeriodPreset.Last7Days }),
+		}).toEqual({
+			period: PeriodPreset.Last7Days,
+			dateFrom: undefined,
+			dateTo: undefined,
+		});
 	});
 
 	it("shares one set of scope names", () => {

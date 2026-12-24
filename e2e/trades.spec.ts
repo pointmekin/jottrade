@@ -29,7 +29,7 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await page.getByRole("button", { name: "Create Strategy" }).click();
 	await expect(page.getByText("Saved.")).toBeVisible();
 
-	await open(page, "/trades");
+	await open(page, "/trades?period=all");
 	const row = page.getByRole("link", { name: new RegExp(SYMBOL) });
 
 	await page.getByRole("button", { name: "Log trade" }).click();
@@ -93,7 +93,7 @@ test.describe("log trade draft on a phone", () => {
 		page,
 	}) => {
 		await signIn(page, SeedUser.Erin);
-		await open(page, "/trades");
+		await open(page, "/trades?period=all");
 		await page.getByRole("button", { name: "Log trade" }).click();
 		const form = page.getByRole("dialog", { name: "Log trade" });
 		await form.getByRole("textbox", { name: "Symbol" }).fill(DRAFT_SYMBOL);
@@ -237,9 +237,11 @@ test("All time stays All time after an old trade, and the trade page adds no per
 	await expect(back).toHaveAttribute("href", new RegExp(dates));
 
 	await open(page, `${trade}?symbol=NFLX`);
+	// Without a period the list has the last 90 days, so this old trade is not in it.
+	await expect(page.getByRole("region", { name: "Result" })).toBeVisible();
 	await expect(
 		page.getByRole("navigation", { name: "Trades in this list" }),
-	).toContainText("1 of 1");
+	).toHaveCount(0);
 	expect(page.url()).not.toContain("period");
 	await expect(back).toHaveAttribute("href", /symbol=NFLX/);
 });

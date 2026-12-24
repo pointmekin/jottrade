@@ -1,11 +1,10 @@
 import { Filter, X } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
-import { PeriodPicker } from "@/components/period-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SymbolMatch } from "@/lib/analysis-scope";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
-import { PeriodPreset } from "@/lib/period";
+import type { PeriodPreset } from "@/lib/period";
 import type { PlanAdherence } from "@/lib/playbook-check";
 import type { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import type { TradeSide, TradeStatus } from "@/lib/trade";
@@ -80,7 +79,6 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 		commitSymbol,
 	);
 
-	const period = filters.period ?? PeriodPreset.All;
 	const activeCount = [
 		filters.symbol,
 		filters.side,
@@ -102,16 +100,6 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 	return (
 		<section aria-label="Filters" className="border-y border-border">
 			<div className="flex min-w-0 flex-wrap items-center gap-2 py-2.5">
-				<PeriodPicker
-					value={{ preset: period, from: filters.dateFrom, to: filters.dateTo }}
-					onChange={(next) =>
-						update({
-							period: next.preset,
-							dateFrom: next.from,
-							dateTo: next.to,
-						})
-					}
-				/>
 				<SavedViewsMenu filters={filters} update={update} />
 				<Button
 					variant="outline"

@@ -25,7 +25,9 @@ export function toDayKey(date: Date, timeZone = "UTC"): string {
 		month: "2-digit",
 		day: "2-digit",
 	}).formatToParts(date);
-	return `${partValue(parts, "year")}-${partValue(parts, "month")}-${partValue(parts, "day")}`;
+	// `Intl` does not pad the year, and day keys sort and parse only with four digits.
+	const year = partValue(parts, "year").padStart(4, "0");
+	return `${year}-${partValue(parts, "month")}-${partValue(parts, "day")}`;
 }
 
 function zoneOffsetMs(date: Date, timeZone: string): number {

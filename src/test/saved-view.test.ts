@@ -51,6 +51,17 @@ describe("saved view scope", () => {
 		).toThrow();
 	});
 
+	it("reads a view with no period as all time, not as the period of a new visit", () => {
+		const stored = { v: 1, pinnedAccount: false, symbol: "SPY" };
+
+		expect(storedViewScopeSchema.parse(stored).period).toBe(PeriodPreset.All);
+		expect(savedViewScopeSchema.parse({}).period).toBe(PeriodPreset.All);
+	});
+
+	it.each(Object.values(PeriodPreset))("keeps the period %s", (period) => {
+		expect(savedViewScopeSchema.parse({ period }).period).toBe(period);
+	});
+
 	it("rejects an unknown version", () => {
 		expect(() =>
 			storedViewScopeSchema.parse({ v: 2, pinnedAccount: false }),

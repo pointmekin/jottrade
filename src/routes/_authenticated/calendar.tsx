@@ -15,6 +15,7 @@ import { CalendarSkeleton } from "@/components/calendar/CalendarSkeleton";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
+import { MonthStrip } from "@/components/period/month-strip";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useOnboarding } from "@/hooks/use-onboarding";
@@ -24,7 +25,6 @@ import {
 	scopeSearchSchema,
 	toTradeQuery,
 } from "@/lib/journal-search";
-import { resolvePeriod } from "@/lib/period";
 import { QueryKey } from "@/lib/query-keys";
 import { getCalendarData } from "@/server/calendarActions";
 
@@ -53,14 +53,8 @@ function CalendarPage() {
 		}),
 		[year, month],
 	);
-	const tradeQuery = toTradeQuery(
-		search,
-		resolvePeriod({
-			preset: search.period,
-			from: search.dateFrom,
-			to: search.dateTo,
-		}),
-	);
+	// The month decides the days here, so the period of the other pages does not cut it.
+	const tradeQuery = toTradeQuery(search, { from: null, to: null });
 
 	const { data: calendarData = {} as Record<string, CalendarDay>, isLoading } =
 		useQuery({
@@ -86,7 +80,7 @@ function CalendarPage() {
 			enabled: activeAccount !== undefined,
 		});
 
-	const goTo = (y: number, m: number) => {
+	const goTo = (y: number, m: number, options?: { replace: boolean }) => {
 		let nm = m;
 		let ny = y;
 		if (nm < 1) {
@@ -97,7 +91,11 @@ function CalendarPage() {
 			nm = 1;
 			ny += 1;
 		}
-		navigate({ search: { year: ny, month: nm } });
+		navigate({
+			search: (prev) => ({ ...prev, year: ny, month: nm }),
+			...options,
+			resetScroll: false,
+		});
 	};
 
 	const setFilters = (filters: JournalFilters) =>
@@ -112,6 +110,12 @@ function CalendarPage() {
 			<AppPageHeader
 				title="Calendar"
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
+			/>
+			<MonthStrip
+				search={search}
+				year={year}
+				month={month}
+				onMonthChange={goTo}
 			/>
 			<main className="page-frame space-y-4">
 				<div className="flex min-w-0 items-center gap-2">

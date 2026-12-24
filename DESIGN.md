@@ -135,6 +135,6 @@ And signs that it has gone noisy:
 
 - Text holds 4.5:1 on the surfaces named in its token note, in both themes. Input borders, chart lines and the focus ring hold 3:1.
 - Everything works from the keyboard. In Trades: up and down move, Enter opens, N logs a trade, Command K finds.
-- The period strip is a slider: arrow keys move it by a day, Shift with an arrow by a week.
+- The period strip is a slider: arrow keys move it by a day, Shift with an arrow by five days.
 - Phone controls are at least 36px high, with 40px for the main ones.
 - Charts carry a text equivalent, and the same data is one press away as a table.

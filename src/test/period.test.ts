@@ -29,6 +29,15 @@ describe("resolvePeriod", () => {
 		expect(to?.getHours()).toBe(23);
 	});
 
+	it("covers 180 days with today in the last six months", () => {
+		const { from, to } = resolvePeriod(
+			{ preset: PeriodPreset.Last180Days },
+			NOW,
+		);
+		expect(from).toEqual(new Date(2024, 10, 17, 0, 0, 0, 0));
+		expect(to?.getDate()).toBe(15);
+	});
+
 	it("starts year to date on 1 January", () => {
 		const { from } = resolvePeriod({ preset: PeriodPreset.YearToDate }, NOW);
 		expect(from).toEqual(new Date(2025, 0, 1, 0, 0, 0, 0));

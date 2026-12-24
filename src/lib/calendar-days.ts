@@ -94,6 +94,24 @@ export function groupTradesByDay(
 	return days;
 }
 
+/** One bar of the period strip. `netPnl` is null when nothing closed on that day. */
+export type DailyResult = { tradeCount: number; netPnl: number | null };
+
+export type DailyResults = Record<string, DailyResult>;
+
+export const toDailyResults = (
+	days: Record<string, CalendarDay>,
+): DailyResults =>
+	Object.fromEntries(
+		Object.entries(days).map(([key, { tradeCount, netPnl, trades }]) => [
+			key,
+			{
+				tradeCount,
+				netPnl: trades.some((trade) => trade.netPnl !== null) ? netPnl : null,
+			},
+		]),
+	);
+
 const plural = (count: number, word: string) =>
 	`${count} ${word}${count === 1 ? "" : "s"}`;
 

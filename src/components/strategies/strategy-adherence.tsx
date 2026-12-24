@@ -3,6 +3,7 @@ import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import type { GroupSummary, summarizeAdherence } from "@/lib/group-summary";
 import { UNAVAILABLE } from "@/lib/metric";
+import { PeriodPreset } from "@/lib/period";
 import { PLAN_ADHERENCE_LABEL, PlanAdherence } from "@/lib/playbook-check";
 import { TradeStatus } from "@/lib/trade";
 
@@ -50,6 +51,7 @@ function AdherenceStats({
 					setupId: String(strategyId),
 					adherence,
 					status: TradeStatus.Closed,
+					period: PeriodPreset.All,
 				}}
 				className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>

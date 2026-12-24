@@ -3,13 +3,15 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PeriodChange } from "@/components/period/period-strip";
 import { useAccountStore } from "@/lib/account-store";
 import { type JournalSearch, journalSearchSchema } from "@/lib/journal-search";
+import { PeriodPreset } from "@/lib/period";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	search: {} as JournalSearch,
-	journal: { isLoading: false, totalPages: 2 },
+	journal: { isLoading: false, totalPages: 2 } as Record<string, unknown>,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -48,6 +50,21 @@ vi.mock("@/components/journal/FilterBar", () => ({
 }));
 
 const Empty = () => null;
+vi.mock("@/components/period/period-strip", () => ({
+	PeriodStrip: ({ onChange }: { onChange: PeriodChange }) => (
+		<button
+			type="button"
+			onClick={() =>
+				onChange(
+					{ preset: PeriodPreset.Custom, from: "2026-02-01", to: "2026-02-03" },
+					{ replace: true },
+				)
+			}
+		>
+			Choose days
+		</button>
+	),
+}));
 vi.mock("@/components/broker/broker-sync-notice", () => ({
 	BrokerSyncNotice: Empty,
 }));
@@ -75,6 +92,13 @@ vi.mock("@/hooks/use-onboarding", () => ({
 vi.mock("@/hooks/use-trade-selection", () => ({
 	useTradeSelection: () => ({ selectedIds: new Set() }),
 }));
+
+class ResizeObserverStub {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub;
 
 const { Route } = await import("@/routes/_authenticated/trades");
 const JournalPage = (
@@ -105,6 +129,42 @@ describe("journal page", () => {
 		expect(mocks.navigate).toHaveBeenCalledWith({
 			search: expect.objectContaining({ symbol: "SPY", page: 1 }),
 		});
+	});
+
+	it("puts the chosen days in the address and goes to page 1", () => {
+		const view = renderJournal({ page: 2, symbol: "SPY" });
+		fireEvent.click(view.getByRole("button", { name: "Choose days" }));
+
+		const [{ search, replace }] = mocks.navigate.mock.calls.at(-1) ?? [];
+		expect(replace).toBe(true);
+		expect(search({ page: 2, symbol: "SPY" })).toEqual({
+			page: 1,
+			symbol: "SPY",
+			period: PeriodPreset.Custom,
+			dateFrom: "2026-02-01",
+			dateTo: "2026-02-03",
+		});
+	});
+
+	it("has no strip on adjustments and funding, which do not follow the period", () => {
+		for (const view of ["adjustments", "funding"]) {
+			const page = renderJournal({ view });
+			expect(page.queryByRole("button", { name: "Choose days" })).toBeNull();
+			page.unmount();
+		}
+	});
+
+	it("offers all time when the period is empty, not when all time is empty", () => {
+		mocks.journal = { isLoading: false, totalPages: 0, total: 0 };
+		const view = renderJournal();
+		fireEvent.click(view.getByRole("button", { name: "Show all time" }));
+		expect(mocks.navigate).toHaveBeenLastCalledWith({
+			search: expect.objectContaining({ period: PeriodPreset.All, page: 1 }),
+		});
+		view.unmount();
+
+		const all = renderJournal({ period: PeriodPreset.All });
+		expect(all.queryByRole("button", { name: "Show all time" })).toBeNull();
 	});
 
 	it("goes to page 1 when the account changes", () => {

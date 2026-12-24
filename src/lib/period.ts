@@ -15,6 +15,7 @@ export const PeriodPreset = {
 	Last7Days: "7d",
 	Last30Days: "30d",
 	Last90Days: "90d",
+	Last180Days: "180d",
 	ThisMonth: "mtd",
 	LastMonth: "last-month",
 	YearToDate: "ytd",
@@ -29,6 +30,7 @@ export const PERIOD_PRESET_LABELS: Record<PeriodPreset, string> = {
 	[PeriodPreset.Last7Days]: "Last 7 days",
 	[PeriodPreset.Last30Days]: "Last 30 days",
 	[PeriodPreset.Last90Days]: "Last 90 days",
+	[PeriodPreset.Last180Days]: "Last 180 days",
 	[PeriodPreset.ThisMonth]: "This month",
 	[PeriodPreset.LastMonth]: "Last month",
 	[PeriodPreset.YearToDate]: "Year to date",
@@ -36,17 +38,11 @@ export const PERIOD_PRESET_LABELS: Record<PeriodPreset, string> = {
 	[PeriodPreset.Custom]: "Custom range",
 };
 
-export const PERIOD_PRESET_ORDER: PeriodPreset[] = [
-	PeriodPreset.All,
-	PeriodPreset.Last7Days,
-	PeriodPreset.Last30Days,
-	PeriodPreset.Last90Days,
-	PeriodPreset.ThisMonth,
-	PeriodPreset.LastMonth,
-	PeriodPreset.YearToDate,
-	PeriodPreset.LastYear,
-	PeriodPreset.Custom,
-];
+/** A visit without a period in its address opens on the last three months. */
+export const DEFAULT_PERIOD = PeriodPreset.Last90Days;
+
+/** The period strip shows as many days as its longest button chooses. */
+export const STRIP_PRESET_DAYS = 180;
 
 /** A resolved window. `null` means unbounded on that side. */
 export type PeriodRange = { from: Date | null; to: Date | null };
@@ -80,6 +76,11 @@ export function resolvePeriod(
 			return { from: startOfDay(subDays(now, 29)), to: endOfDay(now) };
 		case PeriodPreset.Last90Days:
 			return { from: startOfDay(subDays(now, 89)), to: endOfDay(now) };
+		case PeriodPreset.Last180Days:
+			return {
+				from: startOfDay(subDays(now, STRIP_PRESET_DAYS - 1)),
+				to: endOfDay(now),
+			};
 		case PeriodPreset.ThisMonth:
 			return { from: startOfMonth(now), to: endOfDay(now) };
 		case PeriodPreset.LastMonth: {

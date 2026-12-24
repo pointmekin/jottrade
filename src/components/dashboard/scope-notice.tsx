@@ -13,9 +13,13 @@ export function ScopeNotice({ scope, isEmpty, onClear }: ScopeNoticeProps) {
 		return (
 			<EmptyField className="mt-4 min-h-0 py-8">
 				<SearchX className="mb-3 size-5 text-muted-foreground" />
-				<p className="font-medium">No closed trades match this scope</p>
+				<p className="font-medium">
+					{scope.isFiltered
+						? "No closed trades match this scope"
+						: "No closed trades in this period"}
+				</p>
 				<Button variant="outline" size="sm" className="mt-4" onClick={onClear}>
-					Clear filters
+					{scope.isFiltered ? "Clear filters" : "Show all time"}
 				</Button>
 			</EmptyField>
 		);

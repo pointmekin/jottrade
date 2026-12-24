@@ -54,6 +54,7 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 	).toContainText("No trades");
 	await adherence.getByRole("link", { name: "Open 1 trade" }).click();
 	await expect(page).toHaveURL(/adherence=unchecked/);
+	await expect(page).toHaveURL(/period=all/);
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();
 	await expect(page.getByText(/, 1 closed, net P&L \+\$15\.80/)).toBeVisible();
 });

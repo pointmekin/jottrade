@@ -22,8 +22,11 @@ import {
 } from "@/components/journal/JournalTable";
 import { JournalPagination } from "@/components/journal/journal-pagination";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
+import { PeriodStrip } from "@/components/period/period-strip";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrency } from "@/hooks/use-currency";
+import { useHeldHeight } from "@/hooks/use-held-height";
 import { useJournalEntries } from "@/hooks/use-journal-entries";
 import { useIsJournalFirstRun } from "@/hooks/use-onboarding";
 import { useTradeSelection } from "@/hooks/use-trade-selection";
@@ -35,7 +38,9 @@ import {
 	JournalView,
 	journalSearchSchema,
 	SCOPE_SEARCH_KEYS,
+	toPeriodSearch,
 } from "@/lib/journal-search";
+import { PeriodPreset } from "@/lib/period";
 import { plural } from "@/lib/risk-rule-format";
 import { toTradeListSearch } from "@/lib/trade-list";
 import {
@@ -72,6 +77,7 @@ function TradesPage() {
 	const search = useSearch({ from: "/_authenticated/trades" });
 	const journal = useJournalEntries(search);
 	const currency = useCurrency();
+	const list = useHeldHeight<HTMLDivElement>(journal.isLoading);
 	useEffect(
 		() =>
 			useAccountStore.subscribe(() =>
@@ -95,6 +101,22 @@ function TradesPage() {
 					)
 				}
 			/>
+			{isJournalView && (
+				<PeriodStrip
+					search={search}
+					onChange={(selection, options) =>
+						navigate({
+							search: (prev) => ({
+								...prev,
+								...toPeriodSearch(selection),
+								page: 1,
+							}),
+							...options,
+							resetScroll: false,
+						})
+					}
+				/>
+			)}
 			<main className="page-frame space-y-4">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<Tabs
@@ -126,7 +148,9 @@ function TradesPage() {
 					<>
 						<FilterBar filters={search} onFiltersChange={setFilters} />
 						<p className="text-sm text-muted-foreground">
-							{journalTotals(journal, currency)}
+							{journal.isLoading
+								? "Loading trades"
+								: journalTotals(journal, currency)}
 						</p>
 					</>
 				)}
@@ -137,7 +161,9 @@ function TradesPage() {
 					<AccountEntriesPanel mode="funding" />
 				)}
 				{isJournalView && (
-					<JournalTradesSection search={search} journal={journal} />
+					<div ref={list} className="space-y-4">
+						<JournalTradesSection search={search} journal={journal} />
+					</div>
 				)}
 			</main>
 		</div>
@@ -175,6 +201,8 @@ function JournalTradesSection({
 		return (
 			<Navigate to="/trades" search={{ ...search, page: lastPage }} replace />
 		);
+	const isEmptyPeriod =
+		journal.total === 0 && search.period !== PeriodPreset.All;
 	return (
 		<>
 			<GroupSuggestionsNotice />
@@ -206,6 +234,22 @@ function JournalTradesSection({
 						: "No trades match this section."
 				}
 			/>
+			{isEmptyPeriod && (
+				<Button
+					variant="outline"
+					onClick={() =>
+						navigate({
+							search: {
+								...search,
+								...toPeriodSearch({ preset: PeriodPreset.All }),
+								page: 1,
+							},
+						})
+					}
+				>
+					Show all time
+				</Button>
+			)}
 			<JournalPagination
 				page={journal.page}
 				totalPages={journal.totalPages}

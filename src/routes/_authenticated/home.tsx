@@ -1,3 +1,4 @@
+import { useIsFetching } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	retainSearchParams,
@@ -19,15 +20,20 @@ import { ScopeNotice } from "@/components/dashboard/scope-notice";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { OnboardingChecklist } from "@/components/onboarding/onboarding-checklist";
+import { PeriodStrip } from "@/components/period/period-strip";
 import { SetupCalculator } from "@/components/tools/SetupCalculator";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
+import { useHeldHeight } from "@/hooks/use-held-height";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import {
 	CLEARED_TRADE_FILTERS,
 	dashboardSearchSchema,
 	SCOPE_SEARCH_KEYS,
+	toPeriodSearch,
+	toSelection,
 } from "@/lib/journal-search";
 import { describePeriod, PeriodPreset } from "@/lib/period";
+import { QueryKey } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/home")({
 	validateSearch: dashboardSearchSchema,
@@ -43,16 +49,18 @@ function HomePage() {
 		advanced,
 		scope: analysisScope,
 	} = useDashboardAnalytics(search);
-	const { isChecklistVisible } = useOnboarding();
+	const { hasTrades, isChecklistVisible } = useOnboarding();
+	const rulesLoading = useIsFetching({ queryKey: [QueryKey.RuleCompliance] });
+	const main = useHeldHeight<HTMLElement>(
+		summary.isLoading || advanced.isLoading || rulesLoading > 0,
+	);
 
 	const stats = summary.data?.stats;
 	const scope = summary.data?.scope;
 	const isScoped = scope?.isFiltered || search.period !== PeriodPreset.All;
-	const periodLabel = describePeriod({
-		preset: search.period,
-		from: search.dateFrom,
-		to: search.dateTo,
-	});
+	const isEmptyScope =
+		hasTrades !== false && isScoped && stats?.totalTrades === 0;
+	const periodLabel = describePeriod(toSelection(search));
 	const hasFunding = stats
 		? stats.openingBalance !== 0 || stats.netDeposits !== 0
 		: true;
@@ -66,19 +74,27 @@ function HomePage() {
 				title="Home"
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
 			/>
-			<main className="page-frame">
+			<PeriodStrip
+				search={search}
+				onChange={(selection, options) =>
+					navigate({
+						search: (prev) => ({ ...prev, ...toPeriodSearch(selection) }),
+						...options,
+						resetScroll: false,
+					})
+				}
+			/>
+			<main ref={main} className="page-frame">
 				<FilterBar filters={search} onFiltersChange={setFilters} />
 				{scope && (
 					<ScopeNotice
 						scope={scope}
-						isEmpty={Boolean(isScoped && stats?.totalTrades === 0)}
+						isEmpty={Boolean(isEmptyScope)}
 						onClear={() =>
 							navigate({
 								search: {
 									...CLEARED_TRADE_FILTERS,
-									period: PeriodPreset.All,
-									dateFrom: undefined,
-									dateTo: undefined,
+									...toPeriodSearch({ preset: PeriodPreset.All }),
 								},
 							})
 						}
