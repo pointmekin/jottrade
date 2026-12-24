@@ -127,7 +127,7 @@ test("a partial close groups into one position only after the user confirms", as
 		blocked.getByText("Trade is grouped into a position. Ungroup it first."),
 	).toHaveCount(2);
 
-	await open(page, "/trades");
+	await open(page, "/trades?period=all&symbol=AUDUSD");
 	await audusd.click();
 	await openTradeDetails(page);
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
@@ -136,7 +136,8 @@ test("a partial close groups into one position only after the user confirms", as
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Ungroup" })
 		.click();
-	await expect(page).toHaveURL(/\/trades(\?|$)/);
+	await expect(page).toHaveURL(/\/trades\?.*period=all/);
+	await expect(page).toHaveURL(/symbol=AUDUSD/);
 	await expect(audusd).toHaveCount(2);
 
 	const eligible = await previewUndo(page);
