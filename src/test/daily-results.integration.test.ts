@@ -1,9 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
-import type { DailyResults } from "@/lib/calendar-days";
-import { nextDayKey, zonedDayStart } from "@/lib/date";
+import {
+	type DailyResults,
+	monthColumns,
+	monthDays,
+	monthWeeks,
+	totalOfDays,
+} from "@/lib/calendar-days";
+import { nextDayKey, zonedDayBounds, zonedDayStart } from "@/lib/date";
 import { ExecutionKind } from "@/lib/position";
-import { TradeSide } from "@/lib/trade";
+import { TradeSide, TradeStatus } from "@/lib/trade";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -23,6 +29,7 @@ const ALICE = "seed-alice";
 const BOB = "seed-bob";
 const ERIN = "seed-erin";
 const ALICE_ACCOUNT = 1;
+const BOB_ACCOUNT = 4;
 const ERIN_ACCOUNT = 6;
 const SYMBOL = "GBPUSD";
 const ZONES = ["UTC", "Asia/Bangkok", "America/New_York"];
@@ -214,6 +221,133 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 		for (const [day, { tradeCount, netPnl }] of Object.entries(days)) {
 			expect(tradeCount).toBe(byDay[day].tradeCount);
 			expect(netPnl ?? 0).toBeCloseTo(byDay[day].netPnl, 6);
+		}
+	});
+
+	const monthOf = (month: number, timeZone: string, symbol?: string) => ({
+		portfolioId: ALICE_ACCOUNT,
+		timeZone,
+		symbol,
+		year: 2026,
+		month,
+		from: zonedDayStart(monthDays(2026, month)[0], timeZone).toISOString(),
+		to: zonedDayStart(
+			nextDayKey(monthDays(2026, month).at(-1) as string),
+			timeZone,
+		).toISOString(),
+	});
+
+	// August has the position with exits on two days, which Trades counts once.
+	it.each(
+		ZONES.flatMap((zone) =>
+			[1, 2, 3].flatMap((month) =>
+				[undefined, "AAPL"].map((symbol) => [zone, month, symbol] as const),
+			),
+		),
+	)(
+		"in %s, month %i, symbol %s: each day, week and month equals Trades",
+		async (zone, month, symbol) => {
+			session.userId = ALICE;
+			const data = await calendar.getCalendarData({
+				data: monthOf(month, zone, symbol),
+			});
+			const days = monthDays(2026, month);
+			const weeks = monthWeeks(2026, month, 1, monthColumns(1, true));
+			const groups = [
+				...days.map((day) => [day]),
+				...weeks.map((week) => week.days),
+				days,
+			];
+			const active = groups.filter((group) => group.some((day) => data[day]));
+			expect(active.length).toBeGreaterThan(2);
+			for (const group of active) {
+				const list = await reads.getTrades({
+					data: {
+						portfolioId: ALICE_ACCOUNT,
+						timeZone: zone,
+						symbol,
+						...zonedDayBounds(
+							group[0],
+							nextDayKey(group.at(-1) as string),
+							zone,
+						),
+					},
+				});
+				const label = `${group[0]} to ${group.at(-1)}`;
+				expect(totalOfDays(data, group).netPnl, label).toBeCloseTo(
+					list.closedSummary.netPnl,
+					2,
+				);
+				expect(
+					group.reduce((sum, day) => sum + (data[day]?.tradeCount ?? 0), 0),
+					label,
+				).toBe(list.total);
+			}
+		},
+	);
+
+	it("reads the notes for the calendar", async () => {
+		session.userId = ALICE;
+		const data = await calendar.getCalendarData({ data: monthOf(3, "UTC") });
+		expect(data["2026-03-02"].trades[0].notes).toBe(
+			"Breakeven: zero P&L, zero fees.",
+		);
+	});
+
+	it("knows if an account has a weekend trade in the time zone", async () => {
+		const weekend = (portfolioId: number, timeZone: string) =>
+			calendar.getHasWeekendTrades({ data: { portfolioId, timeZone } });
+		session.userId = BOB;
+		expect(await weekend(BOB_ACCOUNT, "UTC")).toBe(false);
+		const [trade] = await db
+			.insert(schema.trades)
+			.values({
+				userId: BOB,
+				portfolioId: BOB_ACCOUNT,
+				symbol: "WEEKEND",
+				side: TradeSide.Long,
+				status: TradeStatus.Closed,
+				// Friday evening in New York, Saturday morning in Bangkok.
+				entryDate: new Date("2026-05-15T18:00:00Z"),
+				exitDate: new Date("2026-05-15T20:00:00Z"),
+				netPnl: "5",
+			})
+			.returning({ id: schema.trades.id });
+		created.push(trade.id);
+		expect(await weekend(BOB_ACCOUNT, "America/New_York")).toBe(false);
+		expect(await weekend(BOB_ACCOUNT, "Asia/Bangkok")).toBe(true);
+		session.userId = ALICE;
+		expect(await weekend(BOB_ACCOUNT, "Asia/Bangkok")).toBe(false);
+	});
+
+	it("puts broken rules on their day, and follows a filter", async () => {
+		session.userId = ALICE;
+		const [version] = await db
+			.insert(schema.riskRuleVersions)
+			.values({
+				userId: ALICE,
+				portfolioId: ALICE_ACCOUNT,
+				version: 1000,
+				rules: { v: 1, dailyLoss: { unit: "amount", value: "100" } },
+				timezone: "UTC",
+				effectiveFrom: new Date("2026-08-01T00:00:00Z"),
+			})
+			.returning({ id: schema.riskRuleVersions.id });
+		try {
+			const read = (symbol?: string) =>
+				calendar.getCalendarRuleBreaks({ data: monthOf(8, "UTC", symbol) });
+			const breaks = [
+				{ kind: "daily_loss", limit: 100, actual: 120, tradeId: null },
+			];
+			expect(await read()).toEqual({ "2026-08-05": breaks });
+			expect(await read(SYMBOL)).toEqual({ "2026-08-05": breaks });
+			expect(await read("AAPL")).toEqual({});
+			session.userId = BOB;
+			await expect(read()).rejects.toThrow();
+		} finally {
+			await db
+				.delete(schema.riskRuleVersions)
+				.where(orm.eq(schema.riskRuleVersions.id, version.id));
 		}
 	});
 

@@ -186,6 +186,7 @@ describe("RiskRulesSettings", () => {
 					["rule-context"],
 					["rule-today"],
 					["rule-compliance"],
+					["calendar-rule-breaks"],
 				]),
 			);
 		},

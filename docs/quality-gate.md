@@ -127,6 +127,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini 
 | `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect; connect a local Binance API | New users |
 | `import.spec.ts` | Import a synthetic Exness CSV, then import it again: no duplicates | Erin |
 | `totals.spec.ts` | Home, calendar and strategy totals agree for Bob Main | Bob |
+| `calendar.spec.ts` | The day, week and month of the calendar open the same totals in Trades; keyboard, weekend columns, 320px and a failed load | Bob (read only), new users |
 | `frame.spec.ts` | Old addresses redirect; `N` and focus return; account menu retry; 15 accounts at 320×568 and 768×400 | Alice, Bob, Sam, new users |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |
 

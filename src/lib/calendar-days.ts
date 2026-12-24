@@ -1,6 +1,11 @@
 import { realizedAt } from "./analytics";
 import { toDayKey } from "./date";
+import { type ScopeSearch, scopeSearchSchema } from "./journal-search";
+import { PeriodPreset } from "./period";
 import type { Realization } from "./position";
+import { ReviewKind } from "./review";
+import { reviewPeriod } from "./review-period";
+import type { RuleViolation } from "./risk-rule-compliance";
 import { type TradeSide, TradeStatus } from "./trade";
 
 export type CalendarTrade = {
@@ -11,6 +16,15 @@ export type CalendarTrade = {
 	netPnl: number | null;
 	/** The row has the P&L of exits on a day before the final close. */
 	isPartialExit?: boolean;
+	/** The position closed on this day, and other exits count on earlier days. */
+	isFinalExit?: boolean;
+	/** The whole trade made money. Only on the day it closed. */
+	isWon?: boolean;
+	/** When the row counts: its last exit on this day, or the entry of a trade that is not closed. */
+	at: Date;
+	/** The exits of this day, in order. */
+	exits: Realization[];
+	notes?: string | null;
 };
 
 export type CalendarDay = {
@@ -21,7 +35,10 @@ export type CalendarDay = {
 	trades: CalendarTrade[];
 };
 
-export type CalendarTradeRow = CalendarTrade & {
+export type CalendarTradeRow = Pick<
+	CalendarTrade,
+	"id" | "symbol" | "side" | "status" | "netPnl" | "notes"
+> & {
 	entryDate: Date;
 	exitDate: Date | null;
 	realizations?: Realization[];
@@ -50,21 +67,32 @@ function placePosition(
 ) {
 	const isClosed = trade.status === TradeStatus.Closed;
 	if (!isClosed && inRange(entryDate, range))
-		place(days, toDayKey(entryDate, timeZone), { ...trade, netPnl: null });
+		place(days, toDayKey(entryDate, timeZone), {
+			...trade,
+			netPnl: null,
+			at: entryDate,
+			exits: [],
+		});
 	const closeKey =
 		isClosed && exitDate ? toDayKey(exitDate, timeZone) : undefined;
-	const byDay = new Map<string, number>();
-	for (const { at, amount } of realizations) {
-		if (!inRange(at, range)) continue;
-		const key = toDayKey(at, timeZone);
-		byDay.set(key, (byDay.get(key) ?? 0) + amount);
+	const byDay = new Map<string, Realization[]>();
+	let isSplit = false;
+	for (const exit of realizations) {
+		const key = toDayKey(exit.at, timeZone);
+		if (key !== closeKey) isSplit = true;
+		if (inRange(exit.at, range))
+			byDay.set(key, [...(byDay.get(key) ?? []), exit]);
 	}
-	for (const [key, netPnl] of byDay) {
+	for (const [key, exits] of byDay) {
 		const isFinal = key === closeKey;
 		place(days, key, {
 			...trade,
-			netPnl,
-			...(isFinal ? {} : { isPartialExit: true }),
+			netPnl: exits.reduce((sum, exit) => sum + exit.amount, 0),
+			at: exits[exits.length - 1].at,
+			exits,
+			...(isFinal
+				? { isWon: (trade.netPnl ?? 0) > 0, isFinalExit: isSplit }
+				: { isPartialExit: true }),
 		});
 	}
 }
@@ -85,11 +113,14 @@ export function groupTradesByDay(
 		const isClosed = trade.status === TradeStatus.Closed;
 		const at = isClosed ? realizedAt({ entryDate, exitDate }) : entryDate;
 		if (!inRange(at, range)) continue;
-		place(
-			days,
-			toDayKey(at, timeZone),
-			isClosed ? trade : { ...trade, netPnl: null },
-		);
+		const netPnl = isClosed ? trade.netPnl : null;
+		place(days, toDayKey(at, timeZone), {
+			...trade,
+			netPnl,
+			at,
+			exits: netPnl === null ? [] : [{ at, amount: netPnl }],
+			...(isClosed && { isWon: (netPnl ?? 0) > 0 }),
+		});
 	}
 	return days;
 }
@@ -99,6 +130,10 @@ export type DailyResult = { tradeCount: number; netPnl: number | null };
 
 export type DailyResults = Record<string, DailyResult>;
 
+/** False for a day with only open or pending trades. */
+export const hasResult = (day: Pick<CalendarDay, "trades"> | undefined) =>
+	!!day?.trades.some((trade) => trade.netPnl !== null);
+
 export const toDailyResults = (
 	days: Record<string, CalendarDay>,
 ): DailyResults =>
@@ -107,7 +142,7 @@ export const toDailyResults = (
 			key,
 			{
 				tradeCount,
-				netPnl: trades.some((trade) => trade.netPnl !== null) ? netPnl : null,
+				netPnl: hasResult({ trades }) ? netPnl : null,
 			},
 		]),
 	);
@@ -115,7 +150,7 @@ export const toDailyResults = (
 const plural = (count: number, word: string) =>
 	`${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** For example "2 trades" or "1 trade · 1 partial exit". */
+/** For example "2 trades" or "1 trade, 1 partial exit". */
 export function dayActivityLabel(day: CalendarDay) {
 	const partialExits = day.trades.length - day.tradeCount;
 	const parts = [
@@ -124,5 +159,144 @@ export function dayActivityLabel(day: CalendarDay) {
 			: "",
 		partialExits > 0 ? plural(partialExits, "partial exit") : "",
 	];
-	return parts.filter(Boolean).join(" · ");
+	return parts.filter(Boolean).join(", ");
 }
+
+/** For example "2 trades, 1 won". */
+export function daySummaryLabel(day: CalendarDay) {
+	const won = day.trades.filter((trade) => trade.isWon).length;
+	const isClosed = day.trades.some((trade) => trade.isWon !== undefined);
+	return isClosed
+		? `${dayActivityLabel(day)}, ${won} won`
+		: dayActivityLabel(day);
+}
+
+/** Exits on different days count apart here, but Trades counts the position once. */
+export const hasSplitPosition = (days: Record<string, CalendarDay>) =>
+	Object.values(days).some((day) =>
+		day.trades.some((trade) => trade.isPartialExit || trade.isFinalExit),
+	);
+
+export const dayOfWeek = (day: string) =>
+	new Date(`${day}T00:00:00Z`).getUTCDay();
+
+const WEEK_LENGTH = 7;
+
+export const isWeekend = (weekday: number) => weekday === 0 || weekday === 6;
+
+/** The columns of the month, as days of the week (0 is Sunday). */
+export const monthColumns = (weekStartsOn: number, hasWeekend: boolean) =>
+	Array.from(
+		{ length: WEEK_LENGTH },
+		(_, index) => (weekStartsOn + index) % WEEK_LENGTH,
+	).filter((weekday) => hasWeekend || !isWeekend(weekday));
+
+export const monthDays = (year: number, month: number) =>
+	Array.from(
+		{ length: new Date(Date.UTC(year, month, 0)).getUTCDate() },
+		(_, index) =>
+			new Date(Date.UTC(year, month - 1, index + 1)).toISOString().slice(0, 10),
+	);
+
+/** One row of the month. A cell is null outside the month. */
+export type MonthWeek = { days: string[]; cells: (string | null)[] };
+
+/** The weeks of a month. A week with no day in a visible column is left out. */
+export function monthWeeks(
+	year: number,
+	month: number,
+	weekStartsOn: number,
+	columns: number[],
+): MonthWeek[] {
+	const weeks = new Map<string, string[]>();
+	for (const day of monthDays(year, month)) {
+		const { periodStart } = reviewPeriod(day, ReviewKind.Weekly, weekStartsOn);
+		weeks.set(periodStart, [...(weeks.get(periodStart) ?? []), day]);
+	}
+	return [...weeks.values()]
+		.map((days) => ({
+			days,
+			cells: columns.map(
+				(weekday) => days.find((day) => dayOfWeek(day) === weekday) ?? null,
+			),
+		}))
+		.filter(({ cells }) => cells.some(Boolean));
+}
+
+export type DaysTotal = { netPnl: number; resultDays: number };
+
+/** The result of some days, and how many of them have one. */
+export function totalOfDays(
+	data: Record<string, CalendarDay>,
+	days: string[],
+): DaysTotal {
+	const results = days.map((day) => data[day]).filter(hasResult);
+	return {
+		netPnl: results.reduce((sum, day) => sum + day.netPnl, 0),
+		resultDays: results.length,
+	};
+}
+
+const TINT_MIN = 5;
+const TINT_MAX = 18;
+
+/** The strength of the tint in percent: the largest day of the month has the most. */
+export function tintPercent(netPnl: number, largest: number) {
+	if (!largest) return TINT_MIN;
+	const share = Math.min(1, Math.abs(netPnl) / largest);
+	return Math.round(TINT_MIN + (TINT_MAX - TINT_MIN) * share);
+}
+
+export type CurvePoint = { minute: number; total: number };
+
+/** The result through one day: a step at each exit, by the clock of the time zone. */
+export function dayCurve(day: CalendarDay, minuteOf: (at: Date) => number) {
+	let total = 0;
+	return day.trades
+		.flatMap((trade) => trade.exits)
+		.sort((a, b) => a.at.getTime() - b.at.getTime())
+		.map(({ at, amount }): CurvePoint => {
+			total += amount;
+			return { minute: minuteOf(at), total };
+		});
+}
+
+/** The day to show first: the last day with trades, else today, else the first day. */
+export function defaultDay(
+	data: Record<string, CalendarDay>,
+	days: string[],
+	today: string,
+) {
+	const active = days.filter((day) => data[day]?.trades.length);
+	if (active.length) return active[active.length - 1];
+	return days.includes(today) ? today : days[0];
+}
+
+export type RuleBreak = Pick<
+	RuleViolation,
+	"kind" | "limit" | "actual" | "tradeId"
+>;
+
+export type RuleBreaks = Record<string, RuleBreak[]>;
+
+/** Uses the day of the calendar, so a flag stands on the day of the trade or the exit that broke the rule. */
+export function ruleBreaksByDay(violations: RuleViolation[], timeZone: string) {
+	const days: RuleBreaks = {};
+	for (const { at, kind, limit, actual, tradeId } of violations) {
+		const key = toDayKey(new Date(at), timeZone);
+		days[key] = [...(days[key] ?? []), { kind, limit, actual, tradeId }];
+	}
+	return days;
+}
+
+/** The address of Trades for some days, with the filters of the page. The days are the first and the last. */
+export const tradesOfDays = (
+	search: ScopeSearch,
+	from: string,
+	to: string,
+): ScopeSearch => ({
+	...scopeSearchSchema.parse(search),
+	period: PeriodPreset.Custom,
+	dateFrom: from,
+	dateTo: to,
+});
