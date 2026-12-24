@@ -1,10 +1,10 @@
 import { lazy, Suspense } from "react";
-import { SectionHeading } from "@/components/app-page-header";
 import { RiskMetrics } from "@/components/dashboard/RiskMetrics";
 import { SessionFindings } from "@/components/dashboard/session-findings";
 import { SizingFinding } from "@/components/dashboard/sizing-finding";
 import { TagFindings } from "@/components/dashboard/tag-findings";
 import { MetricCardSkeleton } from "@/components/metric-card";
+import { SectionHeading } from "@/components/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetricVariant } from "@/lib/metric";

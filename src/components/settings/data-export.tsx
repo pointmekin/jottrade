@@ -1,5 +1,5 @@
 import { Download, Loader2 } from "lucide-react";
-import { SectionHeading } from "@/components/app-page-header";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { useExportDownload } from "@/hooks/use-export-download";
 import { exportArchive } from "@/server/exportActions";

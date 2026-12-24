@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { SectionHeading } from "@/components/app-page-header";
+import { SectionHeading } from "@/components/section-heading";
 import { TagDot } from "@/components/tags/tag-chip";
 import {
 	AlertDialog,

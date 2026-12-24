@@ -138,6 +138,7 @@ for (const viewport of [
 		page,
 	}) => {
 		await page.setViewportSize(viewport);
+		await page.emulateMedia({ reducedMotion: "reduce" });
 		await signUpWithAccounts(page);
 		await open(page, "/home");
 		const trigger = page.getByRole("button", { name: /^Main account/ });
@@ -147,6 +148,7 @@ for (const viewport of [
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu");
 		await expect(menu).toBeInViewport({ ratio: 1 });
+		await expect(menu).toHaveCSS("animation-name", "none");
 		for (const name of [/^New account/, /^Settings/, /^Profile/, /^Sign out/])
 			await expect(menu.getByRole("menuitem", { name })).toBeInViewport({
 				ratio: 1,

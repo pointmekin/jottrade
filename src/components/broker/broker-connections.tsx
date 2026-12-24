@@ -1,5 +1,5 @@
 import { Link2 } from "lucide-react";
-import { SectionHeading } from "@/components/app-page-header";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBrokerConnections } from "@/hooks/use-broker";

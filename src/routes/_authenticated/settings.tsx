@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppPageHeader, SectionHeading } from "@/components/app-page-header";
+import { AppPageHeader } from "@/components/app-page-header";
 import { BrokerConnections } from "@/components/broker/broker-connections";
 import { ModeToggle } from "@/components/mode-toggle";
 import { ReviewPreferences } from "@/components/reviews/review-preferences";
+import { SectionHeading } from "@/components/section-heading";
 import { DataExport } from "@/components/settings/data-export";
 import { OnboardingGuide } from "@/components/settings/onboarding-guide";
 import { RiskRulesSettings } from "@/components/settings/risk-rules-settings";

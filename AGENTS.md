@@ -110,7 +110,7 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/account/` contains the account menu and account dialogs.
 - `src/components/command-palette/` contains the `Cmd/Ctrl+K` command palette.
 - `src/components/tools/` contains trading calculators and tools.
-- `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page.
+- `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page. Import a section title from `section-heading.tsx`, which does not load the bar.
 
 Use the `@/*` alias for imports from `src/`.
 
