@@ -43,7 +43,7 @@ function describeGap(
 		case PriceGap.OtherCurrency:
 			return `The result is not in ${currency}, the currency of this account.`;
 		case PriceGap.NotRead:
-			return `No price from ${name} yet.`;
+			return "The last sync has no price for this trade.";
 		case PriceGap.NotReturned:
 			return price
 				? `${name} did not return the result at the last sync.`
