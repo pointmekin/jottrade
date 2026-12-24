@@ -49,6 +49,27 @@ test("Enter pressed before the results still opens the first one", async ({
 	await expect(page.getByRole("heading", { name: "TSLA" })).toBeVisible();
 });
 
+test("a trade found from a trade in a list has no arrows, and Back opens Trades", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await open(page, "/trades?period=all&symbol=SPY&symbolMatch=exact");
+	await page.getByRole("table").getByRole("link").first().click();
+	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
+	await expect(arrows).toContainText("1 of");
+
+	await page.keyboard.press("ControlOrMeta+k");
+	await field(page).fill("leap day");
+	await expect(panel(page).getByRole("option").first()).toContainText("TSLA");
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("heading", { name: "TSLA" })).toBeVisible();
+	await expect(page).toHaveURL(/\/trades\/\d+$/);
+	await expect(arrows).toHaveCount(0);
+	await page.getByRole("link", { name: "Back to Trades" }).click();
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	expect(page.url()).not.toContain("SPY");
+});
+
 test("the full set has the same count as the Trades list, without the filters before it", async ({
 	page,
 }) => {
