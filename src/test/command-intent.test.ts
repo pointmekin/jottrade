@@ -4,6 +4,7 @@ import {
 	intentJsonSchema,
 	toCommandCandidate,
 } from "@/lib/commands/intent-schema";
+import { settingsPages } from "@/lib/settings-pages";
 
 function parse(value: unknown) {
 	return extractedIntentSchema.safeParse(value);
@@ -51,6 +52,7 @@ describe("extracted intent schema", () => {
 			"/strategies",
 			"/reviews",
 			"/settings",
+			...settingsPages.map((page) => page.url),
 		]);
 		expect(intentJsonSchema.properties.intent.enum).toContain("unknown");
 		expect(intentJsonSchema.properties.kind.enum).not.toContain("ADJUSTMENT");

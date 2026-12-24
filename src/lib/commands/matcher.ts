@@ -37,10 +37,9 @@ function isCompleteCommand(
 export function matchCommands(input: string): CommandCandidate[] {
 	const query = input.trim().toLowerCase().replace(/\s+/g, " ");
 	if (!query)
-		return commandRegistry.map(({ aliases: _, ...command }) => ({
-			...command,
-			confidence: 0,
-		}));
+		return commandRegistry
+			.filter((command) => !command.isSearchOnly)
+			.map(({ aliases: _, ...command }) => ({ ...command, confidence: 0 }));
 	const parsed = parseTrade(query) ?? parseAccountEntry(query);
 	const matches: CommandCandidate[] = commandRegistry
 		.map(({ aliases, ...command }) => ({
