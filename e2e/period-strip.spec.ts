@@ -41,9 +41,15 @@ test("a drag, the arrow keys, the buttons and the menu set the same address", as
 	await page.getByText("6M", { exact: true }).click();
 	await expect.poll(() => period(page)).toEqual(["180d", null, null]);
 
+	// The strip ignores a drag until the server sends the first day of all time.
+	await page.route("**/_serverFn/**", async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		await route.continue();
+	});
 	await page.getByRole("button", { name: /^Period:/ }).click();
 	await page.getByRole("button", { name: "All time", exact: true }).click();
 	await expect.poll(() => period(page)).toEqual(["all", null, null]);
+	await expect(strip(page)).toHaveAttribute("aria-busy", "false");
 
 	const box = await strip(page).boundingBox();
 	if (!box) throw new Error("The strip is not on the page.");
