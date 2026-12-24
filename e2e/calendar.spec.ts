@@ -15,7 +15,8 @@ const FEBRUARY = "/calendar?year=2026&month=2";
 const MONTH = { name: "Month", exact: true } as const;
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-type Row = [close: string, netPnl: number, note?: string];
+/** A row without a result is a pending trade. */
+type Row = [close: string, netPnl: number | null, note?: string];
 
 /** A new user, because no other spec may see its trades or its week start. */
 async function signUpWithTrades(page: Page, weekStartsOn: number, rows: Row[]) {
@@ -36,9 +37,15 @@ async function signUpWithTrades(page: Page, weekStartsOn: number, rows: Row[]) {
 	for (const [close, netPnl, note] of rows)
 		await database.query(
 			`INSERT INTO trades (user_id, portfolio_id, symbol, side, status, entry_date, exit_date, net_pnl, notes)
-			 SELECT user_id, id, 'BTCUSD', 'LONG', 'CLOSED', $2::timestamp - interval '1 hour', $2::timestamp, $3, $4
+			 SELECT user_id, id, 'BTCUSD', 'LONG', $5, $2::timestamp - interval '1 hour', $2::timestamp, $3, $4
 			 FROM portfolios WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
-			[email, close, netPnl, note ?? null],
+			[
+				email,
+				close,
+				netPnl,
+				note ?? null,
+				netPnl === null ? "PENDING" : "CLOSED",
+			],
 		);
 	await database.end();
 }
@@ -120,6 +127,13 @@ test("a day opens from the keyboard, and the arrow keys skip a weekend without t
 	const chosen = page.getByRole("button", { name: /February 9/ });
 	await expect(chosen).toHaveAttribute("aria-pressed", "true");
 
+	const next = page.getByRole("button", { name: "Next month" });
+	await next.focus();
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("heading", { name: "March 2026" })).toBeVisible();
+	await expect(next).toBeFocused();
+	await page.getByRole("button", { name: "Previous month" }).press("Enter");
+
 	await chosen.focus();
 	await page.keyboard.press("ArrowLeft");
 	const friday = page.getByRole("button", { name: /Friday, February 6/ });
@@ -144,6 +158,7 @@ test("on a phone the week starts on Sunday, seven days fit at 320px and the pane
 		["2026-02-07T15:00:00", 12890.5],
 		["2026-02-08T15:00:00", -1540.25],
 		["2026-02-09T15:00:00", -15230.75],
+		["2026-02-10T15:00:00", null],
 	]);
 	await open(page, FEBRUARY);
 	const month = page.getByRole("region", MONTH);
@@ -157,6 +172,7 @@ test("on a phone the week starts on Sunday, seven days fit at 320px and the pane
 		);
 	expect(names).toEqual(["Sunday", ...WEEKDAYS, "Saturday"]);
 
+	await expect(month.getByText("Pending")).toBeVisible();
 	const layout = await page.evaluate(() => ({
 		page: document.documentElement.scrollWidth,
 		days: [...document.querySelectorAll("[data-day]")].map((day) => {

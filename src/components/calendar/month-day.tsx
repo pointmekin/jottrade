@@ -109,7 +109,13 @@ export function MonthDay({
 				)}
 			</span>
 			{day && (
-				<span className="block truncate text-[11px] leading-4 tracking-[-0.03em] tabular-nums @xl:text-sm @xl:tracking-normal">
+				<span
+					className={cn(
+						"block truncate text-[11px] leading-4 tracking-[-0.03em] tabular-nums @xl:text-sm @xl:tracking-normal",
+						// "Pending" needs the padding of the cell when seven days share 320px.
+						!hasResult(day) && "-mx-[3px] @xl:mx-0",
+					)}
+				>
 					{hasResult(day) ? (
 						<>
 							<span className="@xl:hidden">
