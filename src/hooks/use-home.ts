@@ -35,6 +35,8 @@ export function useReviewFocus() {
 		queryKey: [QueryKey.ReviewPeriod, "focus", portfolioId],
 		queryFn: () => getReviewFocus({ data: accountOf(portfolioId) }),
 		enabled: portfolioId !== undefined,
+		// A new day asks for a new answer, also when the page stays open.
+		refetchInterval: BROKER_SYNC_STALE_MS,
 	});
 }
 
