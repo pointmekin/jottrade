@@ -130,10 +130,10 @@ function JournalTableRow({
 		<TableRow
 			className={cn(
 				"border-border transition-colors duration-150",
-				isSelected && "bg-accent/40",
 				trade
 					? "cursor-pointer hover:bg-hover focus-visible:bg-hover"
 					: "bg-hover hover:bg-hover",
+				isSelected && "bg-accent hover:bg-accent",
 			)}
 			tabIndex={isClickable ? 0 : undefined}
 			role={isClickable ? "link" : undefined}

@@ -155,7 +155,7 @@ export function AccountFormDialog({
 									<FormControl>
 										<Input placeholder="Exness Standard" {...field} />
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -173,7 +173,7 @@ export function AccountFormDialog({
 											{...field}
 										/>
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -207,7 +207,7 @@ export function AccountFormDialog({
 											))}
 										</fieldset>
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -235,13 +235,13 @@ export function AccountFormDialog({
 											</SelectContent>
 										</Select>
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
 
 						{saveMutation.isError && (
-							<p role="alert" className="text-sm text-destructive">
+							<p role="alert" className="text-sm text-warning">
 								{errorMessage}
 							</p>
 						)}

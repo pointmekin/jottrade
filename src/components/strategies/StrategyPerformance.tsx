@@ -5,7 +5,7 @@ import { MetricCard, MetricCardSkeleton } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
-import { MetricVariant, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { MetricVariant, UNAVAILABLE } from "@/lib/metric";
 import { QueryKey } from "@/lib/query-keys";
 import { getStrategyPerformance } from "@/server/strategyActions";
 import { StrategyAdherence } from "./strategy-adherence";
@@ -84,7 +84,6 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 						variant={MetricVariant.Compact}
 						label="Total P&L"
 						value={money(data.totalPnl)}
-						tone={toneOf(data.totalPnl)}
 						sub="Sum of closed trades"
 					/>
 				</div>

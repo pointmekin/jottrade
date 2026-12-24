@@ -43,7 +43,11 @@ export function GroupSuggestionsNotice() {
 				<Layers className="size-4 text-muted-foreground" aria-hidden="true" />
 				<span>{label}</span>
 				<DialogTrigger asChild>
-					<Button variant="link" size="sm" className="h-auto px-0">
+					<Button
+						variant="link"
+						size="sm"
+						className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
+					>
 						Review groups
 					</Button>
 				</DialogTrigger>

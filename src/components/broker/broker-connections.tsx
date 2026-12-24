@@ -36,7 +36,7 @@ export function BrokerConnections() {
 			/>
 			{connections.isPending && <Skeleton className="h-24 w-full" />}
 			{connections.isError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{connections.error.message}
 				</p>
 			)}

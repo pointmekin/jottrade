@@ -49,7 +49,7 @@ export function AdjustmentImportZone({
 					{script ?? "Loading script…"}
 				</pre>
 				{(error || copyError) && (
-					<p role="alert" className="text-xs text-destructive">
+					<p role="alert" className="text-xs text-warning">
 						{copyError ?? error?.message}
 					</p>
 				)}

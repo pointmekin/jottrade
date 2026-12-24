@@ -65,12 +65,12 @@ export function TradeDraftNotice({
 	return (
 		<div className="space-y-2 rounded-md border border-border bg-hover p-3 text-sm">
 			{storageError && (
-				<p role="alert" className="text-destructive">
+				<p role="alert" className="text-warning">
 					{storageError}
 				</p>
 			)}
 			{isUnreadable && (
-				<p role="alert" className="text-destructive">
+				<p role="alert" className="text-warning">
 					This draft cannot be read. Discard it.
 				</p>
 			)}

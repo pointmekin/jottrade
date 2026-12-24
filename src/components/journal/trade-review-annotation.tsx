@@ -148,7 +148,7 @@ function AnnotationEditor({
 				</span>
 			</div>
 			{review.isError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{review.error.message}
 				</p>
 			)}

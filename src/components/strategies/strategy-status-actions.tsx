@@ -90,12 +90,12 @@ export function StrategyStatusActions({
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					{deleteMut.isError && (
-						<p role="alert" className="text-sm text-destructive">
+						<p role="alert" className="text-sm text-warning">
 							{deleteMut.error.message}
 						</p>
 					)}
 					{archiveMut.isError && (
-						<p role="alert" className="text-sm text-destructive">
+						<p role="alert" className="text-sm text-warning">
 							{archiveMut.error.message}
 						</p>
 					)}
@@ -124,7 +124,7 @@ export function StrategyStatusActions({
 				</AlertDialogContent>
 			</AlertDialog>
 			{archiveMut.isError && !confirmOpen && (
-				<p role="alert" className="basis-full text-sm text-destructive">
+				<p role="alert" className="basis-full text-sm text-warning">
 					{archiveMut.error.message}
 				</p>
 			)}

@@ -38,7 +38,7 @@ function AccountImportHistory({ accountId }: { accountId: number }) {
 			</p>
 			{query.isPending && <p className="text-sm">Loading history…</p>}
 			{query.error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{query.error.message}
 				</p>
 			)}

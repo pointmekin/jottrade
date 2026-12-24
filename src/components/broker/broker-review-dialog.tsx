@@ -29,7 +29,11 @@ export function BrokerReviewDialog({
 		>
 			{next && (
 				<DialogTrigger asChild>
-					<Button variant="link" size="sm" className="h-auto px-0">
+					<Button
+						variant="link"
+						size="sm"
+						className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
+					>
 						Review
 					</Button>
 				</DialogTrigger>
@@ -66,7 +70,7 @@ function ReviewBatch({
 	});
 	if (batch.isError)
 		return (
-			<p role="alert" className="text-sm text-destructive">
+			<p role="alert" className="text-sm text-warning">
 				{batch.error.message}
 			</p>
 		);

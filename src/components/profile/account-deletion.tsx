@@ -87,7 +87,7 @@ function DeletionForm() {
 	if (hasPassword.isPending) return <Spinner />;
 	if (hasPassword.isError) {
 		return (
-			<p className="text-xs text-destructive">
+			<p className="text-xs text-warning">
 				Could not load your sign-in methods. Reload the page.
 			</p>
 		);
@@ -123,7 +123,7 @@ function DeletionForm() {
 	return (
 		<form onSubmit={handleSubmit} className="grid gap-4">
 			{error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{error}
 				</p>
 			)}

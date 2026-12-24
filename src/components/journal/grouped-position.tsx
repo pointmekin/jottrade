@@ -99,7 +99,7 @@ function UngroupButton({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{ungroup.error && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{ungroup.error.message}
 					</p>
 				)}

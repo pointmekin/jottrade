@@ -150,7 +150,7 @@ export function PlaybookCriteriaFields({
 										<X className="size-4" />
 									</Button>
 									{errors.criteria?.[index]?.text && (
-										<p className="basis-full text-xs text-destructive">
+										<p className="basis-full text-xs text-warning">
 											{errors.criteria[index].text.message}
 										</p>
 									)}
@@ -161,9 +161,7 @@ export function PlaybookCriteriaFields({
 				);
 			})}
 			{errors.criteria?.root && (
-				<p className="text-xs text-destructive">
-					{errors.criteria.root.message}
-				</p>
+				<p className="text-xs text-warning">{errors.criteria.root.message}</p>
 			)}
 		</>
 	);

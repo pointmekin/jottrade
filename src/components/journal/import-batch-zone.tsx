@@ -106,7 +106,7 @@ function ScopedImportBatchZone({
 			{error && (
 				<p
 					role="alert"
-					className="rounded border border-destructive p-3 text-sm text-destructive"
+					className="rounded border border-warning p-3 text-sm text-warning"
 				>
 					{error.message}{" "}
 					{batch

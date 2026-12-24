@@ -111,7 +111,7 @@ function PendingUploadRow({
 		<li className="flex flex-wrap items-center gap-2 border border-border px-3 py-2 text-sm">
 			<div className="min-w-0 flex-1">
 				<p className="truncate">{name}</p>
-				<p role="alert" className="text-xs text-destructive">
+				<p role="alert" className="text-xs text-warning">
 					Failed: {upload.error}
 				</p>
 			</div>

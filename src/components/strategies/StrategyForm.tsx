@@ -82,7 +82,7 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 					placeholder="e.g. Breakout"
 				/>
 				{errors.name && (
-					<p className="text-xs text-destructive">{errors.name.message}</p>
+					<p className="text-xs text-warning">{errors.name.message}</p>
 				)}
 			</div>
 			<div className="space-y-1">
@@ -120,7 +120,7 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 				{saveMut.isPending ? "Saving…" : submitLabel}
 			</Button>
 			{saveMut.isError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{saveMut.error.message}
 				</p>
 			)}

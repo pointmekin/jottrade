@@ -46,13 +46,18 @@ export function BrokerSyncNotice() {
 				</span>
 			)}
 			<div className="ml-auto flex items-center gap-3">
-				<Button asChild variant="link" size="sm" className="h-auto px-0">
+				<Button
+					asChild
+					variant="link"
+					size="sm"
+					className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
+				>
 					<Link to="/settings">Connection</Link>
 				</Button>
 				<Button
 					variant="link"
 					size="sm"
-					className="h-auto px-0"
+					className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
 					disabled={sync.isPending}
 					onClick={() => sync.mutate(connection.id)}
 				>

@@ -170,7 +170,7 @@ function TradeEntryCapture({
 					/>
 					<TradeCloseFields form={form} />
 					{save.error && (
-						<p role="alert" className="text-sm text-destructive">
+						<p role="alert" className="text-sm text-warning">
 							Not saved. Your draft stays on this device. {save.error.message}
 						</p>
 					)}

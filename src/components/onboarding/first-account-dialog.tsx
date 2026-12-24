@@ -129,7 +129,7 @@ export function FirstAccountDialog({
 									<FormControl>
 										<Input placeholder="Exness Standard" {...field} />
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -144,7 +144,7 @@ export function FirstAccountDialog({
 									<FormControl>
 										<Input placeholder="Exness" {...field} />
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -173,7 +173,7 @@ export function FirstAccountDialog({
 											</SelectContent>
 										</Select>
 									</FormControl>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
@@ -200,12 +200,12 @@ export function FirstAccountDialog({
 									<p className="text-xs text-muted-foreground">
 										Daily reviews use this timezone to decide where a day ends.
 									</p>
-									<FormMessage className="text-xs text-destructive" />
+									<FormMessage className="text-xs text-warning" />
 								</FormItem>
 							)}
 						/>
 						{saveMutation.isError && (
-							<p role="alert" className="text-sm text-destructive">
+							<p role="alert" className="text-sm text-warning">
 								{saveMutation.error.message}
 							</p>
 						)}

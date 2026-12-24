@@ -286,7 +286,7 @@ function CheckForm({
 				)}
 			</div>
 			{save.isError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{save.error.message}{" "}
 					<Button variant="outline" size="sm" onClick={reload}>
 						Reload

@@ -271,12 +271,12 @@ export function CommandPreview({
 					</div>
 				)}
 				{hasCurrencyMismatch && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{`The command specifies ${requestedCurrency}. Choose an account in that currency.`}
 					</p>
 				)}
 				{error && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{error}
 					</p>
 				)}

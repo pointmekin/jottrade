@@ -57,7 +57,7 @@ export function DisconnectBrokerDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{disconnect.isError && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{disconnect.error.message}
 					</p>
 				)}

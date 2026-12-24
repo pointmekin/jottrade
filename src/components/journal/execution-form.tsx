@@ -179,7 +179,7 @@ function ExecutionForm({
 				/>
 			)}
 			{rootError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{rootError.message}
 				</p>
 			)}
@@ -222,7 +222,7 @@ function FillField({
 				className={FIELD_CLASS}
 			/>
 			{error && (
-				<p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+				<p id={`${id}-error`} role="alert" className="text-xs text-warning">
 					{error}
 				</p>
 			)}

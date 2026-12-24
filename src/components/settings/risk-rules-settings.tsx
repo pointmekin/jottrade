@@ -268,7 +268,7 @@ function RulesEditor({
 				<output className="text-sm text-muted-foreground">{result}</output>
 			</div>
 			{error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{error}
 				</p>
 			)}

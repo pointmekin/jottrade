@@ -206,7 +206,7 @@ export function AccountEntryForm({
 					</Button>
 				</div>
 			</form>
-			{error && <p className="text-sm text-destructive">{error}</p>}
+			{error && <p className="text-sm text-warning">{error}</p>}
 		</>
 	);
 }

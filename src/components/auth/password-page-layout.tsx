@@ -54,7 +54,7 @@ export function FormError({ message }: { message: string }) {
 	return (
 		<div
 			role="alert"
-			className="mb-5 rounded-md bg-destructive-wash p-3.5 text-sm text-destructive"
+			className="mb-5 rounded-md bg-warning-wash p-3.5 text-sm text-warning"
 		>
 			{message}
 		</div>

@@ -57,7 +57,7 @@ export function BrokerConnectionCard({
 			</div>
 			{account && <AccountFigures account={account} />}
 			{lastError && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{lastError}
 				</p>
 			)}

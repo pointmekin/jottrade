@@ -78,7 +78,7 @@ function UpdateKeyForm({
 			>
 				<BrokerKeyInputs control={form.control} broker={connection.broker} />
 				{update.isError && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{update.error.message}
 					</p>
 				)}
