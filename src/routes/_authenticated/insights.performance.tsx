@@ -1,0 +1,50 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Breakdown } from "@/components/insights/breakdown";
+import { InsightQuery } from "@/components/insights/insight-query";
+import { MoreLine } from "@/components/insights/more-line";
+import { NoClosedTrades } from "@/components/insights/no-closed-trades";
+import { PerformanceMore } from "@/components/insights/performance-more";
+import { SessionHeatmap } from "@/components/insights/session-heatmap";
+import { SpreadChart } from "@/components/insights/spread-chart";
+import { usePerformanceInsights } from "@/hooks/use-insights";
+
+export const Route = createFileRoute("/_authenticated/insights/performance")({
+	component: PerformancePage,
+});
+
+function PerformancePage() {
+	const query = usePerformanceInsights();
+	const [isOpen, setIsOpen] = useState(false);
+	return (
+		<InsightQuery query={query} name="performance">
+			{(data) =>
+				data.closedTrades === 0 ? (
+					<NoClosedTrades />
+				) : (
+					<>
+						<Breakdown data={data} />
+						<div className="grid gap-x-14 gap-y-8 lg:grid-cols-[1.3fr_1fr]">
+							<SessionHeatmap
+								cells={data.cells}
+								withR={data.withR}
+								closedTrades={data.closedTrades}
+							/>
+							<SpreadChart
+								bars={data.spread}
+								closedTrades={data.closedTrades}
+							/>
+						</div>
+						<MoreLine
+							label="Risk figures, streaks, time held, best and worst trades"
+							isOpen={isOpen}
+							onOpenChange={setIsOpen}
+						>
+							<PerformanceMore data={data} />
+						</MoreLine>
+					</>
+				)
+			}
+		</InsightQuery>
+	);
+}

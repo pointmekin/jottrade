@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import type { Strategy } from "@/lib/playbook";
-import { QueryKey } from "@/lib/query-keys";
+import { invalidateStrategyQueries } from "@/lib/query-keys";
 import { archiveStrategy, deleteStrategy } from "@/server/strategyActions";
 
 interface StrategyStatusActionsProps {
@@ -34,17 +34,17 @@ export function StrategyStatusActions({
 	const archiveMut = useMutation({
 		mutationFn: (archived: boolean) =>
 			archiveStrategy({ data: { id: strategy.id, archived } }),
-		onSuccess: (saved) => {
-			qc.invalidateQueries({ queryKey: [QueryKey.Strategies] });
+		onSuccess: async (saved) => {
+			await invalidateStrategyQueries(qc);
 			setConfirmOpen(false);
 			onChanged(saved);
 		},
 	});
 	const deleteMut = useMutation({
 		mutationFn: () => deleteStrategy({ data: { id: strategy.id } }),
-		onSuccess: ({ deleted }) => {
+		onSuccess: async ({ deleted }) => {
 			if (!deleted) return;
-			qc.invalidateQueries({ queryKey: [QueryKey.Strategies] });
+			await invalidateStrategyQueries(qc);
 			setConfirmOpen(false);
 			onDeleted(strategy.id);
 		},

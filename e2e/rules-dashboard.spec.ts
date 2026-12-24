@@ -67,4 +67,17 @@ test("the dashboard shows the trades left today and links a violation to its tra
 	expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 	await source.click();
 	await expect(page.getByRole("heading", { name: "RULETWO" })).toBeVisible();
+
+	await open(page, "/insights/rules");
+	await expect(
+		page.getByRole("heading", { name: "0 of 1 day kept every rule" }),
+	).toBeVisible();
+	await page
+		.getByRole("button", { name: "Show 1 break of Trades per day" })
+		.click();
+	await page
+		.getByRole("list", { name: "Rule violations" })
+		.getByRole("link", { name: /^Open trade #/ })
+		.click();
+	await expect(page.getByRole("heading", { name: "RULETWO" })).toBeVisible();
 });

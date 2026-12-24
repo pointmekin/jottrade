@@ -1,20 +1,18 @@
-import { Link } from "@tanstack/react-router";
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
+import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
+import { useScopeSearch } from "@/hooks/use-scope-search";
 import { formatMoney } from "@/lib/currency";
 import { sizingFindingText } from "@/lib/insight-review";
 import {
 	FINDING_MIN_TRADES,
 	type SizingFinding as Finding,
+	HabitGroup,
 	INSIGHT_FOOTER,
 	type RiskCohort,
 } from "@/lib/insights";
-import type { DashboardSearch } from "@/lib/journal-search";
+import { habitGroupSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
-import { TradeStatus } from "@/lib/trade";
-
-const LINK_CLASS =
-	"rounded-sm underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function CohortLine({
 	label,
@@ -41,6 +39,10 @@ function CohortLine({
 
 export function SizingFinding({ sizing }: { sizing: Finding }) {
 	const currency = useCurrency();
+	const afterLossSearch = habitGroupSearch(
+		useScopeSearch(),
+		HabitGroup.AfterLoss,
+	);
 	const { afterLoss, other, change } = sizing;
 	const total = afterLoss.tradeIds.length + other.tradeIds.length;
 	if (total === 0) return null;
@@ -53,17 +55,7 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 				{
 					"Median initial risk of the first trade after a losing trade, against the median of the other "
 				}
-				<Link
-					from="/home"
-					to="/trades"
-					search={(prev: DashboardSearch) => ({
-						...prev,
-						status: TradeStatus.Closed,
-					})}
-					className={LINK_CLASS}
-				>
-					{plural(total, "closed trade")}
-				</Link>
+				<ScopeTradesLink>{plural(total, "closed trade")}</ScopeTradesLink>
 				{` in scope. Each group needs ${FINDING_MIN_TRADES} trades with initial risk.`}
 			</p>
 			<div className="mt-3 space-y-1 text-sm">
@@ -86,29 +78,17 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 						</span>
 						<AddToReviewButton
 							text={sizingFindingText({ ...sizing, change })}
-							search={{ status: TradeStatus.Closed }}
+							search={afterLossSearch}
 						/>
 					</span>
 				)}
 			</div>
 			{afterLoss.tradeIds.length > 0 && (
-				<details className="mt-2 text-xs">
-					<summary className="cursor-pointer text-muted-foreground">
+				<p className="mt-2 text-sm">
+					<ScopeTradesLink search={afterLossSearch}>
 						{`Open the ${plural(afterLoss.tradeIds.length, "trade")} after a loss`}
-					</summary>
-					<p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-						{afterLoss.tradeIds.map((id) => (
-							<Link
-								key={id}
-								to="/trades/$tradeId"
-								params={{ tradeId: String(id) }}
-								className={LINK_CLASS}
-							>
-								{`#${id}`}
-							</Link>
-						))}
-					</p>
-				</details>
+					</ScopeTradesLink>
+				</p>
 			)}
 			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
 		</div>

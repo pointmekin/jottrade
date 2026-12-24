@@ -1,96 +1,154 @@
-import { useQuery } from "@tanstack/react-query";
-import { EmptyField } from "@/components/empty-state";
-import { MetricCard, MetricCardSkeleton } from "@/components/metric-card";
-import { SectionHeading } from "@/components/section-heading";
-import { useAccounts } from "@/hooks/use-accounts";
+import { useState } from "react";
+import { BarTable } from "@/components/insights/bar-table";
+import { InsightQuery } from "@/components/insights/insight-query";
+import { InsightSection } from "@/components/insights/insight-section";
+import { MoreLine } from "@/components/insights/more-line";
+import { SpreadChart } from "@/components/insights/spread-chart";
+import { TradeRows } from "@/components/insights/trade-rows";
+import { MetricCard } from "@/components/metric-card";
+import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
+import { useStrategyPerformance } from "@/hooks/use-insights";
 import { formatMoney } from "@/lib/currency";
+import { averageRText, FEW_TRADES, isFew } from "@/lib/insight-text";
+import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { MetricVariant, UNAVAILABLE } from "@/lib/metric";
-import { QueryKey } from "@/lib/query-keys";
-import { getStrategyPerformance } from "@/server/strategyActions";
+import { plural } from "@/lib/risk-rule-format";
+import type { StrategyPerformanceResult } from "@/server/strategyActions";
 import { StrategyAdherence } from "./strategy-adherence";
+import { StrategyConditions } from "./strategy-conditions";
 
-const CELL_KEYS = ["trades", "win-rate", "avg", "total"];
-
-export function StrategyPerformance({ strategyId }: { strategyId: number }) {
-	const { activeAccount } = useAccounts();
+function Figures({
+	all,
+	avgR,
+}: Pick<StrategyPerformanceResult, "all" | "avgR">) {
 	const currency = useCurrency();
-	const portfolioId = activeAccount?.id;
-
-	const { data: performance } = useQuery({
-		queryKey: [QueryKey.StrategyPerformance, portfolioId, strategyId],
-		queryFn: () =>
-			getStrategyPerformance({
-				data: { portfolioId: portfolioId as number, strategyId },
-			}),
-		enabled: portfolioId !== undefined,
-	});
-	const data = performance?.all;
-
-	const scope = ["All time", activeAccount?.name, currency]
-		.filter(Boolean)
-		.join(" · ");
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
-
+	const record = `${all.wins}W / ${all.losses}L / ${all.breakeven} scratch`;
 	return (
-		<section className="mt-6 space-y-3" aria-label="Strategy performance">
-			<SectionHeading title="Performance" detail={scope} />
-			{!data && (
-				<div className="grid grid-cols-2 gap-3">
-					{CELL_KEYS.map((key) => (
-						<MetricCardSkeleton key={key} variant={MetricVariant.Compact} />
-					))}
-				</div>
-			)}
-			{data?.count === 0 && (
-				<EmptyField className="min-h-0 py-6 text-muted-foreground">
-					No closed trades use this strategy in this account yet.
-				</EmptyField>
-			)}
-			{data && data.count > 0 && (
-				<div className="grid grid-cols-2 gap-3">
-					<MetricCard
-						variant={MetricVariant.Compact}
-						label="Closed trades"
-						value={data.count}
-						sub={`${data.wins}W / ${data.losses}L / ${data.breakeven} scratch`}
-					/>
-					<MetricCard
-						variant={MetricVariant.Compact}
-						label="Win rate"
-						value={
-							data.winRate === null
-								? UNAVAILABLE
-								: `${data.winRate.toFixed(1)}%`
-						}
-						sub={
-							data.winRate === null ? "No win or loss yet" : "Scratch excluded"
-						}
-						definition={
-							<p>
-								Wins over wins plus losses. Breakeven (scratch) trades are left
-								out of both, as on Home.
+		<div className="metric-row grid-cols-2 md:grid-cols-4">
+			<MetricCard
+				variant={MetricVariant.Cell}
+				label="Closed trades"
+				value={all.count}
+				sub={isFew(all.count) ? `${record}. ${FEW_TRADES}` : record}
+			/>
+			<MetricCard
+				variant={MetricVariant.Cell}
+				label="Win rate"
+				value={
+					all.winRate === null ? UNAVAILABLE : `${all.winRate.toFixed(1)}%`
+				}
+				sub={all.winRate === null ? "No win or loss yet" : "Scratch excluded"}
+				definition={
+					<p>
+						Wins over wins plus losses. Breakeven (scratch) trades are left out
+						of both, as on Home.
+					</p>
+				}
+			/>
+			<MetricCard
+				variant={MetricVariant.Cell}
+				label="Average trade"
+				value={money(all.avgPnl)}
+				sub={
+					avgR === null ? "No trade has an R" : `Average ${averageRText(avgR)}`
+				}
+			/>
+			<MetricCard
+				variant={MetricVariant.Cell}
+				label="Result"
+				value={money(all.totalPnl)}
+				sub="Sum of closed trades"
+			/>
+		</div>
+	);
+}
+
+function MorePerformance({
+	strategyId,
+	data,
+}: {
+	strategyId: number;
+	data: StrategyPerformanceResult;
+}) {
+	return (
+		<>
+			<StrategyAdherence strategyId={strategyId} performance={data} />
+			<SpreadChart bars={data.spread} closedTrades={data.all.count} />
+			<InsightSection title="Symbols">
+				<BarTable
+					label="Result by symbol"
+					groupHead="Symbol"
+					rows={data.bySymbol}
+					searchOf={(key) => ({
+						...drillDownSearch(ChartGroup.Symbol, key),
+						setupId: String(strategyId),
+					})}
+				/>
+			</InsightSection>
+		</>
+	);
+}
+
+/** One strategy in the period and the filters of the page. */
+export function StrategyPerformance({ strategyId }: { strategyId: number }) {
+	const query = useStrategyPerformance(strategyId);
+	const [isOpen, setIsOpen] = useState(false);
+	return (
+		<InsightQuery query={query} name="strategy">
+			{(data) => {
+				const { all, conditions, latest } = data;
+				const search = { setupId: String(strategyId) };
+				return (
+					<div className="space-y-8">
+						{all.count > 0 ? (
+							<Figures all={all} avgR={data.avgR} />
+						) : (
+							<p className="text-sm text-muted-foreground">
+								No closed trades use this strategy in these days and filters.
 							</p>
-						}
-					/>
-					<MetricCard
-						variant={MetricVariant.Compact}
-						label="Avg P&L"
-						value={money(data.avgPnl)}
-						sub="Per closed trade"
-					/>
-					<MetricCard
-						variant={MetricVariant.Compact}
-						label="Total P&L"
-						value={money(data.totalPnl)}
-						sub="Sum of closed trades"
-					/>
-				</div>
-			)}
-			{performance && data && data.count > 0 && (
-				<StrategyAdherence strategyId={strategyId} performance={performance} />
-			)}
-		</section>
+						)}
+						<InsightSection title="Conditions">
+							<StrategyConditions
+								conditions={conditions}
+								closedTrades={all.count}
+							/>
+						</InsightSection>
+						{all.count > 0 && (
+							<>
+								<InsightSection
+									title="Latest trades with it"
+									actions={
+										<span className="text-xs text-muted-foreground">
+											<ScopeTradesLink search={search}>
+												{all.count === 1
+													? "Open the trade in Trades"
+													: `All ${all.count} trades`}
+											</ScopeTradesLink>
+										</span>
+									}
+								>
+									<TradeRows
+										label={`The latest ${plural(latest.length, "trade")}`}
+										trades={latest}
+										search={search}
+										withNotes
+									/>
+								</InsightSection>
+								<MoreLine
+									label="Plan adherence, spread and symbols"
+									isOpen={isOpen}
+									onOpenChange={setIsOpen}
+								>
+									<MorePerformance strategyId={strategyId} data={data} />
+								</MoreLine>
+							</>
+						)}
+					</div>
+				);
+			}}
+		</InsightQuery>
 	);
 }

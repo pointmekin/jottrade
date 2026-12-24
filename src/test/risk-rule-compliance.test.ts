@@ -5,11 +5,11 @@ import {
 	type ComplianceTrade,
 	ComplianceUnit,
 	evaluateCompliance,
-	evaluateToday,
 } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
+import { evaluateToday } from "@/lib/rule-today";
 import { TradeStatus } from "@/lib/trade";
 import { RiskUnavailableReason } from "@/lib/trade-risk-schema";
 

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SessionFindings } from "@/components/dashboard/session-findings";
 import { INSIGHT_FOOTER, SESSION_WINDOWS } from "@/lib/insights";
@@ -12,11 +11,7 @@ vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	),
 }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
-vi.mock("@tanstack/react-router", () => ({
-	Link: ({ children }: { children: ReactNode }) => (
-		<a href="/trades">{children}</a>
-	),
-}));
+vi.mock("@tanstack/react-router", () => import("./router-mock"));
 
 const ids = (from: number, count: number) =>
 	Array.from({ length: count }, (_, i) => from + i);
@@ -36,14 +31,16 @@ describe("SessionFindings", () => {
 		);
 
 		expect(screen.getByRole("link", { name: "60 closed trades" })).toBeTruthy();
-		expect(screen.getByText(/00:00–08:00 UTC · 24 trades/)).toBeTruthy();
+		expect(screen.getByText(/00:00–08:00 UTC ·/)).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "24 trades" }).getAttribute("href"),
+		).toBe("/trades?status=CLOSED&session=ASIA");
 		expect(screen.getByText(/21:00–24:00 UTC · 0 trades/)).toBeTruthy();
 		expect(screen.getByText("-$18.50 per trade")).toBeTruthy();
 		expect(screen.getByText("+$15.00 per trade")).toBeTruthy();
 		expect(screen.getByText("Not enough trades (3 of 20)")).toBeTruthy();
 		expect(screen.getByText("Not enough trades (0 of 20)")).toBeTruthy();
-		expect(screen.getByRole("link", { name: "#100" })).toBeTruthy();
-		expect(screen.queryByText(/in Other/)).toBeNull();
+		expect(screen.queryByRole("link", { name: "0 trades" })).toBeNull();
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent),
 		).toEqual([

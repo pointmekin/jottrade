@@ -31,3 +31,6 @@ export const formatRuleTime = (iso: string, timeZone: string) =>
 
 export const plural = (count: number, word: string, words = `${word}s`) =>
 	`${count} ${count === 1 ? word : words}`;
+
+export const versionsText = (versions: number[]) =>
+	versions.map((version) => `v${version}`).join(", ") || "No versions used";

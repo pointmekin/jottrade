@@ -45,16 +45,21 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 		Math.abs(dayPnl.reduce((sum, pnl) => sum + pnl, 0) - netPnl),
 	).toBeLessThanOrEqual(1);
 
-	await open(page, "/strategies");
+	// The old address keeps the period.
+	await open(page, "/strategies?period=all");
+	await expect(page).toHaveURL(/\/insights\/strategies\?.*period=all/);
 	await page.getByRole("button", { name: /^Breakout/ }).click();
 	const performance = page.getByRole("region", {
-		name: "Strategy performance",
+		name: "Breakout",
+		exact: true,
 	});
-	await expect(performance).toContainText("Bob Main");
-	// Avg P&L and Total P&L of one closed trade, in the cards and in the "Not checked" bucket.
+	// The average, the result and the latest trade.
 	await expect(performance.getByText("+$15.80", { exact: true })).toHaveCount(
-		4,
+		3,
 	);
+	await performance
+		.getByRole("button", { name: "Plan adherence, spread and symbols" })
+		.click();
 
 	const adherence = performance.getByRole("region", { name: "Plan adherence" });
 	await expect(
@@ -65,4 +70,12 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 	await expect(page).toHaveURL(/period=all/);
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();
 	await expectListTotal(page, 1, "+$15.80");
+
+	await open(page, "/insights/performance?period=all");
+	await expect(
+		page.getByRole("row", { name: /^Open 1 Breakout trades.*\+\$15\.80/ }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("row", { name: /^Open 1 No strategy trades.*-\$19\.00/ }),
+	).toBeVisible();
 });

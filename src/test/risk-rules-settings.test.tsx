@@ -11,18 +11,20 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DailyLossUnit, RULES_DISCLAIMER } from "@/lib/risk-rules";
+import type { RuleSuggestion } from "@/lib/rule-suggestion";
 
 const mocks = vi.hoisted(() => ({
 	getRiskRules: vi.fn(),
 	saveRiskRules: vi.fn(),
 	clearRiskRules: vi.fn(),
+	navigate: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to }: { children: ReactNode; to: string }) => (
 		<a href={to}>{children}</a>
 	),
-	useNavigate: () => vi.fn(),
+	useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/server/riskRuleActions", () => mocks);
 vi.mock("@/lib/auth-client", () => ({
@@ -52,14 +54,14 @@ const VERSION_3 = {
 	effectiveFrom: new Date("2026-10-09T18:05:00Z"),
 };
 
-function renderRules(state: object) {
+function renderRules(state: object, suggestion?: RuleSuggestion) {
 	mocks.getRiskRules.mockResolvedValue({ reviewTimezone: NEW_YORK, ...state });
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
 	render(
 		<QueryClientProvider client={client}>
-			<RiskRulesSettings />
+			<RiskRulesSettings suggestion={suggestion} />
 		</QueryClientProvider>,
 	);
 	return client;
@@ -109,6 +111,38 @@ describe("RiskRulesSettings", () => {
 		).toBe("250");
 		expect((field(/Max trades per day/) as HTMLInputElement).value).toBe("3");
 		expect(screen.queryByText(/Your review timezone is now/)).toBeNull();
+	});
+
+	it("fills in a suggestion from Insights, and saves it only on Save rules", async () => {
+		mocks.saveRiskRules.mockResolvedValue({ saved: true });
+		renderRules({ current: VERSION_3 }, { afterLosses: 1, minutes: 60 });
+		expect(
+			await screen.findByText(/Nothing is saved until you press Save rules/),
+		).toBeTruthy();
+		const value = (label: RegExp) => (field(label) as HTMLInputElement).value;
+		expect(value(/Losing trades in a row/)).toBe("1");
+		expect(value(/Wait \(minutes\)/)).toBe("60");
+		expect(value(/Max trades per day/)).toBe("3");
+		expect(mocks.saveRiskRules).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+		await screen.findByText("Rules saved.");
+		expect(mocks.saveRiskRules.mock.calls[0][0].data.rules).toMatchObject({
+			maxTradesPerDay: 3,
+			cooldown: { afterLosses: 1, minutes: 60 },
+		});
+		expect(mocks.navigate).toHaveBeenCalledWith({
+			to: "/settings/rules",
+			search: {},
+			replace: true,
+		});
+	});
+
+	it("keeps a saved limit that is stricter than the suggestion", async () => {
+		renderRules({ current: VERSION_3 }, { tradesPerDay: 5 });
+		expect(await screen.findByText(/^This rule is already set\./)).toBeTruthy();
+		expect(screen.queryByText(/Filled in from your Insights/)).toBeNull();
+		expect((field(/Max trades per day/) as HTMLInputElement).value).toBe("3");
 	});
 
 	it("tells when the review timezone changed after the save", async () => {
@@ -187,6 +221,7 @@ describe("RiskRulesSettings", () => {
 					["rule-today"],
 					["rule-compliance"],
 					["calendar-rule-breaks"],
+					["rule-insights"],
 				]),
 			);
 		},

@@ -12,7 +12,7 @@ import {
 	tradeRow,
 } from "./support";
 
-const PAGES = ["Home", "Trades", "Calendar", "Strategies", "Reviews"];
+const PAGES = ["Home", "Trades", "Calendar", "Insights", "Reviews"];
 const LAST_ACCOUNT = "Account 15 with a name long enough to need a second line";
 
 /** A new user with 15 accounts, because no other spec may see them. */

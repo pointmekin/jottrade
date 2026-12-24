@@ -36,6 +36,7 @@ function renderButton() {
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={client}>{children}</QueryClientProvider>
 	);
+	const refresh = vi.spyOn(client, "invalidateQueries");
 	render(
 		<AddToReviewButton
 			text="Tag A."
@@ -43,7 +44,10 @@ function renderButton() {
 		/>,
 		{ wrapper },
 	);
-	return screen.getByRole("button", { name: "Add to next review: Tag A." });
+	return {
+		button: screen.getByRole("button", { name: "Add to next review: Tag A." }),
+		refresh,
+	};
 }
 
 describe("AddToReviewButton", () => {
@@ -56,9 +60,14 @@ describe("AddToReviewButton", () => {
 
 	it("sends the line with the scope link and opens the review from the toast", async () => {
 		mocks.add.mockResolvedValue({ start: "2026-10-12", added: true });
-		fireEvent.click(renderButton());
+		const { button, refresh } = renderButton();
+		fireEvent.click(button);
 
 		await waitFor(() => expect(mocks.success).toHaveBeenCalled());
+		expect(refresh.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([
+			["review-period"],
+			["review-list"],
+		]);
 		expect(mocks.buildLocation).toHaveBeenCalledWith({
 			to: "/trades",
 			search: { period: "30d", status: TradeStatus.Closed, tags: "3" },
@@ -80,7 +89,7 @@ describe("AddToReviewButton", () => {
 
 	it("says when the finding is already in the review", async () => {
 		mocks.add.mockResolvedValue({ start: "2026-10-12", added: false });
-		fireEvent.click(renderButton());
+		fireEvent.click(renderButton().button);
 
 		await waitFor(() =>
 			expect(mocks.success.mock.calls[0][0]).toBe(
@@ -93,7 +102,7 @@ describe("AddToReviewButton", () => {
 		mocks.add.mockRejectedValue(
 			new Error("Choose your review timezone first."),
 		);
-		const button = renderButton();
+		const { button } = renderButton();
 		fireEvent.click(button);
 
 		await waitFor(() =>

@@ -12,6 +12,7 @@ import { type ReactNode, useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { StrategyForm } from "@/components/strategies/StrategyForm";
 import { StrategyList } from "@/components/strategies/StrategyList";
+import { summarizeGroup } from "@/lib/group-summary";
 import { PlaybookCriterionKind, type Strategy } from "@/lib/playbook";
 import { createStrategy, updateStrategy } from "@/server/strategyActions";
 
@@ -256,6 +257,7 @@ describe("StrategyList", () => {
 					strategyOf({ id: 1, name: "Old setup", archivedAt: new Date() }),
 					strategyOf({ id: 2, name: "Breakout" }),
 				]}
+				results={new Map([["2", summarizeGroup([30, -10])]])}
 				selectedId={null}
 				onSelect={vi.fn()}
 				onCreate={vi.fn()}
@@ -264,8 +266,9 @@ describe("StrategyList", () => {
 
 		const buttons = screen.getAllByRole("button", { hidden: true });
 		expect(buttons.map((button) => button.textContent)).toEqual([
-			"Breakout",
-			"Old setup",
+			"Breakout2 trades+$20.00",
+			" New strategy",
+			"Old setup0 trades",
 		]);
 		const group = screen.getByText("Archived (1)").closest("details");
 		expect(group?.open).toBe(false);

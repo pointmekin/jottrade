@@ -8,9 +8,11 @@ import {
 	isTradeAttributeFiltered,
 	toDateRange,
 } from "@/lib/analysis-scope";
-import { evaluateCompliance, evaluateToday } from "@/lib/risk-rule-compliance";
+import { evaluateCompliance } from "@/lib/risk-rule-compliance";
 import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { riskRulesInputSchema } from "@/lib/risk-rules";
+import { evaluateRuleInsights } from "@/lib/rule-insights";
+import { evaluateToday } from "@/lib/rule-today";
 import { authMiddleware } from "./auth-middleware";
 
 const portfolioIdSchema = z.object({
@@ -59,6 +61,27 @@ export const getRuleCompliance = createServerFn({ method: "GET" })
 			scopeIgnored: isTradeAttributeFiltered(data),
 		};
 	});
+
+/** The Rules page of Insights: the checks of the period, and the limits set now. */
+export const getRuleInsights = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(analysisScopeSchema)
+	.handler(async ({ data, context }) => {
+		const [history, { current }] = await Promise.all([
+			loadComplianceHistory(context.userId, data.portfolioId),
+			loadRiskRules(context.userId, data.portfolioId),
+		]);
+		if (!history) return null;
+		return {
+			...evaluateRuleInsights(history, toDateRange(data)),
+			currentRules: current?.rules ?? null,
+			scopeIgnored: isTradeAttributeFiltered(data),
+		};
+	});
+
+export type RuleInsightsResult = NonNullable<
+	Awaited<ReturnType<typeof getRuleInsights>>
+>;
 
 export type RuleComplianceResult = NonNullable<
 	Awaited<ReturnType<typeof getRuleCompliance>>

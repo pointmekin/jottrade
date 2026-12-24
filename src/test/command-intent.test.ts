@@ -4,6 +4,7 @@ import {
 	intentJsonSchema,
 	toCommandCandidate,
 } from "@/lib/commands/intent-schema";
+import { insightsPages } from "@/lib/insights-pages";
 import { settingsPages } from "@/lib/settings-pages";
 
 function parse(value: unknown) {
@@ -49,9 +50,10 @@ describe("extracted intent schema", () => {
 			"/home",
 			"/trades",
 			"/calendar",
-			"/strategies",
+			"/insights",
 			"/reviews",
 			"/settings",
+			...insightsPages.map((page) => page.url),
 			...settingsPages.map((page) => page.url),
 		]);
 		expect(intentJsonSchema.properties.intent.enum).toContain("unknown");

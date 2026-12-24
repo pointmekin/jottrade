@@ -2,7 +2,6 @@ import { type DateRange, realizedAt } from "./analytics";
 import { roundCents } from "./currency";
 import { toDayKey, zonedDayStart } from "./date";
 import {
-	buildRuleContext,
 	cooldown,
 	dailyLoss,
 	dayStartBalance,
@@ -18,7 +17,7 @@ import {
 	tradeRiskPercent,
 	versionInEffect,
 } from "./risk-rule-evaluation";
-import { DailyLossUnit, hasRiskRules } from "./risk-rules";
+import { DailyLossUnit } from "./risk-rules";
 import { TradeStatus } from "./trade";
 
 export const ComplianceUnit = { Day: "day", Trade: "trade" } as const;
@@ -66,6 +65,12 @@ export type RuleCompliance = {
 	timezones: string[];
 };
 
+/** A day with one or more checks, with the worst result of its checks. */
+export type RuleDay = {
+	dayKey: string;
+	outcome: Exclude<RuleOutcome, typeof RuleOutcome.NotSet>;
+};
+
 const UNIT: Record<RiskRuleKind, ComplianceUnit> = {
 	[RiskRuleKind.TradeRiskAmount]: ComplianceUnit.Trade,
 	[RiskRuleKind.TradeRiskPercent]: ComplianceUnit.Trade,
@@ -100,6 +105,7 @@ type SortedTrades = {
 
 class Tally {
 	private readonly counts = new Map<RiskRuleKind, RuleTally>();
+	private readonly dayOutcomes = new Map<string, RuleDay["outcome"]>();
 	readonly violations: RuleViolation[] = [];
 	readonly versions = new Set<number>();
 	readonly timezones = new Set<string>();
@@ -113,6 +119,7 @@ class Tally {
 		>,
 	) {
 		if (result.outcome === RuleOutcome.NotSet) return;
+		this.addDay(fields.dayKey, result.outcome);
 		this.versions.add(version.version);
 		this.timezones.add(version.timezone);
 		const tally = this.counts.get(result.kind) ?? {
@@ -136,6 +143,20 @@ class Tally {
 			});
 		}
 		this.counts.set(result.kind, tally);
+	}
+
+	private addDay(dayKey: string, outcome: RuleDay["outcome"]) {
+		const known = this.dayOutcomes.get(dayKey);
+		if (known === RuleOutcome.Violated) return;
+		if (known === undefined || outcome !== RuleOutcome.Pass)
+			this.dayOutcomes.set(dayKey, outcome);
+	}
+
+	days(): RuleDay[] {
+		return Array.from(this.dayOutcomes, ([dayKey, outcome]) => ({
+			dayKey,
+			outcome,
+		})).sort((a, b) => a.dayKey.localeCompare(b.dayKey));
 	}
 
 	result(): RuleCompliance {
@@ -347,13 +368,13 @@ function checkDailyLoss(
 	}
 }
 
-/** Retrospective: it reads the current trades with the version in effect at each event. */
-export function evaluateCompliance(
+/** Runs every check. `result` has the counts and the breaks, `days` the worst result of each day. */
+export function checkRules(
 	history: ComplianceHistory,
 	range: DateRange,
-): RuleCompliance {
+): Tally {
 	const tally = new Tally();
-	if (history.versions.length === 0) return tally.result();
+	if (history.versions.length === 0) return tally;
 	const sorted = {
 		entered: [...history.trades].sort(
 			(a, b) => a.entryDate.getTime() - b.entryDate.getTime() || a.id - b.id,
@@ -365,57 +386,11 @@ export function evaluateCompliance(
 	checkTrades(history, range, tally, sorted);
 	checkDailyLoss(history, range, tally, exitEvents(history.trades));
 	checkTradeCount(history, range, tally, sorted.entered);
-	return tally.result();
+	return tally;
 }
 
-export type RuleToday = {
-	version: number;
-	timezone: string;
-	dayKey: string;
-	dailyLoss: RuleResult | null;
-	trades: { limit: number; entered: number } | null;
-	cooldown: RuleResult | null;
-	openRisk: { amount: number; count: number; unknownCount: number };
-};
-
-function openRisk(history: ComplianceHistory) {
-	const open = history.trades.filter((trade) => !isClosed(trade));
-	const known = open.filter(
-		({ plan }) =>
-			plan.initialRiskAmount !== null &&
-			plan.initialRiskSnapshot?.accountCurrency ===
-				history.currency.toUpperCase(),
-	);
-	return {
-		amount: roundCents(
-			known.reduce(
-				(total, trade) => total + Number(trade.plan.initialRiskAmount),
-				0,
-			),
-		),
-		count: known.length,
-		unknownCount: open.length - known.length,
-	};
-}
-
-export function evaluateToday(
+/** Retrospective: it reads the current trades with the version in effect at each event. */
+export const evaluateCompliance = (
 	history: ComplianceHistory,
-	now: Date,
-): RuleToday | null {
-	const context = buildRuleContext(history, now);
-	const { version, dayKey } = context;
-	if (!version || !dayKey || !hasRiskRules(version.rules)) return null;
-	const { rules } = version;
-	const entry: RuleEntry = { entryDate: now, plan: null, exit: null };
-	return {
-		version: version.version,
-		timezone: version.timezone,
-		dayKey,
-		dailyLoss: rules.dailyLoss ? dailyLoss(rules, context, entry) : null,
-		trades: rules.maxTradesPerDay
-			? { limit: rules.maxTradesPerDay, entered: context.enteredCount }
-			: null,
-		cooldown: rules.cooldown ? cooldown(rules, context, entry) : null,
-		openRisk: openRisk(history),
-	};
-}
+	range: DateRange,
+): RuleCompliance => checkRules(history, range).result();

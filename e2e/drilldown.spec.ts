@@ -43,3 +43,55 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expect(page.getByText("Symbol is AAPL")).toBeVisible();
 	await expectListTotal(page, symbolCount);
 });
+
+const ROW = /^Open (\d+) .+ trades/;
+
+test("every row of Insights opens the same number of closed trades, with its period", async ({
+	page,
+}) => {
+	// About 30 rows, each with its own page.
+	test.slow();
+	await signIn(page, SeedUser.Alice);
+	await open(page, "/insights/performance?period=all");
+	const rows: { href: string; count: number }[] = [];
+	const collect = async () => {
+		const links = page.getByRole("main").getByRole("link", { name: ROW });
+		await expect(links.first()).toBeVisible();
+		for (const link of await links.all()) {
+			const href = (await link.getAttribute("href")) ?? "";
+			if (!rows.some((row) => row.href === href))
+				rows.push({ href, count: await barCount(link) });
+		}
+	};
+	for (const group of ["Strategy", "Symbol", "Session", "Weekday", "Side"]) {
+		await page.getByText(group, { exact: true }).first().click();
+		await collect();
+	}
+
+	await page
+		.getByRole("navigation", { name: "Insights" })
+		.getByRole("link", { name: "Habits" })
+		.click();
+	await expect(page).toHaveURL(/period=all/);
+	await page
+		.getByRole("button", { name: /^After a loss, order in the day/ })
+		.click();
+	await expect(
+		page.getByRole("heading", { name: "Order in the day" }),
+	).toBeVisible();
+	await collect();
+
+	expect(rows.some(({ href }) => href.includes("habit=day-1"))).toBe(true);
+	expect(rows.some(({ href }) => href.includes("session="))).toBe(true);
+	for (const { href, count } of rows) {
+		expect(href).toContain("period=all");
+		await page.goto(href);
+		await expectListTotal(page, count);
+	}
+
+	// The new filters are chips that go away.
+	await page.goto("/trades?period=all&session=NEW_YORK&habit=day-1");
+	await page.getByRole("button", { name: "Clear session filter" }).click();
+	await page.getByRole("button", { name: "Clear habit filter" }).click();
+	await expect(page).not.toHaveURL(/session=|habit=/);
+});

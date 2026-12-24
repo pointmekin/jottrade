@@ -114,7 +114,7 @@ describe("TradePlaybookCheck", () => {
 		).toBeTruthy();
 		expect(
 			screen.getByRole("link", { name: "Add criteria" }).getAttribute("href"),
-		).toBe("/strategies");
+		).toBe("/insights/strategies");
 	});
 
 	it("saves only the answers, after every required criterion has one", async () => {

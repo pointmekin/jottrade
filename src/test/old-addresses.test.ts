@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Route as JournalRoute } from "@/routes/_authenticated/journal";
 import { Route as ProfileRoute } from "@/routes/_authenticated/profile";
+import { Route as StrategiesRoute } from "@/routes/_authenticated/strategies";
 import { Route as TradesRoute } from "@/routes/_authenticated/trades";
 
 vi.mock("@/db", () => ({ db: {} }));
@@ -61,6 +62,15 @@ describe("old addresses", () => {
 			expect(() => redirectOf(TradesRoute, { view })).toThrow(
 				"The address did not redirect.",
 			);
+	});
+
+	it("sends the strategies to Insights with the period and the filters", () => {
+		const search = { period: "all", symbol: "AAPL" };
+		expect(redirectOf(StrategiesRoute, search)).toEqual({
+			to: "/insights/strategies",
+			search,
+			hash: "part",
+		});
 	});
 
 	it("sends the profile to Profile and security", () => {

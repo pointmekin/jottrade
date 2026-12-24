@@ -1,11 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import type { GroupSummary, summarizeAdherence } from "@/lib/group-summary";
+import { FEW_TRADES, isFew } from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
-import { PeriodPreset } from "@/lib/period";
 import { PLAN_ADHERENCE_LABEL, PlanAdherence } from "@/lib/playbook-check";
-import { TradeStatus } from "@/lib/trade";
+import { plural } from "@/lib/risk-rule-format";
 
 interface StrategyAdherenceProps {
 	strategyId: number;
@@ -45,18 +45,11 @@ function AdherenceStats({
 					</div>
 				))}
 			</dl>
-			<Link
-				to="/trades"
-				search={{
-					setupId: String(strategyId),
-					adherence,
-					status: TradeStatus.Closed,
-					period: PeriodPreset.All,
-				}}
-				className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			>
-				Open {summary.count} {summary.count === 1 ? "trade" : "trades"}
-			</Link>
+			<p className="text-sm">
+				<ScopeTradesLink search={{ setupId: String(strategyId), adherence }}>
+					{`Open ${plural(summary.count, "trade")}`}
+				</ScopeTradesLink>
+			</p>
 		</>
 	);
 }
@@ -97,6 +90,9 @@ export function StrategyAdherence({
 								<span className="text-sm font-medium">{label}</span>
 								<span className="text-xs text-muted-foreground">
 									{`n = ${summary.count}`}
+									{summary.count > 0 &&
+										isFew(summary.count) &&
+										`. ${FEW_TRADES}`}
 								</span>
 							</div>
 							{summary.count === 0 && (

@@ -1,0 +1,136 @@
+import { useSearch } from "@tanstack/react-router";
+import { SessionFindings } from "@/components/dashboard/session-findings";
+import { SizingFinding } from "@/components/dashboard/sizing-finding";
+import { TagFindings } from "@/components/dashboard/tag-findings";
+import { BarTable } from "@/components/insights/bar-table";
+import { HabitAction } from "@/components/insights/habit-action";
+import { InsightQuery } from "@/components/insights/insight-query";
+import { InsightSection } from "@/components/insights/insight-section";
+import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
+import { useScopeSearch } from "@/hooks/use-scope-search";
+import { groupRule } from "@/lib/habits";
+import type { InsightGroup } from "@/lib/insight-groups";
+import { type HabitGroup, INSIGHT_FOOTER } from "@/lib/insights";
+import {
+	ChartGroup,
+	drillDownSearch,
+	habitGroupSearch,
+} from "@/lib/journal-search";
+import type { HabitInsights } from "@/server/getInsights";
+
+function GroupTable({
+	title,
+	detail,
+	groupHead,
+	rows,
+	empty,
+}: {
+	title: string;
+	detail: string;
+	groupHead: string;
+	rows: InsightGroup[];
+	empty: string;
+}) {
+	const scope = useScopeSearch();
+	return (
+		<InsightSection title={title} detail={detail}>
+			{rows.length === 0 ? (
+				<p className="text-sm text-muted-foreground">{empty}</p>
+			) : (
+				<BarTable
+					label={title}
+					groupHead={groupHead}
+					rows={rows}
+					searchOf={(key) => habitGroupSearch(scope, key)}
+					actionOf={(row) => (
+						<HabitAction
+							row={row}
+							rule={groupRule(row.key as HabitGroup)}
+							search={habitGroupSearch(scope, row.key)}
+						/>
+					)}
+				/>
+			)}
+		</InsightSection>
+	);
+}
+
+type Advanced = NonNullable<
+	ReturnType<typeof useDashboardAnalytics>["advanced"]["data"]
+>;
+
+function Findings({ data }: { data: Advanced }) {
+	const { findings, insightCoverage, riskMetrics } = data;
+	return (
+		<>
+			<SizingFinding sizing={findings.sizing} />
+			<SessionFindings scope={findings.scope} sessions={findings.sessions} />
+			{data.byTag.length > 0 && (
+				<InsightSection
+					title="Tags"
+					detail={
+						insightCoverage.tagged === null
+							? "The 10 most used"
+							: `The 10 most used. ${insightCoverage.tagged} of ${riskMetrics.closedTrades} closed trades have a tag.`
+					}
+				>
+					<BarTable
+						label="Result by tag"
+						groupHead="Tag"
+						rows={data.byTag}
+						searchOf={(key) => drillDownSearch(ChartGroup.Tag, key)}
+					/>
+					<div className="pt-4">
+						<TagFindings scope={findings.scope} tags={findings.tags} />
+					</div>
+				</InsightSection>
+			)}
+			<InsightSection
+				title="Plan"
+				detail={`Your own answer in review. ${insightCoverage.planChecked} of ${riskMetrics.closedTrades} closed trades have a plan check.`}
+			>
+				<BarTable
+					label="Result by plan adherence"
+					groupHead="Plan"
+					rows={data.byAdherence}
+					searchOf={(key) => drillDownSearch(ChartGroup.Adherence, key)}
+				/>
+				<p className="text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
+			</InsightSection>
+		</>
+	);
+}
+
+export function HabitsMore({ data }: { data: HabitInsights }) {
+	const search = useSearch({ from: "/_authenticated/insights" });
+	const { advanced } = useDashboardAnalytics(search);
+	return (
+		<>
+			<GroupTable
+				title="After a win or a loss"
+				detail="The first trade that you opened after a trade closed."
+				groupHead="Trade"
+				rows={data.sequence}
+				empty="No trades here."
+			/>
+			<GroupTable
+				title="Order in the day"
+				detail="By the time of entry, among all trades of the account on that day."
+				groupHead="Trade"
+				rows={data.dayOrder}
+				empty="No trades here."
+			/>
+			<GroupTable
+				title="Wait after a loss"
+				detail="The time from the losing exit to your next entry."
+				groupHead="Wait"
+				rows={data.waits}
+				empty="No trade here follows a loss."
+			/>
+			<p className="text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
+			<InsightQuery query={advanced} name="findings">
+				{(findings) => <Findings data={findings} />}
+			</InsightQuery>
+		</>
+	);
+}

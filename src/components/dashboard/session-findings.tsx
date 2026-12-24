@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
+import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import { hourLabel } from "@/lib/date";
@@ -9,12 +9,8 @@ import {
 	INSIGHT_FOOTER,
 	type SessionFinding,
 } from "@/lib/insights";
-import type { DashboardSearch } from "@/lib/journal-search";
+import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
-import { TradeStatus } from "@/lib/trade";
-
-const LINK_CLASS =
-	"rounded-sm underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function SessionRow({
 	session,
@@ -23,13 +19,21 @@ function SessionRow({
 	session: SessionFinding;
 	currency: string;
 }) {
+	const search = drillDownSearch(ChartGroup.Session, session.session);
 	return (
 		<li className="py-2 text-sm">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<span>
 					<span className="font-medium">{session.name}</span>
 					<span className="text-muted-foreground">
-						{` · ${hourLabel(session.fromHour)}–${hourLabel(session.toHour)} UTC · ${plural(session.count, "trade")}`}
+						{` · ${hourLabel(session.fromHour)}–${hourLabel(session.toHour)} UTC · `}
+						{session.count > 0 ? (
+							<ScopeTradesLink search={search}>
+								{plural(session.count, "trade")}
+							</ScopeTradesLink>
+						) : (
+							"0 trades"
+						)}
 						{session.count > 0 &&
 							` · avg ${formatMoney(session.avgPnl, currency)}`}
 					</span>
@@ -48,30 +52,11 @@ function SessionRow({
 								{ ...session, difference: session.difference },
 								currency,
 							)}
-							search={{ status: TradeStatus.Closed }}
+							search={search}
 						/>
 					</span>
 				)}
 			</div>
-			{session.count > 0 && (
-				<details className="mt-1 text-xs">
-					<summary className="cursor-pointer text-muted-foreground">
-						{`Open the ${plural(session.count, "trade")} in ${session.name}`}
-					</summary>
-					<p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-						{session.tradeIds.map((id) => (
-							<Link
-								key={id}
-								to="/trades/$tradeId"
-								params={{ tradeId: String(id) }}
-								className={LINK_CLASS}
-							>
-								{`#${id}`}
-							</Link>
-						))}
-					</p>
-				</details>
-			)}
 		</li>
 	);
 }
@@ -93,17 +78,7 @@ export function SessionFindings({
 				{
 					"Avg net P&L per closed trade in the session (by entry time, UTC), minus the avg of all "
 				}
-				<Link
-					from="/home"
-					to="/trades"
-					search={(prev: DashboardSearch) => ({
-						...prev,
-						status: TradeStatus.Closed,
-					})}
-					className={LINK_CLASS}
-				>
-					{plural(scope.count, "closed trade")}
-				</Link>
+				<ScopeTradesLink>{plural(scope.count, "closed trade")}</ScopeTradesLink>
 				{` in scope (${formatMoney(scope.avgPnl, currency)}). A session needs ${FINDING_MIN_TRADES} closed trades.`}
 			</p>
 			<ul className="mt-3 divide-y divide-border">

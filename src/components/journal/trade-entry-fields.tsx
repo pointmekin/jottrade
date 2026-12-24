@@ -155,7 +155,7 @@ export function TradeStrategyField({ form }: { form: CaptureForm }) {
 				))}
 			</select>
 			{hasNone && (
-				<Link to="/strategies" className="text-sm underline">
+				<Link to="/insights/strategies" className="text-sm underline">
 					Create a strategy
 				</Link>
 			)}
