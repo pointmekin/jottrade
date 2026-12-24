@@ -87,7 +87,7 @@ export function ImportSourceUpload({
 				</p>
 			</div>
 			{rejection && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{REJECTION_MESSAGES[rejection.code] ?? rejection.message}
 				</p>
 			)}

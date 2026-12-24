@@ -46,9 +46,7 @@ export function StrategyList({
 					>
 						<p className="truncate text-sm font-medium">{s.name}</p>
 						{s.description && (
-							<p className="truncate text-xs text-muted-foreground">
-								{s.description}
-							</p>
+							<p className="truncate text-base text-pen">{s.description}</p>
 						)}
 					</button>
 				</li>

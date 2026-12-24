@@ -259,7 +259,7 @@ export function TradeOverviewForm({ trade }: { trade: Trade }) {
 				</div>
 			</FoldedFields>
 			{save.error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{save.error.message}
 				</p>
 			)}

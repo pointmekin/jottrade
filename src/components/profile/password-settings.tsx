@@ -17,7 +17,7 @@ export function PasswordSettings() {
 	if (hasPassword.isPending) return <Spinner />;
 	if (hasPassword.isError) {
 		return (
-			<p className="text-xs text-destructive">
+			<p className="text-xs text-warning">
 				Could not load your sign-in methods. Reload the page.
 			</p>
 		);
@@ -87,7 +87,7 @@ function ChangePasswordForm() {
 	return (
 		<form onSubmit={handleSubmit} className="grid max-w-sm gap-3">
 			{error && (
-				<p role="alert" className="text-xs text-destructive">
+				<p role="alert" className="text-xs text-warning">
 					{error}
 				</p>
 			)}

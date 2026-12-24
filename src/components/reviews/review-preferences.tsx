@@ -108,7 +108,7 @@ function PreferenceForm({
 				</Button>
 			</div>
 			{mutation.isError && (
-				<p role="alert" className="text-destructive">
+				<p role="alert" className="text-warning">
 					{mutation.error.message}
 				</p>
 			)}

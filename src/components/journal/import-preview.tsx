@@ -130,7 +130,7 @@ function ImportDecisionRow({
 			{row.issues.map((issue) => (
 				<p
 					key={`${issue.column}-${issue.message}`}
-					className="mt-1 text-xs text-destructive"
+					className="mt-1 text-xs text-warning"
 				>
 					{issue.column}: {issue.message}
 				</p>
@@ -199,7 +199,7 @@ export function ImportPreview({
 					signed swap {summary.swap}
 				</p>
 				{summary.unknownAmounts > 0 && (
-					<p className="mt-1 text-destructive">
+					<p className="mt-1 text-warning">
 						{summary.unknownAmounts} unreadable amounts. Source total is
 						incomplete.
 					</p>

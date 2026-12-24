@@ -119,7 +119,7 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 			{query.isLoading && <TimelineSkeleton />}
 			{query.isError && <TimelineError onRetry={() => query.refetch()} />}
 			{replay && !replay.ok && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{positionErrorMessage(replay)}
 				</p>
 			)}
@@ -334,7 +334,7 @@ function DeleteFillButton({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{remove.error && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{remove.error.message}
 					</p>
 				)}

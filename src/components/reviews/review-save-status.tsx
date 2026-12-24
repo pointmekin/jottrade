@@ -51,7 +51,7 @@ export function ReviewSaveStatus({
 			>
 				{label}
 			</p>
-			{error && <p className="text-destructive">{error}</p>}
+			{error && <p className="text-warning">{error}</p>}
 			{(status === "error" || status === "storage-error") && (
 				<Button variant="outline" size="sm" onClick={retry}>
 					Retry save

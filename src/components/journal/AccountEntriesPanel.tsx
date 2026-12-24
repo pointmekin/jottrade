@@ -78,7 +78,7 @@ export function AccountEntriesPanel({ mode }: { mode: PanelMode }) {
 				editing={editing}
 				onDone={finishEditing}
 			/>
-			{deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
+			{deleteError && <p className="text-sm text-warning">{deleteError}</p>}
 			<div className="border-t border-border pt-3">
 				<AccountEntryList
 					entries={visibleEntries}

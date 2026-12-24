@@ -210,7 +210,7 @@ export function ReviewEditor({
 					</Button>
 				</div>
 				{mutation.isError && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{mutation.error.message}
 					</p>
 				)}

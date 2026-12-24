@@ -28,7 +28,7 @@ export function ReviewImportChanges({
 					<li key={`${change.batchId}:${change.rowNumber}`}>
 						<Button
 							variant="link"
-							className="h-auto max-w-full whitespace-normal p-0 text-left"
+							className="h-auto max-w-full whitespace-normal p-0 text-left pointer-coarse:h-auto pointer-coarse:px-0"
 							onClick={() => setSelected(change.batchId)}
 						>
 							{change.fileName} · {change.action} #{change.recordId}

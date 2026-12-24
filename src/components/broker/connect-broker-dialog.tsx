@@ -140,12 +140,12 @@ function ConnectForm({
 								Save trades to
 							</FormLabel>
 							<TargetSelect value={field.value} onChange={field.onChange} />
-							<FormMessage className="text-xs text-destructive" />
+							<FormMessage className="text-xs text-warning" />
 						</FormItem>
 					)}
 				/>
 				{connect.isError && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{connect.error.message}
 					</p>
 				)}

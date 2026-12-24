@@ -51,7 +51,7 @@ export function ImportBatchDetail({
 				Back to history
 			</Button>
 			{error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{error.message}
 				</p>
 			)}

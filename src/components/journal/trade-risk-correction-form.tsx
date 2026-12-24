@@ -115,7 +115,7 @@ export function TradeRiskCorrectionForm({
 						saved exit FX context.
 					</p>
 					{save.error && (
-						<p role="alert" className="text-sm text-destructive">
+						<p role="alert" className="text-sm text-warning">
 							{save.error.message}
 						</p>
 					)}

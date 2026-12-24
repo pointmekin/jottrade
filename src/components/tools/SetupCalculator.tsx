@@ -150,7 +150,7 @@ function CalculatorInputs() {
 					}}
 				/>
 				{error && (
-					<p role="alert" className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-warning">
 						{error}
 					</p>
 				)}

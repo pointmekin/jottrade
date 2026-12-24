@@ -73,7 +73,7 @@ export function SessionSettings() {
 	if (sessions.isPending) return <Spinner />;
 	if (sessions.isError) {
 		return (
-			<p className="text-xs text-destructive">
+			<p className="text-xs text-warning">
 				Could not load your sessions. Reload the page.
 			</p>
 		);

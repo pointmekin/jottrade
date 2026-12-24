@@ -62,7 +62,7 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 			{snapshot && <ScaleInNote trade={trade} snapshot={snapshot} />}
 			{snapshot && <SavedRiskInputs trade={trade} snapshot={snapshot} />}
 			{metrics.mismatch && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-sm text-warning">
 					{RiskUnavailableReason.CurrencyMismatch}. Saved money remains in{" "}
 					{currency}.
 				</p>
