@@ -71,10 +71,7 @@ function SignIn() {
 			footer={
 				<>
 					Don't have an account?{" "}
-					<Link
-						to="/sign-up"
-						className="font-medium text-primary transition-colors hover:text-primary/80"
-					>
+					<Link to="/sign-up" className="font-medium text-foreground underline">
 						Sign up
 					</Link>
 				</>
@@ -107,7 +104,7 @@ function SignIn() {
 						labelAction={
 							<Link
 								to="/forgot-password"
-								className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
+								className="text-xs font-medium text-foreground underline"
 							>
 								Forgot password?
 							</Link>

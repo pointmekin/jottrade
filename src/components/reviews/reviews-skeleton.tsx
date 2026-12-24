@@ -23,7 +23,7 @@ export function ReviewsSkeleton() {
 		<output aria-busy="true" aria-label="Loading review" className="block">
 			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div className="space-y-4 lg:order-last">
-					<div className="surface space-y-4 p-4">
+					<div className="rounded-lg border bg-card space-y-4 p-4">
 						<Skeleton className="h-4 w-36" />
 						<Skeleton className="h-4 w-24" />
 						<Skeleton className="h-7 w-28" />
@@ -36,7 +36,7 @@ export function ReviewsSkeleton() {
 							))}
 						</div>
 					</div>
-					<div className="surface space-y-3 p-4">
+					<div className="rounded-lg border bg-card space-y-3 p-4">
 						<Skeleton className="h-4 w-28" />
 						<Skeleton className="h-4 w-full" />
 					</div>

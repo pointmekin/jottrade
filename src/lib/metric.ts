@@ -22,7 +22,8 @@ export const METRIC_TONE_CLASS: Record<MetricTone, string> = {
 	[MetricTone.Negative]: "text-destructive",
 };
 
+/** A result that rounds to zero is neither a gain nor a loss. */
 export function toneOf(value: number | null): MetricTone {
-	if (value === null) return MetricTone.Neutral;
-	return value >= 0 ? MetricTone.Positive : MetricTone.Negative;
+	if (value === null || Math.abs(value) < 0.005) return MetricTone.Neutral;
+	return value > 0 ? MetricTone.Positive : MetricTone.Negative;
 }

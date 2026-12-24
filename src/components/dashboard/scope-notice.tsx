@@ -1,4 +1,5 @@
 import { Filter, SearchX } from "lucide-react";
+import { EmptyField } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 
 interface ScopeNoticeProps {
@@ -10,13 +11,13 @@ interface ScopeNoticeProps {
 export function ScopeNotice({ scope, isEmpty, onClear }: ScopeNoticeProps) {
 	if (isEmpty)
 		return (
-			<div className="empty-field mt-4 min-h-0 py-8">
+			<EmptyField className="mt-4 min-h-0 py-8">
 				<SearchX className="mb-3 size-5 text-muted-foreground" />
-				<p className="font-semibold">No closed trades match this scope</p>
+				<p className="font-medium">No closed trades match this scope</p>
 				<Button variant="outline" size="sm" className="mt-4" onClick={onClear}>
 					Clear filters
 				</Button>
-			</div>
+			</EmptyField>
 		);
 	if (!scope.isFiltered) return null;
 	const adjustments =

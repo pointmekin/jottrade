@@ -47,6 +47,8 @@ function isPlainPrimaryMouseEvent(event: ReactMouseEvent<HTMLAnchorElement>) {
 	);
 }
 
+const NAV_CLASS = "h-[30px] pointer-coarse:h-10";
+
 export function AppSidebar({
 	onOpenCommands,
 }: {
@@ -85,7 +87,7 @@ export function AppSidebar({
 							<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
 								<Crosshair className="size-4" strokeWidth={2} />
 							</div>
-							<p className="min-w-0 flex-1 truncate text-sm font-semibold">
+							<p className="min-w-0 flex-1 truncate text-base font-semibold">
 								JotTrade
 							</p>
 						</>
@@ -118,7 +120,7 @@ export function AppSidebar({
 								<SidebarMenuButton
 									onClick={onOpenCommands}
 									tooltip="Commands (⌘K / Ctrl+K)"
-									className="h-9"
+									className={NAV_CLASS}
 								>
 									<Search className="size-4" />
 									<span>Commands</span>
@@ -135,7 +137,7 @@ export function AppSidebar({
 										asChild
 										isActive={isActive(item.url)}
 										tooltip={item.title}
-										className="h-9 font-medium"
+										className={NAV_CLASS}
 									>
 										<Link
 											to={item.url}
@@ -160,7 +162,7 @@ export function AppSidebar({
 								asChild
 								isActive={isActive(item.url)}
 								tooltip={item.title}
-								className="h-9"
+								className={NAV_CLASS}
 							>
 								<Link to={item.url} {...getMouseDownNavigationProps(item.url)}>
 									<item.icon className="size-4" />
@@ -185,13 +187,13 @@ export function AppSidebar({
 										tooltip={session.data.user.name || "Account"}
 										className="h-12"
 									>
-										<div className="flex size-3.5 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-semibold">
+										<div className="flex size-3.5 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-medium">
 											{(session.data.user.name?.charAt(0) || "U").toUpperCase()}
 										</div>
 										{!isCollapsed && (
 											<>
 												<div className="min-w-0 flex-1">
-													<p className="truncate text-xs font-semibold">
+													<p className="truncate text-xs font-medium">
 														{session.data.user.name}
 													</p>
 													<p className="truncate text-xs text-muted-foreground">
@@ -210,7 +212,7 @@ export function AppSidebar({
 									<Separator className="my-1" />
 									<DropdownMenuItem
 										onClick={signOut.requestSignOut}
-										className="gap-2 text-destructive focus:text-destructive"
+										className="gap-2"
 									>
 										<LogOut className="size-4" /> Sign out
 									</DropdownMenuItem>

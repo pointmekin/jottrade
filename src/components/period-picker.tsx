@@ -37,10 +37,7 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
 				value={preset}
 				onValueChange={(next) => selectPreset(next as PeriodPreset)}
 			>
-				<SelectTrigger
-					className="h-9 w-44 border-input bg-background text-sm dark:bg-background"
-					aria-label="Reporting period"
-				>
+				<SelectTrigger className="w-44" aria-label="Reporting period">
 					<CalendarRange className="size-3.5 text-muted-foreground" />
 					<SelectValue />
 				</SelectTrigger>
@@ -63,7 +60,7 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
 						onChange={(e) =>
 							onChange({ ...value, from: e.target.value || undefined })
 						}
-						className="h-9 min-w-0 w-full text-sm sm:w-40"
+						className="min-w-0 w-full sm:w-40"
 					/>
 					<span className="text-xs text-muted-foreground">to</span>
 					<Input
@@ -74,7 +71,7 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
 						onChange={(e) =>
 							onChange({ ...value, to: e.target.value || undefined })
 						}
-						className="h-9 min-w-0 w-full text-sm sm:w-40"
+						className="min-w-0 w-full sm:w-40"
 					/>
 				</div>
 			)}

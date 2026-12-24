@@ -5,7 +5,10 @@ const CELLS = Array.from({ length: 42 }, (_, index) => `cell-${index}`);
 
 export function CalendarSkeleton() {
 	return (
-		<div className="surface min-w-0 overflow-hidden" aria-busy="true">
+		<div
+			className="rounded-lg border bg-card min-w-0 overflow-hidden"
+			aria-busy="true"
+		>
 			<div className="grid min-w-0 grid-cols-7 border-b border-border bg-background">
 				{DOW.map((day) => (
 					<div key={day} className="min-w-0 px-1 py-2">

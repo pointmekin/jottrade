@@ -17,7 +17,7 @@ export function DataExport() {
 	});
 
 	return (
-		<div className="surface mt-6 space-y-4 p-5">
+		<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
 			<SectionHeading title="Your data" detail="Full archive" />
 			<div className="flex flex-wrap items-center justify-between gap-5">
 				<p className="max-w-prose text-sm text-muted-foreground">
@@ -31,9 +31,9 @@ export function DataExport() {
 					onClick={() => download.mutate()}
 				>
 					{download.isPending ? (
-						<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+						<Loader2 className="h-4 w-4 animate-spin" />
 					) : (
-						<Download className="mr-2 h-4 w-4" />
+						<Download className="h-4 w-4" />
 					)}
 					Download archive
 				</Button>

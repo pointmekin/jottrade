@@ -176,16 +176,11 @@ function TradeEntryCapture({
 					)}
 					<div className="flex gap-2">
 						{onCancel && (
-							<Button
-								type="button"
-								variant="outline"
-								className="max-sm:h-11"
-								onClick={onCancel}
-							>
+							<Button type="button" variant="outline" onClick={onCancel}>
 								Cancel
 							</Button>
 						)}
-						<Button type="submit" className="max-sm:h-11" disabled={!account}>
+						<Button type="submit" disabled={!account}>
 							{save.isPending ? "Logging…" : `Log ${sideLabel}`}
 						</Button>
 					</div>

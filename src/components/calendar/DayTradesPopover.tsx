@@ -14,7 +14,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { type CalendarDay, dayActivityLabel } from "@/lib/calendar-days";
 import { formatMoney } from "@/lib/currency";
 import { ReviewKind } from "@/lib/review";
-import { TradeSide } from "@/lib/trade";
 import { cn } from "@/lib/utils";
 
 interface DayTradesPopoverProps {
@@ -53,17 +52,13 @@ function TradeList({
 						to="/journal/$tradeId"
 						params={{ tradeId: String(trade.id) }}
 						onClick={onTradeClick}
-						className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 px-2 py-2 text-left transition-colors hover:bg-accent/55 focus-visible:bg-accent/55"
+						className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 px-2 py-2 text-left transition-colors hover:bg-hover focus-visible:bg-hover"
 					>
 						<div className="flex min-w-0 items-center gap-2">
 							<span className="truncate text-sm font-medium">
 								{trade.symbol}
 							</span>
-							<Badge
-								className={`h-4 shrink-0 rounded-md px-1 text-xs ${trade.side === TradeSide.Long ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}
-							>
-								{trade.side}
-							</Badge>
+							<Badge variant="secondary">{trade.side}</Badge>
 							{trade.isPartialExit ? (
 								<span className="shrink-0 text-xs text-muted-foreground">
 									Partial exit
@@ -74,9 +69,7 @@ function TradeList({
 								</span>
 							)}
 						</div>
-						<span
-							className={`shrink-0 font-data text-xs font-medium ${pnlClass}`}
-						>
+						<span className={`shrink-0 text-xs font-medium ${pnlClass}`}>
 							{trade.netPnl === null
 								? "Open"
 								: formatMoney(trade.netPnl, currency, { signed: true })}
@@ -113,7 +106,7 @@ export function DayTradesPopover({
 						: "inset-y-0 left-auto right-0 mt-0 h-screen w-[440px] max-w-[90vw] rounded-l-lg border-l",
 				)}
 			>
-				<div className="h-px w-full shrink-0 bg-ring" />
+				<div className="h-px w-full shrink-0 bg-border" />
 				{isMobile && (
 					<div className="flex shrink-0 justify-center pb-1 pt-3">
 						<div className="h-1 w-10 rounded-full bg-border" />

@@ -43,13 +43,10 @@ function ToggleButton({
 }) {
 	return (
 		<Button
-			size="sm"
-			variant="outline"
+			variant={isPressed ? "secondary" : "ghost"}
 			className={cn(
-				"h-9 flex-1 text-xs",
-				isPressed
-					? "border-ring bg-accent text-accent-foreground"
-					: "text-muted-foreground",
+				"flex-1",
+				isPressed ? "bg-pressed" : "text-muted-foreground",
 			)}
 			aria-pressed={isPressed}
 			aria-label={label}
@@ -80,14 +77,11 @@ function LabeledSelect({
 }) {
 	return (
 		<div>
-			<p id={labelId} className="field-label mb-1">
+			<p id={labelId} className="text-xs text-muted-foreground mb-1">
 				{label}
 			</p>
 			<Select value={value} onValueChange={onChange}>
-				<SelectTrigger
-					className="h-9 bg-background text-sm"
-					aria-labelledby={labelId}
-				>
+				<SelectTrigger aria-labelledby={labelId}>
 					<SelectValue placeholder="All" />
 				</SelectTrigger>
 				<SelectContent>
@@ -116,7 +110,7 @@ function TagFilter({
 	};
 	return (
 		<fieldset className="col-span-2 min-w-0">
-			<legend className="field-label mb-1">Tags</legend>
+			<legend className="text-xs text-muted-foreground mb-1">Tags</legend>
 			<div className="flex gap-1">
 				<TagPicker
 					canCreate={false}
@@ -127,7 +121,7 @@ function TagFilter({
 						<Button
 							variant="outline"
 							size="sm"
-							className="h-9 flex-1 justify-between bg-background text-sm font-normal"
+							className="flex-1 justify-between"
 						>
 							{tagIds.length ? `${tagIds.length} selected` : "Any tag"}
 							<ChevronDown className="size-3.5 text-muted-foreground" />
@@ -181,10 +175,13 @@ export function FilterFields({
 	return (
 		<div
 			id={id}
-			className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border bg-muted/25 py-3 md:grid-cols-4 md:py-4"
+			className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border bg-hover py-3 md:grid-cols-4 md:py-4"
 		>
 			<div>
-				<label htmlFor={`${fieldId}-symbol`} className="field-label mb-1 block">
+				<label
+					htmlFor={`${fieldId}-symbol`}
+					className="text-xs text-muted-foreground mb-1 block"
+				>
 					Symbol
 				</label>
 				<Input
@@ -192,11 +189,10 @@ export function FilterFields({
 					value={symbolInput}
 					onChange={(event) => onSymbolInput(event.target.value)}
 					placeholder="AAPL"
-					className="h-9 bg-background text-sm"
 				/>
 			</div>
 			<fieldset className="min-w-0">
-				<legend className="field-label mb-1">Side</legend>
+				<legend className="text-xs text-muted-foreground mb-1">Side</legend>
 				<div className="flex gap-1">
 					{Object.values(TradeSide).map((side) => (
 						<ToggleButton
@@ -243,7 +239,9 @@ export function FilterFields({
 				]}
 			/>
 			<fieldset className="min-w-0">
-				<legend className="field-label mb-1">Confidence</legend>
+				<legend className="text-xs text-muted-foreground mb-1">
+					Confidence
+				</legend>
 				<div className="flex gap-1">
 					{Object.values(TradeConfidence).map((level) => (
 						<ToggleButton

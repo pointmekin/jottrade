@@ -116,23 +116,28 @@ export function ReviewEditor({
 			</aside>
 			<section className="min-w-0 space-y-5" aria-label="Review notes">
 				<div>
-					<h2 className="text-base font-semibold">
+					<h2 className="text-base font-medium">
 						{completed ? "Completed review" : "Review notes"}
 					</h2>
-					<p className="field-label mt-1">
+					<p className="text-xs text-muted-foreground mt-1">
 						Every prompt is optional. Completing this period does not mark its
 						trades reviewed.
 					</p>
 				</div>
 				{review.previousCommitment && (
-					<aside className="rounded-md bg-muted/50 p-3 text-sm">
+					<aside className="rounded-md bg-hover p-3 text-sm">
 						<p className="font-medium">Previous weekly commitment</p>
-						<p className="whitespace-pre-wrap">{review.previousCommitment}</p>
+						<p className="whitespace-pre-wrap text-base text-pen">
+							{review.previousCommitment}
+						</p>
 					</aside>
 				)}
 				{REVIEW_FIELDS.map((field) => (
 					<div key={field} className="space-y-2">
-						<label className="text-sm font-medium" htmlFor={`review-${field}`}>
+						<label
+							className="block text-xs text-muted-foreground"
+							htmlFor={`review-${field}`}
+						>
 							{PROMPTS[field]}
 						</label>
 						<Textarea
@@ -248,14 +253,14 @@ function ReviewSummary({
 				label={completed ? "Results when completed" : "Current period results"}
 			/>
 			{currencyChanged && (
-				<p role="alert" className="surface p-4 text-sm">
+				<p role="alert" className="rounded-lg border bg-card p-4 text-sm">
 					Saved currency: {review.currency}. Current account currency:{" "}
 					{review.liveCurrency}. Live and saved amounts use different currencies
 					and cannot be compared directly.
 				</p>
 			)}
 			{completed && (changes > 0 || currencyChanged) && (
-				<section className="surface space-y-2 p-4">
+				<section className="rounded-lg border bg-card space-y-2 p-4">
 					<p className="text-sm">
 						Current records differ from this completed review.{" "}
 						{tradeChanges.added} trades and {flowChanges.added} cash flows
@@ -293,8 +298,8 @@ function ReviewSources({
 				.map((link) => link.snapshot)
 		: review.sources.flows;
 	return (
-		<section className="surface space-y-3 p-4">
-			<h2 className="text-sm font-semibold">Source records</h2>
+		<section className="rounded-lg border bg-card space-y-3 p-4">
+			<h2 className="text-sm font-medium">Source records</h2>
 			{trades.length === 0 && (
 				<p className="text-sm text-muted-foreground">
 					No trades in this period. You can still write notes and complete a
@@ -327,7 +332,7 @@ function ReviewSources({
 							</details>
 						)}
 						{trade.notes && (
-							<p className="whitespace-pre-wrap text-xs text-muted-foreground">
+							<p className="whitespace-pre-wrap text-base text-pen">
 								{trade.notes}
 							</p>
 						)}

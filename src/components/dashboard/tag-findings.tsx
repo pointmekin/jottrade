@@ -15,7 +15,6 @@ import {
 } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
-import { cn } from "@/lib/utils";
 
 const LINK_CLASS =
 	"rounded-sm underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -32,7 +31,7 @@ export function TagFindings({
 
 	return (
 		<div>
-			<p className="text-sm font-semibold">Tag findings</p>
+			<p className="text-sm font-medium">Tag findings</p>
 			<p className="mt-1 text-xs text-muted-foreground">
 				{"Avg net P&L per closed trade with the tag, minus the avg of all "}
 				<Link
@@ -78,12 +77,7 @@ export function TagFindings({
 							</span>
 						) : (
 							<span className="flex items-center gap-3">
-								<span
-									className={cn(
-										"font-mono tabular-nums",
-										tag.difference < 0 ? "text-destructive" : "text-success",
-									)}
-								>
+								<span className="tabular-nums">
 									{`${formatMoney(tag.difference, currency, { signed: true })} per trade`}
 								</span>
 								<AddToReviewButton

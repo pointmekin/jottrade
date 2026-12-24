@@ -12,7 +12,7 @@ export function BrokerConnections() {
 	return (
 		<section
 			aria-label="Broker connections"
-			className="surface mt-6 space-y-4 p-5"
+			className="rounded-lg border bg-card mt-6 space-y-4 p-5"
 		>
 			<SectionHeading
 				title="Broker connections"

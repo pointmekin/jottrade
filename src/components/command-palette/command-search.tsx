@@ -111,11 +111,11 @@ function DictationButton({
 			aria-label={speech.listening ? "Stop dictation" : "Dictate a command"}
 			aria-pressed={speech.listening}
 			disabled={disabled}
-			className="absolute top-2 right-7 size-8 opacity-70 transition-opacity hover:bg-transparent hover:opacity-100"
+			className="absolute top-2 right-7 size-8 hover:bg-transparent"
 			onClick={() => (speech.listening ? speech.stop() : speech.start())}
 		>
 			{speech.listening ? (
-				<SquareIcon className="size-3.5 fill-destructive text-destructive" />
+				<SquareIcon className="size-3.5 fill-current text-foreground" />
 			) : (
 				<MicIcon className="size-4" />
 			)}
@@ -127,7 +127,7 @@ function ListeningStatus({ interim }: { interim: string }) {
 	return (
 		<output className="block space-y-1 border-b px-3 py-2 text-xs text-muted-foreground">
 			<span className="flex items-center gap-2">
-				<span className="size-2 shrink-0 animate-pulse rounded-full bg-destructive" />
+				<span className="size-2 shrink-0 animate-pulse rounded-full bg-warning" />
 				<span className="truncate">
 					{interim || "Listening… speak your command."}
 				</span>

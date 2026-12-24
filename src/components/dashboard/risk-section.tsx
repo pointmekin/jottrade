@@ -63,14 +63,14 @@ function FindingsSection({ data }: { data: AdvancedAnalytics }) {
 			>
 				<TabsList aria-label="Finding">
 					{hasTags && (
-						<TabsTrigger value={Finding.Tags} className="px-3 max-sm:h-9">
+						<TabsTrigger value={Finding.Tags} className="px-3 ">
 							Tags
 						</TabsTrigger>
 					)}
-					<TabsTrigger value={Finding.Sizing} className="px-3 max-sm:h-9">
+					<TabsTrigger value={Finding.Sizing} className="px-3 ">
 						Sizing after a loss
 					</TabsTrigger>
-					<TabsTrigger value={Finding.Sessions} className="px-3 max-sm:h-9">
+					<TabsTrigger value={Finding.Sessions} className="px-3 ">
 						Sessions
 					</TabsTrigger>
 				</TabsList>

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import type { TradeStats } from "@/lib/analytics";
 import { formatMoney } from "@/lib/currency";
-import { MetricVariant, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { MetricVariant, UNAVAILABLE } from "@/lib/metric";
 
 const STRIP_CELLS = ["pnl", "win-rate", "positions"];
 const LAYOUT_CLASS =
@@ -60,7 +60,7 @@ export function AccountSummary({
 						}
 					</p>
 				</MetricLabel>
-				<p className="hero-value mt-2">
+				<p className="text-3xl font-medium tracking-[-0.02em] mt-2">
 					{formatMoney(stats.totalBalance, currency)}
 				</p>
 				<p className="mt-2 text-sm text-muted-foreground">
@@ -72,7 +72,6 @@ export function AccountSummary({
 					variant={MetricVariant.Cell}
 					label="Net P&L"
 					value={formatMoney(stats.totalPnL, currency, { signed: true })}
-					tone={toneOf(stats.totalPnL)}
 					sub={`Across ${stats.totalTrades} trades`}
 					definition={
 						<>

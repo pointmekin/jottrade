@@ -52,7 +52,7 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 				className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-border bg-sidebar lg:hidden"
 				style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
 			>
-				{mobileItems.map((item, index) => (
+				{mobileItems.map((item) => (
 					<Link
 						key={item.title}
 						to={item.url}
@@ -62,11 +62,8 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 								"bg-sidebar-accent text-sidebar-accent-foreground",
 						)}
 					>
-						<span className="absolute left-1 top-1 font-data text-[7px] text-muted-foreground">
-							{String(index + 1).padStart(2, "0")}
-						</span>
 						<item.icon className="size-4" />
-						<span className="w-full truncate px-0.5 text-center text-[10px] font-semibold">
+						<span className="w-full truncate px-0.5 text-center text-[11px]">
 							{item.title}
 						</span>
 					</Link>
@@ -77,11 +74,8 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 					aria-label="Open commands"
 					className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
 				>
-					<span className="absolute left-1 top-1 font-data text-[7px] text-muted-foreground">
-						05
-					</span>
 					<Search className="size-4" />
-					<span className="w-full truncate px-0.5 text-center text-[10px] font-semibold">
+					<span className="w-full truncate px-0.5 text-center text-[11px]">
 						Commands
 					</span>
 				</button>
@@ -91,13 +85,10 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 					aria-label="Open account and settings"
 					className="relative flex min-h-14 flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
 				>
-					<span className="absolute left-1 top-1 font-data text-[7px] text-muted-foreground">
-						06
-					</span>
-					<div className="flex size-4 items-center justify-center border border-current font-data text-[7px]">
+					<div className="flex size-4 items-center justify-center rounded-sm border border-current text-[11px] leading-none">
 						{userInitial}
 					</div>
-					<span className="w-full truncate px-0.5 text-center text-[10px] font-semibold">
+					<span className="w-full truncate px-0.5 text-center text-[11px]">
 						Account
 					</span>
 				</button>
@@ -111,7 +102,7 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 					<div className="mx-auto max-w-lg">
 						<SheetHeader className="border-b border-border pb-4">
 							<div className="flex items-center gap-3">
-								<div className="flex size-10 items-center justify-center border border-border bg-sidebar-accent font-data text-xs">
+								<div className="flex size-10 items-center justify-center border border-border bg-sidebar-accent text-xs">
 									<Crosshair className="size-4" />
 								</div>
 								<div className="min-w-0 text-left">
@@ -125,7 +116,9 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 							</div>
 						</SheetHeader>
 						<div className="border-b border-border py-3">
-							<p className="field-label px-3 pb-2">Trading accounts</p>
+							<p className="text-xs text-muted-foreground px-3 pb-2">
+								Trading accounts
+							</p>
 							<div className="grid gap-1">
 								{accounts.map((account) => {
 									const isActive = account.id === activeAccount?.id;
@@ -190,7 +183,7 @@ export function BottomNav({ onOpenCommands }: { onOpenCommands?: () => void }) {
 							<button
 								type="button"
 								onClick={handleSignOut}
-								className="flex w-full items-center gap-3 border border-transparent px-3 py-2 text-sm text-destructive hover:border-destructive/40 hover:bg-destructive/10"
+								className="flex w-full items-center gap-3 border border-transparent px-3 py-2 text-sm hover:border-border hover:bg-sidebar-accent"
 							>
 								<LogOut className="size-4" /> Sign out
 							</button>

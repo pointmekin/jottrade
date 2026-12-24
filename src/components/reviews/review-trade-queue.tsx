@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -41,10 +42,10 @@ export function ReviewTradeQueue() {
 			aria-label="Awaiting trade review"
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="text-base font-semibold">
+				<h2 className="text-base font-medium">
 					Awaiting trade review
 					{total !== undefined && (
-						<span className="ml-2 font-data text-sm font-normal text-muted-foreground">
+						<span className="ml-2 text-sm font-normal text-muted-foreground">
 							{total}
 						</span>
 					)}
@@ -88,12 +89,10 @@ export function ReviewTradeQueue() {
 									<span className="flex min-w-0 items-center gap-2">
 										<span className="truncate font-medium">{trade.symbol}</span>
 										{trade.reviewedAt && (
-											<span className="status-pill bg-warning/15 text-foreground">
-												Execution changed
-											</span>
+											<Badge variant="warning">Execution changed</Badge>
 										)}
 									</span>
-									<span className="flex shrink-0 items-center gap-1 font-data text-muted-foreground">
+									<span className="flex shrink-0 items-center gap-1 text-muted-foreground">
 										{toDayKey(
 											trade.realizedAt,
 											preferences.data?.timezone ?? "UTC",

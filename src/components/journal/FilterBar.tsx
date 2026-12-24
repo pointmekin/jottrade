@@ -62,10 +62,7 @@ function FilterChip({
 	onClear: () => void;
 }) {
 	return (
-		<Badge
-			variant="outline"
-			className="gap-1 rounded-md border-border font-data text-xs font-normal"
-		>
+		<Badge variant="secondary" className="bg-pressed text-foreground">
 			{children}
 			<button
 				type="button"
@@ -337,28 +334,19 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 				<SavedViewsMenu filters={filters} update={update} />
 				<Button
 					variant="outline"
-					size="sm"
-					className="h-9 border-border bg-background"
 					aria-expanded={isExpanded}
 					aria-controls={fieldsId}
 					onClick={() => setIsExpanded(!isExpanded)}
 				>
-					<Filter className="mr-2 h-3.5 w-3.5" />
+					<Filter className="size-3.5" />
 					Filters
 					{activeCount > 0 && (
-						<Badge className="ml-2 h-4 rounded-md bg-ring px-1.5 font-data text-xs text-background">
-							{activeCount}
-						</Badge>
+						<Badge className="px-1.5 py-0">{activeCount}</Badge>
 					)}
 				</Button>
 				{activeCount > 0 && (
-					<Button
-						variant="ghost"
-						size="sm"
-						className="h-9 text-muted-foreground sm:ml-auto"
-						onClick={clearAll}
-					>
-						<X className="mr-1 h-3.5 w-3.5" /> Clear all
+					<Button variant="ghost" className="sm:ml-auto" onClick={clearAll}>
+						<X className="size-3.5" /> Clear all
 					</Button>
 				)}
 			</div>

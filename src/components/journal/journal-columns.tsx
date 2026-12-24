@@ -28,7 +28,7 @@ type JournalColumn = {
 
 function PriceReturnHeader() {
 	return (
-		<MetricLabel label="Price return" className="font-medium">
+		<MetricLabel label="Price return" className="text-faint">
 			<p>
 				The move from entry to exit as a percent of the entry price. It is
 				positive when the price moved in the trade direction.
@@ -44,8 +44,7 @@ function PriceReturnHeader() {
 function PriceReturn({ value }: { value: string | null }) {
 	const percent = toNumber(value);
 	if (percent === null) return <Dash />;
-	const color = percent >= 0 ? "text-success" : "text-destructive";
-	return <span className={`font-medium ${color}`}>{percent.toFixed(2)}%</span>;
+	return <>{percent.toFixed(2)}%</>;
 }
 
 /** The table scrolls sideways when it is narrow, so the columns that matter least come last. */
@@ -59,7 +58,7 @@ const buildColumns = (currency: string): JournalColumn[] => [
 	{
 		id: "symbol",
 		header: "Symbol",
-		trade: (trade) => <span className="font-bold">{trade.symbol}</span>,
+		trade: (trade) => <span className="font-medium">{trade.symbol}</span>,
 		adjustment: (adjustment) => (
 			<span className="text-muted-foreground">
 				{adjustment.note || "Account adjustment"}
@@ -76,7 +75,12 @@ const buildColumns = (currency: string): JournalColumn[] => [
 		id: "pnl",
 		header: `Net P&L (${currency})`,
 		trade: (trade) => (
-			<Money value={toNumber(trade.netPnl)} currency={currency} signed />
+			<Money
+				value={toNumber(trade.netPnl)}
+				currency={currency}
+				signed
+				isResult
+			/>
 		),
 		adjustment: (adjustment) => (
 			<Money value={adjustment.amount} currency={currency} signed />

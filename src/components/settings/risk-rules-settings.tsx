@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccounts } from "@/hooks/use-accounts";
 import { authClient } from "@/lib/auth-client";
+import { FIELD_CLASS } from "@/lib/field-class";
 import { invalidateRiskRuleQueries, QueryKey } from "@/lib/query-keys";
 import {
 	DailyLossUnit,
@@ -88,7 +89,7 @@ export function RiskRulesSettings() {
 	});
 	if (!activeAccount) return null;
 	return (
-		<section className="surface mt-6 space-y-4 p-5">
+		<section className="rounded-lg border bg-card mt-6 space-y-4 p-5">
 			<SectionHeading
 				title="Risk and discipline rules"
 				detail={activeAccount.name}
@@ -251,18 +252,13 @@ function RulesEditor({
 				</p>
 			)}
 			<div className="flex flex-wrap items-center gap-2">
-				<Button
-					type="submit"
-					className="max-sm:h-11"
-					disabled={mutation.isPending}
-				>
+				<Button type="submit" disabled={mutation.isPending}>
 					{mutation.isPending ? "Saving..." : "Save rules"}
 				</Button>
 				{current && hasRiskRules(current.rules) && (
 					<Button
 						type="button"
 						variant="outline"
-						className="max-sm:h-11"
 						disabled={mutation.isPending}
 						onClick={() => mutation.mutate(null)}
 					>
@@ -297,12 +293,12 @@ function DailyLossGroup({
 				value={form.dailyLossValue}
 				onChange={set("dailyLossValue")}
 			/>
-			<label className="block text-sm" htmlFor={unitId}>
+			<label className="block text-xs text-muted-foreground" htmlFor={unitId}>
 				Daily loss unit
 			</label>
 			<select
 				id={unitId}
-				className="h-11 w-full rounded-md border bg-background px-2 text-sm sm:h-9"
+				className={`w-full ${FIELD_CLASS}`}
 				value={form.dailyLossUnit}
 				onChange={(event) => set("dailyLossUnit")(event.target.value)}
 			>
@@ -351,12 +347,11 @@ function NumberField({
 	const id = useId();
 	return (
 		<div className="space-y-1">
-			<label className="block text-sm" htmlFor={id}>
+			<label className="block text-xs text-muted-foreground" htmlFor={id}>
 				{label}
 			</label>
 			<Input
 				id={id}
-				className="h-11 sm:h-9"
 				inputMode={integer ? "numeric" : "decimal"}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}

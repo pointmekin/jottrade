@@ -127,7 +127,7 @@ function ViewNameDialog({
 						/>
 					</div>
 					{pinLabel && (
-						<Label className="flex items-center gap-2 font-normal">
+						<Label className="text-sm text-foreground">
 							<Checkbox
 								checked={isPinned}
 								onCheckedChange={(checked) => setIsPinned(checked === true)}
@@ -220,13 +220,8 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 		<>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button
-						ref={triggerRef}
-						variant="outline"
-						size="sm"
-						className="h-9 border-border bg-background"
-					>
-						<Bookmark className="mr-2 h-3.5 w-3.5" />
+					<Button ref={triggerRef} variant="outline">
+						<Bookmark className="h-3.5 w-3.5" />
 						Views
 					</Button>
 				</DropdownMenuTrigger>

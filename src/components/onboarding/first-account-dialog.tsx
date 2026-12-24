@@ -123,7 +123,9 @@ export function FirstAccountDialog({
 							name="name"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<FormLabel className="field-label">Account name</FormLabel>
+									<FormLabel className="text-xs text-muted-foreground">
+										Account name
+									</FormLabel>
 									<FormControl>
 										<Input placeholder="Exness Standard" {...field} />
 									</FormControl>
@@ -136,7 +138,7 @@ export function FirstAccountDialog({
 							name="broker"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<FormLabel className="field-label">
+									<FormLabel className="text-xs text-muted-foreground">
 										Broker (optional)
 									</FormLabel>
 									<FormControl>
@@ -151,13 +153,13 @@ export function FirstAccountDialog({
 							name="currency"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<FormLabel className="field-label">
+									<FormLabel className="text-xs text-muted-foreground">
 										Account currency
 									</FormLabel>
 									<FormControl>
 										<Select value={field.value} onValueChange={field.onChange}>
 											<SelectTrigger
-												className="h-9 w-full"
+												className="w-full"
 												aria-label="Account currency"
 											>
 												<SelectValue />
@@ -180,7 +182,9 @@ export function FirstAccountDialog({
 							name="timezone"
 							render={({ field }) => (
 								<FormItem className="space-y-1.5">
-									<FormLabel className="field-label">Timezone</FormLabel>
+									<FormLabel className="text-xs text-muted-foreground">
+										Timezone
+									</FormLabel>
 									<FormControl>
 										<Input
 											list={TIMEZONE_LIST_ID}

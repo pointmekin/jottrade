@@ -108,10 +108,9 @@ export function DeleteAccountDialog({
 				</AlertDialogHeader>
 
 				<div className="space-y-1.5">
-					<Label htmlFor={confirmId} className="field-label">
-						Type{" "}
-						<span className="font-data text-foreground">{account?.name}</span>{" "}
-						to confirm
+					<Label htmlFor={confirmId} className="text-xs text-muted-foreground">
+						Type <span className="text-foreground">{account?.name}</span> to
+						confirm
 					</Label>
 					<Input
 						ref={confirmRef}

@@ -36,13 +36,8 @@ export function TradeTags({ trade }: { trade: Trade }) {
 					selectedIds={selectedIds}
 					onSelect={toggle}
 					trigger={
-						<Button
-							variant="outline"
-							size="sm"
-							className="h-8"
-							disabled={edit.isPending}
-						>
-							<Plus className="mr-1 size-3.5" /> Add tag
+						<Button variant="outline" size="sm" disabled={edit.isPending}>
+							<Plus className="size-3.5" /> Add tag
 						</Button>
 					}
 				/>

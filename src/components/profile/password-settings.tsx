@@ -112,7 +112,7 @@ function ChangePasswordForm() {
 						setRevokeOtherSessions(checked === true)
 					}
 				/>
-				<Label htmlFor={`${id}-revoke`} className="font-normal">
+				<Label htmlFor={`${id}-revoke`} className="text-sm text-foreground">
 					Sign out of other devices
 				</Label>
 			</div>

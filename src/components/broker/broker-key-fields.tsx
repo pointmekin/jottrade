@@ -30,14 +30,15 @@ export function BrokerTextField<T extends FieldValues>({
 			name={name}
 			render={({ field }) => (
 				<FormItem className="space-y-1.5">
-					<FormLabel className="field-label">{label}</FormLabel>
+					<FormLabel className="text-xs text-muted-foreground">
+						{label}
+					</FormLabel>
 					<FormControl>
 						<Input
 							type={isSecret ? "password" : "text"}
 							// "new-password" stops a browser from filling in the JotTrade password.
 							autoComplete={isSecret ? "new-password" : "off"}
 							spellCheck={false}
-							className="font-data"
 							{...input}
 							{...field}
 						/>

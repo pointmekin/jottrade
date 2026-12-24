@@ -99,10 +99,13 @@ export function OnboardingChecklist() {
 	const percent = (progress.doneCount / progress.totalCount) * 100;
 
 	return (
-		<section aria-labelledby={titleId} className="surface mt-4 p-4 sm:p-5">
+		<section
+			aria-labelledby={titleId}
+			className="rounded-lg border bg-card mt-4 p-4 sm:p-5"
+		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 id={titleId} className="text-base font-semibold">
+					<h2 id={titleId} className="text-base font-medium">
 						Get to your first review
 					</h2>
 					<p className="mt-0.5 text-sm text-muted-foreground">
@@ -147,7 +150,7 @@ export function OnboardingChecklist() {
 								className={cn(
 									"flex size-5 shrink-0 items-center justify-center rounded-full border",
 									isDone
-										? "border-transparent bg-success text-white"
+										? "border-transparent bg-primary text-primary-foreground"
 										: "border-input",
 								)}
 							>

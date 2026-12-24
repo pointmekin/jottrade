@@ -90,10 +90,7 @@ function SignUp() {
 			footer={
 				<>
 					Already have an account?{" "}
-					<Link
-						to="/sign-in"
-						className="font-medium text-primary transition-colors hover:text-primary/80"
-					>
+					<Link to="/sign-in" className="font-medium text-foreground underline">
 						Sign in
 					</Link>
 				</>

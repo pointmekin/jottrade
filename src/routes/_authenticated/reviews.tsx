@@ -143,7 +143,7 @@ function PeriodToolbar({
 				<Input
 					type="date"
 					aria-label="Date"
-					className="w-40 font-data"
+					className="w-40"
 					value={selectedDay}
 					onChange={(event) => {
 						if (reviewDaySchema.safeParse(event.target.value).success)
@@ -173,7 +173,7 @@ function RetryAlert({
 	return (
 		<div
 			role="alert"
-			className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 px-4 py-3 text-sm"
+			className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-sm"
 		>
 			<p>{message}</p>
 			<Button variant="outline" size="sm" onClick={onRetry}>
@@ -248,7 +248,7 @@ function ReviewsContent(state: ReviewsPageState) {
 		.join(" · ");
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter">
+			<main className="page-frame">
 				<AppPageHeader
 					title="Reviews"
 					meta={meta}

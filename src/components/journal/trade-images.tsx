@@ -108,7 +108,7 @@ function PendingUploadRow({
 		);
 	}
 	return (
-		<li className="flex flex-wrap items-center gap-2 border border-destructive/50 px-3 py-2 text-sm">
+		<li className="flex flex-wrap items-center gap-2 border border-border px-3 py-2 text-sm">
 			<div className="min-w-0 flex-1">
 				<p className="truncate">{name}</p>
 				<p role="alert" className="text-xs text-destructive">
@@ -119,7 +119,6 @@ function PendingUploadRow({
 				type="button"
 				variant="outline"
 				size="sm"
-				className="max-sm:h-11"
 				aria-label={`Retry ${name}`}
 				onClick={onRetry}
 			>
@@ -129,7 +128,6 @@ function PendingUploadRow({
 				type="button"
 				variant="ghost"
 				size="sm"
-				className="max-sm:h-11"
 				aria-label={`Remove ${name}`}
 				onClick={onRemove}
 			>
@@ -171,12 +169,12 @@ export function TradeImages({
 				className={cn(
 					"cursor-pointer rounded-md border border-dashed px-6 py-5 text-center transition-colors",
 					isDragActive
-						? "border-ring bg-accent/60"
-						: "border-border hover:bg-accent/35",
+						? "border-input bg-hover"
+						: "border-border hover:bg-hover",
 				)}
 			>
 				<input {...getInputProps()} />
-				<Upload className="mx-auto mb-2.5 h-5 w-5 text-ring" />
+				<Upload className="mx-auto mb-2.5 h-5 w-5 text-muted-foreground" />
 				<p className="text-sm font-medium">
 					{dropzoneLabel(isUploading, isDragActive)}
 				</p>

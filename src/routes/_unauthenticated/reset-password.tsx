@@ -71,7 +71,7 @@ function ResetPassword() {
 			>
 				<Link
 					to="/forgot-password"
-					className="text-sm font-medium text-primary transition-colors hover:text-primary/80"
+					className="text-sm font-medium text-foreground underline"
 				>
 					Request a new link
 				</Link>

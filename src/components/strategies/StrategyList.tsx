@@ -41,10 +41,10 @@ export function StrategyList({
 						type="button"
 						aria-current={selectedId === s.id || undefined}
 						className={`w-full min-w-0 cursor-pointer px-3 py-2 text-left transition-colors
-						${selectedId === s.id ? "bg-accent text-accent-foreground" : "hover:bg-accent/45"}`}
+						${selectedId === s.id ? "bg-accent text-accent-foreground" : "hover:bg-hover"}`}
 						onClick={() => onSelect(s)}
 					>
-						<p className="truncate text-sm font-semibold">{s.name}</p>
+						<p className="truncate text-sm font-medium">{s.name}</p>
 						{s.description && (
 							<p className="truncate text-xs text-muted-foreground">
 								{s.description}

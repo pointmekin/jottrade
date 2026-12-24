@@ -4,6 +4,7 @@ import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { SectionHeading } from "@/components/app-page-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -18,7 +19,7 @@ export function TradingAccounts() {
 	const [deleting, setDeleting] = useState<AccountRecord | null>(null);
 
 	return (
-		<div className="surface space-y-4 p-5">
+		<div className="rounded-lg border bg-card space-y-4 p-5">
 			<SectionHeading
 				title="Trading accounts"
 				detail="Each account keeps its own trades, cash flows, and analytics."
@@ -64,14 +65,10 @@ export function TradingAccounts() {
 									<p className="truncate text-sm font-medium">{account.name}</p>
 									<AccountKindBadge kind={account.kind} />
 									{account.isDefault && (
-										<span className="status-pill border-border bg-muted text-muted-foreground">
-											Default
-										</span>
+										<Badge variant="secondary">Default</Badge>
 									)}
 									{activeAccount?.id === account.id && (
-										<span className="status-pill border-primary/35 bg-primary/10 text-primary">
-											Active
-										</span>
+										<Badge variant="secondary">Active</Badge>
 									)}
 								</div>
 								{account.description && (
@@ -79,7 +76,7 @@ export function TradingAccounts() {
 										{account.description}
 									</p>
 								)}
-								<p className="field-label mt-0.5">
+								<p className="text-xs text-muted-foreground mt-0.5">
 									{account.currency} ·{" "}
 									{account.tradeCount === 1
 										? "1 trade"
@@ -90,7 +87,6 @@ export function TradingAccounts() {
 								<Button
 									variant="ghost"
 									size="icon"
-									className="size-8"
 									aria-label={`Edit ${account.name}`}
 									onClick={() => {
 										setEditing(account);
@@ -102,7 +98,6 @@ export function TradingAccounts() {
 								<Button
 									variant="ghost"
 									size="icon"
-									className="size-8 text-destructive hover:text-destructive"
 									aria-label={`Delete ${account.name}`}
 									onClick={() => setDeleting(account)}
 								>

@@ -63,7 +63,6 @@ function TagRow({ tag }: { tag: TradeTag }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="size-8"
 						disabled={isPending}
 						aria-label={`Change color of ${tag.name}`}
 					>
@@ -89,7 +88,6 @@ function TagRow({ tag }: { tag: TradeTag }) {
 				maxLength={TAG_NAME_MAX_LENGTH}
 				disabled={isPending}
 				aria-label={`Rename ${tag.name}`}
-				className="h-8 bg-background text-sm"
 				onChange={(event) => setName(event.target.value)}
 				onBlur={rename}
 				onKeyDown={(event) => {
@@ -102,7 +100,6 @@ function TagRow({ tag }: { tag: TradeTag }) {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="size-8 text-muted-foreground hover:text-destructive"
 						disabled={isPending}
 						aria-label={`Delete ${tag.name}`}
 					>
@@ -142,7 +139,7 @@ export function TagSettings() {
 	};
 
 	return (
-		<div className="surface mt-6 space-y-4 p-5">
+		<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
 			<SectionHeading title="Trade tags" detail={`${tags.length} tags`} />
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Rename a tag to update it on every trade. Names ignore letter case, so
@@ -154,7 +151,6 @@ export function TagSettings() {
 					maxLength={TAG_NAME_MAX_LENGTH}
 					placeholder="New tag, for example Late entry"
 					aria-label="New tag name"
-					className="h-9 bg-background text-sm"
 					onChange={(event) => setName(event.target.value)}
 				/>
 				<Button type="submit" variant="outline">
@@ -163,7 +159,7 @@ export function TagSettings() {
 			</form>
 			{isError && (
 				<div role="alert" className="flex items-center gap-3 text-sm">
-					<span className="text-destructive">Your tags did not load.</span>
+					<span className="text-warning">Your tags did not load.</span>
 					<Button variant="outline" size="sm" onClick={() => refetch()}>
 						Try again
 					</Button>

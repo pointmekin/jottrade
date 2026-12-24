@@ -13,18 +13,18 @@ export interface AuthAsideProps {
 export function BrandMark({ className }: { className?: string }) {
 	return (
 		<div className={className}>
-			<Crosshair className="size-5 text-ring" />
-			<span className="text-sm font-semibold">JotTrade</span>
+			<Crosshair className="size-5" />
+			<span className="text-base font-semibold">JotTrade</span>
 		</div>
 	);
 }
 
 export function AuthAside({ heading, description, steps }: AuthAsideProps) {
 	return (
-		<aside className="surface relative hidden border-y-0 border-l-0 p-10 lg:flex lg:flex-col lg:justify-between">
+		<aside className="relative hidden border-r p-10 lg:flex lg:flex-col lg:justify-between">
 			<BrandMark className="flex items-center gap-3" />
 			<div className="max-w-xl">
-				<h2 className="text-5xl font-semibold leading-[1.1] tracking-[-0.02em]">
+				<h2 className="text-[3rem] font-medium leading-[1.1] tracking-[-0.02em]">
 					{heading}
 				</h2>
 				<p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
@@ -33,7 +33,7 @@ export function AuthAside({ heading, description, steps }: AuthAsideProps) {
 			</div>
 			<div className="grid grid-cols-3 gap-3 text-xs text-muted-foreground">
 				{steps.map((step) => (
-					<span key={step} className="surface p-3">
+					<span key={step} className="rounded-lg border bg-card p-3">
 						{step}
 					</span>
 				))}
@@ -73,13 +73,13 @@ export function IconField({
 	return (
 		<div className="space-y-1.5">
 			<div className="flex items-center justify-between gap-3">
-				<label htmlFor={id} className="text-sm font-medium text-foreground">
+				<label htmlFor={id} className="text-xs text-muted-foreground">
 					{label}
 				</label>
 				{labelAction}
 			</div>
 			<div className="group relative">
-				<div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground transition-colors group-focus-within:text-primary">
+				<div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground transition-colors">
 					<Icon className="h-4 w-4" />
 				</div>
 				<Input

@@ -48,21 +48,21 @@ function StrategiesPage() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter">
+			<main className="page-frame">
 				<AppPageHeader
 					title="Strategies"
 					description="Define the setups you trade, then compare how each one performs."
 					meta={`${strategyList.length} recorded setups`}
 					actions={
 						<Button onClick={handleNew}>
-							<Plus className="h-4 w-4 mr-2" />
+							<Plus className="h-4 w-4" />
 							New Strategy
 						</Button>
 					}
 				/>
 
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]">
-					<div className="surface p-4">
+					<div className="rounded-lg border bg-card p-4">
 						{isLoading ? (
 							<div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
 								Loading...
@@ -77,11 +77,11 @@ function StrategiesPage() {
 						)}
 					</div>
 
-					<div className="surface min-h-72 p-4">
+					<div className="rounded-lg border bg-card min-h-72 p-4">
 						{showForm ? (
 							<>
 								<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-									<h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+									<h2 className="flex items-center gap-2 text-lg font-medium text-foreground">
 										{creating ? "New strategy" : "Edit strategy"}
 										{selected?.archivedAt && (
 											<Badge variant="secondary">Archived</Badge>

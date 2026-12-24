@@ -5,15 +5,15 @@ import { METRIC_TONE_CLASS, MetricTone, MetricVariant } from "@/lib/metric";
 import { cn } from "@/lib/utils";
 
 const CONTAINER_CLASS: Record<MetricVariant, string> = {
-	[MetricVariant.Cell]: "metric-cell",
-	[MetricVariant.Card]: "surface p-4",
-	[MetricVariant.Compact]: "surface p-3",
+	[MetricVariant.Cell]: "min-w-0",
+	[MetricVariant.Card]: "rounded-lg border bg-card p-4",
+	[MetricVariant.Compact]: "rounded-lg border bg-card p-3",
 };
 
 const VALUE_CLASS: Record<MetricVariant, string> = {
-	[MetricVariant.Cell]: "metric-value",
-	[MetricVariant.Card]: "metric-value",
-	[MetricVariant.Compact]: "font-data text-sm font-semibold",
+	[MetricVariant.Cell]: "text-xl font-medium tracking-[-0.01em]",
+	[MetricVariant.Card]: "text-xl font-medium tracking-[-0.01em]",
+	[MetricVariant.Compact]: "text-sm font-medium",
 };
 
 interface MetricCardProps {
@@ -38,7 +38,7 @@ export function MetricCard({
 			{definition ? (
 				<MetricLabel label={label}>{definition}</MetricLabel>
 			) : (
-				<p className="field-label">{label}</p>
+				<p className="text-xs text-muted-foreground">{label}</p>
 			)}
 			<p className={cn("mt-1", VALUE_CLASS[variant], METRIC_TONE_CLASS[tone])}>
 				{value}

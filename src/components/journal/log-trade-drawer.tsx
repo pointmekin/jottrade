@@ -45,10 +45,10 @@ export function LogTradeDrawer({
 				<Button disabled={disabled}>
 					{trigger ?? (
 						<>
-							<Plus className="mr-2 h-4 w-4" />
+							<Plus className="h-4 w-4" />
 							Log Trade
 							{hasDraft && (
-								<span className="ml-2 rounded-sm bg-primary-foreground/20 px-1.5 text-xs">
+								<span className="rounded-sm bg-primary-foreground/20 px-1.5 text-xs">
 									Draft
 								</span>
 							)}
@@ -64,14 +64,14 @@ export function LogTradeDrawer({
 						: "inset-x-0 bottom-0 top-auto max-h-[92vh] flex-col rounded-md border-t",
 				)}
 			>
-				<div className="h-px w-full flex-shrink-0 bg-ring" />
+				<div className="h-px w-full flex-shrink-0 bg-border" />
 				{!isDesktop && (
 					<div className="flex flex-shrink-0 justify-center pt-3 pb-1">
 						<div className="h-1 w-10 bg-border" />
 					</div>
 				)}
 				<DrawerHeader className="flex-shrink-0 border-b border-border px-5 pt-5 pb-4">
-					<DrawerTitle className="text-lg font-semibold tracking-tight">
+					<DrawerTitle className="text-lg font-medium">
 						Log New Trade
 					</DrawerTitle>
 					<DrawerDescription className="mt-1 text-sm text-muted-foreground">

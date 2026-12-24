@@ -13,6 +13,7 @@ import {
 	type WriteIntent,
 } from "@/lib/commands/types";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
+import { FIELD_CLASS } from "@/lib/field-class";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -28,8 +29,7 @@ import type { AccountRecord } from "@/server/portfolioActions";
 import { createTrade } from "@/server/tradeActions";
 import { TextField, TradeFields } from "./command-trade-fields";
 
-const SELECT_CLASS =
-	"h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+const SELECT_CLASS = `w-full ${FIELD_CLASS}`;
 const DECIMAL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 const CENTS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
@@ -235,7 +235,7 @@ export function CommandPreview({
 				mutation.mutate();
 			}}
 		>
-			<h2 className="pr-8 text-base font-semibold">{titleOf(intent)}</h2>
+			<h2 className="pr-8 text-base font-medium">{titleOf(intent)}</h2>
 			{warning && (
 				<output className="block rounded-md bg-warning/10 px-3 py-2 text-sm text-foreground">
 					{warning}

@@ -53,9 +53,12 @@ export function TradeReturns({ trade, accountReturn }: TradeReturnsProps) {
 		>
 			{netPnl !== null && (
 				<div>
-					<p className="field-label">{"Net P&L"}</p>
+					<p className="text-xs text-muted-foreground">{"Net P&L"}</p>
 					<p
-						className={cn("hero-value mt-2", METRIC_TONE_CLASS[toneOf(netPnl)])}
+						className={cn(
+							"text-3xl font-medium tracking-[-0.02em] mt-2",
+							METRIC_TONE_CLASS[toneOf(netPnl)],
+						)}
 					>
 						{formatMoney(netPnl, currency, { signed: true })}
 					</p>
@@ -66,7 +69,6 @@ export function TradeReturns({ trade, accountReturn }: TradeReturnsProps) {
 					variant={MetricVariant.Cell}
 					label="Price return"
 					value={formatPercent(priceReturn)}
-					tone={toneOf(priceReturn)}
 					sub={priceReturnSub(isClosed, priceReturn)}
 					definition={
 						<p>
@@ -79,7 +81,6 @@ export function TradeReturns({ trade, accountReturn }: TradeReturnsProps) {
 					variant={MetricVariant.Cell}
 					label="Account return"
 					value={formatPercent(accountReturn.percent)}
-					tone={toneOf(accountReturn.percent)}
 					sub={accountReturnSub(isClosed, accountReturn, currency)}
 					definition={
 						<p>

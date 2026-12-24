@@ -93,7 +93,7 @@ function TwoFactorChallenge() {
 			<button
 				type="button"
 				onClick={switchMethod}
-				className="mt-4 block text-xs font-medium text-primary transition-colors hover:text-primary/80"
+				className="mt-4 block text-xs font-medium text-foreground underline"
 			>
 				{useRecoveryCode ? "Use your authenticator app" : "Use a recovery code"}
 			</button>

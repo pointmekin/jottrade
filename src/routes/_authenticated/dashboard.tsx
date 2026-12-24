@@ -63,7 +63,7 @@ function Dashboard() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter">
+			<main className="page-frame">
 				<AppPageHeader
 					title="Dashboard"
 					meta={`${periodLabel} · ${currency}`}
@@ -128,10 +128,10 @@ function Dashboard() {
 				<details className="page-section group">
 					<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md [&::-webkit-details-marker]:hidden">
 						<span>
-							<span className="block text-base font-semibold">
+							<span className="block text-base font-medium">
 								Position size calculator
 							</span>
-							<span className="field-label block">
+							<span className="text-xs text-muted-foreground block">
 								Plan a setup before you take it
 							</span>
 						</span>

@@ -27,14 +27,16 @@ function Profile() {
 		return (
 			<div className="min-h-screen flex flex-col items-center justify-center bg-background gap-6">
 				<div className="text-center space-y-2">
-					<h1 className="text-3xl font-bold text-foreground">Access Denied</h1>
+					<h1 className="text-3xl font-medium text-foreground">
+						Access Denied
+					</h1>
 					<p className="text-muted-foreground">
 						You need to be signed in to view this page.
 					</p>
 				</div>
 				<Link
 					to="/sign-in"
-					className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg transition-colors"
+					className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-lg transition-colors"
 				>
 					Go to Sign In
 				</Link>
@@ -46,13 +48,13 @@ function Profile() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter max-w-5xl">
+			<main className="page-frame max-w-5xl">
 				<div>
 					<Link
 						to="/dashboard"
-						className="mb-4 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+						className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
-						<ArrowLeft className="h-4 w-4 mr-2" />
+						<ArrowLeft className="h-4 w-4" />
 						Back to Dashboard
 					</Link>
 					<AppPageHeader
@@ -62,11 +64,11 @@ function Profile() {
 					/>
 				</div>
 
-				<div className="surface overflow-hidden">
-					<div className="relative h-28 border-b border-border bg-accent/40">
+				<div className="rounded-lg border bg-card overflow-hidden">
+					<div className="relative h-28 border-b border-border bg-hover">
 						<div className="absolute -bottom-10 left-8">
 							<div>
-								<div className="flex h-20 w-20 items-center justify-center overflow-hidden border-4 border-card bg-card font-data text-2xl font-semibold text-foreground">
+								<div className="flex h-20 w-20 items-center justify-center overflow-hidden border-4 border-card bg-card text-2xl font-medium text-foreground">
 									{user.image ? (
 										<img
 											src={user.image}
@@ -92,18 +94,16 @@ function Profile() {
 								/>
 								<div className="grid gap-4 md:grid-cols-2">
 									<div className="space-y-1.5">
-										<p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-											Full Name
-										</p>
-										<div className="border border-border bg-background p-3 text-sm text-foreground">
+										<p className="text-xs text-muted-foreground">Full name</p>
+										<div className="rounded-md border border-border bg-background p-3 text-sm text-foreground">
 											{user.name}
 										</div>
 									</div>
 									<div className="space-y-1.5">
-										<p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-											Email Address
+										<p className="text-xs text-muted-foreground">
+											Email address
 										</p>
-										<div className="flex items-center gap-2 border border-border bg-background p-3 text-sm text-foreground">
+										<div className="flex items-center gap-2 rounded-md border border-border bg-background p-3 text-sm text-foreground">
 											<Mail className="h-4 w-4 text-muted-foreground" />
 											{user.email}
 										</div>

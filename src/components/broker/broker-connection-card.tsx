@@ -1,6 +1,7 @@
 import { Ellipsis, KeyRound, RefreshCw, Unlink } from "lucide-react";
 import { useState } from "react";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -48,7 +49,7 @@ export function BrokerConnectionCard({
 						)}
 						<StatusPill connection={connection} />
 					</div>
-					<p className="field-label mt-0.5">
+					<p className="text-xs text-muted-foreground mt-0.5">
 						{describeAccount(connection)} · key ending {connection.keyHint}
 					</p>
 				</div>
@@ -84,23 +85,26 @@ const describeAccount = ({
 		.filter(Boolean)
 		.join(" · ");
 
-function statusOf(connection: BrokerConnectionView) {
+function statusOf(connection: BrokerConnectionView): {
+	label: string;
+	variant: BadgeProps["variant"];
+} {
 	if (connection.status === BrokerConnectionStatus.KeyRejected)
 		return {
 			label: "Needs a new key",
-			tone: "border-destructive/35 text-destructive",
+			variant: "warning",
 		};
 	if (connection.lastError)
 		return {
 			label: "Last sync failed",
-			tone: "border-warning/35 text-warning",
+			variant: "warning",
 		};
-	return { label: "Connected", tone: "border-success/35 text-success" };
+	return { label: "Connected", variant: "secondary" };
 }
 
 function StatusPill({ connection }: { connection: BrokerConnectionView }) {
-	const { label, tone } = statusOf(connection);
-	return <span className={cn("status-pill border", tone)}>{label}</span>;
+	const { label, variant } = statusOf(connection);
+	return <Badge variant={variant}>{label}</Badge>;
 }
 
 function ConnectionActions({
@@ -174,8 +178,8 @@ function AccountFigures({ account }: { account: BrokerAccountSnapshot }) {
 			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				{figures.map(([label, value]) => (
 					<div key={label}>
-						<dt className="field-label">{label}</dt>
-						<dd className="font-data text-sm tabular-nums">{value}</dd>
+						<dt className="text-xs text-muted-foreground">{label}</dt>
+						<dd className="text-sm tabular-nums">{value}</dd>
 					</div>
 				))}
 			</dl>

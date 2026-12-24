@@ -78,7 +78,7 @@ function JournalPage() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame section-enter space-y-6">
+			<main className="page-frame space-y-6">
 				<AppPageHeader
 					title="Journal"
 					description="Every trade you have recorded, with filters and full detail."

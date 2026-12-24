@@ -5,6 +5,7 @@ import {
 	AuthAside,
 	type AuthAsideProps,
 } from "@/components/auth/auth-page-parts";
+import { buttonVariants } from "@/components/ui/button";
 
 const PASSWORD_ASIDE: AuthAsideProps = {
 	heading: "Get back to your trading record.",
@@ -31,7 +32,7 @@ export function PasswordPageLayout({
 			<main className="flex items-center justify-center px-6 py-10">
 				<div className="w-full max-w-[380px] border-y border-border py-7">
 					<div className="mb-6">
-						<h1 className="mb-1 text-xl font-semibold text-foreground">
+						<h1 className="mb-1 text-xl font-medium text-foreground">
 							{title}
 						</h1>
 						<p className="text-sm text-muted-foreground">{description}</p>
@@ -39,9 +40,9 @@ export function PasswordPageLayout({
 					{children}
 					<Link
 						to="/sign-in"
-						className="mt-6 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+						className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
-						<ArrowLeft className="mr-2 h-4 w-4" />
+						<ArrowLeft className="h-4 w-4" />
 						Back to sign in
 					</Link>
 				</div>
@@ -54,7 +55,7 @@ export function FormError({ message }: { message: string }) {
 	return (
 		<div
 			role="alert"
-			className="mb-5 border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-destructive"
+			className="mb-5 rounded-md bg-destructive-wash p-3.5 text-sm text-destructive"
 		>
 			{message}
 		</div>
@@ -63,11 +64,13 @@ export function FormError({ message }: { message: string }) {
 
 export function FormNotice({ children }: { children: ReactNode }) {
 	return (
-		<output className="block border border-border bg-accent/40 p-3.5 text-sm text-foreground">
+		<output className="block rounded-md border border-border bg-hover p-3.5 text-sm text-foreground">
 			{children}
 		</output>
 	);
 }
 
-export const SUBMIT_CLASS =
-	"mt-2 flex w-full items-center justify-center border border-primary bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 disabled:cursor-not-allowed disabled:opacity-60";
+export const SUBMIT_CLASS = buttonVariants({
+	size: "lg",
+	className: "mt-2 w-full",
+});

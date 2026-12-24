@@ -56,7 +56,7 @@ export function AccountEntriesPanel({ mode }: { mode: PanelMode }) {
 	};
 
 	return (
-		<div className="surface space-y-5 p-5">
+		<div className="rounded-lg border bg-card space-y-5 p-5">
 			<SectionHeading
 				title={
 					isAdjustment ? "Account adjustments" : "Deposits and withdrawals"

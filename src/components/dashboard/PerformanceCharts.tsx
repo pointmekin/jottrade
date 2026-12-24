@@ -119,7 +119,6 @@ function GroupBarChart({
 					labelStyle={TOOLTIP_LABEL_STYLE}
 					itemStyle={{
 						color: "var(--popover-foreground)",
-						fontFamily: "var(--font-mono)",
 					}}
 					formatter={(value, _name, item) => {
 						const group = item.payload as GroupStats;
@@ -148,7 +147,7 @@ function GroupBarChart({
 					{data.map((group) => (
 						<Cell
 							key={group.key}
-							fill={group.avgPnl >= 0 ? "var(--success)" : "var(--destructive)"}
+							fill={group.avgPnl >= 0 ? "var(--chart-2)" : "var(--chart-3)"}
 						/>
 					))}
 				</Bar>
@@ -281,11 +280,7 @@ export function PerformanceCharts(props: PerformanceChartsProps) {
 			<div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
 				<TabsList aria-label="Group average P&L by">
 					{tabs.map((tab) => (
-						<TabsTrigger
-							key={tab.value}
-							value={tab.value}
-							className="px-3 max-sm:h-9"
-						>
+						<TabsTrigger key={tab.value} value={tab.value} className="px-3 ">
 							{tab.label}
 						</TabsTrigger>
 					))}

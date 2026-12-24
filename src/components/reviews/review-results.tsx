@@ -1,7 +1,5 @@
 import { formatMoney } from "@/lib/currency";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import type { ReviewResultSnapshot } from "@/lib/review";
-import { cn } from "@/lib/utils";
 
 const UNAVAILABLE_TEXT = "Unavailable";
 
@@ -18,8 +16,6 @@ export function ReviewResults({
 		value === null
 			? UNAVAILABLE_TEXT
 			: formatMoney(Number(value), currency, { signed: true });
-	const tradingPnl =
-		results.tradingPnl === null ? null : Number(results.tradingPnl);
 	const rows: [string, string | number][] = [
 		["Realized trade P&L", money(results.tradePnl)],
 		["Broker adjustments", money(results.adjustmentPnl)],
@@ -33,16 +29,14 @@ export function ReviewResults({
 		],
 	];
 	return (
-		<section className="surface space-y-4 p-4" aria-label={label}>
+		<section
+			className="rounded-lg border bg-card space-y-4 p-4"
+			aria-label={label}
+		>
 			<div>
-				<h2 className="text-sm font-semibold">{label}</h2>
-				<p className="field-label mt-3">Trading result</p>
-				<p
-					className={cn(
-						"metric-value mt-1",
-						tradingPnl !== 0 && METRIC_TONE_CLASS[toneOf(tradingPnl)],
-					)}
-				>
+				<h2 className="text-sm font-medium">{label}</h2>
+				<p className="text-xs text-muted-foreground mt-3">Trading result</p>
+				<p className="text-xl font-medium tracking-[-0.01em] mt-1">
 					{money(results.tradingPnl)}
 				</p>
 			</div>
@@ -50,7 +44,7 @@ export function ReviewResults({
 				{rows.map(([term, value]) => (
 					<div key={term} className="flex items-baseline justify-between gap-3">
 						<dt className="text-muted-foreground">{term}</dt>
-						<dd className="font-data">{value}</dd>
+						<dd>{value}</dd>
 					</div>
 				))}
 			</dl>

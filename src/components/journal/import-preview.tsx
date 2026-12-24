@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatMoneyWithCode } from "@/lib/currency";
+import { FIELD_CLASS } from "@/lib/field-class";
 import {
 	ImportAction,
 	type ImportDecision,
@@ -73,7 +74,7 @@ function ImportDecisionRow({
 				</div>
 				<select
 					aria-label={`Decision for record ${row.rowNumber}`}
-					className="max-w-full rounded border bg-background p-2 text-sm"
+					className={`max-w-full ${FIELD_CLASS}`}
 					value={resolved}
 					disabled={pending}
 					onChange={(event) => onDecision(rowDecision(row, event.target.value))}
@@ -204,7 +205,7 @@ export function ImportPreview({
 					</p>
 				)}
 				{summary.excluded > 0 && (
-					<p className="mt-1 text-amber-600">
+					<p className="mt-1 text-warning">
 						{summary.excluded} records excluded. This is a partial import.
 					</p>
 				)}
@@ -216,11 +217,11 @@ export function ImportPreview({
 				</p>
 			)}
 			{summary.warnings.map((warning) => (
-				<p key={warning} className="text-xs text-amber-600">
+				<p key={warning} className="text-xs text-warning">
 					{warning}
 				</p>
 			))}
-			{error && <p className="text-xs text-amber-600">{error}</p>}
+			{error && <p className="text-xs text-warning">{error}</p>}
 			<ul className="space-y-2">
 				{rows.map((row) => (
 					<ImportDecisionRow

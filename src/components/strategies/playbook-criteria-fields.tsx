@@ -89,7 +89,6 @@ export function PlaybookCriteriaFields({
 								ref={(node) => {
 									addButtons.current[list.kind] = node ?? undefined;
 								}}
-								className="h-11 sm:h-8"
 								disabled={rows.length >= MAX_CRITERIA_PER_KIND}
 								onClick={() =>
 									append(
@@ -123,7 +122,7 @@ export function PlaybookCriteriaFields({
 									/>
 									<Label
 										htmlFor={`${field.id}-required`}
-										className="flex h-11 cursor-pointer items-center gap-2 text-xs font-normal"
+										className="flex h-10 cursor-pointer items-center"
 									>
 										<Controller
 											control={control}
@@ -144,7 +143,7 @@ export function PlaybookCriteriaFields({
 										type="button"
 										variant="ghost"
 										size="icon"
-										className="ml-auto size-11 text-muted-foreground sm:ml-0"
+										className="ml-auto sm:ml-0"
 										aria-label={`Remove criterion: ${values[index]?.text ?? ""}`}
 										onClick={() => removeRow(rows, position, list.kind)}
 									>

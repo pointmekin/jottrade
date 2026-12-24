@@ -39,8 +39,8 @@ function AdherenceStats({
 			<dl className="grid grid-cols-3 gap-2">
 				{stats.map(({ term, value }) => (
 					<div key={term} className="min-w-0">
-						<dt className="field-label">{term}</dt>
-						<dd className="font-data text-sm font-semibold">{value}</dd>
+						<dt className="text-xs text-muted-foreground">{term}</dt>
+						<dd className="text-sm font-medium">{value}</dd>
 					</div>
 				))}
 			</dl>
@@ -71,8 +71,8 @@ export function StrategyAdherence({
 	return (
 		<section className="space-y-3 pt-3" aria-label="Plan adherence">
 			<div>
-				<h3 className="text-sm font-semibold">Plan adherence</h3>
-				<p className="field-label">
+				<h3 className="text-sm font-medium">Plan adherence</h3>
+				<p className="text-xs text-muted-foreground">
 					You marked each trade Followed or Broke in its review.
 				</p>
 			</div>
@@ -89,11 +89,11 @@ export function StrategyAdherence({
 						<li
 							key={adherence}
 							aria-label={label}
-							className="surface space-y-2 p-3"
+							className="rounded-lg border bg-card space-y-2 p-3"
 						>
 							<div className="flex items-baseline justify-between gap-2">
 								<span className="text-sm font-medium">{label}</span>
-								<span className="font-data text-xs text-muted-foreground">
+								<span className="text-xs text-muted-foreground">
 									{`n = ${summary.count}`}
 								</span>
 							</div>

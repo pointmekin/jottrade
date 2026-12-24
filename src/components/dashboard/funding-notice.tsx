@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export function FundingNotice() {
 	return (
-		<div className="surface mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+		<div className="rounded-lg border bg-card mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
 			<div className="flex items-start gap-3">
 				<Wallet className="mt-0.5 size-4 text-muted-foreground" />
 				<div>

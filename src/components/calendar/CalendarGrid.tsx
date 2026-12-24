@@ -33,12 +33,12 @@ export function CalendarGrid({ year, month, data }: CalendarGridProps) {
 	}, [year, month]);
 
 	return (
-		<div className="surface min-w-0 overflow-hidden">
+		<div className="rounded-lg border bg-card min-w-0 overflow-hidden">
 			<div className="grid min-w-0 grid-cols-7 border-b border-border bg-background">
 				{DOW.map((d) => (
 					<div
 						key={d}
-						className="min-w-0 overflow-hidden px-0.5 py-2 text-center font-data text-xs font-semibold text-muted-foreground"
+						className="min-w-0 overflow-hidden px-0.5 py-2 text-center text-xs font-medium text-muted-foreground"
 					>
 						{d}
 					</div>
