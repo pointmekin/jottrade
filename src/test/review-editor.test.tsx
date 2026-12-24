@@ -57,6 +57,13 @@ vi.mock("@/server/reviewActions", () => ({
 	getReviewPeriod: vi.fn(),
 	saveReviewPeriod: vi.fn(),
 	reopenReviewPeriod: vi.fn(),
+	answerReviewPromise: vi.fn(),
+}));
+vi.mock("@/components/journal/trade-review-annotation", () => ({
+	TradeReviewAnnotation: () => <p>Note of the trade</p>,
+}));
+vi.mock("@/components/journal/trade-mistakes", () => ({
+	TradeMistakes: () => <p>Mistakes of the trade</p>,
 }));
 vi.mock("@/server/importActions", () => ({ getImportBatch: vi.fn() }));
 vi.mock("@/hooks/use-review-autosave", () => ({
@@ -80,13 +87,21 @@ afterEach(() => {
 function renderEditor(
 	review: ComponentProps<typeof ReviewEditor>["review"],
 	kind: ReviewKind = ReviewKind.Daily,
+	isNumbersOpen = true,
 ) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
 	return render(
 		<QueryClientProvider client={client}>
-			<ReviewEditor review={review} userId="u1" portfolioId={1} kind={kind} />
+			<ReviewEditor
+				review={review}
+				userId="u1"
+				portfolioId={1}
+				kind={kind}
+				isNumbersOpen={isNumbersOpen}
+				onNumbersOpenChange={vi.fn()}
+			/>
 		</QueryClientProvider>,
 	);
 }
@@ -99,7 +114,8 @@ it("shows completed saved text while retaining a conflicting local draft for rec
 		currency: "USD",
 		liveCurrency: "USD",
 		importChanges: [],
-		previousCommitment: null,
+		promise: null,
+		commitmentKept: null,
 		window: {
 			periodStart: "2026-10-02",
 			periodEndExclusive: "2026-10-03",
@@ -110,15 +126,20 @@ it("shows completed saved text while retaining a conflicting local draft for rec
 			id: 1,
 			resultSnapshot: summarizeReview([], []),
 		},
-		sources: { trades: [], flows: [], results: summarizeReview([], []) },
+		sources: {
+			trades: [],
+			records: [],
+			flows: [],
+			results: summarizeReview([], []),
+		},
 		tradeLinks: [],
 		flowLinks: [],
 	} as unknown as ComponentProps<typeof ReviewEditor>["review"];
 	vi.mocked(getRuleCompliance).mockResolvedValue(null);
 	renderEditor(review);
-	expect(
-		(screen.getByLabelText("Day / period notes") as HTMLTextAreaElement).value,
-	).toBe("Frozen completed notes");
+	expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe(
+		"Frozen completed notes",
+	);
 	expect(screen.getByRole("alert").textContent).toContain(
 		"pending draft is kept",
 	);
@@ -135,10 +156,16 @@ const openReview = (window: {
 		currency: "USD",
 		liveCurrency: "USD",
 		importChanges: [],
-		previousCommitment: null,
+		promise: null,
+		commitmentKept: null,
 		window: { ...window, timezoneSnapshot: "America/New_York" },
 		period: null,
-		sources: { trades: [], flows: [], results: summarizeReview([], []) },
+		sources: {
+			trades: [],
+			records: [],
+			flows: [],
+			results: summarizeReview([], []),
+		},
 		tradeLinks: [],
 		flowLinks: [],
 	}) as unknown as ComponentProps<typeof ReviewEditor>["review"];
@@ -270,6 +297,8 @@ it("shows each fill of a position in the window in its source row", () => {
 		{
 			id: 7,
 			symbol: "EURUSD",
+			side: "LONG",
+			entryDate: "2026-10-09T13:25:00.000Z",
 			fills: [
 				{
 					kind: ExecutionKind.Exit,
@@ -289,4 +318,106 @@ it("shows each fill of a position in the window in its source row", () => {
 	expect(
 		screen.getByText("Partial exit 0.5 lots · +$120.40 · position still open"),
 	).toBeTruthy();
+});
+
+describe("the review column", () => {
+	const written = {
+		intent: "Two trades at most.",
+		execution: "Kept to it.",
+		lesson: "Mornings work.",
+		nextAction: "Stop at noon.",
+		notes: "Slept badly.",
+		commitmentReflection: "Mostly.",
+	};
+	const LABELS = {
+		intent: "What was the plan?",
+		execution: "What followed or broke the plan?",
+		lesson: "What did you learn?",
+		nextAction: "One thing to do differently tomorrow",
+		notes: "Notes",
+		commitmentReflection: "How did the last promise go?",
+	};
+	const answerOf = (label: string) =>
+		screen.queryByLabelText<HTMLTextAreaElement>(label);
+	const completed = (patch: object) => ({
+		...openReview(DAY),
+		period: {
+			status: ReviewStatus.Complete,
+			id: 1,
+			resultSnapshot: summarizeReview([], []),
+		},
+		...patch,
+	});
+	type Shown = ComponentProps<typeof ReviewEditor>["review"];
+
+	it("shows every saved answer of an old review with no extra step", () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(null);
+		renderEditor(
+			completed({ fields: written }) as unknown as Shown,
+			ReviewKind.Daily,
+			false,
+		);
+		for (const [field, label] of Object.entries(LABELS))
+			expect(answerOf(label)?.value).toBe(
+				written[field as keyof typeof written],
+			);
+		expect(screen.queryByRole("button", { name: "Another prompt" })).toBeNull();
+	});
+
+	it("keeps a prompt with no answer behind Another prompt in a draft", () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(null);
+		renderEditor(openReview(DAY), ReviewKind.Daily, false);
+		expect(answerOf(LABELS.intent)).toBeTruthy();
+		expect(answerOf(LABELS.nextAction)).toBeTruthy();
+		// The draft on this device has text here.
+		expect(answerOf(LABELS.notes)?.value).toBe("Pending local draft");
+		expect(answerOf(LABELS.lesson)).toBeNull();
+		expect(screen.getByRole("button", { name: "Another prompt" })).toBeTruthy();
+	});
+
+	it("opens the results and the source records from The day in numbers", () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(null);
+		renderEditor(openReview(DAY), ReviewKind.Daily, false);
+		const button = screen.getByRole("button", { name: "The day in numbers" });
+		expect(button.getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByText("Source records")).toBeNull();
+	});
+
+	it("shows the frozen facts of a finished review and what changed since", () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(null);
+		const frozen = {
+			id: 7,
+			symbol: "EURUSD",
+			side: "LONG",
+			status: "CLOSED",
+			entryDate: "2026-10-09T13:25:00.000Z",
+			exitDate: "2026-10-09T15:00:00.000Z",
+			netPnl: "120.40",
+			notes: "Waited for the retest.",
+			mistake: "Early Exit",
+			executionFingerprint: "a",
+		};
+		const live = { ...frozen, netPnl: "80.00", executionFingerprint: "b" };
+		renderEditor(
+			completed({
+				sources: {
+					trades: [live],
+					records: [live],
+					flows: [],
+					results: summarizeReview([], []),
+				},
+				tradeLinks: [{ includedInSnapshot: true, snapshot: frozen }],
+			}) as unknown as Shown,
+			ReviewKind.Daily,
+			false,
+		);
+		const trade = screen.getByRole("listitem", { name: /^EURUSD/ });
+		expect(trade.textContent).toContain("Long, 09:25");
+		expect(trade.textContent).toContain("+$120.40");
+		expect(trade.textContent).toContain("Waited for the retest.");
+		expect(trade.textContent).toContain("Early Exit");
+		expect(trade.textContent).toContain("Changed since. Now +$80.00.");
+		expect(screen.queryByText("Note of the trade")).toBeNull();
+		expect(screen.getByText(/This review keeps the old facts/)).toBeTruthy();
+	});
 });

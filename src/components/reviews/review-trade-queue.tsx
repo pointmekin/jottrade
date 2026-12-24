@@ -17,30 +17,17 @@ export function ReviewTradeQueue() {
 	const query = useReviewQueue(openTrades, page);
 	const total = query.data?.total;
 	return (
-		<section
-			className="page-section space-y-3"
-			aria-label="Awaiting trade review"
-		>
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="text-base font-medium">
-					Awaiting trade review
-					{total !== undefined && (
-						<span className="ml-2 text-sm font-normal text-muted-foreground">
-							{total}
-						</span>
-					)}
-				</h2>
-				<div className="flex items-center gap-2 text-sm text-muted-foreground">
-					<Checkbox
-						id={openTradesId}
-						checked={openTrades}
-						onCheckedChange={(checked) => {
-							setOpenTrades(checked === true);
-							setPage(1);
-						}}
-					/>
-					<label htmlFor={openTradesId}>Include open and pending trades</label>
-				</div>
+		<section className="space-y-3" aria-label="Awaiting trade review">
+			<div className="flex items-center gap-2 text-sm text-muted-foreground">
+				<Checkbox
+					id={openTradesId}
+					checked={openTrades}
+					onCheckedChange={(checked) => {
+						setOpenTrades(checked === true);
+						setPage(1);
+					}}
+				/>
+				<label htmlFor={openTradesId}>Include open and pending trades</label>
 			</div>
 			{query.isPending && <QueueRowsSkeleton />}
 			{query.isError && (
