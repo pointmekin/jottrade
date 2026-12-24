@@ -10,6 +10,7 @@ export const QueryKey = {
 	Accounts: "accounts",
 	Onboarding: "onboarding",
 	ReviewPeriod: "review-period",
+	ReviewList: "review-list",
 	ReviewQueue: "review-queue",
 	TradeReviewAnnotation: "trade-review-annotation",
 	ReviewPreferences: "review-preferences",
@@ -46,6 +47,7 @@ export type QueryKey = (typeof QueryKey)[keyof typeof QueryKey];
 
 const TRADE_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.ReviewPeriod,
+	QueryKey.ReviewList,
 	QueryKey.ReviewQueue,
 	QueryKey.TradeReviewAnnotation,
 	QueryKey.ImportBatches,

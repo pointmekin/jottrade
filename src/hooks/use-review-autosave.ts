@@ -67,6 +67,7 @@ export function useReviewAutosave<T extends object>(
 		...state,
 		edit: (fields: T) => controller.edit(fields),
 		flush: () => controller.flush(),
+		settle: () => controller.settle(),
 		reload: async () => controller.reconcile(await reload()),
 		resolve: (keep: boolean) => controller.resolve(keep),
 	};

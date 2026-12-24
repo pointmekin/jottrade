@@ -338,7 +338,7 @@ describe.skipIf(!connectionString)(
 				"update portfolios set review_timezone='America/New_York',review_week_starts_on=0,currency='THB' where id=1",
 			);
 			const review = await getReviewPeriod({ data: next });
-			expect(review.previousCommitment).toBe("Wait for confirmation");
+			expect(review.promise?.text).toBe("Wait for confirmation");
 			expect(review.window.timezoneSnapshot).toBe("Asia/Bangkok");
 			expect(review.window.periodStart).toBe("2026-10-05");
 			expect(review.weekStartsOn).toBe(1);

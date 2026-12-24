@@ -1,15 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { answerPromise } from "@/db/review-answer";
+import { loadReviewList } from "@/db/review-list";
 import { appendNextAction, reopenReview, saveReview } from "@/db/review-writes";
 import { readReview } from "@/db/reviews";
 import { reviewFieldsSchema } from "@/lib/review";
-import { reviewScopeSchema } from "@/lib/review-period";
+import { reviewDaySchema, reviewScopeSchema } from "@/lib/review-period";
 import { authMiddleware } from "./auth-middleware";
 
 export const getReviewPeriod = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(reviewScopeSchema)
 	.handler(async ({ data, context }) => readReview(context.userId, data));
+/** The days or weeks beside the review. Without `from`, they start at the first trade. */
+export const getReviewList = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(
+		reviewScopeSchema
+			.omit({ start: true })
+			.extend({ from: reviewDaySchema.optional(), to: reviewDaySchema }),
+	)
+	.handler(async ({ data, context }) => loadReviewList(context.userId, data));
 export const saveReviewPeriod = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(
@@ -48,3 +59,15 @@ export const addReviewNextAction = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) =>
 		appendNextAction(context.userId, data.portfolioId, data.line),
 	);
+/** "Kept it", "Did not" and Undo. Without `review`, the answer goes to the daily review of today. */
+export const answerReviewPromise = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({
+			portfolioId: z.number().int().positive(),
+			review: reviewScopeSchema.omit({ portfolioId: true }).optional(),
+			promiseReviewId: z.number().int().positive(),
+			kept: z.boolean().nullable(),
+		}),
+	)
+	.handler(async ({ data, context }) => answerPromise(context.userId, data));

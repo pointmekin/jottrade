@@ -54,6 +54,8 @@ export type ReviewTradeSnapshot = {
 	exitDate: string | null;
 	netPnl: string | null;
 	notes: string | null;
+	/** Not in the snapshots from before the review showed the mistakes. */
+	mistake?: string | null;
 	executionFacts: ReviewExecutionFacts;
 	executionFingerprint: string;
 	fills?: ReviewFillSnapshot[];
@@ -66,6 +68,15 @@ export type ReviewFillSnapshot = {
 	fees: string;
 	realizedPnl: string | null;
 	closesPosition: boolean;
+};
+/** What the trader said to do next, in the review that this one looks back on. */
+export type ReviewPromise = {
+	reviewId: number;
+	text: string;
+	/** Null when that review no longer exists. */
+	kind: ReviewKind | null;
+	periodStart: string | null;
+	periodEndExclusive: string | null;
 };
 type StoredFill = Omit<ReviewFillSnapshot, "executedAt" | "closesPosition"> & {
 	executedAt: Date;

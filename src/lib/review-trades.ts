@@ -1,0 +1,99 @@
+import { realizedAt } from "./analytics";
+import { roundCents } from "./currency";
+import { toDayKey } from "./date";
+import { ExecutionKind } from "./position";
+import type { ReviewTradeSnapshot } from "./review";
+import { TradeStatus } from "./trade";
+
+type SnapshotLink = {
+	includedInSnapshot: boolean;
+	snapshot: ReviewTradeSnapshot;
+};
+
+/** What a trade brought in on each day of the review. */
+function resultsByDay(trade: ReviewTradeSnapshot, timeZone: string) {
+	if (trade.fills)
+		return trade.fills.flatMap((fill) =>
+			fill.kind === ExecutionKind.Exit && fill.realizedPnl !== null
+				? [
+						{
+							day: toDayKey(new Date(fill.executedAt), timeZone),
+							amount: Number(fill.realizedPnl),
+						},
+					]
+				: [],
+		);
+	if (trade.status !== TradeStatus.Closed || trade.netPnl === null) return [];
+	return [{ day: closeDay(trade, timeZone), amount: Number(trade.netPnl) }];
+}
+
+const closeDay = (trade: ReviewTradeSnapshot, timeZone: string) =>
+	toDayKey(
+		realizedAt({
+			entryDate: new Date(trade.entryDate),
+			exitDate: trade.exitDate ? new Date(trade.exitDate) : null,
+		}),
+		timeZone,
+	);
+
+/** The position closed in this review. A position that closed later does not count here. */
+export const closedInReview = (trade: ReviewTradeSnapshot) =>
+	trade.fills
+		? trade.fills.some((fill) => fill.closesPosition)
+		: trade.status === TradeStatus.Closed;
+
+/** The result of a trade inside the review, or null when nothing closed in it. */
+export function resultInReview(trade: ReviewTradeSnapshot) {
+	const results = resultsByDay(trade, "UTC");
+	if (results.length === 0) return null;
+	return roundCents(results.reduce((sum, { amount }) => sum + amount, 0));
+}
+
+export const wonInReview = (trades: ReviewTradeSnapshot[]) =>
+	trades.filter((trade) => closedInReview(trade) && Number(trade.netPnl) > 0)
+		.length;
+
+/** The days of a week with a result, the first day first. */
+export function reviewDays(trades: ReviewTradeSnapshot[], timeZone: string) {
+	const days = new Map<string, { netPnl: number; trades: Set<number> }>();
+	for (const trade of trades)
+		for (const { day, amount } of resultsByDay(trade, timeZone)) {
+			const known = days.get(day) ?? { netPnl: 0, trades: new Set<number>() };
+			known.netPnl += amount;
+			known.trades.add(trade.id);
+			days.set(day, known);
+		}
+	return [...days.entries()]
+		.map(([day, { netPnl, trades: ids }]) => ({
+			day,
+			netPnl: roundCents(netPnl),
+			tradeCount: ids.size,
+		}))
+		.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The trades that a completed review froze. */
+export const frozenTrades = (links: readonly SnapshotLink[]) =>
+	links.filter((link) => link.includedInSnapshot).map((link) => link.snapshot);
+
+/** What differs now from the frozen trade, in sentences. Empty when nothing does. */
+export function changesSince(
+	frozen: ReviewTradeSnapshot,
+	live: ReviewTradeSnapshot | undefined,
+	money: (value: number) => string,
+) {
+	if (!live) return ["This trade is no longer in these days."];
+	const changes: string[] = [];
+	const result = resultInReview(live);
+	if (result !== resultInReview(frozen))
+		changes.push(
+			result === null ? "It has no result now." : `Now ${money(result)}.`,
+		);
+	else if (live.executionFingerprint !== frozen.executionFingerprint)
+		changes.push("Its prices or fills changed.");
+	if ((live.notes ?? "") !== (frozen.notes ?? ""))
+		changes.push("The note changed.");
+	if (frozen.mistake !== undefined && live.mistake !== frozen.mistake)
+		changes.push("The mistake changed.");
+	return changes;
+}

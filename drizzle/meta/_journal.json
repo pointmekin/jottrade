@@ -141,6 +141,13 @@
       "when": 1798116280511,
       "tag": "0019_broker_position_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798135714131,
+      "tag": "0020_commitment_kept",
+      "breakpoints": true
     }
   ]
 }

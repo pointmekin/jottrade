@@ -1,3 +1,23 @@
+type Fingerprinted = { id: number; executionFingerprint: string };
+type Links<T> = readonly { includedInSnapshot: boolean; snapshot: T }[];
+
+/** What the records of a review have now that its links did not freeze. */
+export function reviewChanges(review: {
+	sources: {
+		trades: readonly Fingerprinted[];
+		flows: readonly Fingerprinted[];
+	};
+	tradeLinks: Links<Fingerprinted>;
+	flowLinks: Links<Fingerprinted>;
+}) {
+	const trades = sourceDiscrepancies(review.sources.trades, review.tradeLinks);
+	const flows = sourceDiscrepancies(review.sources.flows, review.flowLinks);
+	const total = [trades, flows].reduce(
+		(sum, { added, changed, removed }) => sum + added + changed + removed,
+		0,
+	);
+	return { trades, flows, total };
+}
 export function sourceDiscrepancies<
 	T extends { id: number; executionFingerprint: string },
 >(
