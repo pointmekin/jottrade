@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
-import { expect, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SeedUser,
+	signIn,
+	test,
+	tradeLinks,
+} from "./support";
 
 const panel = (page: Page) => page.getByRole("dialog", { name: "Find or ask" });
 const field = (page: Page) =>
@@ -59,7 +67,7 @@ test("a trade found from a trade in a list has no arrows, and Back opens Trades"
 }) => {
 	await signIn(page, SeedUser.Alice);
 	await open(page, "/trades?period=all&symbol=SPY&symbolMatch=exact");
-	await page.getByRole("table").getByRole("link").first().click();
+	await openTradePage(page, tradeLinks(page).first());
 	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
 	await expect(arrows).toContainText("1 of");
 
@@ -71,7 +79,9 @@ test("a trade found from a trade in a list has no arrows, and Back opens Trades"
 	await expect(page).toHaveURL(/\/trades\/\d+$/);
 	await expect(arrows).toHaveCount(0);
 	await page.getByRole("link", { name: "Back to Trades" }).click();
-	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Trades", exact: true }),
+	).toBeVisible();
 	expect(page.url()).not.toContain("SPY");
 });
 

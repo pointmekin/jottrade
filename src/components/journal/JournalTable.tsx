@@ -1,172 +1,38 @@
-import {
-	flexRender,
-	getCoreRowModel,
-	type Row,
-	useReactTable,
-} from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
-import { EmptyField } from "@/components/empty-state";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@/components/ui/table";
-import { useCurrency } from "@/hooks/use-currency";
-import { JournalEntryKind } from "@/lib/journal-entries";
+import { TableHead } from "@/components/ui/table";
+import type { TradeSelection } from "@/hooks/use-trade-selection";
 import type { Trade } from "@/lib/trade";
+import { useTradeColumnsStore } from "@/lib/trade-columns-store";
+import { groupTrades } from "@/lib/trade-list";
 import {
+	isDaySort,
 	SortDirection,
 	type TradeSort,
 	type TradeSortField,
 } from "@/lib/trade-sort";
 import { cn } from "@/lib/utils";
+import { type TradeColumn, tradeColumns } from "./journal-columns";
 import {
-	type JournalRow,
-	journalColumnDefs,
-	SORTABLE_COLUMNS,
-} from "./journal-columns";
-import { AdjustmentCard, TradeCard } from "./journal-mobile-cards";
+	type GroupSummary,
+	type ReviewLink,
+	TradeGroupHeading,
+} from "./trade-group-heading";
+import { type RowActions, TradeRow } from "./trade-row";
 
-const MOBILE_SKELETON_KEYS = [
-	"mobile-1",
-	"mobile-2",
-	"mobile-3",
-	"mobile-4",
-	"mobile-5",
-];
-const DESKTOP_SKELETON_KEYS = [
-	"desktop-1",
-	"desktop-2",
-	"desktop-3",
-	"desktop-4",
-	"desktop-5",
-	"desktop-6",
-	"desktop-7",
-];
+const SKELETON_ROWS = Array.from({ length: 12 }, (_, index) => `row-${index}`);
 
 export function JournalTableSkeleton() {
 	return (
-		<>
-			<div className="space-y-2 md:hidden">
-				{MOBILE_SKELETON_KEYS.map((key) => (
-					<div key={key} className="rounded-lg border bg-card space-y-3 p-3">
-						<div className="flex items-start justify-between gap-3">
-							<div className="space-y-2">
-								<Skeleton className="h-4 w-32" />
-								<Skeleton className="h-3 w-24" />
-							</div>
-							<Skeleton className="h-5 w-20" />
-						</div>
-						<Skeleton className="h-10 w-full" />
-					</div>
-				))}
-			</div>
-			<div className="rounded-lg border bg-card hidden overflow-hidden md:block">
-				<div className="space-y-4 p-4">
-					<Skeleton className="h-8 w-full" />
-					{DESKTOP_SKELETON_KEYS.map((key) => (
-						<Skeleton key={key} className="h-9 w-full" />
-					))}
-				</div>
-			</div>
-		</>
-	);
-}
-
-export interface TradeSelection {
-	selectedIds: ReadonlySet<number>;
-	onToggle: (tradeId: number) => void;
-	onTogglePage: (tradeIds: number[], isSelected: boolean) => void;
-}
-
-function SelectCell({
-	trade,
-	selection,
-}: {
-	trade: Trade | null;
-	selection: TradeSelection;
-}) {
-	return (
-		<TableCell
-			className="w-8"
-			onClick={(event) => event.stopPropagation()}
-			onKeyDown={(event) => event.stopPropagation()}
-		>
-			{trade && (
-				<Checkbox
-					checked={selection.selectedIds.has(trade.id)}
-					onCheckedChange={() => selection.onToggle(trade.id)}
-					aria-label={`Select ${trade.symbol} trade`}
-				/>
-			)}
-		</TableCell>
-	);
-}
-
-function JournalTableRow({
-	row,
-	onTradeClick,
-	selection,
-}: {
-	row: Row<JournalRow>;
-	onTradeClick?: (trade: Trade) => void;
-	selection?: TradeSelection;
-}) {
-	const entry = row.original;
-	const trade = entry.kind === JournalEntryKind.Trade ? entry.trade : null;
-	const isClickable = trade !== null && onTradeClick !== undefined;
-	const isSelected = trade !== null && selection?.selectedIds.has(trade.id);
-	const openTrade = () => {
-		if (trade) onTradeClick?.(trade);
-	};
-
-	return (
-		<TableRow
-			className={cn(
-				"border-border transition-colors duration-150",
-				trade
-					? "cursor-pointer hover:bg-hover focus-visible:bg-hover"
-					: "bg-hover hover:bg-hover",
-				isSelected && "bg-accent hover:bg-accent",
-			)}
-			tabIndex={isClickable ? 0 : undefined}
-			role={isClickable ? "link" : undefined}
-			onClick={openTrade}
-			onKeyDown={(event) => {
-				if (!isClickable) return;
-				if (event.key === "Enter" || event.key === " ") {
-					event.preventDefault();
-					openTrade();
-				}
-			}}
-		>
-			{selection && <SelectCell trade={trade} selection={selection} />}
-			{row.getVisibleCells().map((cell) => (
-				<TableCell key={cell.id}>
-					{flexRender(cell.column.columnDef.cell, cell.getContext())}
-				</TableCell>
+		<div aria-busy="true" className="space-y-[19px] pt-10">
+			<p className="sr-only">Loading trades</p>
+			{SKELETON_ROWS.map((key) => (
+				<Skeleton key={key} className="h-4 w-full" />
 			))}
-		</TableRow>
+		</div>
 	);
-}
-
-export interface JournalSortControl {
-	current: TradeSort;
-	onSortChange: (field: TradeSortField) => void;
-}
-
-interface JournalTableProps {
-	entries: JournalRow[];
-	emptyMessage?: string;
-	onTradeClick?: (trade: Trade) => void;
-	selection?: TradeSelection;
-	sort?: JournalSortControl;
 }
 
 const ARIA_SORT = {
@@ -179,162 +45,158 @@ const SORT_ICON = {
 	[SortDirection.Desc]: ArrowDown,
 };
 
-function SortableHead({
-	columnId,
+function ColumnHead({
+	column,
 	sort,
-	children,
+	onSortChange,
 }: {
-	columnId: string;
-	sort?: JournalSortControl;
-	children: ReactNode;
+	column: TradeColumn;
+	sort: TradeSort;
+	onSortChange: (field: TradeSortField) => void;
 }) {
-	const column = SORTABLE_COLUMNS[columnId];
-	if (!sort || !column) return <TableHead>{children}</TableHead>;
-	const direction =
-		sort.current.sort === column.field ? sort.current.dir : undefined;
-	const Icon = direction ? SORT_ICON[direction] : ArrowUpDown;
+	const field = column.sort;
+	const direction = field === sort.sort ? sort.dir : undefined;
+	const Icon = direction && SORT_ICON[direction];
+	const isPlain = typeof column.header === "string";
 	return (
-		<TableHead aria-sort={direction && ARIA_SORT[direction]}>
-			<div className="flex items-center gap-1">
-				{children}
-				<button
-					type="button"
-					aria-label={`Sort by ${column.label}`}
-					onClick={() => sort.onSortChange(column.field)}
-					className={cn(
-						"inline-flex size-6 items-center justify-center rounded-md text-faint transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						direction && "text-foreground",
-					)}
-				>
-					<Icon className="size-3.5" />
-				</button>
-			</div>
+		<TableHead
+			aria-sort={direction && ARIA_SORT[direction]}
+			className={cn("pr-3 pl-0", column.className, "text-faint")}
+		>
+			{field ? (
+				<span className="inline-flex items-center gap-1">
+					{!isPlain && column.header}
+					<button
+						type="button"
+						aria-label={`Sort by ${column.sortLabel}`}
+						className={cn(
+							"inline-flex h-6 items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+							direction && "text-foreground",
+						)}
+						onClick={() => onSortChange(field)}
+					>
+						{isPlain && column.header}
+						{Icon && <Icon className="size-3" />}
+						{!isPlain && !Icon && <ArrowDown className="size-3" />}
+					</button>
+				</span>
+			) : (
+				column.header
+			)}
 		</TableHead>
 	);
 }
 
 function SelectPageHead({
-	entries,
+	trades,
 	selection,
 }: {
-	entries: JournalRow[];
+	trades: Trade[];
 	selection: TradeSelection;
 }) {
-	const pageIds = entries.flatMap((entry) =>
-		entry.kind === JournalEntryKind.Trade ? [entry.trade.id] : [],
-	);
-	const selectedOnPage = pageIds.filter((id) =>
-		selection.selectedIds.has(id),
-	).length;
-	let checked: boolean | "indeterminate" = false;
-	if (selectedOnPage > 0) checked = "indeterminate";
-	if (pageIds.length > 0 && selectedOnPage === pageIds.length) checked = true;
+	const pageIds = trades.map(({ id }) => id);
+	const selected = pageIds.filter((id) => selection.selectedIds.has(id)).length;
+	const isAll = selected === pageIds.length;
 	return (
-		<TableHead className="w-8">
+		<TableHead className="p-0">
 			<Checkbox
-				checked={checked}
-				disabled={!pageIds.length}
-				onCheckedChange={() =>
-					selection.onTogglePage(pageIds, checked !== true)
-				}
+				checked={selected > 0 && !isAll ? "indeterminate" : isAll}
+				onCheckedChange={() => selection.onTogglePage(pageIds, !isAll)}
 				aria-label="Select all trades on this page"
+				className={cn(
+					"mx-auto block",
+					!selection.isSelecting &&
+						"hidden opacity-0 focus-visible:opacity-100 group-hover/head:opacity-100 md:block pointer-coarse:opacity-100",
+				)}
 			/>
 		</TableHead>
 	);
 }
 
-export function JournalTable({
-	entries,
-	emptyMessage = "No entries match this section.",
-	onTradeClick,
-	selection,
-	sort,
-}: JournalTableProps) {
-	const currency = useCurrency();
-	const columns = useMemo(() => journalColumnDefs(currency), [currency]);
+export interface JournalTableProps {
+	trades: Trade[];
+	summary: GroupSummary;
+	currency: string;
+	timeZone: string;
+	sort: TradeSort;
+	onSortChange: (field: TradeSortField) => void;
+	selection: TradeSelection;
+	review?: ReviewLink;
+	openId?: number;
+	onPeek?: (tradeId: number) => void;
+}
 
-	const table = useReactTable({
-		data: entries,
-		columns,
-		getCoreRowModel: getCoreRowModel(),
-	});
+/** Open trades, then one group for each day. Another order has no groups. */
+export function JournalTable({
+	trades,
+	summary,
+	currency,
+	timeZone,
+	sort,
+	onSortChange,
+	selection,
+	review,
+	openId,
+	onPeek,
+}: JournalTableProps) {
+	const hasMoreColumns = useTradeColumnsStore((state) => state.hasMoreColumns);
+	const [lastFocusId, onFocusRow] = useState<number>();
+	const columns = tradeColumns(hasMoreColumns);
+	const isOnPage = (id?: number) => trades.some((trade) => trade.id === id);
+	const actions: RowActions = {
+		openId,
+		onPeek,
+		focusId: [lastFocusId, openId].find(isOnPage) ?? trades[0]?.id,
+		onFocusRow,
+	};
+	const rowsOf = (rows: Trade[]) =>
+		rows.map((trade) => (
+			<TradeRow
+				key={trade.id}
+				trade={trade}
+				columns={columns}
+				context={{ currency, sort }}
+				selection={selection}
+				actions={actions}
+			/>
+		));
 
 	return (
-		<>
-			<div className="space-y-2 md:hidden">
-				{entries.length ? (
-					entries.map((entry) =>
-						entry.kind === JournalEntryKind.Trade ? (
-							<TradeCard
-								key={entry.key}
-								trade={entry.trade}
-								currency={currency}
-							/>
-						) : (
-							<AdjustmentCard
-								key={entry.key}
-								adjustment={entry.adjustment}
-								currency={currency}
-							/>
-						),
-					)
-				) : (
-					<EmptyField className="min-h-36">{emptyMessage}</EmptyField>
-				)}
+		<div className="@container -mx-4 md:-mx-7">
+			<div className="overflow-x-auto">
+				<table aria-label="Trades" className="w-full text-sm">
+					<thead data-column-heads className="hidden @2xl:table-header-group">
+						<tr className="group/head">
+							<SelectPageHead trades={trades} selection={selection} />
+							{columns.map((column) => (
+								<ColumnHead
+									key={column.id}
+									column={column}
+									sort={sort}
+									onSortChange={onSortChange}
+								/>
+							))}
+							<td />
+						</tr>
+					</thead>
+					{isDaySort(sort) ? (
+						groupTrades(trades, timeZone).map((group) => (
+							<tbody key={group.key}>
+								<TradeGroupHeading
+									group={group}
+									summary={summary}
+									columns={columns}
+									currency={currency}
+									review={review}
+								/>
+								{rowsOf(group.trades)}
+							</tbody>
+						))
+					) : (
+						<tbody>{rowsOf(trades)}</tbody>
+					)}
+				</table>
 			</div>
-			<div className="rounded-lg border bg-card hidden overflow-hidden md:block">
-				<Table>
-					<TableHeader>
-						{table.getHeaderGroups().map((headerGroup) => (
-							<TableRow
-								key={headerGroup.id}
-								className="border-border bg-background hover:bg-background"
-							>
-								{selection && (
-									<SelectPageHead entries={entries} selection={selection} />
-								)}
-								{headerGroup.headers.map((header) => (
-									<SortableHead
-										key={header.id}
-										columnId={header.column.id}
-										sort={sort}
-									>
-										{header.isPlaceholder
-											? null
-											: flexRender(
-													header.column.columnDef.header,
-													header.getContext(),
-												)}
-									</SortableHead>
-								))}
-							</TableRow>
-						))}
-					</TableHeader>
-					<TableBody>
-						{table.getRowModel().rows.length ? (
-							table
-								.getRowModel()
-								.rows.map((row) => (
-									<JournalTableRow
-										key={row.id}
-										row={row}
-										onTradeClick={onTradeClick}
-										selection={selection}
-									/>
-								))
-						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columns.length + (selection ? 1 : 0)}
-									className="h-36 text-center text-muted-foreground"
-								>
-									{emptyMessage}
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
-			</div>
-		</>
+		</div>
 	);
 }

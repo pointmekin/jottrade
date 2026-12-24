@@ -93,6 +93,7 @@ describe("DeleteTradeDialog", () => {
 				["broker-connections"],
 				["open-position"],
 				["trades"],
+				["trade-counts"],
 				["find-trades"],
 				["trade"],
 				["similar-trades"],

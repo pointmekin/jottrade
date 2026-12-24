@@ -1,4 +1,12 @@
-import { expect, money, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	expectListTotal,
+	money,
+	open,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 // Bob Main (scripts/db/seed-trades.ts) has two closed trades in February 2026:
 // SPY with the Breakout strategy (+15.80) and QQQ without a strategy (-19.00).
@@ -56,5 +64,5 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 	await expect(page).toHaveURL(/adherence=unchecked/);
 	await expect(page).toHaveURL(/period=all/);
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();
-	await expect(page.getByText(/, 1 closed, net P&L \+\$15\.80/)).toBeVisible();
+	await expectListTotal(page, 1, "+$15.80");
 });

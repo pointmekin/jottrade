@@ -282,7 +282,7 @@ export function partlyClosedLabel(trade: {
 	const closed = Number(trade.closedQuantity ?? 0);
 	if (trade.status !== TradeStatus.Open || closed <= 0) return null;
 	const total = Number(trade.quantity);
-	return `Partly closed · ${formatQuantity(roundQuantity(total - closed))} of ${formatQuantity(total)} open`;
+	return `Partly closed, ${formatQuantity(roundQuantity(total - closed))} of ${formatQuantity(total)} open`;
 }
 
 export type Realization = { at: Date; amount: number };

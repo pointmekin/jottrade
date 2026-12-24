@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { expect, open, SEED_PASSWORD, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SEED_PASSWORD,
+	test,
+	tradeRow,
+} from "./support";
 
 const BROKEN = "This is trade 4 today, limit 3";
 const STORED = "Trades per day: 4 of 3 Broken";
@@ -73,7 +80,7 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	await expect(page.getByText("Trade logged")).toBeVisible();
 
 	await page.reload();
-	await page.getByRole("link", { name: /XAUUSDM/ }).click();
+	await openTradePage(page, tradeRow(page, "XAUUSDM"));
 	await page
 		.getByRole("button", { name: "Rules Trades per day broken" })
 		.click();

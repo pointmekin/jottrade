@@ -157,6 +157,7 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 			refresh([
 				QueryKey.ReviewPeriod,
 				QueryKey.ReviewList,
+				QueryKey.Trades,
 				QueryKey.Onboarding,
 			]),
 	});
@@ -170,6 +171,7 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 			refresh([
 				QueryKey.ReviewPeriod,
 				QueryKey.ReviewList,
+				QueryKey.Trades,
 				QueryKey.Onboarding,
 			]),
 	});

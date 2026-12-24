@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import {
 	expect,
+	expectListTotal,
 	money,
 	open,
 	SEED_PASSWORD,
@@ -50,12 +51,6 @@ async function signUpWithTrades(page: Page, weekStartsOn: number, rows: Row[]) {
 	await database.end();
 }
 
-async function closedTotal(page: Page) {
-	const line = page.getByText(/closed, net P&L/);
-	await expect(line).toBeVisible();
-	return (await line.textContent()) ?? "";
-}
-
 test.use({ timezoneId: "UTC" });
 
 test("the day, the week and the month open the same totals in Trades", async ({
@@ -71,9 +66,7 @@ test("the day, the week and the month open the same totals in Trades", async ({
 	).toBeVisible();
 	await expect(panel.getByText("1 trade, 1 won")).toBeVisible();
 	await panel.getByRole("link", { name: "Open in Trades" }).click();
-	expect(await closedTotal(page)).toContain(
-		"1 trade, 1 closed, net P&L +$15.80",
-	);
+	await expectListTotal(page, 1, "+$15.80");
 	await expect(page).toHaveURL(/dateFrom=2026-02-10&dateTo=2026-02-10/);
 
 	await page.goBack();
@@ -87,16 +80,14 @@ test("the day, the week and the month open the same totals in Trades", async ({
 		),
 	).toBeCloseTo(-3.2, 2);
 	await week.click();
-	expect(await closedTotal(page)).toContain(
-		"2 trades, 2 closed, net P&L -$3.20",
-	);
+	await expectListTotal(page, 2, "-$3.20");
 
 	await open(page, `${FEBRUARY}&symbol=SPY`);
 	await page
 		.getByRole("link", { name: /^Month, net P&L \+\$15\.80 over 1 day/ })
 		.click();
 	await expect(page).toHaveURL(/symbol=SPY/);
-	expect(await closedTotal(page)).toContain("1 closed, net P&L +$15.80");
+	await expectListTotal(page, 1, "+$15.80");
 });
 
 test("the month of Calendar does not change the period of another page", async ({

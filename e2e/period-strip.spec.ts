@@ -1,5 +1,12 @@
 import type { Page } from "@playwright/test";
-import { expect, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	expectListTotal,
+	open,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 // Bob Main (scripts/db/seed-trades.ts): SPY closed on 10 Feb 2026 (+15.80),
 // QQQ closed on 11 Feb 2026 (-19.00). No spec writes Bob's data.
@@ -18,7 +25,7 @@ test("a drag, the arrow keys, the buttons and the menu set the same address", as
 }) => {
 	await signIn(page, SeedUser.Bob);
 	await open(page, FEBRUARY);
-	await expect(page.getByText("2 closed, net P&L -$3.20")).toBeVisible();
+	await expectListTotal(page, 2, "-$3.20");
 	await expect(strip(page)).toHaveAttribute(
 		"aria-valuetext",
 		/^Feb 1 – Feb 28/,
@@ -156,7 +163,7 @@ test.describe("on a phone", () => {
 	}) => {
 		await signIn(page, SeedUser.Bob);
 		await open(page, FEBRUARY);
-		await expect(page.getByText("2 closed, net P&L -$3.20")).toBeVisible();
+		await expectListTotal(page, 2, "-$3.20");
 		const box = await strip(page).boundingBox();
 		if (!box) throw new Error("The strip is not on the page.");
 

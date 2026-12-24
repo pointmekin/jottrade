@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { loadArchiveTables } from "@/db/journal-archive";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { strategies, trades } from "@/db/schema";
-import { tradeConditions, tradeOrder } from "@/db/trade-filter";
+import { listConditions, tradeOrder } from "@/db/trade-filter";
 import { withTags } from "@/db/trade-tags";
 import { buildArchive } from "@/lib/archive";
 import { exportFileName, tradesToCsv } from "@/lib/csv-export";
@@ -22,7 +22,7 @@ export const exportTradesCsv = createServerFn({ method: "POST" })
 			db
 				.select()
 				.from(trades)
-				.where(tradeConditions(userId, data))
+				.where(listConditions(userId, data))
 				.orderBy(...tradeOrder(data)),
 			db
 				.select({ id: strategies.id, name: strategies.name })

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useAppliedView, useSavedViews } from "@/hooks/use-saved-views";
+import { useTradeCounts } from "@/hooks/use-trade-counts";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import {
@@ -49,6 +50,7 @@ import {
 	updateSavedViewScope,
 } from "@/server/savedViewActions";
 import type { JournalFilters } from "./FilterBar";
+import { OptionCount } from "./filter-menu";
 
 const ViewDialog = {
 	Save: "save",
@@ -158,10 +160,15 @@ function viewDetail(view: SavedView, accounts: { id: number; name: string }[]) {
 export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const [dialog, setDialog] = useState<ViewDialog>();
+	const [isOpen, setIsOpen] = useState(false);
 	const closeDialog = () => setDialog(undefined);
 	const { data: views = [], isPending, isError, refetch } = useSavedViews();
 	const { view: applied, isModified } = useAppliedView(filters);
 	const { accounts, activeAccount, setActiveAccount } = useAccounts();
+	const counts = useTradeCounts(
+		views.map(({ scope, portfolioId }) => ({ search: scope, portfolioId })),
+		isOpen,
+	);
 	const save = useViewChange(
 		"The view was not saved.",
 		(input: { name: string; isPinned: boolean }) =>
@@ -209,6 +216,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 			dateTo: undefined,
 			...view.scope,
 			savedView: view.id,
+			trade: undefined,
 		});
 		if (view.droppedFilters)
 			toast.info(
@@ -218,10 +226,9 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 
 	return (
 		<>
-			<DropdownMenu>
+			<DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
 				<DropdownMenuTrigger asChild>
-					<Button ref={triggerRef} variant="outline">
-						<Bookmark className="h-3.5 w-3.5" />
+					<Button ref={triggerRef} variant="ghost">
 						Views
 					</Button>
 				</DropdownMenuTrigger>
@@ -238,7 +245,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 					{!isPending && !isError && views.length === 0 && (
 						<DropdownMenuItem disabled>No saved views yet</DropdownMenuItem>
 					)}
-					{views.map((view) => (
+					{views.map((view, index) => (
 						<DropdownMenuItem
 							key={view.id}
 							className="flex-col items-start gap-0.5"
@@ -247,8 +254,9 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 							<span className="flex w-full items-center gap-2">
 								<span className="truncate">{view.name}</span>
 								{view.id === applied?.id && (
-									<Check aria-label="Applied" className="ml-auto size-3.5" />
+									<Check aria-label="Applied" className="size-3.5" />
 								)}
+								<OptionCount count={counts?.[index]} />
 							</span>
 							<span className="text-xs text-muted-foreground">
 								{viewDetail(view, accounts)}

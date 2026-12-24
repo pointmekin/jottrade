@@ -1,131 +1,333 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { JournalTable } from "@/components/journal/JournalTable";
-import { mergeJournalEntries } from "@/lib/journal-entries";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	JournalTable,
+	type JournalTableProps,
+} from "@/components/journal/JournalTable";
+import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
+import { useTradeColumnsStore } from "@/lib/trade-columns-store";
+import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 
-vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
+const followed = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
-	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+	Link: ({
+		children,
+		to,
+		params: _params,
+		search,
+		onClick,
+		...props
+	}: ComponentProps<"a"> & {
+		children: ReactNode;
+		to: string;
+		params?: object;
+		search?: unknown;
+	}) => (
+		<a
+			{...props}
+			href={typeof search === "object" ? `${to}?${JSON.stringify(search)}` : to}
+			onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+				onClick?.(event);
+				if (!event.defaultPrevented) followed();
+				event.preventDefault();
+			}}
+		>
+			{children}
+		</a>
+	),
 }));
 
-describe("JournalTable", () => {
-	it("defines the price return column in the app", async () => {
-		render(<JournalTable entries={[]} />);
+const trade = (id: number, values: Partial<Trade> = {}): Trade => ({
+	id,
+	symbol: `SYM${id}`,
+	side: TradeSide.Long,
+	status: TradeStatus.Closed,
+	entryDate: new Date("2026-10-01T10:00:00Z"),
+	exitDate: new Date("2026-10-01T12:30:00Z"),
+	entryPrice: "1.10",
+	exitPrice: "1.20",
+	quantity: "1",
+	netPnl: "12.50",
+	returnPercent: "9.09",
+	...values,
+});
 
-		fireEvent.click(
-			screen.getByRole("button", { name: "How Price return is calculated" }),
-		);
+const DAY = { count: 2, netPnl: 25, earlierPnl: null, isReviewed: false };
+const byDay = { sort: TradeSortField.Day, dir: SortDirection.Desc };
 
-		expect(
-			await screen.findByText(/Fees, leverage, swaps and currency/),
-		).toBeTruthy();
-	});
+function show(
+	props: Partial<Omit<JournalTableProps, "selection">> & {
+		selection?: Partial<JournalTableProps["selection"]>;
+	} = {},
+) {
+	const selection = {
+		selectedIds: new Set<number>(),
+		isSelecting: false,
+		isRowToggle: false,
+		...props.selection,
+		onToggle: vi.fn(),
+		onTogglePage: vi.fn(),
+	};
+	const onSortChange = vi.fn();
+	const onPeek = vi.fn();
+	const all: JournalTableProps = {
+		trades: [trade(1), trade(2)],
+		summary: {
+			days: { "2026-10-01": DAY },
+			open: { count: 0, earlier: 0 },
+			pending: { count: 0, earlier: 0 },
+		},
+		currency: "USD",
+		timeZone: "UTC",
+		sort: byDay,
+		onSortChange,
+		onPeek,
+		...props,
+		selection,
+	};
+	return {
+		...render(<JournalTable {...all} />),
+		selection,
+		onSortChange,
+		onPeek,
+	};
+}
 
-	it("puts the result before the columns that a narrow table cuts off", () => {
-		render(<JournalTable entries={[]} />);
+const rowOf = (name: string) =>
+	screen.getByRole("link", { name }).closest("tr") as HTMLElement;
+const headings = () =>
+	screen.getAllByRole("rowheader").map((heading) => heading.textContent);
+const linkOf = (id: number) =>
+	screen.getByRole("link", { name: `SYM${id} Long` });
 
-		const headers = screen
-			.getAllByRole("columnheader")
-			.map((header) => header.textContent);
+afterEach(() => {
+	vi.clearAllMocks();
+	useTradeColumnsStore.setState({ hasMoreColumns: false });
+});
 
-		expect(headers).toEqual([
-			"Date",
+describe("the columns", () => {
+	const headers = () =>
+		screen.getAllByRole("columnheader").map((header) => header.textContent);
+
+	it("starts with six, and puts the others after the result", () => {
+		show().unmount();
+		useTradeColumnsStore.setState({ hasMoreColumns: true });
+		show();
+		expect(headers().slice(1)).toEqual([
+			"Time",
 			"Symbol",
-			"Side",
-			"Net P&L (USD)",
-			"Price return",
-			"Tags",
+			"Strategy",
+			"R",
+			"Result",
+			"Size",
 			"Entry",
 			"Exit",
-			"Qty",
-			"Status",
-			"Exit Date",
+			"Held",
 			"Fees",
+			"Price return",
+			"Tags",
+			"Your note",
 		]);
 	});
 
-	it.each([
-		["EURUSD", "1.09750", "1.09800", " USD"],
-		["USDJPY", "149.501", "149.502", " JPY"],
-		["XAUUSD", "2745.125", "2745.135", " USD"],
-		["BTCUSD", "0.0000000000001", "0.0000000000002", ""],
-		["PENNY", "0.0001", "0.00015", ""],
-	])(
-		"keeps %s execution prices consistent in desktop and mobile",
-		(symbol, entryPrice, exitPrice, quote) => {
-			const trade: Trade = {
-				id: 107,
-				symbol,
-				entryPrice,
-				exitPrice,
-				side: TradeSide.Long,
-				status: TradeStatus.Closed,
-				entryDate: new Date("2026-10-01T10:00:00Z"),
-				exitDate: null,
-				quantity: "1",
-				netPnl: "12.50",
-				returnPercent: "50",
-			};
-			const { unmount } = render(
-				<JournalTable entries={mergeJournalEntries([trade], [])} />,
-			);
-			const desktop = within(screen.getByRole("table"));
-			const mobile = within(screen.getByRole("link"));
-			for (const surface of [desktop, mobile]) {
-				expect(surface.getByText(`${entryPrice}${quote}`)).toBeTruthy();
-				expect(surface.getByText(`${exitPrice}${quote}`)).toBeTruthy();
-				expect(surface.getByText("+$12.50")).toBeTruthy();
-			}
-			expect(desktop.getByRole("columnheader", { name: "Entry" })).toBeTruthy();
-			expect(desktop.getByRole("columnheader", { name: "Exit" })).toBeTruthy();
-			unmount();
-		},
-	);
-
-	it("selects trades without opening them and shows their tags", () => {
-		const trade = (id: number) => ({
-			id,
-			symbol: `SYM${id}`,
-			side: TradeSide.Long,
-			status: TradeStatus.Closed,
-			entryDate: new Date("2026-10-01T10:00:00Z"),
-			exitDate: null,
-			entryPrice: "1",
-			exitPrice: null,
-			quantity: "1",
-			netPnl: null,
-			returnPercent: null,
-			tags: [{ id: 9, name: "Late entry", color: "amber" as const }],
+	it("keeps the digits of the broker", () => {
+		useTradeColumnsStore.setState({ hasMoreColumns: true });
+		show({
+			trades: [
+				trade(1, {
+					symbol: "EURUSD",
+					entryPrice: "1.09750",
+					exitPrice: "0.0000000000002",
+				}),
+			],
 		});
-		const selection = {
-			selectedIds: new Set([1]),
-			onToggle: vi.fn(),
-			onTogglePage: vi.fn(),
-		};
-		const onTradeClick = vi.fn();
-		render(
-			<JournalTable
-				entries={mergeJournalEntries([trade(1), trade(2)], [])}
-				selection={selection}
-				onTradeClick={onTradeClick}
-			/>,
-		);
+		const row = within(rowOf("EURUSD Long"));
+		expect(row.getByText("1.09750 USD")).toBeTruthy();
+		expect(row.getByText("0.0000000000002 USD")).toBeTruthy();
+	});
 
+	it("marks the sorted column and sorts another one", () => {
+		const { onSortChange } = show({
+			sort: { sort: TradeSortField.NetPnl, dir: SortDirection.Desc },
+		});
+		const result = screen.getByRole("columnheader", { name: /Result/ });
+		expect(result.getAttribute("aria-sort")).toBe("descending");
+		fireEvent.click(screen.getByRole("button", { name: "Sort by symbol" }));
+		expect(onSortChange).toHaveBeenCalledWith(TradeSortField.Symbol);
+	});
+});
+
+describe("the days", () => {
+	it("puts open and pending trades first, each under its own heading", () => {
+		show({
+			trades: [
+				trade(1, {
+					status: TradeStatus.Open,
+					netPnl: null,
+					floatingResult: "117.60",
+				}),
+				trade(2, { status: TradeStatus.Pending, netPnl: null }),
+				trade(3),
+				trade(4, { exitDate: new Date("2026-09-30T23:59:00Z") }),
+			],
+			summary: {
+				days: {
+					"2026-10-01": { ...DAY, count: 1, netPnl: 12.5 },
+					"2026-09-30": { ...DAY, count: 1, netPnl: 12.5 },
+				},
+				open: { count: 1, earlier: 1 },
+				pending: { count: 1, earlier: 0 },
+			},
+		});
+		expect(headings()).toEqual([
+			"Open1 opened before these days",
+			"Pending",
+			"Thu Oct 1",
+			"Wed Sep 30",
+		]);
+		expect(screen.getAllByText("+$117.60")).toHaveLength(2);
+	});
+
+	it("shows the total of the server, and says when the day goes on on another page", () => {
+		show({
+			summary: {
+				days: { "2026-10-01": { ...DAY, count: 8, netPnl: -40 } },
+				open: { count: 0, earlier: 0 },
+				pending: { count: 0, earlier: 0 },
+			},
+		});
+		expect(headings()).toEqual(["Thu Oct 12 of 8 trades on this page"]);
+		expect(screen.getByText("-$40.00")).toBeTruthy();
+	});
+
+	it("says how much of a day closed earlier, where Calendar counts it", () => {
+		show({
+			summary: {
+				days: { "2026-10-01": { ...DAY, earlierPnl: 10 } },
+				open: { count: 0, earlier: 0 },
+				pending: { count: 0, earlier: 0 },
+			},
+		});
+		expect(screen.getByText("+$10.00 of it came on earlier days")).toBeTruthy();
+	});
+
+	it("links to the review of a past day until that review is complete", () => {
+		const review = { portfolioId: 7, isPastDay: () => true };
+		const link = () => screen.queryByRole("link", { name: "Write review" });
+		const view = show({ review });
+		expect(link()?.getAttribute("href")).toBe(
+			'/reviews?{"kind":"DAILY","day":"2026-10-01","account":7}',
+		);
+		view.unmount();
+		show({ review: { ...review, isPastDay: () => false } }).unmount();
+		expect(link()).toBeNull();
+		show({
+			review,
+			summary: {
+				days: { "2026-10-01": { ...DAY, isReviewed: true } },
+				open: { count: 0, earlier: 0 },
+				pending: { count: 0, earlier: 0 },
+			},
+		});
+		expect(link()).toBeNull();
+	});
+
+	it("go away in another order", () => {
+		show({ sort: { sort: TradeSortField.NetPnl, dir: SortDirection.Desc } });
+		expect(screen.queryByRole("rowheader")).toBeNull();
+	});
+});
+
+describe("a row", () => {
+	it("names the broken rules, the mistake and the note", () => {
+		show({
+			trades: [
+				trade(1, {
+					mistake: "Moved Stop Loss",
+					notes: "Never again.",
+					ruleCheck: {
+						outcomes: [
+							{ kind: RiskRuleKind.DailyLoss, outcome: RuleOutcome.Violated },
+							{ kind: RiskRuleKind.Cooldown, outcome: RuleOutcome.Pass },
+						],
+					} as unknown as Trade["ruleCheck"],
+				}),
+			],
+		});
+		expect(
+			screen.getByRole("img", { name: "Broken: daily loss" }),
+		).toBeTruthy();
+		// Once under the symbol for a narrow list, once in its own column.
+		expect(screen.getAllByText("Never again.")).toHaveLength(2);
+		expect(rowOf("SYM1 Long").textContent).toContain("Moved stop. ");
+	});
+
+	it("opens next to the list, and Enter on the open one goes to its page", () => {
+		const { onPeek } = show({ openId: 1 });
+		fireEvent.click(linkOf(2), { detail: 1 });
+		expect(onPeek).toHaveBeenCalledWith(2);
+		expect(followed).not.toHaveBeenCalled();
+		fireEvent.click(linkOf(1), { detail: 0 });
+		expect(followed).toHaveBeenCalledOnce();
+	});
+
+	it("opens its page where there is no room for the panel, and in a new tab", () => {
+		const { onPeek } = show();
+		fireEvent.click(linkOf(1), { metaKey: true, detail: 1 });
+		expect(onPeek).not.toHaveBeenCalled();
+		expect(followed).toHaveBeenCalledOnce();
+	});
+
+	it("moves with the up and down keys, and takes the panel with it", () => {
+		const { onPeek } = show({ openId: 1 });
+		expect(linkOf(1).tabIndex).toBe(0);
+		expect(linkOf(2).tabIndex).toBe(-1);
+		linkOf(1).focus();
+		fireEvent.keyDown(linkOf(1), { key: "ArrowDown" });
+		expect(document.activeElement).toBe(linkOf(2));
+		expect(linkOf(2).tabIndex).toBe(0);
+		expect(onPeek).toHaveBeenCalledWith(2);
+		fireEvent.keyDown(linkOf(2), { key: "ArrowDown" });
+		expect(document.activeElement).toBe(linkOf(2));
+	});
+});
+
+describe("the selection", () => {
+	it("checks a trade without opening it, with the box or the space key", () => {
+		const { selection, onPeek } = show({
+			selection: {
+				selectedIds: new Set([1]),
+				isSelecting: true,
+			},
+		});
 		fireEvent.click(
 			screen.getByRole("checkbox", { name: "Select SYM2 trade" }),
 		);
-		expect(selection.onToggle).toHaveBeenCalledWith(2);
-		expect(onTradeClick).not.toHaveBeenCalled();
+		fireEvent.keyDown(linkOf(2), { key: " " });
+		expect(selection.onToggle.mock.calls).toEqual([[2], [2]]);
+		expect(onPeek).not.toHaveBeenCalled();
 		const pageBox = screen.getByRole("checkbox", {
 			name: "Select all trades on this page",
 		});
 		expect(pageBox.getAttribute("data-state")).toBe("indeterminate");
 		fireEvent.click(pageBox);
 		expect(selection.onTogglePage).toHaveBeenCalledWith([1, 2], true);
-		expect(screen.getAllByText("Late entry").length).toBeGreaterThan(0);
+	});
+
+	it("checks a trade with a press on its row after Select trades", () => {
+		const { selection, onPeek } = show({
+			selection: {
+				isSelecting: true,
+				isRowToggle: true,
+			},
+		});
+		fireEvent.click(linkOf(2), { detail: 1 });
+		expect(selection.onToggle).toHaveBeenCalledWith(2);
+		expect(onPeek).not.toHaveBeenCalled();
+		expect(followed).not.toHaveBeenCalled();
 	});
 });

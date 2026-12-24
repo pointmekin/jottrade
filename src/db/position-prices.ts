@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	brokerConnections,
@@ -112,4 +112,51 @@ export async function readOpenPosition(
 		broker,
 		connectionId,
 	};
+}
+
+/** The floating results of open trades in one read. A trade without a usable result is not in the map. */
+export async function readFloatingResults(userId: string, tradeIds: number[]) {
+	if (!tradeIds.length) return new Map<number, string>();
+	const rows = await db
+		.select({
+			id: trades.id,
+			source: trades.brokerSource,
+			broker: brokerConnections.broker,
+			accountCurrency: portfolios.currency,
+			currency: brokerPositionPrices.currency,
+			floatingResult: brokerPositionPrices.floatingResult,
+		})
+		.from(trades)
+		.innerJoin(portfolios, eq(portfolios.id, trades.portfolioId))
+		.innerJoin(
+			brokerConnections,
+			and(
+				eq(brokerConnections.portfolioId, trades.portfolioId),
+				eq(brokerConnections.userId, trades.userId),
+			),
+		)
+		.innerJoin(
+			brokerPositionPrices,
+			and(
+				eq(brokerPositionPrices.connectionId, brokerConnections.id),
+				eq(brokerPositionPrices.ticket, trades.brokerTicket),
+			),
+		)
+		.where(
+			and(
+				inArray(trades.id, tradeIds),
+				eq(trades.userId, userId),
+				eq(trades.status, TradeStatus.Open),
+			),
+		);
+	return new Map(
+		rows.flatMap((row) =>
+			row.floatingResult !== null &&
+			row.source !== null &&
+			brokerOf(row.source) === row.broker &&
+			row.currency === (row.accountCurrency ?? DEFAULT_CURRENCY)
+				? [[row.id, row.floatingResult] as const]
+				: [],
+		),
+	);
 }

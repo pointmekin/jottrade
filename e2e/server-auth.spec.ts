@@ -1,5 +1,13 @@
 import type { APIRequestContext, Page, Request } from "@playwright/test";
-import { expect, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SeedUser,
+	signIn,
+	test,
+	tradeRow,
+} from "./support";
 
 const isServerFn = (request: Request) => request.url().includes("/_serverFn/");
 
@@ -47,7 +55,7 @@ test("server functions reject a missing session and another user's session", asy
 	});
 	await open(page, "/trades?period=all");
 	const read = await tradesRequest;
-	await page.getByRole("link", { name: /AAPL/ }).first().click();
+	await openTradePage(page, tradeRow(page, "AAPL").first());
 	await expect(page.getByRole("heading", { name: "AAPL" })).toBeVisible();
 	const write = await captureTradeSave(page);
 

@@ -11,9 +11,18 @@ import { strategyLabel } from "@/lib/playbook";
 import { PLAN_ADHERENCE_LABEL } from "@/lib/playbook-check";
 import { QueryKey } from "@/lib/query-keys";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
+import {
+	confidenceLabel,
+	mistakeLabel,
+	TRADE_SIDE_LABEL,
+	TRADE_STATUS_LABEL,
+} from "@/lib/trade";
 import { parseTagIds, TagMatch } from "@/lib/trade-tag";
 import { getStrategies } from "@/server/strategyActions";
-import type { FilterBarProps, JournalFilters } from "./FilterBar";
+import type { FilterChipsProps, JournalFilters } from "./FilterBar";
+
+const listText = (value: string, labelOf: (value: string) => string) =>
+	value.split(",").filter(Boolean).map(labelOf).join(", ");
 
 function FilterChip({
 	children,
@@ -92,7 +101,7 @@ function SavedViewChip({
 			View: {view.name}
 			{isModified && (
 				<span className="text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-					· Modified
+					, changed
 				</span>
 			)}
 		</FilterChip>
@@ -100,7 +109,7 @@ function SavedViewChip({
 }
 
 /** The active filters in the page bar. Each one can be cleared. */
-export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
+export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 	const update = (patch: Partial<JournalFilters>) =>
 		onFiltersChange({ ...filters, ...patch });
 	return (
@@ -123,7 +132,7 @@ export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
 					clearLabel="Clear side filter"
 					onClear={() => update({ side: undefined })}
 				>
-					{filters.side}
+					{TRADE_SIDE_LABEL[filters.side]}
 				</FilterChip>
 			)}
 			{filters.status && (
@@ -131,7 +140,7 @@ export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
 					clearLabel="Clear status filter"
 					onClear={() => update({ status: undefined })}
 				>
-					{filters.status}
+					{TRADE_STATUS_LABEL[filters.status]}
 				</FilterChip>
 			)}
 			{filters.setupId && (
@@ -177,7 +186,7 @@ export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
 					clearLabel="Clear confidence filter"
 					onClear={() => update({ confidence: undefined })}
 				>
-					Confidence: {filters.confidence.replaceAll(",", ", ")}
+					Confidence: {listText(filters.confidence, confidenceLabel)}
 				</FilterChip>
 			)}
 			{filters.mistake && (
@@ -185,7 +194,7 @@ export function FilterChips({ filters, onFiltersChange }: FilterBarProps) {
 					clearLabel="Clear mistake filter"
 					onClear={() => update({ mistake: undefined })}
 				>
-					Mistake: {filters.mistake.replaceAll(",", ", ")}
+					Mistake: {listText(filters.mistake, mistakeLabel)}
 				</FilterChip>
 			)}
 			{filters.tags && (

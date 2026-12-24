@@ -1,0 +1,173 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { X } from "lucide-react";
+import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
+import type { JournalSearch } from "@/lib/journal-search";
+import { QueryKey } from "@/lib/query-keys";
+import { TRADE_SIDE_LABEL, type Trade } from "@/lib/trade";
+import { toTradeListSearch } from "@/lib/trade-list";
+import { tradeTimeText } from "@/lib/trade-time";
+import { getTradeById } from "@/server/getTrades";
+import { TradeFactList } from "./trade-facts";
+import { TradeListNav } from "./trade-list-nav";
+import { TradeMistakes } from "./trade-mistakes";
+import { TradeResult } from "./trade-result";
+import { TradeReviewAnnotation } from "./trade-review-annotation";
+
+/** The note saves when its box loses focus, so this must run before the box goes away. */
+const leaveNote = () => {
+	if (document.activeElement instanceof HTMLElement)
+		document.activeElement.blur();
+};
+
+function useEscape(onEscape: () => void) {
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			// An open menu or dialog takes the key first.
+			if (event.key === "Escape" && !event.defaultPrevented) onEscape();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [onEscape]);
+}
+
+function PanelContent({
+	trade,
+	search,
+}: {
+	trade: Trade & { portfolioId: number };
+	search: JournalSearch;
+}) {
+	return (
+		<div className="space-y-6">
+			<div>
+				<TradeResult trade={trade} />
+				<p className="text-sm text-muted-foreground">{tradeTimeText(trade)}</p>
+			</div>
+			<TradeReviewAnnotation tradeId={trade.id} />
+			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+			<TradeFactList trade={trade} />
+			<Button asChild variant="outline" className="w-full">
+				<Link
+					to="/trades/$tradeId"
+					params={{ tradeId: String(trade.id) }}
+					search={toTradeListSearch(search)}
+				>
+					Open trade
+				</Link>
+			</Button>
+		</div>
+	);
+}
+
+function PanelProblem({
+	isError,
+	onRetry,
+}: {
+	isError: boolean;
+	onRetry: () => void;
+}) {
+	if (!isError)
+		return (
+			<p className="text-sm text-muted-foreground">
+				This trade was deleted, or it belongs to another account.
+			</p>
+		);
+	return (
+		<div role="alert" className="space-y-3 text-sm">
+			<p className="text-muted-foreground">This trade did not load.</p>
+			<Button variant="outline" onClick={onRetry}>
+				Retry
+			</Button>
+		</div>
+	);
+}
+
+/** One trade next to the list: read it, write the note, go to the next one. */
+export function TradePanel({
+	tradeId,
+	portfolioId,
+	search,
+	listedTrade,
+	onOpen,
+	onClose,
+}: {
+	tradeId: number;
+	portfolioId: number;
+	search: JournalSearch;
+	/** The trade as the list has it, so the panel does not blink between two trades. */
+	listedTrade?: Trade;
+	onOpen: (tradeId: number, position?: number) => void;
+	onClose: () => void;
+}) {
+	const query = useQuery({
+		queryKey: [QueryKey.Trade, portfolioId, tradeId],
+		queryFn: () => getTradeById({ data: { portfolioId, id: tradeId } }),
+	});
+	const neighbours = useTradeNeighbours(portfolioId, tradeId, search);
+	const close = () => {
+		leaveNote();
+		onClose();
+	};
+	useEscape(close);
+	const trade = query.data === undefined ? listedTrade : query.data;
+
+	return (
+		<aside
+			aria-label="Trade"
+			className="sticky top-[var(--panel-top)] h-[calc(100dvh-var(--panel-top))] w-[21rem] shrink-0 overflow-y-auto border-l border-border px-6 pb-6"
+		>
+			<div className="sticky top-0 z-1 flex min-h-11 items-center gap-1 bg-background text-sm">
+				<h2 className="mr-auto min-w-0 truncate">
+					{trade && (
+						<>
+							{trade.symbol}{" "}
+							<span className="text-muted-foreground">
+								{TRADE_SIDE_LABEL[trade.side]}
+							</span>
+						</>
+					)}
+				</h2>
+				<TradeListNav
+					neighbours={neighbours}
+					onOpen={(id, position) => {
+						leaveNote();
+						onOpen(id, position);
+					}}
+				/>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Close trade"
+					className="-mr-2"
+					onClick={close}
+				>
+					<X strokeWidth={1.5} />
+				</Button>
+			</div>
+			{trade && (
+				<PanelContent
+					key={trade.id}
+					trade={{ ...trade, portfolioId }}
+					search={search}
+				/>
+			)}
+			{!trade && query.isLoading && (
+				<div aria-busy="true" className="space-y-6">
+					<Skeleton className="h-16 w-full" />
+					<Skeleton className="h-24 w-full" />
+					<Skeleton className="h-40 w-full" />
+				</div>
+			)}
+			{!trade && !query.isLoading && (
+				<PanelProblem
+					isError={query.isError}
+					onRetry={() => void query.refetch()}
+				/>
+			)}
+		</aside>
+	);
+}

@@ -1,19 +1,30 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, count, eq, getTableColumns, sql, sum } from "drizzle-orm";
+import { and, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadAccountHistory } from "@/db/account-history";
-import { tradeExecutions, trades } from "@/db/schema";
-import { tradeConditions, tradeOrder } from "@/db/trade-filter";
+import { readFloatingResults } from "@/db/position-prices";
+import { strategies, tradeExecutions, trades } from "@/db/schema";
+import { listConditions, tradeOrder } from "@/db/trade-filter";
+import {
+	countLists,
+	loadListDays,
+	loadListTotals,
+	withReviews,
+} from "@/db/trade-list";
 import { loadTagsByTrade, withTags } from "@/db/trade-tags";
+import { tradeFilterSchema } from "@/lib/analysis-scope";
 import { ExecutionKind } from "@/lib/position";
 import { computeAccountReturn } from "@/lib/risk-metrics";
 import { TradeStatus } from "@/lib/trade";
-import { sortedTradeFilterSchema } from "@/lib/trade-sort";
+import {
+	TRADE_COUNTS_LIMIT,
+	TRADE_PAGE_SIZE,
+	tradeDay,
+} from "@/lib/trade-list";
+import { isDaySort, sortedTradeFilterSchema } from "@/lib/trade-sort";
 import { BULK_EDIT_LIMIT } from "@/lib/trade-tag";
 import { authMiddleware } from "./auth-middleware";
-
-const PAGE_SIZE = 50;
 
 const filterSchema = sortedTradeFilterSchema.extend({
 	page: z.number().default(1),
@@ -24,7 +35,7 @@ export const getTrades = createServerFn({ method: "GET" })
 	.validator(filterSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const where = tradeConditions(userId, data);
+		const where = listConditions(userId, data);
 		const exits = db
 			.select({
 				tradeId: tradeExecutions.tradeId,
@@ -40,36 +51,61 @@ export const getTrades = createServerFn({ method: "GET" })
 			.groupBy(tradeExecutions.tradeId)
 			.as("exits");
 
-		const [rows, [{ total }], [closed]] = await Promise.all([
+		const [rows, totals, days] = await Promise.all([
 			db
 				.select({
 					...getTableColumns(trades),
 					closedQuantity: exits.closedQuantity,
+					strategyName: strategies.name,
 				})
 				.from(trades)
 				.leftJoin(exits, eq(exits.tradeId, trades.id))
+				.leftJoin(
+					strategies,
+					and(eq(strategies.id, trades.setupId), eq(strategies.userId, userId)),
+				)
 				.where(where)
 				.orderBy(...tradeOrder(data))
-				.limit(PAGE_SIZE)
-				.offset((data.page - 1) * PAGE_SIZE),
-			db.select({ total: count() }).from(trades).where(where),
-			db
-				.select({ count: count(), netPnl: sum(trades.netPnl) })
-				.from(trades)
-				.where(and(where, eq(trades.status, TradeStatus.Closed))),
+				.limit(TRADE_PAGE_SIZE)
+				.offset((data.page - 1) * TRADE_PAGE_SIZE),
+			loadListTotals(userId, data),
+			isDaySort(data) ? loadListDays(userId, data) : [],
+		]);
+		const pageDays = new Set(rows.map((row) => tradeDay(row, data.timeZone)));
+		const [tagged, listDays, floating] = await Promise.all([
+			withTags(userId, rows),
+			withReviews(
+				userId,
+				data.portfolioId,
+				days.filter(({ day }) => pageDays.has(day)),
+			),
+			readFloatingResults(
+				userId,
+				rows
+					.filter((row) => row.status === TradeStatus.Open && row.brokerSource)
+					.map((row) => row.id),
+			),
 		]);
 
 		return {
-			trades: await withTags(userId, rows),
-			total: Number(total),
-			closedSummary: {
-				count: Number(closed.count),
-				netPnl: Number(closed.netPnl ?? 0),
-			},
+			trades: tagged.map((trade) => ({
+				...trade,
+				floatingResult: floating.get(trade.id) ?? null,
+			})),
+			...totals,
+			days: listDays,
 			page: data.page,
-			pageSize: PAGE_SIZE,
+			pageSize: TRADE_PAGE_SIZE,
 		};
 	});
+
+/** How many trades each filter gives: the options of the filters, and the saved views. */
+export const getTradeCounts = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({ filters: z.array(tradeFilterSchema).max(TRADE_COUNTS_LIMIT) }),
+	)
+	.handler(({ data, context }) => countLists(context.userId, data.filters));
 
 /** Every trade id that matches the filter, for "select all matching"; capped one above the bulk limit so the client can tell when it is exceeded. */
 export const getTradeIds = createServerFn({ method: "GET" })
@@ -80,7 +116,7 @@ export const getTradeIds = createServerFn({ method: "GET" })
 		const rows = await db
 			.select({ id: trades.id })
 			.from(trades)
-			.where(tradeConditions(userId, data))
+			.where(listConditions(userId, data))
 			.orderBy(...tradeOrder(data))
 			.limit(BULK_EDIT_LIMIT + 1);
 		return rows.map((row) => row.id);
@@ -111,7 +147,7 @@ export const getTradeNeighbours = createServerFn({ method: "GET" })
 				total: sql<string>`count(*) over ()`.as("total"),
 			})
 			.from(trades)
-			.where(tradeConditions(context.userId, data))
+			.where(listConditions(context.userId, data))
 			.as("list");
 		const [row] = await db.select().from(list).where(eq(list.id, data.id));
 		if (!row) return null;
@@ -121,7 +157,7 @@ export const getTradeNeighbours = createServerFn({ method: "GET" })
 			nextId: row.nextId,
 			position,
 			total: Number(row.total),
-			page: Math.ceil(position / PAGE_SIZE),
+			page: Math.ceil(position / TRADE_PAGE_SIZE),
 		};
 	});
 

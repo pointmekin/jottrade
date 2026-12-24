@@ -1,107 +1,118 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { useId } from "react";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useTradeCounts } from "@/hooks/use-trade-counts";
 import { NO_STRATEGY } from "@/lib/journal-search";
+import { DEFAULT_PERIOD } from "@/lib/period";
 import { strategyLabel } from "@/lib/playbook";
 import { QueryKey } from "@/lib/query-keys";
-import { TradeConfidence, TradeSide, TradeStatus } from "@/lib/trade";
+import {
+	MISTAKES,
+	mistakeLabel,
+	TRADE_CONFIDENCE_LABEL,
+	TRADE_SIDE_LABEL,
+	TRADE_STATUS_LABEL,
+} from "@/lib/trade";
 import { parseTagIds, TagMatch, type TradeTag } from "@/lib/trade-tag";
-import { cn } from "@/lib/utils";
 import { getStrategies } from "@/server/strategyActions";
 import type { JournalFilters } from "./FilterBar";
-
-const ALL = "__all__";
+import { FilterMenu, type FilterOption } from "./filter-menu";
 
 interface FilterFieldsProps {
 	id: string;
 	filters: JournalFilters;
-	symbolInput: string;
-	onSymbolInput: (value: string) => void;
+	hasCounts: boolean;
 	update: (patch: Partial<JournalFilters>) => void;
+	onClear?: () => void;
 }
 
-function ToggleButton({
-	isPressed,
-	label,
-	onClick,
-	children,
-}: {
-	isPressed: boolean;
-	label?: string;
-	onClick: () => void;
-	children: string;
-}) {
-	return (
-		<Button
-			variant={isPressed ? "secondary" : "ghost"}
-			className={cn(
-				"flex-1",
-				isPressed ? "bg-pressed" : "text-muted-foreground",
-			)}
-			aria-pressed={isPressed}
-			aria-label={label}
-			onClick={onClick}
-		>
-			{children}
-		</Button>
-	);
-}
+type FilterField = {
+	key: "setupId" | "side" | "status" | "mistake" | "confidence";
+	label: string;
+	isMulti?: boolean;
+	options: FilterOption[];
+};
 
 const splitList = (value?: string) => (value ?? "").split(",").filter(Boolean);
 
-const titleCase = (value: string) =>
-	`${value[0]}${value.slice(1).toLowerCase()}`;
+const optionsOf = (labels: Record<string, string>): FilterOption[] =>
+	Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-function LabeledSelect({
-	labelId,
-	label,
-	value,
-	onChange,
-	options,
-}: {
-	labelId: string;
-	label: string;
-	value: string;
-	onChange: (value: string) => void;
-	options: { value: string; label: string }[];
-}) {
-	return (
-		<div>
-			<p id={labelId} className="text-xs text-muted-foreground mb-1">
-				{label}
-			</p>
-			<Select value={value} onValueChange={onChange}>
-				<SelectTrigger aria-labelledby={labelId}>
-					<SelectValue placeholder="All" />
-				</SelectTrigger>
-				<SelectContent>
-					{options.map((option) => (
-						<SelectItem key={option.value} value={option.value}>
-							{option.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-		</div>
+/** The five menus, with the number of trades that each option would leave. */
+function useFilterFields(filters: JournalFilters, hasCounts: boolean) {
+	const { data: strategies = [] } = useQuery({
+		queryKey: [QueryKey.Strategies],
+		queryFn: () => getStrategies(),
+	});
+	// An address can hold a mistake that is not on the list.
+	const mistakes = new Set([...MISTAKES, ...splitList(filters.mistake)]);
+	const fields: FilterField[] = [
+		{
+			key: "setupId",
+			label: "Strategy",
+			options: [
+				...strategies.map((strategy) => ({
+					value: String(strategy.id),
+					label: strategyLabel(strategy),
+				})),
+				{ value: NO_STRATEGY, label: "No strategy" },
+			],
+		},
+		{ key: "side", label: "Side", options: optionsOf(TRADE_SIDE_LABEL) },
+		{ key: "status", label: "Status", options: optionsOf(TRADE_STATUS_LABEL) },
+		{
+			key: "mistake",
+			label: "Mistake",
+			isMulti: true,
+			options: [...mistakes].map((value) => ({
+				value,
+				label: mistakeLabel(value),
+			})),
+		},
+		{
+			key: "confidence",
+			label: "Confidence",
+			isMulti: true,
+			options: optionsOf(TRADE_CONFIDENCE_LABEL),
+		},
+	];
+	const scopes = fields.flatMap(({ key, options, isMulti }) =>
+		options.map(({ value }) => {
+			// A second choice in the same menu adds its trades to those of the first.
+			const chosen = isMulti ? splitList(filters[key]) : [];
+			const values = new Set([...chosen, value]);
+			return {
+				search: {
+					period: DEFAULT_PERIOD,
+					...filters,
+					[key]: [...values].join(","),
+				},
+			};
+		}),
 	);
+	const counts = useTradeCounts(scopes, hasCounts);
+	let index = 0;
+	return fields.map((field) => ({
+		...field,
+		options: field.options.map((option) => ({
+			...option,
+			count: counts?.[index++],
+		})),
+	}));
 }
+
+const TAG_MATCH_TEXT = {
+	[TagMatch.Any]: "Any of them",
+	[TagMatch.All]: "All of them",
+};
 
 function TagFilter({
 	filters,
 	update,
 }: Pick<FilterFieldsProps, "filters" | "update">) {
 	const tagIds = parseTagIds(filters.tags) ?? [];
-	const match = filters.tagMatch ?? TagMatch.Any;
 	const toggleTag = (tag: TradeTag) => {
 		const next = tagIds.includes(tag.id)
 			? tagIds.filter((id) => id !== tag.id)
@@ -109,153 +120,61 @@ function TagFilter({
 		update({ tags: next.join(",") || undefined });
 	};
 	return (
-		<fieldset className="col-span-2 min-w-0">
-			<legend className="text-xs text-muted-foreground mb-1">Tags</legend>
-			<div className="flex gap-1">
-				<TagPicker
-					canCreate={false}
-					placeholder="Find a tag"
-					selectedIds={tagIds}
-					onSelect={toggleTag}
-					trigger={
-						<Button
-							variant="outline"
-							size="sm"
-							className="flex-1 justify-between"
-						>
-							{tagIds.length ? `${tagIds.length} selected` : "Any tag"}
-							<ChevronDown className="size-3.5 text-muted-foreground" />
-						</Button>
+		<>
+			<TagPicker
+				canCreate={false}
+				placeholder="Find a tag"
+				selectedIds={tagIds}
+				onSelect={toggleTag}
+				trigger={
+					<Button variant="outline">
+						{tagIds.length ? `Tags: ${tagIds.length}` : "Tags"}
+						<ChevronDown className="size-3.5 text-muted-foreground" />
+					</Button>
+				}
+			/>
+			{(tagIds.length > 1 || filters.tagMatch) && (
+				<SegmentedControl
+					label="A trade has"
+					options={TAG_MATCH_TEXT}
+					value={filters.tagMatch ?? TagMatch.Any}
+					onChange={(value) =>
+						update({ tagMatch: value === TagMatch.Any ? undefined : value })
 					}
 				/>
-				{Object.values(TagMatch).map((value) => (
-					<ToggleButton
-						key={value}
-						isPressed={match === value}
-						label={
-							value === TagMatch.Any
-								? "Match any selected tag"
-								: "Match every selected tag"
-						}
-						onClick={() =>
-							update({
-								tagMatch: value === TagMatch.Any ? undefined : value,
-							})
-						}
-					>
-						{value === TagMatch.Any ? "Any" : "All"}
-					</ToggleButton>
-				))}
-			</div>
-		</fieldset>
+			)}
+		</>
 	);
 }
 
 export function FilterFields({
 	id,
 	filters,
-	symbolInput,
-	onSymbolInput,
+	hasCounts,
 	update,
+	onClear,
 }: FilterFieldsProps) {
-	const fieldId = useId();
-	const { data: strategies = [] } = useQuery({
-		queryKey: [QueryKey.Strategies],
-		queryFn: () => getStrategies(),
-	});
-	const confidence = splitList(filters.confidence);
-	const selectedConfidence = new Set(confidence);
-	const toggleConfidence = (level: TradeConfidence) => {
-		const next = selectedConfidence.has(level)
-			? confidence.filter((value) => value !== level)
-			: [...confidence, level];
-		update({ confidence: next.join(",") || undefined });
-	};
-
+	const fields = useFilterFields(filters, hasCounts);
 	return (
-		<div
-			id={id}
-			className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border bg-hover py-3 md:grid-cols-4 md:py-4"
-		>
-			<div>
-				<label
-					htmlFor={`${fieldId}-symbol`}
-					className="text-xs text-muted-foreground mb-1 block"
-				>
-					Symbol
-				</label>
-				<Input
-					id={`${fieldId}-symbol`}
-					value={symbolInput}
-					onChange={(event) => onSymbolInput(event.target.value)}
-					placeholder="AAPL"
+		<div id={id} className="flex flex-wrap items-center gap-1.5 pt-1 pb-2">
+			{fields.map(({ key, label, isMulti, options }) => (
+				<FilterMenu
+					key={key}
+					label={label}
+					isMulti={isMulti}
+					options={options}
+					selected={splitList(filters[key])}
+					onChange={(selected) =>
+						update({ [key]: selected.join(",") || undefined })
+					}
 				/>
-			</div>
-			<fieldset className="min-w-0">
-				<legend className="text-xs text-muted-foreground mb-1">Side</legend>
-				<div className="flex gap-1">
-					{Object.values(TradeSide).map((side) => (
-						<ToggleButton
-							key={side}
-							isPressed={filters.side === side}
-							onClick={() =>
-								update({ side: filters.side === side ? undefined : side })
-							}
-						>
-							{side}
-						</ToggleButton>
-					))}
-				</div>
-			</fieldset>
-			<LabeledSelect
-				labelId={`${fieldId}-status`}
-				label="Status"
-				value={filters.status ?? ""}
-				onChange={(value) =>
-					update({
-						status: value === ALL ? undefined : (value as TradeStatus),
-					})
-				}
-				options={[
-					{ value: ALL, label: "All" },
-					...Object.values(TradeStatus).map((value) => ({
-						value,
-						label: value,
-					})),
-				]}
-			/>
-			<LabeledSelect
-				labelId={`${fieldId}-strategy`}
-				label="Strategy"
-				value={filters.setupId ?? ""}
-				onChange={(value) => update({ setupId: value || undefined })}
-				options={[
-					{ value: "", label: "All" },
-					{ value: NO_STRATEGY, label: "No Strategy" },
-					...strategies.map((s) => ({
-						value: String(s.id),
-						label: strategyLabel(s),
-					})),
-				]}
-			/>
-			<fieldset className="min-w-0">
-				<legend className="text-xs text-muted-foreground mb-1">
-					Confidence
-				</legend>
-				<div className="flex gap-1">
-					{Object.values(TradeConfidence).map((level) => (
-						<ToggleButton
-							key={level}
-							isPressed={selectedConfidence.has(level)}
-							label={`${titleCase(level)} confidence`}
-							onClick={() => toggleConfidence(level)}
-						>
-							{level[0]}
-						</ToggleButton>
-					))}
-				</div>
-			</fieldset>
+			))}
 			<TagFilter filters={filters} update={update} />
+			{onClear && (
+				<Button variant="ghost" onClick={onClear}>
+					Clear filters
+				</Button>
+			)}
 		</div>
 	);
 }

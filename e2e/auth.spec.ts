@@ -2,10 +2,12 @@ import {
 	expect,
 	fillOpened,
 	open,
+	openTradePage,
 	SEED_PASSWORD,
 	SeedUser,
 	signIn,
 	test,
+	tradeRow,
 } from "./support";
 
 test("a protected page sends a signed-out visitor to sign in", async ({
@@ -56,7 +58,7 @@ test("a user cannot open another user's trade", async ({
 }, testInfo) => {
 	await signIn(page, SeedUser.Alice);
 	await open(page, "/trades?period=all");
-	await page.getByRole("link", { name: /AAPL/ }).first().click();
+	await openTradePage(page, tradeRow(page, "AAPL").first());
 	await expect(page.getByRole("heading", { name: "AAPL" })).toBeVisible();
 
 	const bobContext = await browser.newContext({
@@ -168,7 +170,7 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 	await form.getByLabel(/^Size,/).fill("1");
 	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
-	await page.getByRole("link", { name: new RegExp(NOTE_SYMBOL) }).click();
+	await openTradePage(page, tradeRow(page, NOTE_SYMBOL));
 	await expect(page.getByRole("heading", { name: NOTE_SYMBOL })).toBeVisible();
 	const tradeUrl = page.url();
 	const notes = page.getByRole("textbox", { name: "Your note" });

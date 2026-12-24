@@ -5,7 +5,14 @@ import {
 	FAKE_BINANCE_SECRET,
 } from "../scripts/verify/fake-binance";
 import { FAKE_API_KEY, FAKE_PRIVATE_KEY } from "../scripts/verify/fake-exness";
-import { expect, open, SEED_PASSWORD, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SEED_PASSWORD,
+	test,
+	tradeRow,
+} from "./support";
 
 // scripts/verify/run.ts starts the fake Exness API with this account.
 const EXNESS_ACCOUNT = "70000001";
@@ -78,7 +85,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	);
 
 	await open(page, "/trades?status=OPEN");
-	await page.getByRole("link", { name: /EURUSD/ }).click();
+	await openTradePage(page, tradeRow(page, "EURUSD"));
 	const position = page.getByRole("region", { name: "Open position" });
 	await expect(position).toContainText("+$20.00");
 	await expect(position).toContainText("Price 1.103");
@@ -191,7 +198,7 @@ test("a user connects Binance and sees each position as one trade", async ({
 	).toContainText("Synced with Binance");
 
 	await open(page, "/trades?status=OPEN");
-	await page.getByRole("link", { name: /ETHUSDT/ }).click();
+	await openTradePage(page, tradeRow(page, "ETHUSDT"));
 	const position = page.getByRole("region", { name: "Open position" });
 	await expect(position).toContainText("+$25.25");
 	await expect(position).toContainText("Price 3150.5");

@@ -1,5 +1,5 @@
 import { Download, Loader2 } from "lucide-react";
-import { useState } from "react";
+import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -8,7 +8,6 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@/components/ui/dialog";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useExportDownload } from "@/hooks/use-export-download";
@@ -20,33 +19,36 @@ import { exportTradesCsv } from "@/server/exportActions";
 interface ExportDialogProps {
 	search: JournalSearch;
 	total: number;
+	onClose: () => void;
+	returnFocus: RefObject<HTMLElement | null>;
 }
 
-export function ExportDialog({ search, total }: ExportDialogProps) {
-	const [isOpen, setIsOpen] = useState(false);
+export function ExportDialog({
+	search,
+	total,
+	onClose,
+	returnFocus,
+}: ExportDialogProps) {
 	const { activeAccount } = useAccounts();
-	const download = useExportDownload(
-		async (portfolioId: number) => {
-			const filter = toTradeQuery(
-				search,
-				resolvePeriod({
-					preset: search.period,
-					from: search.dateFrom,
-					to: search.dateTo,
-				}),
-			);
-			const result = await exportTradesCsv({
-				data: { ...filter, portfolioId },
-			});
-			return {
-				fileName: result.fileName,
-				content: result.csv,
-				mimeType: "text/csv;charset=utf-8",
-				summary: `Exported ${result.rowCount} ${result.rowCount === 1 ? "trade" : "trades"}`,
-			};
-		},
-		() => setIsOpen(false),
-	);
+	const download = useExportDownload(async (portfolioId: number) => {
+		const filter = toTradeQuery(
+			search,
+			resolvePeriod({
+				preset: search.period,
+				from: search.dateFrom,
+				to: search.dateTo,
+			}),
+		);
+		const result = await exportTradesCsv({
+			data: { ...filter, portfolioId },
+		});
+		return {
+			fileName: result.fileName,
+			content: result.csv,
+			mimeType: "text/csv;charset=utf-8",
+			summary: `Exported ${result.rowCount} ${result.rowCount === 1 ? "trade" : "trades"}`,
+		};
+	}, onClose);
 	const tradeNoun = total === 1 ? "trade" : "trades";
 	const downloadLabel =
 		total === 0 ? "No trades to export" : `Download ${total} ${tradeNoun}`;
@@ -57,14 +59,14 @@ export function ExportDialog({ search, total }: ExportDialogProps) {
 	});
 
 	return (
-		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<Button variant="outline" disabled={!activeAccount}>
-					<Download className="h-4 w-4" />
-					Export
-				</Button>
-			</DialogTrigger>
-			<DialogContent className="bg-card sm:max-w-md">
+		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+			<DialogContent
+				className="bg-card sm:max-w-md"
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					returnFocus.current?.focus();
+				}}
+			>
 				<DialogHeader>
 					<DialogTitle>Export trades to CSV</DialogTitle>
 					<DialogDescription>
@@ -89,7 +91,7 @@ export function ExportDialog({ search, total }: ExportDialogProps) {
 					strategies, download the full archive in Settings.
 				</p>
 				<DialogFooter>
-					<Button variant="ghost" onClick={() => setIsOpen(false)}>
+					<Button variant="ghost" onClick={onClose}>
 						Cancel
 					</Button>
 					<Button

@@ -1,4 +1,13 @@
-import { expect, fillOpened, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	fillOpened,
+	open,
+	openTradePage,
+	SeedUser,
+	signIn,
+	test,
+	tradeRow,
+} from "./support";
 
 const SYMBOL = "E2EPLAY";
 const STRATEGY = "E2E Playbook";
@@ -33,7 +42,7 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 		.selectOption({ label: STRATEGY });
 	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
 	await expect(form).toBeHidden();
-	await page.getByRole("link", { name: new RegExp(SYMBOL) }).click();
+	await openTradePage(page, tradeRow(page, SYMBOL));
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();
 	const tradeUrl = page.url();
 

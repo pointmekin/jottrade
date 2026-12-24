@@ -1,0 +1,160 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+import {
+	expect,
+	open,
+	openImport,
+	SEED_PASSWORD,
+	SeedUser,
+	signIn,
+	test,
+	tradeLinks,
+	tradePanel,
+} from "./support";
+
+const CSV = new URL("fixtures/exness-native-values.csv", import.meta.url)
+	.pathname;
+
+/** A new user with the four trades of the file, so no other spec reads these notes. */
+async function startWithTrades(page: Page) {
+	const signUp = await page.request.post("/api/auth/sign-up/email", {
+		data: {
+			name: "Side panel",
+			email: `panel-${randomUUID()}@jottrade.test`,
+			password: SEED_PASSWORD,
+		},
+	});
+	expect(signUp.ok()).toBe(true);
+	await open(page, "/trades?period=all");
+	await expect(
+		page.getByRole("heading", { name: "No trades yet" }),
+	).toBeVisible();
+	await openImport(page);
+	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
+	await dialog.locator('input[type="file"]').setInputFiles(CSV);
+	await dialog.getByRole("button", { name: "Apply import" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(tradeLinks(page)).toHaveCount(4);
+}
+
+test("a note stays after the next trade, the way back and a reload", async ({
+	page,
+}) => {
+	await startWithTrades(page);
+	const panel = tradePanel(page);
+	const note = panel.getByRole("textbox", { name: "Your note" });
+	const arrows = panel.getByRole("navigation", { name: "Trades in this list" });
+	const table = page.getByRole("table", { name: "Trades" });
+	await expect(panel).toHaveCount(0);
+
+	await tradeLinks(page).first().click();
+	await expect(arrows).toContainText("1 of 4");
+	await note.fill("Waited for the retest.");
+	// Goes on before the pause that saves the note.
+	await arrows.getByRole("button", { name: "Next trade" }).click();
+	await expect(arrows).toContainText("2 of 4");
+	await expect(note).toHaveValue(/^Ticket: /);
+	await expect(table).toContainText("Waited for the retest.");
+
+	await arrows.getByRole("button", { name: "Previous trade" }).click();
+	await expect(note).toHaveValue("Waited for the retest.");
+	// The press ends the edit of the note, so both saves run at the same time.
+	await note.fill("Waited for the second retest.");
+	await panel.getByRole("button", { name: "Moved stop" }).click();
+	await expect(table).toContainText(
+		"Moved stop. Waited for the second retest.",
+	);
+	await panel.getByRole("button", { name: "Chased" }).click();
+	await expect(table).toContainText("Chased. Waited for the second retest.");
+
+	await page.reload();
+	await expect(arrows).toContainText("1 of 4");
+	await expect(note).toHaveValue("Waited for the second retest.");
+	await expect(
+		panel.getByRole("button", { name: "Chased", pressed: true }),
+	).toBeVisible();
+	await expect(table).toContainText("Chased. Waited for the second retest.");
+});
+
+test("an edit on another device gives the same choice as on the trade page", async ({
+	page,
+	browser,
+	context,
+	extraHTTPHeaders,
+}, testInfo) => {
+	await startWithTrades(page);
+	const note = (tab: Page) =>
+		tradePanel(tab).getByRole("textbox", { name: "Your note" });
+	const saved = (tab: Page) =>
+		tradePanel(tab).getByText("Saved", { exact: true });
+	await tradeLinks(page).first().click();
+	await expect(note(page)).toBeVisible();
+	const otherContext = await browser.newContext({
+		baseURL: testInfo.project.use.baseURL,
+		extraHTTPHeaders,
+		storageState: await context.storageState(),
+	});
+	const other = await otherContext.newPage();
+	await open(other, page.url());
+	await expect(note(other)).toBeVisible();
+
+	await otherContext.setOffline(true);
+	await note(other).fill("From the second device.");
+	await note(page).fill("From the first device.");
+	await expect(saved(page)).toBeVisible();
+	await expect(page.getByRole("table", { name: "Trades" })).toContainText(
+		"From the first device.",
+	);
+	await otherContext.setOffline(false);
+	await expect(tradePanel(other).getByText(/^Changed elsewhere/)).toBeVisible();
+	await tradePanel(other)
+		.getByRole("button", { name: "Keep my draft" })
+		.click();
+	await expect(saved(other)).toBeVisible();
+	await other.reload();
+	await expect(note(other)).toHaveValue("From the second device.");
+	await otherContext.close();
+});
+
+// Sam's data has no writer: 55 closed trades, 50 on a page.
+test("the keyboard walks the list with the panel, over the end of a page", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&sort=symbol&dir=asc");
+	const panel = tradePanel(page);
+	const arrows = panel.getByRole("navigation", { name: "Trades in this list" });
+	await tradeLinks(page).first().focus();
+	await page.keyboard.press("ArrowDown");
+	await expect(panel).toHaveCount(0);
+	await page.keyboard.press("Enter");
+	await expect(arrows).toContainText("2 of 55");
+	await page.keyboard.press("ArrowDown");
+	await expect(arrows).toContainText("3 of 55");
+	await expect(page).toHaveURL(/trade=\d+/);
+
+	await page.keyboard.press("Escape");
+	await expect(panel).toHaveCount(0);
+	await expect(page).not.toHaveURL(/trade=/);
+	await expect(tradeLinks(page).nth(2)).toBeFocused();
+
+	await tradeLinks(page).last().click();
+	await expect(arrows).toContainText("50 of 55");
+	await arrows.getByRole("button", { name: "Next trade" }).click();
+	await expect(arrows).toContainText("51 of 55");
+	await expect(page).toHaveURL(/page=2/);
+	await expect(tradeLinks(page)).toHaveCount(5);
+	await expect(tradeLinks(page).first()).toHaveAttribute(
+		"aria-current",
+		"true",
+	);
+
+	await tradeLinks(page).first().focus();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/trades\/\d+\?.*sort=symbol/);
+	await page.goBack();
+	await expect(arrows).toContainText("51 of 55");
+	await panel.getByRole("button", { name: "Close trade" }).click();
+	await expect(panel).toHaveCount(0);
+});

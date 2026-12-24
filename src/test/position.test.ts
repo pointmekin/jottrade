@@ -429,7 +429,7 @@ describe("partlyClosedLabel", () => {
 				quantity: "1",
 				closedQuantity: "0.5",
 			}),
-		).toBe("Partly closed · 0.5 of 1.0 open");
+		).toBe("Partly closed, 0.5 of 1.0 open");
 	});
 
 	it("gives nothing for a closed trade or an open trade with no exit", () => {

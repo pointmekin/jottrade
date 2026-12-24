@@ -3,11 +3,14 @@ import type { Page } from "@playwright/test";
 import {
 	expect,
 	open,
+	openImport,
 	openTradeDetails,
+	openTradePage,
 	SEED_PASSWORD,
 	SeedUser,
 	signIn,
 	test,
+	tradeRow,
 } from "./support";
 
 const CSV = new URL("fixtures/exness-trades.csv", import.meta.url).pathname;
@@ -17,7 +20,7 @@ const PARTIAL_CLOSE_CSV = new URL(
 ).pathname;
 
 async function previewImport(page: Page, file = CSV) {
-	await page.getByRole("button", { name: "Import CSV" }).click();
+	await openImport(page);
 	const dialog = page.getByRole("dialog", { name: "Import journal data" });
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles(file);
@@ -26,7 +29,7 @@ async function previewImport(page: Page, file = CSV) {
 
 async function previewUndo(page: Page) {
 	await open(page, "/trades");
-	await page.getByRole("button", { name: "Import CSV" }).click();
+	await openImport(page);
 	await page.getByRole("link", { name: "Import history and undo" }).click();
 	const history = page.getByRole("region", { name: "Your data" });
 	await history
@@ -45,8 +48,8 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 }) => {
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades?period=all");
-	const eurusd = page.getByRole("link", { name: /EURUSD/ });
-	const gbpusd = page.getByRole("link", { name: /GBPUSD/ });
+	const eurusd = tradeRow(page, "EURUSD");
+	const gbpusd = tradeRow(page, "GBPUSD");
 
 	const first = await previewImport(page);
 	await expect(first.getByText("2 source records · 2 insert")).toBeVisible();
@@ -68,15 +71,15 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await expect(gbpusd).toHaveCount(1);
 
 	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.getByRole("button", { name: "Columns and order" }).click();
+	await page.getByRole("menuitemcheckbox", { name: "More columns" }).click();
 	await expect(eurusd.getByText("1.1 USD", { exact: true })).toBeVisible();
 	await expect(eurusd.getByText("1.105 USD", { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole("columnheader", { name: "Entry", exact: true }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 375, height: 812 });
-	await expect(eurusd.getByText("1.1 USD", { exact: true })).toBeVisible();
-	await expect(eurusd.getByText("1.105 USD", { exact: true })).toBeVisible();
-	await gbpusd.click();
+	await openTradePage(page, gbpusd);
 	await openTradeDetails(page);
 	const fills = page.getByRole("listitem").filter({ hasText: "Price" });
 	await expect(fills.getByText("1.3 USD", { exact: true })).toBeVisible();
@@ -86,7 +89,7 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 test("a CSV from another broker gets specific guidance", async ({ page }) => {
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades");
-	await page.getByRole("button", { name: "Import CSV" }).click();
+	await openImport(page);
 	const dialog = page.getByRole("dialog", { name: "Import journal data" });
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles({
@@ -106,7 +109,7 @@ test("a partial close groups into one position only after the user confirms", as
 	test.slow();
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades?period=all");
-	const audusd = page.getByRole("link", { name: /AUDUSD/ });
+	const audusd = tradeRow(page, "AUDUSD");
 
 	const preview = await previewImport(page, PARTIAL_CLOSE_CSV);
 	await expect(preview.getByText("2 source records · 2 insert")).toBeVisible();
@@ -128,7 +131,7 @@ test("a partial close groups into one position only after the user confirms", as
 	).toHaveCount(2);
 
 	await open(page, "/trades?period=all&symbol=AUDUSD");
-	await audusd.click();
+	await openTradePage(page, audusd);
 	await openTradeDetails(page);
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
 	await page.getByRole("button", { name: "Ungroup" }).click();
@@ -147,7 +150,7 @@ test("a partial close groups into one position only after the user confirms", as
 		.click();
 	await expect(eligible.getByText(/· undone$/)).toBeVisible();
 	await open(page, "/trades?period=all");
-	await expect(page.getByRole("tab", { name: "Trades" })).toBeVisible();
+	await expect(page.getByRole("table", { name: "Trades" })).toBeVisible();
 	await expect(audusd).toHaveCount(0);
 });
 
@@ -163,7 +166,7 @@ test("an adjustment is imported, found under its account and undone", async ({
 	});
 	expect(signUp.ok()).toBe(true);
 	await open(page, "/trades");
-	await page.getByRole("button", { name: "Import CSV" }).click();
+	await openImport(page);
 	const dialog = page.getByRole("dialog", { name: "Import journal data" });
 	await dialog.getByRole("tab", { name: "Adjustment CSV" }).click();
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();

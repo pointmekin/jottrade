@@ -1,14 +1,11 @@
-// @vitest-environment jsdom
-
-import { fireEvent, render, screen } from "@testing-library/react";
 import { sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
-import { JournalTable } from "@/components/journal/JournalTable";
 import { tradeOrder } from "@/db/trade-filter";
 import { journalSearchSchema, toTradeQuery } from "@/lib/journal-search";
 import {
-	isDefaultTradeSort,
+	describeTradeSort,
+	isDaySort,
 	nextTradeSort,
 	SortDirection,
 	sortedTradeFilterSchema,
@@ -16,7 +13,6 @@ import {
 } from "@/lib/trade-sort";
 
 vi.mock("@/db", () => ({ db: {} }));
-vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 
 const orderSql = (...order: ReturnType<typeof tradeOrder>) =>
 	new PgDialect().sqlToQuery(sql.join(order, sql`, `)).sql;
@@ -48,9 +44,9 @@ describe("tradeOrder", () => {
 		);
 	});
 
-	it("defaults to newest entry first and rejects a field outside the allow-list", () => {
+	it("defaults to the newest day first and rejects a field outside the allow-list", () => {
 		expect(sortedTradeFilterSchema.parse({ portfolioId: 1 })).toMatchObject({
-			sort: TradeSortField.EntryDate,
+			sort: TradeSortField.Day,
 			dir: SortDirection.Desc,
 		});
 		expect(
@@ -84,40 +80,16 @@ describe("sort in the journal URL", () => {
 		expect(nextTradeSort(current, TradeSortField.ReturnPercent).dir).toBe(
 			SortDirection.Desc,
 		);
-		expect(isDefaultTradeSort(current)).toBe(false);
-		expect(
-			isDefaultTradeSort({
-				sort: TradeSortField.EntryDate,
-				dir: SortDirection.Desc,
-			}),
-		).toBe(true);
+		expect(isDaySort(current)).toBe(false);
+		expect(describeTradeSort(current)).toBe("result, largest first");
 	});
-});
 
-describe("sortable journal headers", () => {
-	it("marks the sorted column and sorts another column from the keyboard", () => {
-		const onSortChange = vi.fn();
-		render(
-			<JournalTable
-				entries={[]}
-				sort={{
-					current: { sort: TradeSortField.NetPnl, dir: SortDirection.Desc },
-					onSortChange,
-				}}
-			/>,
-		);
-
-		const pnlHeader = screen.getByRole("columnheader", { name: /Net P&L/ });
-		expect(pnlHeader.getAttribute("aria-sort")).toBe("descending");
-		expect(
-			screen
-				.getByRole("columnheader", { name: /Symbol/ })
-				.getAttribute("aria-sort"),
-		).toBeNull();
-
-		const symbolSort = screen.getByRole("button", { name: "Sort by symbol" });
-		symbolSort.focus();
-		fireEvent.click(symbolSort);
-		expect(onSortChange).toHaveBeenCalledWith(TradeSortField.Symbol);
+	it("keeps open and pending trades above the days in both directions", () => {
+		for (const dir of Object.values(SortDirection))
+			expect(
+				orderSql(...tradeOrder({ sort: TradeSortField.Day, dir })),
+			).toMatch(
+				/^case "trades"\."status" when \$1 then 0 when \$2 then 1 else 2 end asc, case/,
+			);
 	});
 });

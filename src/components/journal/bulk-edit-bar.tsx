@@ -20,7 +20,7 @@ import {
 import { useBulkEdit } from "@/hooks/use-bulk-edit";
 import { useGroupBrokerRows } from "@/hooks/use-group-positions";
 import { QueryKey } from "@/lib/query-keys";
-import { TradeConfidence } from "@/lib/trade";
+import { TRADE_CONFIDENCE_LABEL, TradeConfidence } from "@/lib/trade";
 import {
 	BULK_EDIT_LIMIT,
 	BulkTradeAction,
@@ -32,6 +32,8 @@ interface BulkEditBarProps {
 	selectedIds: number[];
 	matchingTotal: number;
 	isSelectingAll: boolean;
+	/** Not set when the whole page is selected. */
+	onSelectPage?: () => void;
 	onSelectAllMatching: () => void;
 	onClear: () => void;
 }
@@ -73,7 +75,8 @@ function SelectAllMatching({
 			disabled={isLoading}
 			onClick={onSelect}
 		>
-			{isLoading ? "Selecting…" : `Select all ${total} matching`}
+			{isLoading ? "Selecting…" : `Select all ${total}`}
+			{!isLoading && <span className="max-md:sr-only"> matching</span>}
 		</Button>
 	);
 }
@@ -82,6 +85,7 @@ export function BulkEditBar({
 	selectedIds,
 	matchingTotal,
 	isSelectingAll,
+	onSelectPage,
 	onSelectAllMatching,
 	onClear,
 }: BulkEditBarProps) {
@@ -97,24 +101,41 @@ export function BulkEditBar({
 	// starts again rather than keep trades the user can no longer see.
 	const apply = (change: BulkTradeChange) =>
 		edit.mutate({ tradeIds: selectedIds, change }, { onSettled: onClear });
-	const isBusy = edit.isPending || group.isPending;
+	const isBusy = edit.isPending || group.isPending || count === 0;
 
 	return (
 		<section
 			aria-label="Bulk edit selected trades"
-			className="sticky bottom-20 z-20 md:bottom-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out"
+			className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
 		>
-			<div className="rounded-lg border bg-card flex flex-wrap items-center gap-1 bg-popover px-3 py-2 shadow-lg">
+			<div className="flex min-h-12 flex-wrap items-center gap-1 py-1.5">
 				<p className="mr-1 text-sm font-medium" aria-live="polite">
 					<span className="tabular-nums">{count}</span> selected
 				</p>
+				{onSelectPage && (
+					<Button
+						variant="link"
+						size="sm"
+						className="px-1 @2xl:hidden"
+						onClick={onSelectPage}
+					>
+						Select this page
+					</Button>
+				)}
 				<SelectAllMatching
 					count={count}
 					total={matchingTotal}
 					isLoading={isSelectingAll}
 					onSelect={onSelectAllMatching}
 				/>
-				<div className="ml-auto flex flex-wrap items-center gap-0.5">
+				<ActionButton
+					aria-label="Clear selection"
+					className="ml-auto md:order-last md:ml-0"
+					onClick={onClear}
+				>
+					<X className="size-3.5" />
+				</ActionButton>
+				<div className="-mx-1 flex w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] md:mx-0 md:ml-auto md:w-auto md:flex-wrap">
 					<TagPicker
 						align="end"
 						selectedIds={[]}
@@ -185,7 +206,7 @@ export function BulkEditBar({
 										apply({ action: BulkTradeAction.SetConfidence, confidence })
 									}
 								>
-									{confidence}
+									{TRADE_CONFIDENCE_LABEL[confidence]}
 								</DropdownMenuItem>
 							))}
 							<DropdownMenuSeparator />
@@ -215,9 +236,6 @@ export function BulkEditBar({
 							<Layers className="size-3.5" /> Group as one position
 						</ActionButton>
 					)}
-					<ActionButton aria-label="Clear selection" onClick={onClear}>
-						<X className="size-3.5" />
-					</ActionButton>
 				</div>
 			</div>
 		</section>

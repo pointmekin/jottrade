@@ -177,16 +177,23 @@ describe.skipIf(!verifyUrl)("Binance sync on the seeded database", () => {
 		const { loadArchiveTables } = await import("@/db/journal-archive");
 		const { loadAccountHistory } = await import("@/db/account-history");
 		const { connectionId, portfolioId } = await connect();
+		const readList = () => getTrades({ data: { portfolioId } });
 		const read = async () => ({
-			trades: await getTrades({ data: { portfolioId } }),
+			// The row of an open trade shows its floating result. No total has it.
+			list: await readList().then(({ trades, ...totals }) => ({
+				...totals,
+				trades: trades.map((trade) => ({ ...trade, floatingResult: null })),
+			})),
 			analytics: await getAnalytics({ data: { portfolioId } }),
 			history: await loadAccountHistory(session.userId, portfolioId),
 			archive: await loadArchiveTables(session.userId),
 		});
 		const before = await read();
+		const rows = (await readList()).trades;
 		account.marks.set("ETHUSDT", "98765");
 		await sync(connectionId);
 		expect(await read()).toEqual(before);
+		expect((await readList()).trades).not.toEqual(rows);
 	});
 
 	it("removes the price when the position closes", async () => {

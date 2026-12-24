@@ -1,7 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
-import { expect, open, SEED_PASSWORD, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	open,
+	openTradePage,
+	SEED_PASSWORD,
+	SeedUser,
+	signIn,
+	test,
+	tradeRow,
+} from "./support";
 
 const PAGES = ["Home", "Trades", "Calendar", "Strategies", "Reviews"];
 const LAST_ACCOUNT = "Account 15 with a name long enough to need a second line";
@@ -51,17 +60,15 @@ test("an old address opens the new page with every search param and the hash", a
 	).toBeVisible();
 
 	await open(page, "/journal?view=trades&page=1&symbol=AAPL&utm=mail");
-	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Trades", exact: true }),
+	).toBeVisible();
 	await expect(page).toHaveURL(
 		/\/trades\?view=trades&page=1&symbol=AAPL&utm=mail/,
 	);
-	await expect(page.getByRole("tab", { name: "Trades" })).toHaveAttribute(
-		"aria-selected",
-		"true",
-	);
 
 	await open(page, "/trades?period=all");
-	await page.getByRole("link", { name: /AAPL/ }).first().click();
+	await openTradePage(page, tradeRow(page, "AAPL").first());
 	await expect(page).toHaveURL(/\/trades\/\d+(\?|$)/);
 	const { pathname } = new URL(page.url());
 	await open(page, `${pathname.replace("/trades/", "/journal/")}?utm=mail`);

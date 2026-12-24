@@ -1,5 +1,12 @@
 import type { Locator } from "@playwright/test";
-import { expect, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	expectListTotal,
+	open,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 // Alice Main USD (scripts/db/seed-trades.ts) has closed trades for Breakout,
 // Mean Reversion and no strategy. No spec writes Alice's trades.
@@ -23,9 +30,7 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expect(page).toHaveURL(/\/trades\?.*setupId=/);
 	await expect(page).toHaveURL(/status=CLOSED/);
 	await expect(page.getByText("Strategy: Breakout")).toBeVisible();
-	await expect(
-		page.getByText(new RegExp(`, ${strategyCount} closed, net P&L`)),
-	).toBeVisible();
+	await expectListTotal(page, strategyCount);
 
 	await open(page, "/home?period=all");
 	await page.getByRole("tab", { name: "Symbol" }).click();
@@ -36,7 +41,5 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expect(page).toHaveURL(/symbol=AAPL/);
 	await expect(page).toHaveURL(/symbolMatch=exact/);
 	await expect(page.getByText("Symbol is AAPL")).toBeVisible();
-	await expect(
-		page.getByText(new RegExp(`, ${symbolCount} closed, net P&L`)),
-	).toBeVisible();
+	await expectListTotal(page, symbolCount);
 });

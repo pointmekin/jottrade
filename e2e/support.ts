@@ -60,6 +60,47 @@ export async function openTradeDetails(page: Page) {
 	await expect(line).toHaveAttribute("aria-expanded", "true");
 }
 
+/** The trades of the list, from the top. A day heading can hold a link too. */
+export const tradeLinks = (page: Page) => page.locator("[data-trade-link]");
+
+/** The row of a trade by its symbol. */
+export const tradeRow = (page: Page, symbol: string) =>
+	page
+		.getByRole("table", { name: "Trades" })
+		.getByRole("row", { name: new RegExp(symbol) });
+
+/** The trade next to the list, in a window of 1024px or more. */
+export const tradePanel = (page: Page) =>
+	page.getByRole("complementary", { name: "Trade", exact: true });
+
+/** Opens the page of a trade in the list. A wide window shows it next to the list first. */
+export async function openTradePage(page: Page, link: Locator) {
+	await link.click();
+	if ((page.viewportSize()?.width ?? 0) >= 1024)
+		await tradePanel(page).getByRole("link", { name: "Open trade" }).click();
+	await expect(page).toHaveURL(/\/trades\/\d+/);
+}
+
+export async function openImport(page: Page) {
+	await page.getByRole("button", { name: "Import and export" }).click();
+	await page.getByRole("menuitem", { name: "Import CSV" }).click();
+}
+
+/** The total of the Trades list: "3 trades, 1 closed" and "+$15.80". */
+export async function expectListTotal(
+	page: Page,
+	closed: number,
+	result?: string,
+) {
+	await expect(
+		page.getByText(new RegExp(`^\\d+ trades?, ${closed} closed$`)),
+	).toBeVisible();
+	if (result) await expect(listResult(page)).toContainText(result);
+}
+
+export const listResult = (page: Page) =>
+	page.locator("p", { hasText: "Result of the closed trades" });
+
 /** "+$1,234.50" → 1234.5 */
 export function money(text: string): number {
 	const value = Number(text.replaceAll(/[^0-9.-]/g, ""));
