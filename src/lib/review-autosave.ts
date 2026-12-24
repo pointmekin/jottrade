@@ -168,6 +168,20 @@ export class ReviewAutosave<T extends object> {
 		}
 		if (this.state.status === "local") await this.flush();
 	}
+	/** Sends what is not saved yet, and answers when nothing is on its way. */
+	settle() {
+		void this.flush();
+		return new Promise<AutosaveState<T>>((resolve) => {
+			const settleNow = () => {
+				const { status } = this.state;
+				if (status === "local" || status === "saving") return;
+				stop();
+				resolve(this.state);
+			};
+			const stop = this.subscribe(settleNow);
+			settleNow();
+		});
+	}
 	reconcile(server: RevisionedFields<T>) {
 		if (this.inFlight || server.revision < this.state.revision) return;
 		if (

@@ -1,0 +1,1 @@
+ALTER TABLE "review_periods" ADD COLUMN "commitment_kept" boolean;

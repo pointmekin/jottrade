@@ -50,6 +50,8 @@ export const reviewPeriods = pgTable(
 		commitmentReflection: text("commitment_reflection").default("").notNull(),
 		previousReviewId: integer("previous_review_id"),
 		previousCommitmentSnapshot: text("previous_commitment_snapshot"),
+		/** Whether the trader kept `previousCommitmentSnapshot`. Null is no answer. */
+		commitmentKept: boolean("commitment_kept"),
 		revision: integer("revision").default(0).notNull(),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()

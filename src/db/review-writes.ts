@@ -12,16 +12,23 @@ import { reviewPeriod } from "@/lib/review-period";
 import { reviewSignatureCheck, reviewSourceWrites } from "./review-write-sql";
 import { readReview, reviewAccount } from "./reviews";
 
+const SAVE_ATTEMPTS = 3;
+const CHANGED =
+	"This review or its sources changed elsewhere. Your draft is kept. Reload to resolve.";
+
+type ReviewInput = {
+	portfolioId: number;
+	kind: ReviewKind;
+	start: string;
+	expectedRevision: number;
+	fields: ReviewFields;
+	complete: boolean;
+};
+
 export async function saveReview(
 	userId: string,
-	data: {
-		portfolioId: number;
-		kind: ReviewKind;
-		start: string;
-		expectedRevision: number;
-		fields: ReviewFields;
-		complete: boolean;
-	},
+	data: ReviewInput,
+	attempt = 1,
 ) {
 	const review = await readReview(userId, data);
 	if (review.window.periodStart !== data.start)
@@ -30,14 +37,30 @@ export async function saveReview(
 		throw new Error(
 			"The account currency differs from this saved review. Restore its original currency before completing it.",
 		);
-	const { window, sources } = review;
+	const saved = await writeReview(userId, data, review);
+	if (saved) return { revision: saved.revision, fields: data.fields };
+	// The notes and mistakes of the trades save from the same page. A draft that lost
+	// only against them is not in conflict; a completion must show the trader the change.
+	const isSameDraft =
+		review.revision === data.expectedRevision &&
+		review.period?.status !== ReviewStatus.Complete;
+	if (data.complete || !isSameDraft || attempt === SAVE_ATTEMPTS)
+		throw new Error(CHANGED);
+	return saveReview(userId, data, attempt + 1);
+}
+async function writeReview(
+	userId: string,
+	data: ReviewInput,
+	review: Awaited<ReturnType<typeof readReview>>,
+) {
+	const { window, sources, promise } = review;
 	const value = data.fields;
 	const status = data.complete ? ReviewStatus.Complete : ReviewStatus.Draft;
 	const statement = sql`with saved as (
  insert into review_periods(user_id,portfolio_id,kind,status,period_start,period_end_exclusive,timezone_snapshot,week_starts_on_snapshot,currency_snapshot,intent,execution,lesson,next_action,notes,commitment_reflection,previous_review_id,previous_commitment_snapshot,revision,result_snapshot,completed_at)
- select ${userId},${data.portfolioId},${data.kind},${status},${window.periodStart}::date,${window.periodEndExclusive}::date,${window.timezoneSnapshot},${review.weekStartsOn},${review.currency},${value.intent},${value.execution},${value.lesson},${value.nextAction},${value.notes},${value.commitmentReflection},${review.previousReviewId},${review.previousCommitment},1,${data.complete ? JSON.stringify(sources.results) : null}::jsonb,case when ${data.complete} then now() else null end
+ select ${userId},${data.portfolioId},${data.kind},${status},${window.periodStart}::date,${window.periodEndExclusive}::date,${window.timezoneSnapshot},${review.weekStartsOn},${review.currency},${value.intent},${value.execution},${value.lesson},${value.nextAction},${value.notes},${value.commitmentReflection},${promise?.reviewId ?? null},${promise?.text ?? null},1,${data.complete ? JSON.stringify(sources.results) : null}::jsonb,case when ${data.complete} then now() else null end
  where ${data.expectedRevision === 0 || Boolean(review.period)} and exists(select 1 from portfolios where id=${data.portfolioId} and user_id=${userId} and coalesce(currency,'USD')=${review.liveCurrency}) and ${reviewSignatureCheck(userId, data.portfolioId, review)}
- on conflict(portfolio_id,kind,period_start) do update set intent=excluded.intent,execution=excluded.execution,lesson=excluded.lesson,next_action=excluded.next_action,notes=excluded.notes,commitment_reflection=excluded.commitment_reflection,status=excluded.status,revision=review_periods.revision+1,updated_at=now(),result_snapshot=coalesce(excluded.result_snapshot,review_periods.result_snapshot),completed_at=excluded.completed_at
+ on conflict(portfolio_id,kind,period_start) do update set intent=excluded.intent,execution=excluded.execution,lesson=excluded.lesson,next_action=excluded.next_action,notes=excluded.notes,commitment_reflection=excluded.commitment_reflection,previous_review_id=case when review_periods.commitment_kept is null then excluded.previous_review_id else review_periods.previous_review_id end,previous_commitment_snapshot=case when review_periods.commitment_kept is null then excluded.previous_commitment_snapshot else review_periods.previous_commitment_snapshot end,status=excluded.status,revision=review_periods.revision+1,updated_at=now(),result_snapshot=coalesce(excluded.result_snapshot,review_periods.result_snapshot),completed_at=excluded.completed_at
  where review_periods.user_id=${userId} and review_periods.revision=${data.expectedRevision} and review_periods.status=${ReviewStatus.Draft}
  returning id,revision
  ), ${reviewSourceWrites(review, data.complete)} select revision from saved`;
@@ -53,12 +76,7 @@ export async function saveReview(
 		),
 		db.execute<{ revision: number }>(statement),
 	]);
-	const saved = result[3].rows[0];
-	if (!saved)
-		throw new Error(
-			"This review or its sources changed elsewhere. Your draft is kept. Reload to resolve.",
-		);
-	return { revision: saved.revision, fields: value };
+	return result[3].rows.at(0);
 }
 export async function reopenReview(
 	userId: string,

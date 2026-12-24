@@ -1,20 +1,10 @@
-import {
-	and,
-	asc,
-	desc,
-	eq,
-	getTableColumns,
-	inArray,
-	lte,
-	sql,
-} from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { toDayKey } from "@/lib/date";
 import {
 	EMPTY_REVIEW_FIELDS,
 	isReviewDay,
-	ReviewKind,
-	ReviewStatus,
+	type ReviewKind,
 	type ReviewWindow,
 	reviewFills,
 	summarizeReview,
@@ -28,6 +18,7 @@ import {
 } from "@/lib/review-execution-fingerprint";
 import { reviewPeriod } from "@/lib/review-period";
 import { reviewImportHistory } from "./review-import-history";
+import { promiseOf } from "./review-promise";
 import {
 	cashFlows,
 	portfolios,
@@ -66,8 +57,24 @@ export async function reviewAccount(userId: string, portfolioId: number) {
 	if (!account) throw new Error("Account not found.");
 	if (!account.reviewTimezone)
 		throw new Error("Choose your review timezone first.");
-	return account;
+	return { ...account, reviewTimezone: account.reviewTimezone };
 }
+/** The fields of a trade that the review can change, with the revision they need. */
+const toRecord = (trade: typeof trades.$inferSelect) => ({
+	id: trade.id,
+	symbol: trade.symbol,
+	side: trade.side,
+	status: trade.status,
+	entryDate: trade.entryDate,
+	exitDate: trade.exitDate,
+	entryPrice: trade.entryPrice,
+	exitPrice: trade.exitPrice,
+	quantity: trade.quantity,
+	netPnl: trade.netPnl,
+	returnPercent: trade.returnPercent,
+	mistake: trade.mistake,
+	editRevision: trade.editRevision,
+});
 export async function loadReviewSources(
 	userId: string,
 	portfolioId: number,
@@ -126,6 +133,7 @@ export async function loadReviewSources(
 			exitDate: trade.exitDate?.toISOString() ?? null,
 			netPnl: trade.netPnl,
 			notes: trade.notes,
+			mistake: trade.mistake,
 			executionFacts: reviewExecutionFacts(trade),
 			executionFingerprint: await currentExecutionFingerprint(
 				trade,
@@ -151,50 +159,40 @@ export async function loadReviewSources(
 	]);
 	return {
 		trades: tradeSnapshots,
+		records: selectedTrades.map(toRecord),
 		flows: flowSnapshots,
 		tradeSignatures: selectedTrades.map((t) => [t.id, t.lockHash]),
 		flowSignatures: selectedFlows.map((f) => [f.id, f.lockHash]),
 		results: summarizeReview(tradeSnapshots, flowSnapshots),
 	};
 }
-export async function readReview(
-	userId: string,
-	scope: { portfolioId: number; kind: ReviewKind; start: string },
-) {
-	const [account, [existing]] = await Promise.all([
-		reviewAccount(userId, scope.portfolioId),
-		db
-			.select()
-			.from(reviewPeriods)
-			.where(
-				and(
-					eq(reviewPeriods.userId, userId),
-					eq(reviewPeriods.portfolioId, scope.portfolioId),
-					eq(reviewPeriods.kind, scope.kind),
-					eq(reviewPeriods.periodStart, scope.start),
-				),
-			),
-	]);
-	const window = existing ?? {
-		...reviewPeriod(scope.start, scope.kind, account.reviewWeekStartsOn),
-		timezoneSnapshot: account.reviewTimezone,
-	};
-	const sourcesPromise = loadReviewSources(userId, scope.portfolioId, window);
-	const previousPromise = db
+type ReviewScope = { portfolioId: number; kind: ReviewKind; start: string };
+export async function findReview(userId: string, scope: ReviewScope) {
+	const [review] = await db
 		.select()
 		.from(reviewPeriods)
 		.where(
 			and(
 				eq(reviewPeriods.userId, userId),
 				eq(reviewPeriods.portfolioId, scope.portfolioId),
-				eq(reviewPeriods.kind, ReviewKind.Weekly),
-				eq(reviewPeriods.status, ReviewStatus.Complete),
-				lte(reviewPeriods.periodEndExclusive, window.periodStart),
+				eq(reviewPeriods.kind, scope.kind),
+				eq(reviewPeriods.periodStart, scope.start),
 			),
-		)
-		.orderBy(desc(reviewPeriods.periodStart))
-		.limit(1);
-	const linksPromise = existing
+		);
+	return review as typeof review | undefined;
+}
+export async function readReview(userId: string, scope: ReviewScope) {
+	const [account, existing] = await Promise.all([
+		reviewAccount(userId, scope.portfolioId),
+		findReview(userId, scope),
+	]);
+	const window = existing ?? {
+		...reviewPeriod(scope.start, scope.kind, account.reviewWeekStartsOn),
+		timezoneSnapshot: account.reviewTimezone,
+	};
+	const sourcesRead = loadReviewSources(userId, scope.portfolioId, window);
+	const promiseRead = promiseOf(userId, scope, window.periodStart, existing);
+	const linksRead = existing
 		? Promise.all([
 				db
 					.select()
@@ -206,10 +204,10 @@ export async function readReview(
 					.where(eq(reviewSourceCashFlows.reviewId, existing.id)),
 			])
 		: Promise.resolve([[], []] as const);
-	const [sources, [previous], [tradeLinks, flowLinks]] = await Promise.all([
-		sourcesPromise,
-		previousPromise,
-		linksPromise,
+	const [sources, promise, [tradeLinks, flowLinks]] = await Promise.all([
+		sourcesRead,
+		promiseRead,
+		linksRead,
 	]);
 	const importChanges = await reviewImportHistory(
 		userId,
@@ -235,12 +233,8 @@ export async function readReview(
 		revision: existing?.revision ?? 0,
 		currency: existing?.currencySnapshot ?? account.currency ?? "USD",
 		liveCurrency: account.currency ?? "USD",
-		previousCommitment: existing
-			? existing.previousCommitmentSnapshot
-			: (previous?.nextAction ?? null),
-		previousReviewId: existing
-			? existing.previousReviewId
-			: (previous?.id ?? null),
+		promise,
+		commitmentKept: existing?.commitmentKept ?? null,
 		sources,
 		tradeLinks,
 		flowLinks,
