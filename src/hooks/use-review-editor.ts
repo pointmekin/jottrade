@@ -98,6 +98,9 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 			throw error;
 		});
 		// Another day and back must open on this text, not on the text from before it.
+		// A read that started before this save would put the old text back.
+		const wasReading = queryClient.isFetching({ queryKey }) > 0;
+		await queryClient.cancelQueries({ queryKey });
 		queryClient.setQueryData<Review>(queryKey, (cached) =>
 			cached && cached.revision <= saved.revision
 				? {
@@ -107,6 +110,7 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 					}
 				: cached,
 		);
+		if (wasReading) void queryClient.invalidateQueries({ queryKey });
 		return saved;
 	};
 	const autosave = useReviewAutosave(
@@ -187,7 +191,9 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 		},
 	});
 
-	return { isComplete, autosave, finish, reopen, answer };
+	// Offline, the review is not finished yet, so the trader can keep writing.
+	const isFinishing = finish.isPending && !finish.isPaused;
+	return { isComplete, isFinishing, autosave, finish, reopen, answer };
 }
 
 export type ReviewEditorState = ReturnType<typeof useReviewEditor>;

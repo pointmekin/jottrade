@@ -24,10 +24,11 @@ import {
 	type RuleComplianceResult,
 } from "@/server/riskRuleActions";
 
+const finishing = vi.hoisted(() => ({ isPending: false, isPaused: false }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-query")>()),
 	useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-	useMutation: () => ({ isPending: false, isError: false, mutate: vi.fn() }),
+	useMutation: () => ({ ...finishing, isError: false, mutate: vi.fn() }),
 }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({
@@ -60,7 +61,7 @@ vi.mock("@/server/reviewActions", () => ({
 	answerReviewPromise: vi.fn(),
 }));
 vi.mock("@/components/journal/trade-review-annotation", () => ({
-	TradeReviewAnnotation: () => <p>Note of the trade</p>,
+	TradeReviewAnnotation: () => <textarea aria-label="Your note" />,
 }));
 vi.mock("@/components/journal/trade-mistakes", () => ({
 	TradeMistakes: () => <p>Mistakes of the trade</p>,
@@ -383,6 +384,34 @@ describe("the review column", () => {
 		expect(screen.queryByText("Source records")).toBeNull();
 	});
 
+	it("locks the text while the review finishes, and not while it waits for the network", () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(null);
+		const open = openReview(DAY);
+		const trade = {
+			id: 7,
+			symbol: "EURUSD",
+			side: "LONG",
+			entryDate: "2026-10-09T13:25:00.000Z",
+		};
+		const review = {
+			...open,
+			// The mocked answer mutation has the same state, so there is no promise here.
+			sources: { ...open.sources, trades: [trade], records: [] },
+		} as unknown as Shown;
+		const isLocked = () => [
+			screen.getByLabelText("Your note").closest("fieldset")?.disabled,
+			answerOf(LABELS.intent)?.readOnly,
+		];
+		finishing.isPending = true;
+		renderEditor(review, ReviewKind.Daily, false);
+		expect(isLocked()).toEqual([true, true]);
+		cleanup();
+		finishing.isPaused = true;
+		renderEditor(review, ReviewKind.Daily, false);
+		expect(isLocked()).toEqual([false, false]);
+		Object.assign(finishing, { isPending: false, isPaused: false });
+	});
+
 	it("shows the frozen facts of a finished review and what changed since", () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(null);
 		const frozen = {
@@ -417,7 +446,7 @@ describe("the review column", () => {
 		expect(trade.textContent).toContain("Waited for the retest.");
 		expect(trade.textContent).toContain("Early Exit");
 		expect(trade.textContent).toContain("Changed since. Now +$80.00.");
-		expect(screen.queryByText("Note of the trade")).toBeNull();
+		expect(screen.queryByLabelText("Your note")).toBeNull();
 		expect(screen.getByText(/This review keeps the old facts/)).toBeTruthy();
 	});
 });
