@@ -43,6 +43,11 @@ test("Enter pressed before the results still opens the first one", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Alice);
+	// Slow answers, so Enter comes before the accounts too.
+	await page.route("**/_serverFn/**", async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		await route.continue();
+	});
 	await openPanel(page, "/calendar");
 	await field(page).fill("leap day");
 	await page.keyboard.press("Enter");
