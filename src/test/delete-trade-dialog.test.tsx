@@ -84,6 +84,7 @@ describe("DeleteTradeDialog", () => {
 		expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(
 			[
 				["review-period"],
+				["review-list"],
 				["review-queue"],
 				["trade-review-annotation"],
 				["import-batches"],

@@ -1,10 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
+import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
+import { NotebookPen } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 import { AppPageHeader } from "@/components/app-page-header";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
+import { PeriodStrip } from "@/components/period/period-strip";
 import { ReviewEditor } from "@/components/reviews/review-editor";
+import { ReviewHeading } from "@/components/reviews/review-heading";
+import {
+	ReviewList,
+	ReviewQueueButton,
+} from "@/components/reviews/review-list";
 import {
 	ReviewPreferences,
 	useReviewPreferences,
@@ -12,156 +19,123 @@ import {
 import { ReviewTradeQueue } from "@/components/reviews/review-trade-queue";
 import { ReviewsSkeleton } from "@/components/reviews/reviews-skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@/components/ui/sheet";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { reviewPeriodKey } from "@/hooks/use-review-editor";
+import { useReviewList } from "@/hooks/use-review-list";
 import { useReviewRouteAccount } from "@/hooks/use-review-route-account";
 import { authClient } from "@/lib/auth-client";
-import { nextDayKey, previousDayKey, toDayKey } from "@/lib/date";
-import { QueryKey } from "@/lib/query-keys";
+import { toDayKey } from "@/lib/date";
+import { scopeSearchSchema, toPeriodSearch } from "@/lib/journal-search";
 import { ReviewKind } from "@/lib/review";
+import { rowOfReview } from "@/lib/review-list";
 import {
-	formatReviewPeriod,
 	reviewDaySchema,
+	reviewHeading,
 	reviewPeriod,
+	shiftReviewDay,
 } from "@/lib/review-period";
+import { cn } from "@/lib/utils";
 import { getReviewPeriod } from "@/server/reviewActions";
 
+const periodSearchSchema = scopeSearchSchema.pick({
+	period: true,
+	dateFrom: true,
+	dateTo: true,
+});
+
 export const Route = createFileRoute("/_authenticated/reviews")({
-	validateSearch: z.object({
+	validateSearch: periodSearchSchema.extend({
 		kind: z.enum(ReviewKind).default(ReviewKind.Daily),
 		day: reviewDaySchema.optional(),
 		start: reviewDaySchema.optional(),
 		account: z.number().int().positive().optional(),
 	}),
+	search: {
+		middlewares: [retainSearchParams(periodSearchSchema.keyof().options)],
+	},
 	component: ReviewsPage,
 });
 
-const KIND_LABEL: Record<ReviewKind, string> = {
-	[ReviewKind.Daily]: "Daily",
-	[ReviewKind.Weekly]: "Weekly",
-};
+const Panel = { List: "list", Queue: "queue" } as const;
+type Panel = (typeof Panel)[keyof typeof Panel];
 
+/** The day or week in the address, its review, and the list around it. */
 function useReviewsPage() {
 	const { activeAccount } = useAccounts();
 	const { data: session } = authClient.useSession();
 	const preferences = useReviewPreferences();
-	const { kind, day, account, start: savedStart } = Route.useSearch();
+	const search = Route.useSearch();
+	const { kind } = search;
 	const navigate = Route.useNavigate();
-	const matchedAccount = useReviewRouteAccount(account);
+	const isAccountReady = useReviewRouteAccount(search.account);
 	const timezone = preferences.data?.timezone;
-	const selectedDay = day ?? toDayKey(new Date(), timezone ?? "UTC");
+	const today = toDayKey(new Date(), timezone ?? "UTC");
+	const selectedDay = search.day ?? search.start ?? today;
 	const period = reviewPeriod(
-		savedStart ?? selectedDay,
+		search.start ?? selectedDay,
 		kind,
 		preferences.data?.weekStartsOn ?? 1,
 	);
-	const start = savedStart ?? period.periodStart;
+	const start = search.start ?? period.periodStart;
 	const portfolioId = activeAccount?.id;
 	const userId = session?.user.id;
+	const isReady =
+		!!userId && portfolioId !== undefined && !!timezone && isAccountReady;
 	const query = useQuery({
-		queryKey: [QueryKey.ReviewPeriod, userId, portfolioId, kind, start],
+		queryKey: reviewPeriodKey({ userId, portfolioId, kind }, start),
 		queryFn: () =>
 			getReviewPeriod({
 				data: { portfolioId: portfolioId as number, kind, start },
 			}),
-		enabled:
-			!!userId && portfolioId !== undefined && !!timezone && matchedAccount,
+		enabled: isReady,
 	});
-	const reviewWindow = query.data?.window;
-	const periodLabel = formatReviewPeriod(
-		reviewWindow?.periodStart ?? start,
-		reviewWindow?.periodEndExclusive ?? period.periodEndExclusive,
-	);
+	const list = useReviewList(search, kind, isReady);
+	const chosen = query.data
+		? rowOfReview(query.data, today)
+		: {
+				start,
+				endExclusive: period.periodEndExclusive,
+				netPnl: null,
+				isDue: false,
+			};
+	const handleOpenReview = (nextKind: ReviewKind, day: string) => {
+		void navigate({
+			search: (previous) => ({
+				...previous,
+				kind: nextKind,
+				day,
+				start: undefined,
+				account: portfolioId,
+			}),
+			resetScroll: false,
+		});
+	};
 	return {
-		activeAccount,
 		userId,
 		portfolioId,
-		kind,
-		selectedDay,
-		periodLabel,
+		isAccountReady,
+		search,
+		navigate,
 		preferences,
 		timezone,
+		today,
+		selectedDay,
+		chosen,
 		query,
-		matchedAccount,
-		navigate,
+		list,
+		handleOpenReview,
 	};
 }
 
 type ReviewsPageState = ReturnType<typeof useReviewsPage>;
-
-function ReviewsPage() {
-	return <ReviewsContent {...useReviewsPage()} />;
-}
-
-function shiftDay(day: string, kind: ReviewKind, direction: 1 | -1) {
-	const steps = kind === ReviewKind.Weekly ? 7 : 1;
-	const step = direction === 1 ? nextDayKey : previousDayKey;
-	let next = day;
-	for (let index = 0; index < steps; index++) next = step(next);
-	return next;
-}
-
-function PeriodToolbar({
-	kind,
-	selectedDay,
-	portfolioId,
-	navigate,
-}: Pick<
-	ReviewsPageState,
-	"kind" | "selectedDay" | "portfolioId" | "navigate"
->) {
-	const go = (nextKind: ReviewKind, nextDay: string) =>
-		navigate({
-			search: { kind: nextKind, day: nextDay, account: portfolioId },
-		});
-	const unit = kind === ReviewKind.Weekly ? "week" : "day";
-	return (
-		<>
-			<Tabs
-				value={kind}
-				onValueChange={(value) => go(value as ReviewKind, selectedDay)}
-			>
-				<TabsList aria-label="Review">
-					{Object.values(ReviewKind).map((value) => (
-						<TabsTrigger key={value} value={value} className="px-3">
-							{KIND_LABEL[value]}
-						</TabsTrigger>
-					))}
-				</TabsList>
-			</Tabs>
-			<div className="flex items-center gap-1">
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={`Previous ${unit}`}
-					onClick={() => go(kind, shiftDay(selectedDay, kind, -1))}
-				>
-					<ChevronLeft className="size-4" />
-				</Button>
-				<Input
-					type="date"
-					aria-label="Date"
-					className="w-40"
-					value={selectedDay}
-					onChange={(event) => {
-						if (reviewDaySchema.safeParse(event.target.value).success)
-							go(kind, event.target.value);
-					}}
-				/>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={`Next ${unit}`}
-					onClick={() => go(kind, shiftDay(selectedDay, kind, 1))}
-				>
-					<ChevronRight className="size-4" />
-				</Button>
-			</div>
-		</>
-	);
-}
 
 function RetryAlert({
 	message,
@@ -173,26 +147,80 @@ function RetryAlert({
 	return (
 		<div
 			role="alert"
-			className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-sm"
+			className="mx-auto flex w-full max-w-[39rem] flex-wrap items-center justify-between gap-3 text-sm"
 		>
 			<p>{message}</p>
 			<Button variant="outline" size="sm" onClick={onRetry}>
-				Retry
+				Try again
 			</Button>
 		</div>
 	);
 }
 
+function ReviewColumn({
+	state,
+	onOpenList,
+}: {
+	state: ReviewsPageState;
+	onOpenList: () => void;
+}) {
+	const {
+		userId,
+		portfolioId,
+		query,
+		chosen,
+		today,
+		selectedDay,
+		handleOpenReview,
+	} = state;
+	const { kind } = state.search;
+	const [isNumbersOpen, setIsNumbersOpen] = useState(false);
+	return (
+		<div
+			className={cn(
+				"grid min-w-0 content-start gap-x-10 gap-y-0.5 xl:grid-rows-[auto_1fr]",
+				isNumbersOpen && "xl:grid-cols-[minmax(0,1fr)_20rem]",
+			)}
+		>
+			<ReviewHeading
+				title={reviewHeading(chosen, today)}
+				unit={kind === ReviewKind.Weekly ? "week" : "day"}
+				onOpenList={onOpenList}
+				onStep={(direction) =>
+					handleOpenReview(kind, shiftReviewDay(selectedDay, kind, direction))
+				}
+			/>
+			{query.isError && (
+				<RetryAlert
+					message={query.error.message}
+					onRetry={() => query.refetch()}
+				/>
+			)}
+			{query.isPending && <ReviewsSkeleton />}
+			{query.data && userId && portfolioId && state.isAccountReady && (
+				<ReviewEditor
+					key={`${userId}:${portfolioId}:${kind}:${query.data.window.periodStart}`}
+					review={query.data}
+					userId={userId}
+					portfolioId={portfolioId}
+					kind={kind}
+					isNumbersOpen={isNumbersOpen}
+					onNumbersOpenChange={setIsNumbersOpen}
+				/>
+			)}
+		</div>
+	);
+}
+
 function ReviewsBody({
-	userId,
-	portfolioId,
-	kind,
-	preferences,
-	timezone,
-	query,
-	matchedAccount,
-}: ReviewsPageState) {
+	state,
+	onOpen,
+}: {
+	state: ReviewsPageState;
+	onOpen: (panel: Panel | undefined) => void;
+}) {
 	const { hasTrades } = useOnboarding();
+	const { preferences } = state;
 	if (preferences.isError)
 		return (
 			<RetryAlert
@@ -202,11 +230,11 @@ function ReviewsBody({
 		);
 	if (preferences.isPending || hasTrades === undefined)
 		return <ReviewsSkeleton />;
-	if (!timezone)
+	if (!state.timezone)
 		return (
-			<div className="space-y-8">
+			<div className="mx-auto max-w-[39rem] space-y-4">
 				<ReviewPreferences />
-				<ReviewTradeQueue key={`${userId}:${portfolioId}`} />
+				<ReviewQueueButton onOpen={() => onOpen(Panel.Queue)} />
 			</div>
 		);
 	if (hasTrades === false)
@@ -218,41 +246,113 @@ function ReviewsBody({
 			/>
 		);
 	return (
-		<>
-			{query.isError && (
-				<RetryAlert
-					message={query.error.message}
-					onRetry={() => query.refetch()}
-				/>
-			)}
-			{query.isPending && <ReviewsSkeleton />}
-			{query.data && userId && portfolioId && matchedAccount && (
-				<ReviewEditor
-					key={`${userId}:${portfolioId}:${kind}:${query.data.window.periodStart}`}
-					review={query.data}
-					userId={userId}
-					portfolioId={portfolioId}
-					kind={kind}
-				/>
-			)}
-			{!query.isPending && (
-				<ReviewTradeQueue key={`${userId}:${portfolioId}`} />
-			)}
-		</>
+		<div className="grid gap-x-10 md:grid-cols-[11.5rem_minmax(0,1fr)]">
+			<div className="sticky top-34 -ml-2 hidden h-[calc(100dvh-11rem)] md:flex">
+				<PageList state={state} onOpenQueue={() => onOpen(Panel.Queue)} />
+			</div>
+			<ReviewColumn state={state} onOpenList={() => onOpen(Panel.List)} />
+		</div>
 	);
 }
 
-function ReviewsContent(state: ReviewsPageState) {
+function PageList({
+	state: {
+		list,
+		search,
+		chosen,
+		portfolioId,
+		today,
+		selectedDay,
+		handleOpenReview,
+	},
+	...actions
+}: {
+	state: ReviewsPageState;
+	onOpenQueue: () => void;
+	onChoose?: () => void;
+}) {
+	return (
+		<ReviewList
+			key={`${portfolioId}:${search.kind}`}
+			query={list}
+			kind={search.kind}
+			chosen={chosen}
+			portfolioId={portfolioId}
+			today={today}
+			onKindChange={(kind) => handleOpenReview(kind, selectedDay)}
+			onDayChange={(day) => handleOpenReview(search.kind, day)}
+			{...actions}
+		/>
+	);
+}
+
+function ReviewSheets({
+	state,
+	panel,
+	onOpen,
+}: {
+	state: ReviewsPageState;
+	panel: Panel | undefined;
+	onOpen: (panel: Panel | undefined) => void;
+}) {
+	const isQueue = panel === Panel.Queue;
+	return (
+		<Sheet
+			open={panel !== undefined}
+			onOpenChange={(isOpen) => {
+				if (!isOpen) onOpen(undefined);
+			}}
+		>
+			<SheetContent className={cn("gap-0", isQueue && "w-full sm:max-w-md")}>
+				<SheetHeader>
+					<SheetTitle>
+						{isQueue ? "Awaiting trade review" : "Choose what to review"}
+					</SheetTitle>
+					<SheetDescription className="sr-only">
+						{isQueue
+							? "Trades that you did not review yet."
+							: "Your days or weeks with their result."}
+					</SheetDescription>
+				</SheetHeader>
+				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4">
+					{isQueue ? (
+						<ReviewTradeQueue key={`${state.userId}:${state.portfolioId}`} />
+					) : (
+						<PageList
+							state={state}
+							onOpenQueue={() => onOpen(Panel.Queue)}
+							onChoose={() => onOpen(undefined)}
+						/>
+					)}
+				</div>
+			</SheetContent>
+		</Sheet>
+	);
+}
+
+function ReviewsPage() {
+	const state = useReviewsPage();
+	const [panel, setPanel] = useState<Panel>();
 	return (
 		<div className="app-page">
 			<AppPageHeader title="Reviews" />
+			<PeriodStrip
+				search={state.search}
+				onChange={(selection, options) =>
+					state.navigate({
+						search: (previous) => ({
+							...previous,
+							...toPeriodSearch(selection),
+						}),
+						...options,
+						resetScroll: false,
+					})
+				}
+			/>
 			<main className="page-frame">
-				<div className="toolbar mb-6">
-					<PeriodToolbar {...state} />
-					<p className="text-sm text-muted-foreground">{state.periodLabel}</p>
-				</div>
-				<ReviewsBody {...state} />
+				<ReviewsBody state={state} onOpen={setPanel} />
 			</main>
+			<ReviewSheets state={state} panel={panel} onOpen={setPanel} />
 		</div>
 	);
 }

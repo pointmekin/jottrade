@@ -1,32 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ViolationItem } from "@/components/dashboard/rules-compliance-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
-import { zonedDayBounds } from "@/lib/date";
+import { useReviewRules } from "@/hooks/use-review-rules";
 import { PeriodPreset } from "@/lib/period";
-import { QueryKey } from "@/lib/query-keys";
-import { ReviewKind } from "@/lib/review";
+import { ReviewKind, type ReviewWindow } from "@/lib/review";
 import { RULE_COMPLIANCE_ID, RULE_LABEL } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
-import {
-	getRuleCompliance,
-	type RuleComplianceResult,
-} from "@/server/riskRuleActions";
-
-type ReviewWindow = {
-	periodStart: string;
-	periodEndExclusive: string;
-	timezoneSnapshot: string;
-};
+import type { RuleComplianceResult } from "@/server/riskRuleActions";
 
 function DayViolations({ compliance }: { compliance: RuleComplianceResult }) {
 	const currency = useCurrency();
 	const { violations } = compliance;
 	return (
 		<>
-			<h2 className="font-medium">{`Rule violations this day (${violations.length})`}</h2>
+			<h3 className="font-medium">{`Rule violations this day (${violations.length})`}</h3>
 			{violations.length === 0 ? (
 				<p className="text-sm">No violations.</p>
 			) : (
@@ -53,7 +42,7 @@ function WeekViolations({
 }) {
 	return (
 		<>
-			<h2 className="font-medium">{`Rule violations this week (${compliance.violations.length})`}</h2>
+			<h3 className="font-medium">{`Rule violations this week (${compliance.violations.length})`}</h3>
 			{compliance.tallies.length === 0 ? (
 				<p className="text-sm">No violations.</p>
 			) : (
@@ -87,20 +76,11 @@ export function ReviewRuleViolations({
 	kind: ReviewKind;
 	window: ReviewWindow;
 }) {
-	const bounds = zonedDayBounds(
-		window.periodStart,
-		window.periodEndExclusive,
-		window.timezoneSnapshot,
-	);
-	const scope = { portfolioId, timeZone: window.timezoneSnapshot, ...bounds };
-	const query = useQuery({
-		queryKey: [QueryKey.RuleCompliance, scope],
-		queryFn: () => getRuleCompliance({ data: scope }),
-	});
+	const { bounds, query } = useReviewRules(portfolioId, window);
 	if (query.isPending) return <Skeleton className="h-20 w-full" />;
 	if (query.isError)
 		return (
-			<section className="rounded-lg border bg-card flex flex-wrap items-center gap-2 p-4 text-sm">
+			<section className="flex flex-wrap items-center gap-2 text-sm">
 				<p role="alert">Could not load rule violations.</p>
 				<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 					Retry
@@ -109,10 +89,7 @@ export function ReviewRuleViolations({
 		);
 	if (!query.data) return null;
 	return (
-		<section
-			aria-label="Rule violations"
-			className="rounded-lg border bg-card space-y-3 p-4"
-		>
+		<section aria-label="Rule violations" className="space-y-3">
 			{kind === ReviewKind.Weekly ? (
 				<WeekViolations compliance={query.data} bounds={bounds} />
 			) : (

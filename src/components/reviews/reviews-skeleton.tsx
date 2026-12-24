@@ -1,8 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { REVIEW_FIELDS } from "@/lib/review";
 
-const RESULT_ROWS = ["trade", "adjustments", "flows", "closed", "win"];
 const QUEUE_ROWS = ["one", "two", "three", "four"];
+const TRADES = ["one", "two"];
 
 export function QueueRowsSkeleton() {
 	return (
@@ -17,46 +16,32 @@ export function QueueRowsSkeleton() {
 	);
 }
 
-/** Mirrors the loaded review layout, so nothing moves when data arrives. */
+/** Mirrors the loaded review, so nothing moves when data arrives. */
 export function ReviewsSkeleton() {
 	return (
-		<output aria-busy="true" aria-label="Loading review" className="block">
-			<div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-				<div className="space-y-4 lg:order-last">
-					<div className="rounded-lg border bg-card space-y-4 p-4">
-						<Skeleton className="h-4 w-36" />
-						<Skeleton className="h-4 w-24" />
-						<Skeleton className="h-7 w-28" />
-						<div className="space-y-3 border-t border-border pt-3">
-							{RESULT_ROWS.map((key) => (
-								<div key={key} className="flex justify-between">
-									<Skeleton className="h-4 w-32" />
-									<Skeleton className="h-4 w-14" />
-								</div>
-							))}
-						</div>
-					</div>
-					<div className="rounded-lg border bg-card space-y-3 p-4">
-						<Skeleton className="h-4 w-28" />
-						<Skeleton className="h-4 w-full" />
-					</div>
+		<output
+			aria-busy="true"
+			aria-label="Loading review"
+			className="mx-auto block w-full max-w-[39rem]"
+		>
+			<Skeleton className="h-[18px] w-40" />
+			<div className="mt-6 space-y-7">
+				<div className="space-y-2">
+					<Skeleton className="h-[18px] w-32" />
+					<Skeleton className="h-9 w-full" />
 				</div>
-				<div className="space-y-5">
-					<div>
-						<Skeleton className="h-5 w-32" />
-						<Skeleton className="mt-2 h-4 w-80 max-w-full" />
-					</div>
-					{REVIEW_FIELDS.map((key) => (
+				<div className="space-y-6">
+					{TRADES.map((key) => (
 						<div key={key} className="space-y-2">
-							<Skeleton className="h-4 w-48" />
-							<Skeleton className="h-16 w-full" />
+							<Skeleton className="h-[18px] w-48" />
+							<Skeleton className="h-9 w-full" />
 						</div>
 					))}
 				</div>
-			</div>
-			<div className="page-section space-y-3">
-				<Skeleton className="h-5 w-44" />
-				<QueueRowsSkeleton />
+				<div className="space-y-2">
+					<Skeleton className="h-[18px] w-56" />
+					<Skeleton className="h-14 w-full" />
+				</div>
 			</div>
 		</output>
 	);

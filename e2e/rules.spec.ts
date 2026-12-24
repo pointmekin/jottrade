@@ -86,6 +86,7 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	const { pathname } = new URL(page.url());
 
 	await open(page, "/reviews");
+	await page.getByRole("button", { name: "The day in numbers" }).click();
 	const violations = page.getByRole("region", { name: "Rule violations" });
 	await expect(violations).toContainText("Rule violations this day (1)");
 	await expect(violations).toContainText("Trades per day: 4 of 3");

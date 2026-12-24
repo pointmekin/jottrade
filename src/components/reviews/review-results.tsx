@@ -29,16 +29,11 @@ export function ReviewResults({
 		],
 	];
 	return (
-		<section
-			className="rounded-lg border bg-card space-y-4 p-4"
-			aria-label={label}
-		>
+		<section className="space-y-3" aria-label={label}>
 			<div>
-				<h2 className="text-sm font-medium">{label}</h2>
-				<p className="text-xs text-muted-foreground mt-3">Trading result</p>
-				<p className="text-xl font-medium tracking-[-0.01em] mt-1">
-					{money(results.tradingPnl)}
-				</p>
+				<h3 className="text-sm font-medium">{label}</h3>
+				<p className="text-xs mt-2 text-muted-foreground">Trading result</p>
+				<p className="mt-0.5 font-medium">{money(results.tradingPnl)}</p>
 			</div>
 			<dl className="space-y-2 border-t border-border pt-3 text-sm">
 				{rows.map(([term, value]) => (
