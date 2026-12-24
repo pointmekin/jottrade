@@ -4,7 +4,7 @@ test("a new user sets up the account from the checklist and keeps the progress",
 	page,
 }) => {
 	await signIn(page, SeedUser.Nora);
-	await open(page, "/dashboard");
+	await open(page, "/home");
 	const checklist = page.getByRole("region", {
 		name: "Get to your first review",
 	});

@@ -16,7 +16,7 @@ export function FirstTradeEmptyState(props: FirstTradeEmptyStateProps) {
 			{...props}
 			action={
 				<Button asChild>
-					<Link to="/journal" search={{ intent: JournalIntent.Log }}>
+					<Link to="/trades" search={{ intent: JournalIntent.Log }}>
 						Log your first trade
 					</Link>
 				</Button>

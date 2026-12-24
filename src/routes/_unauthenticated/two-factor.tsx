@@ -44,7 +44,7 @@ function TwoFactorChallenge() {
 				? await authClient.twoFactor.verifyBackupCode(body)
 				: await authClient.twoFactor.verifyTotp(body);
 			if (!error) {
-				await router.navigate({ to: "/dashboard" });
+				await router.navigate({ to: "/home" });
 				return;
 			}
 			if (error.code && EXPIRED_CODES.has(error.code)) {

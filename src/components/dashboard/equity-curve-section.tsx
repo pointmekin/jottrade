@@ -64,7 +64,7 @@ function EmptyPeriod({ periodLabel }: { periodLabel: string }) {
 				or record a trade.
 			</p>
 			<Button asChild variant="outline" className="mt-5">
-				<Link to="/journal" search={{ intent: JournalIntent.Log }}>
+				<Link to="/trades" search={{ intent: JournalIntent.Log }}>
 					Record first trade
 				</Link>
 			</Button>

@@ -26,10 +26,10 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	await page.getByRole("button", { name: "Save rules" }).click();
 	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	const fillForm = async (symbol: string) => {
-		await page.getByRole("button", { name: "Log Trade" }).click();
+		await page.getByRole("button", { name: "Log trade" }).click();
 		await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
 		await form.getByLabel("Entry", { exact: true }).fill("100");
 		await form.getByLabel(/^Size,/).fill("1");

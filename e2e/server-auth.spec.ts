@@ -44,7 +44,7 @@ test("server functions reject a missing session and another user's session", asy
 			isServerFn(request) && url.includes('"symbol"') && url.includes('"page"')
 		);
 	});
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const read = await tradesRequest;
 	await page.getByRole("link", { name: /AAPL/ }).first().click();
 	await expect(page.getByRole("heading", { name: "AAPL" })).toBeVisible();

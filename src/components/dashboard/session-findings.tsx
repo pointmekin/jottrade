@@ -62,7 +62,7 @@ function SessionRow({
 						{session.tradeIds.map((id) => (
 							<Link
 								key={id}
-								to="/journal/$tradeId"
+								to="/trades/$tradeId"
 								params={{ tradeId: String(id) }}
 								className={LINK_CLASS}
 							>
@@ -94,8 +94,8 @@ export function SessionFindings({
 					"Avg net P&L per closed trade in the session (by entry time, UTC), minus the avg of all "
 				}
 				<Link
-					from="/dashboard"
-					to="/journal"
+					from="/home"
+					to="/trades"
 					search={(prev: DashboardSearch) => ({
 						...prev,
 						status: TradeStatus.Closed,

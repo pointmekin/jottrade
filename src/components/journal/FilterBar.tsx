@@ -1,23 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
 import { Filter, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { PeriodPicker } from "@/components/period-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAppliedView } from "@/hooks/use-saved-views";
-import { useTags } from "@/hooks/use-tags";
-import { SymbolMatch } from "@/lib/analysis-scope";
-import { hourLabel, WEEKDAY_NAMES } from "@/lib/date";
-import { CLEARED_TRADE_FILTERS, NO_STRATEGY } from "@/lib/journal-search";
-import { describePeriod, PeriodPreset } from "@/lib/period";
-import { strategyLabel } from "@/lib/playbook";
-import { PLAN_ADHERENCE_LABEL, type PlanAdherence } from "@/lib/playbook-check";
-import { QueryKey } from "@/lib/query-keys";
+import type { SymbolMatch } from "@/lib/analysis-scope";
+import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
+import { PeriodPreset } from "@/lib/period";
+import type { PlanAdherence } from "@/lib/playbook-check";
 import type { RuleOutcome } from "@/lib/risk-rule-evaluation";
-import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
-import { type TradeSide, TradeStatus } from "@/lib/trade";
-import { parseTagIds, TagMatch } from "@/lib/trade-tag";
-import { getStrategies } from "@/server/strategyActions";
+import type { TradeSide, TradeStatus } from "@/lib/trade";
+import type { TagMatch } from "@/lib/trade-tag";
 import { FilterFields } from "./filter-fields";
 import { SavedViewsMenu } from "./saved-views-menu";
 
@@ -47,33 +39,9 @@ export type JournalFilters = {
 	savedView?: number;
 };
 
-interface FilterBarProps {
+export interface FilterBarProps {
 	filters: JournalFilters;
 	onFiltersChange: (filters: JournalFilters) => void;
-}
-
-function FilterChip({
-	children,
-	clearLabel,
-	onClear,
-}: {
-	children: ReactNode;
-	clearLabel: string;
-	onClear: () => void;
-}) {
-	return (
-		<Badge variant="secondary" className="bg-pressed text-foreground">
-			{children}
-			<button
-				type="button"
-				className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				aria-label={clearLabel}
-				onClick={onClear}
-			>
-				<X className="h-3 w-3" />
-			</button>
-		</Badge>
-	);
 }
 
 function useDebouncedSymbol(
@@ -93,192 +61,6 @@ function useDebouncedSymbol(
 		return () => clearTimeout(timer);
 	}, [symbol, symbolInput, onCommit]);
 	return [symbolInput, setSymbolInput] as const;
-}
-
-function TagFilterChip({
-	filters,
-	onClear,
-}: {
-	filters: JournalFilters;
-	onClear: () => void;
-}) {
-	const { data: tags = [] } = useTags();
-	const ids = new Set(parseTagIds(filters.tags));
-	const names = tags.filter((tag) => ids.has(tag.id)).map((tag) => tag.name);
-	const match = filters.tagMatch === TagMatch.All ? "all of" : "any of";
-	return (
-		<FilterChip clearLabel="Clear tag filter" onClear={onClear}>
-			Tags, {match}: {names.join(", ") || `${ids.size} tags`}
-		</FilterChip>
-	);
-}
-
-function StrategyFilterChip({
-	setupId,
-	onClear,
-}: {
-	setupId: string;
-	onClear: () => void;
-}) {
-	const { data: strategies = [] } = useQuery({
-		queryKey: [QueryKey.Strategies],
-		queryFn: () => getStrategies(),
-	});
-	const strategy = strategies.find(({ id }) => String(id) === setupId);
-	const name =
-		setupId === NO_STRATEGY ? "None" : strategy && strategyLabel(strategy);
-	return (
-		<FilterChip clearLabel="Clear strategy filter" onClear={onClear}>
-			Strategy: {name ?? setupId}
-		</FilterChip>
-	);
-}
-
-function SavedViewChip({
-	filters,
-	onClear,
-}: {
-	filters: JournalFilters;
-	onClear: () => void;
-}) {
-	const { view, isModified } = useAppliedView(filters);
-	if (!view) return null;
-	return (
-		<FilterChip clearLabel="Close saved view" onClear={onClear}>
-			View: {view.name}
-			{isModified && (
-				<span className="text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-					· Modified
-				</span>
-			)}
-		</FilterChip>
-	);
-}
-
-/** The scope date is the exit time for closed trades and the entry time for the others. */
-const periodPrefix = (status?: TradeStatus) =>
-	status === TradeStatus.Closed ? "Closed in" : "Closed or opened in";
-
-function FilterChips({
-	filters,
-	update,
-}: {
-	filters: JournalFilters;
-	update: (patch: Partial<JournalFilters>) => void;
-}) {
-	const period = filters.period ?? PeriodPreset.All;
-	return (
-		<div className="flex flex-wrap gap-2 border-t border-border py-2">
-			<SavedViewChip
-				filters={filters}
-				onClear={() => update({ savedView: undefined })}
-			/>
-			{period !== PeriodPreset.All && (
-				<FilterChip
-					clearLabel="Clear period filter"
-					onClear={() =>
-						update({
-							period: PeriodPreset.All,
-							dateFrom: undefined,
-							dateTo: undefined,
-						})
-					}
-				>
-					{periodPrefix(filters.status)}:{" "}
-					{describePeriod({
-						preset: period,
-						from: filters.dateFrom,
-						to: filters.dateTo,
-					})}
-				</FilterChip>
-			)}
-			{filters.symbol && (
-				<FilterChip
-					clearLabel="Clear symbol filter"
-					onClear={() => update({ symbol: undefined, symbolMatch: undefined })}
-				>
-					{filters.symbolMatch === SymbolMatch.Exact ? "Symbol is" : "Symbol:"}{" "}
-					{filters.symbol}
-				</FilterChip>
-			)}
-			{filters.side && (
-				<FilterChip
-					clearLabel="Clear side filter"
-					onClear={() => update({ side: undefined })}
-				>
-					{filters.side}
-				</FilterChip>
-			)}
-			{filters.status && (
-				<FilterChip
-					clearLabel="Clear status filter"
-					onClear={() => update({ status: undefined })}
-				>
-					{filters.status}
-				</FilterChip>
-			)}
-			{filters.setupId && (
-				<StrategyFilterChip
-					setupId={filters.setupId}
-					onClear={() => update({ setupId: undefined })}
-				/>
-			)}
-			{filters.adherence && (
-				<FilterChip
-					clearLabel="Clear plan filter"
-					onClear={() => update({ adherence: undefined })}
-				>
-					Plan: {PLAN_ADHERENCE_LABEL[filters.adherence]}
-				</FilterChip>
-			)}
-			{filters.ruleCheck && (
-				<FilterChip
-					clearLabel="Clear rule check filter"
-					onClear={() => update({ ruleCheck: undefined })}
-				>
-					Rules: {RULE_CHECK_GROUP_TEXT[filters.ruleCheck]}
-				</FilterChip>
-			)}
-			{filters.weekday !== undefined && (
-				<FilterChip
-					clearLabel="Clear day filter"
-					onClear={() => update({ weekday: undefined })}
-				>
-					Day: {WEEKDAY_NAMES[filters.weekday]}
-				</FilterChip>
-			)}
-			{filters.entryHour !== undefined && (
-				<FilterChip
-					clearLabel="Clear entry hour filter"
-					onClear={() => update({ entryHour: undefined })}
-				>
-					Entry hour: {hourLabel(filters.entryHour)}
-				</FilterChip>
-			)}
-			{filters.confidence && (
-				<FilterChip
-					clearLabel="Clear confidence filter"
-					onClear={() => update({ confidence: undefined })}
-				>
-					Confidence: {filters.confidence.replaceAll(",", ", ")}
-				</FilterChip>
-			)}
-			{filters.mistake && (
-				<FilterChip
-					clearLabel="Clear mistake filter"
-					onClear={() => update({ mistake: undefined })}
-				>
-					Mistake: {filters.mistake.replaceAll(",", ", ")}
-				</FilterChip>
-			)}
-			{filters.tags && (
-				<TagFilterChip
-					filters={filters}
-					onClear={() => update({ tags: undefined, tagMatch: undefined })}
-				/>
-			)}
-		</div>
-	);
 }
 
 export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
@@ -312,7 +94,6 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 		filters.weekday !== undefined,
 		filters.entryHour !== undefined,
 	].filter(Boolean).length;
-	const { view: appliedView } = useAppliedView(filters);
 	const clearAll = () => {
 		setSymbolInput("");
 		update(CLEARED_TRADE_FILTERS);
@@ -358,11 +139,6 @@ export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
 					onSymbolInput={setSymbolInput}
 					update={update}
 				/>
-			)}
-			{(activeCount > 0 ||
-				period !== PeriodPreset.All ||
-				appliedView !== undefined) && (
-				<FilterChips filters={filters} update={update} />
 			)}
 		</section>
 	);

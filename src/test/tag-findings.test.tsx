@@ -14,7 +14,7 @@ vi.mock("@/components/dashboard/add-to-review-button", () => ({
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children }: { children: ReactNode }) => (
-		<a href="/journal">{children}</a>
+		<a href="/trades">{children}</a>
 	),
 }));
 

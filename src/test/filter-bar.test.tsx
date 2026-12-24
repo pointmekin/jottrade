@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
+import { FilterChips } from "@/components/journal/filter-chips";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
@@ -57,7 +58,12 @@ vi.mock("@/components/period-picker", () => ({
 function renderFilterBar(filters: JournalFilters = {}) {
 	const onFiltersChange = vi.fn();
 	const view = render(
-		<FilterBar filters={filters} onFiltersChange={onFiltersChange} />,
+		<>
+			<header>
+				<FilterChips filters={filters} onFiltersChange={onFiltersChange} />
+			</header>
+			<FilterBar filters={filters} onFiltersChange={onFiltersChange} />
+		</>,
 	);
 	return { ...view, onFiltersChange };
 }
@@ -276,7 +282,12 @@ describe("FilterBar", () => {
 		const { onFiltersChange, rerender } = renderFilterBar({ symbol: "SPY" });
 		fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
 
-		rerender(<FilterBar filters={{}} onFiltersChange={onFiltersChange} />);
+		rerender(
+			<>
+				<header />
+				<FilterBar filters={{}} onFiltersChange={onFiltersChange} />
+			</>,
+		);
 		act(() => vi.advanceTimersByTime(300));
 
 		expect(
@@ -305,8 +316,6 @@ describe("FilterBar", () => {
 	it("shows no chip row for a saved view id that does not resolve", () => {
 		renderFilterBar({ savedView: 99 });
 
-		expect(
-			screen.getByRole("region", { name: "Filters" }).children,
-		).toHaveLength(1);
+		expect(screen.getByRole("banner").textContent).toBe("");
 	});
 });

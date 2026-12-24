@@ -243,17 +243,14 @@ function ReviewsBody({
 }
 
 function ReviewsContent(state: ReviewsPageState) {
-	const meta = [state.periodLabel, state.activeAccount?.name]
-		.filter(Boolean)
-		.join(" · ");
 	return (
 		<div className="app-page">
+			<AppPageHeader title="Reviews" />
 			<main className="page-frame">
-				<AppPageHeader
-					title="Reviews"
-					meta={meta}
-					toolbar={<PeriodToolbar {...state} />}
-				/>
+				<div className="toolbar mb-6">
+					<PeriodToolbar {...state} />
+					<p className="text-sm text-muted-foreground">{state.periodLabel}</p>
+				</div>
 				<ReviewsBody {...state} />
 			</main>
 		</div>

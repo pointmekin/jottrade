@@ -49,7 +49,7 @@ function TradeList({
 				return (
 					<Link
 						key={`${trade.id}-${trade.isPartialExit ? "partial" : "trade"}`}
-						to="/journal/$tradeId"
+						to="/trades/$tradeId"
 						params={{ tradeId: String(trade.id) }}
 						onClick={onTradeClick}
 						className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 px-2 py-2 text-left transition-colors hover:bg-hover focus-visible:bg-hover"

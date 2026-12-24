@@ -63,13 +63,13 @@ function StepAction({
 	let link: ReactNode;
 	if (step === OnboardingStep.Funding) {
 		link = (
-			<Link to="/journal" search={{ view: JournalView.Funding }}>
+			<Link to="/trades" search={{ view: JournalView.Funding }}>
 				{actionLabel}
 			</Link>
 		);
 	} else if (step === OnboardingStep.Trades) {
 		link = (
-			<Link to="/journal" search={{ intent: JournalIntent.Log }}>
+			<Link to="/trades" search={{ intent: JournalIntent.Log }}>
 				{actionLabel}
 			</Link>
 		);

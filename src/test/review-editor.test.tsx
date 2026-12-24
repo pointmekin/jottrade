@@ -211,7 +211,7 @@ describe("rule violations in the review", () => {
 			within(found)
 				.getAllByRole("link")
 				.map((link) => link.getAttribute("href")),
-		).toEqual(["/journal/41", "/journal/42"]);
+		).toEqual(["/trades/41", "/trades/42"]);
 		expect(getRuleCompliance).toHaveBeenCalledWith({
 			data: {
 				portfolioId: 1,
@@ -259,7 +259,7 @@ describe("rule violations in the review", () => {
 				.getByRole("link", { name: "Open the week in the dashboard" })
 				.getAttribute("href"),
 		).toBe(
-			"/dashboard?period=custom&dateFrom=2026-10-05T04%3A00%3A00.000Z&dateTo=2026-10-12T03%3A59%3A59.999Z#rule-compliance",
+			"/home?period=custom&dateFrom=2026-10-05T04%3A00%3A00.000Z&dateTo=2026-10-12T03%3A59%3A59.999Z#rule-compliance",
 		);
 	});
 });

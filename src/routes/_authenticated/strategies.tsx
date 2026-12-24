@@ -48,19 +48,12 @@ function StrategiesPage() {
 
 	return (
 		<div className="app-page">
-			<main className="page-frame">
-				<AppPageHeader
-					title="Strategies"
-					description="Define the setups you trade, then compare how each one performs."
-					meta={`${strategyList.length} recorded setups`}
-					actions={
-						<Button onClick={handleNew}>
-							<Plus className="h-4 w-4" />
-							New Strategy
-						</Button>
-					}
-				/>
-
+			<AppPageHeader title="Strategies" />
+			<main className="page-frame space-y-4">
+				<Button variant="outline" onClick={handleNew}>
+					<Plus className="h-4 w-4" />
+					New strategy
+				</Button>
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]">
 					<div className="rounded-lg border bg-card p-4">
 						{isLoading ? (

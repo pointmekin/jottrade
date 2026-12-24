@@ -42,7 +42,7 @@ Vercel is the only deploy target. `vite.config.ts` builds the server with Nitro.
 Routes live in `src/routes/`. Underscore-prefixed directories are route groups; `_authenticated/route.tsx` applies the authentication guard. `src/routeTree.gen.ts` is generated and must not be edited manually.
 
 - `__root.tsx` defines the root layout, sidebar, theme provider, and development tools.
-- `_authenticated/` contains protected dashboard, journal, trade detail (`journal_.$tradeId.tsx`), calendar, strategies, reviews, and settings routes.
+- `_authenticated/` contains protected home, trades, trade detail (`trades_.$tradeId.tsx`), calendar, strategies, reviews, and settings routes. `dashboard.tsx`, `journal.tsx` and `journal_.$tradeId.tsx` only redirect the old addresses.
 - `_unauthenticated/` contains sign-in and sign-up routes.
 - `api/` contains API route handlers, including Better Auth endpoints.
 - `index.tsx` is the public landing page. `profile.tsx` checks the session in the page.
@@ -107,10 +107,10 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/strategies/` contains strategy management.
 - `src/components/reviews/` contains daily and weekly reviews.
 - `src/components/broker/` contains the broker connection settings, the sync notice and the review dialog.
-- `src/components/account/` contains the account switcher and account dialogs.
+- `src/components/account/` contains the account menu and account dialogs.
 - `src/components/command-palette/` contains the `Cmd/Ctrl+K` command palette.
 - `src/components/tools/` contains trading calculators and tools.
-- `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation.
+- `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page.
 
 Use the `@/*` alias for imports from `src/`.
 

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -15,6 +16,8 @@ export function SignOutDialog({
 	signOut,
 	cancel,
 }: ReturnType<typeof useSignOut>) {
+	// The dialog has no trigger, so Radix cannot return focus on close.
+	const openerRef = useRef<HTMLElement | null>(null);
 	const message =
 		draftCount === 1
 			? "1 draft on this device is not in your journal. Signing out deletes it."
@@ -26,7 +29,16 @@ export function SignOutDialog({
 				if (!open) cancel();
 			}}
 		>
-			<AlertDialogContent className="border-border bg-popover text-popover-foreground">
+			<AlertDialogContent
+				className="border-border bg-popover text-popover-foreground"
+				onOpenAutoFocus={() => {
+					openerRef.current = document.activeElement as HTMLElement | null;
+				}}
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					openerRef.current?.focus();
+				}}
+			>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete drafts and sign out?</AlertDialogTitle>
 					<AlertDialogDescription>{message}</AlertDialogDescription>

@@ -45,7 +45,7 @@ function AdherenceStats({
 				))}
 			</dl>
 			<Link
-				to="/journal"
+				to="/trades"
 				search={{
 					setupId: String(strategyId),
 					adherence,

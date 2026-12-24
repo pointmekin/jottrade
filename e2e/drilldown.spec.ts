@@ -12,7 +12,7 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	page,
 }) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/dashboard?period=all");
+	await open(page, "/home?period=all");
 
 	const strategyBar = page.getByRole("link", {
 		name: /^Open \d+ Breakout trades$/,
@@ -20,14 +20,14 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	const strategyCount = await barCount(strategyBar);
 	expect(strategyCount).toBeGreaterThan(1);
 	await strategyBar.click();
-	await expect(page).toHaveURL(/\/journal\?.*setupId=/);
+	await expect(page).toHaveURL(/\/trades\?.*setupId=/);
 	await expect(page).toHaveURL(/status=CLOSED/);
 	await expect(page.getByText("Strategy: Breakout")).toBeVisible();
 	await expect(
-		page.getByText(new RegExp(`· ${strategyCount} closed · net P&L`)),
+		page.getByText(new RegExp(`, ${strategyCount} closed, net P&L`)),
 	).toBeVisible();
 
-	await open(page, "/dashboard?period=all");
+	await open(page, "/home?period=all");
 	await page.getByRole("tab", { name: "Symbol" }).click();
 	const symbolBar = page.getByRole("link", { name: /^Open \d+ AAPL trades$/ });
 	const symbolCount = await barCount(symbolBar);
@@ -37,6 +37,6 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expect(page).toHaveURL(/symbolMatch=exact/);
 	await expect(page.getByText("Symbol is AAPL")).toBeVisible();
 	await expect(
-		page.getByText(new RegExp(`· ${symbolCount} closed · net P&L`)),
+		page.getByText(new RegExp(`, ${symbolCount} closed, net P&L`)),
 	).toBeVisible();
 });

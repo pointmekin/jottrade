@@ -63,14 +63,14 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	await section.getByRole("button", { name: "Sync now" }).click();
 	await expect(page.getByText("Already up to date")).toBeVisible();
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toHaveCount(2);
 	await expect(page.getByRole("link", { name: /XAUUSD/ })).toHaveCount(1);
 	await expect(page.getByRole("region", { name: "Exness sync" })).toContainText(
 		"Synced with Exness",
 	);
 
-	await open(page, "/journal?status=OPEN");
+	await open(page, "/trades?status=OPEN");
 	await page.getByRole("link", { name: /EURUSD/ }).click();
 	const position = page.getByRole("region", { name: "Open position" });
 	await expect(position).toContainText("+$20.00");
@@ -87,7 +87,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 		.getByRole("button", { name: "Disconnect" })
 		.click();
 	await expect(section.getByText("No broker is connected.")).toBeVisible();
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toHaveCount(2);
 });
 
@@ -108,7 +108,7 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	page,
 }) => {
 	await signUp(page);
-	await open(page, "/journal?view=funding");
+	await open(page, "/trades?view=funding");
 	await page.getByLabel("Amount (USD)").fill("1000");
 	await page
 		.getByLabel("Date and time")
@@ -165,14 +165,14 @@ test("a user connects Binance and sees each position as one trade", async ({
 		"The journal matches the Binance balance.",
 	);
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await expect(page.getByRole("link", { name: /BTCUSDT/ })).toHaveCount(1);
 	await expect(page.getByRole("link", { name: /ETHUSDT/ })).toHaveCount(2);
 	await expect(
 		page.getByRole("region", { name: "Binance sync" }),
 	).toContainText("Synced with Binance");
 
-	await open(page, "/journal?status=OPEN");
+	await open(page, "/trades?status=OPEN");
 	await page.getByRole("link", { name: /ETHUSDT/ }).click();
 	const position = page.getByRole("region", { name: "Open position" });
 	await expect(position).toContainText("+$25.25");

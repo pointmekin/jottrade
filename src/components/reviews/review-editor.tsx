@@ -310,7 +310,7 @@ function ReviewSources({
 				{trades.map((trade) => (
 					<li key={trade.id} className="py-2">
 						<Link
-							to="/journal/$tradeId"
+							to="/trades/$tradeId"
 							params={{ tradeId: String(trade.id) }}
 							className="text-sm underline"
 						>

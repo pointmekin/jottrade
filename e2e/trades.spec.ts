@@ -21,10 +21,10 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await page.getByRole("button", { name: "Create Strategy" }).click();
 	await expect(page.getByText("Saved.")).toBeVisible();
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const row = page.getByRole("link", { name: new RegExp(SYMBOL) });
 
-	await page.getByRole("button", { name: "Log Trade" }).click();
+	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
 	await fillOpened(form, "2026-09-01T08:00");
@@ -67,9 +67,9 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await page.getByRole("button", { name: "Delete trade" }).click();
 	const confirm = page.getByRole("alertdialog", { name: "Delete trade?" });
 	await confirm.getByRole("button", { name: "Delete permanently" }).click();
-	await expect(page).toHaveURL(/\/journal(\?|$)/);
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
 	await page.reload();
-	await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
 	await expect(row).toHaveCount(0);
 });
 
@@ -82,8 +82,8 @@ test.describe("log trade draft on a phone", () => {
 		page,
 	}) => {
 		await signIn(page, SeedUser.Erin);
-		await open(page, "/journal");
-		await page.getByRole("button", { name: "Log Trade" }).click();
+		await open(page, "/trades");
+		await page.getByRole("button", { name: "Log trade" }).click();
 		const form = page.getByRole("dialog", { name: "Log trade" });
 		await form.getByRole("textbox", { name: "Symbol" }).fill(DRAFT_SYMBOL);
 		await fillOpened(form, "2026-09-02T08:00");
@@ -98,7 +98,7 @@ test.describe("log trade draft on a phone", () => {
 		);
 
 		await page.reload();
-		await page.getByRole("button", { name: "Log Trade Draft" }).click();
+		await page.getByRole("button", { name: "Log trade Draft" }).click();
 		await expect(form.getByText(/Not in your journal yet/)).toBeVisible();
 		await expect(form.getByRole("textbox", { name: "Symbol" })).toHaveValue(
 			DRAFT_SYMBOL,
@@ -127,8 +127,8 @@ test.describe("log trade draft on a phone", () => {
 		await page.reload();
 		const rows = page.getByRole("link", { name: new RegExp(DRAFT_SYMBOL) });
 		await expect(rows).toHaveCount(1);
-		await expect(page.getByRole("button", { name: "Log Trade" })).toHaveText(
-			"Log Trade",
+		await expect(page.getByRole("button", { name: "Log trade" })).toHaveText(
+			"Log trade",
 		);
 
 		await rows.click();
@@ -137,24 +137,24 @@ test.describe("log trade draft on a phone", () => {
 			.getByRole("alertdialog", { name: "Delete trade?" })
 			.getByRole("button", { name: "Delete permanently" })
 			.click();
-		await expect(page).toHaveURL(/\/journal(\?|$)/);
+		await expect(page).toHaveURL(/\/trades(\?|$)/);
 	});
 });
 
 test("each account shows only its own draft", async ({ page }) => {
 	await signIn(page, SeedUser.Bob);
-	await open(page, "/journal");
-	const logTrade = page.getByRole("button", { name: /^Log Trade/ });
+	await open(page, "/trades");
+	const logTrade = page.getByRole("button", { name: /^Log trade/ });
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	const symbol = form.getByRole("textbox", { name: "Symbol" });
 	await logTrade.click();
 	await symbol.fill(DRAFT_SYMBOL);
 	await form.getByRole("button", { name: "Keep as draft" }).click();
-	await expect(logTrade).toHaveAccessibleName("Log Trade Draft");
+	await expect(logTrade).toHaveAccessibleName("Log trade Draft");
 
 	await page.getByRole("button", { name: /Bob Main/ }).click();
 	await page.getByRole("menuitem", { name: /Bob Crypto/ }).click();
-	await expect(logTrade).toHaveAccessibleName("Log Trade");
+	await expect(logTrade).toHaveAccessibleName("Log trade");
 	await logTrade.click();
 	await expect(symbol).toHaveValue("");
 	await expect(form.getByText(/Draft on this device/)).toHaveCount(0);

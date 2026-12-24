@@ -17,12 +17,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function RouteComponent() {
 	return (
 		<div className="app-page">
+			<AppPageHeader title="Settings" />
 			<main className="page-frame max-w-4xl">
-				<AppPageHeader
-					title="Settings"
-					description="Set how the workspace behaves without changing the trading record beneath it."
-					meta="Workspace preferences"
-				/>
 				<OnboardingGuide />
 				<TradingAccounts />
 				<BrokerConnections />

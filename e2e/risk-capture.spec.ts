@@ -9,8 +9,8 @@ for (const width of [1440, 768, 390, 375, 320]) {
 		}) => {
 			const symbol = `RISK${width}`;
 			await signIn(page, SeedUser.Erin);
-			await open(page, "/journal");
-			await page.getByRole("button", { name: "Log Trade" }).click();
+			await open(page, "/trades");
+			await page.getByRole("button", { name: "Log trade" }).click();
 			const form = page.getByRole("dialog", { name: "Log trade" });
 			await form.getByLabel("Symbol", { exact: true }).fill(symbol);
 			await form.getByLabel("Entry", { exact: true }).fill("100");
@@ -69,7 +69,7 @@ for (const width of [1440, 768, 390, 375, 320]) {
 				.getByRole("alertdialog", { name: "Delete trade?" })
 				.getByRole("button", { name: "Delete permanently" })
 				.click();
-			await expect(page).toHaveURL(/\/journal(\?|$)/);
+			await expect(page).toHaveURL(/\/trades(\?|$)/);
 		});
 	});
 }

@@ -1,40 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useAccounts } from "@/hooks/use-accounts";
-import { authClient } from "@/lib/auth-client";
+import { useReviewQueue } from "@/hooks/use-review-queue";
 import { toDayKey } from "@/lib/date";
-import { QueryKey } from "@/lib/query-keys";
 import { REVIEW_QUEUE_PAGE_SIZE } from "@/lib/review";
-import { getReviewQueue } from "@/server/reviewQueueActions";
 import { useReviewPreferences } from "./review-preferences";
 import { QueueRowsSkeleton } from "./reviews-skeleton";
 export function ReviewTradeQueue() {
-	const { activeAccount } = useAccounts();
-	const { data: session } = authClient.useSession();
 	const preferences = useReviewPreferences();
 	const openTradesId = useId();
 	const [openTrades, setOpenTrades] = useState(false);
 	const [page, setPage] = useState(1);
-	const portfolioId = activeAccount?.id;
-	const query = useQuery({
-		queryKey: [
-			QueryKey.ReviewQueue,
-			session?.user.id,
-			portfolioId,
-			openTrades,
-			page,
-		],
-		queryFn: () =>
-			getReviewQueue({
-				data: { portfolioId: portfolioId as number, openTrades, page },
-			}),
-		enabled: !!session?.user.id && portfolioId !== undefined,
-	});
+	const query = useReviewQueue(openTrades, page);
 	const total = query.data?.total;
 	return (
 		<section
@@ -83,7 +63,7 @@ export function ReviewTradeQueue() {
 							<li key={trade.id}>
 								<Link
 									className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-sm transition-colors hover:bg-accent focus-visible:bg-accent"
-									to="/journal/$tradeId"
+									to="/trades/$tradeId"
 									params={{ tradeId: String(trade.id) }}
 								>
 									<span className="flex min-w-0 items-center gap-2">

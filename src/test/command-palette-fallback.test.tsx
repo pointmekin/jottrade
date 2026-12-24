@@ -94,13 +94,13 @@ describe("Gemini fallback", () => {
 	it("applies a navigation intent without a confirmation step", async () => {
 		mocks.extract.mockResolvedValue({
 			intent: "navigation",
-			path: "/journal",
+			path: "/trades",
 		});
 		open("show me where my trades live");
 		fireEvent.click(screen.getByText("Interpret with Gemini"));
 
 		await waitFor(() =>
-			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/journal" }),
+			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/trades" }),
 		);
 	});
 
@@ -116,7 +116,7 @@ describe("Gemini fallback", () => {
 			target: { value: "journal" },
 		});
 		expect(screen.queryByRole("alert")).toBeNull();
-		expect(screen.getByText("Journal")).toBeTruthy();
+		expect(screen.getByText("Trades")).toBeTruthy();
 	});
 
 	it("reports an unsupported intent instead of saving", async () => {

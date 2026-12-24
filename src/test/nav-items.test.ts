@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { navItems } from "../lib/nav-items";
+import { navItems, pageItems } from "../lib/nav-items";
 
 describe("navItems", () => {
 	it("exports 6 items", () => {
@@ -9,12 +9,22 @@ describe("navItems", () => {
 	it("has the correct urls", () => {
 		const urls = navItems.map((i) => i.url);
 		expect(urls).toEqual([
-			"/dashboard",
-			"/journal",
+			"/home",
+			"/trades",
 			"/calendar",
 			"/strategies",
 			"/reviews",
 			"/settings",
+		]);
+	});
+
+	it("gives the phone tab bar five pages and leaves Settings to the account menu", () => {
+		expect(pageItems.map((item) => item.title)).toEqual([
+			"Home",
+			"Trades",
+			"Calendar",
+			"Strategies",
+			"Reviews",
 		]);
 	});
 

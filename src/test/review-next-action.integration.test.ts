@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
 
 const ALICE = "seed-alice";
 const BOB = "seed-bob";
-const LINE = "- Tag A. Trades: /journal?status=CLOSED&tags=1";
+const LINE = "- Tag A. Trades: /trades?status=CLOSED&tags=1";
 
 describe.skipIf(!verifyUrl)("add a finding to the next review", () => {
 	let reviews: typeof import("@/server/reviewActions");

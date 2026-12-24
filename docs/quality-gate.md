@@ -121,12 +121,13 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini 
 | Spec | Flow | Seed user |
 | --- | --- | --- |
 | `auth.spec.ts` | Redirect to sign-in; sign in and reload; wrong password; another user's trade URL | Alice, Bob |
-| `accounts.spec.ts` | Switch the account; the journal follows; the choice survives a reload | Alice |
+| `accounts.spec.ts` | Switch the account; Trades follows; the choice survives a reload | Alice |
 | `server-auth.spec.ts` | A captured server-function read and write fail with no session and with another user's session | Alice, Bob |
 | `trades.spec.ts` | Log, edit and delete a trade; each change survives a reload | Erin |
 | `broker.spec.ts` | Connect a local Exness API, see the synced trades and the balance check, review a duplicate deposit, disconnect; connect a local Binance API | New users |
 | `import.spec.ts` | Import a synthetic Exness CSV, then import it again: no duplicates | Erin |
-| `totals.spec.ts` | Dashboard, calendar and strategy totals agree for Bob Main | Bob |
+| `totals.spec.ts` | Home, calendar and strategy totals agree for Bob Main | Bob |
+| `frame.spec.ts` | Old addresses redirect; `N` and focus return; account menu retry; 15 accounts at 320×568 and 768×400 | Alice, Bob, Sam, new users |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |
 
 Rules for the suite:
@@ -164,8 +165,8 @@ The check also fails when the server output does not contain a marker, so each m
 | --- | --- |
 | `signInTtfbMs`, `signInDomContentLoadedMs` | Navigation timing of the first `/sign-in` load (first request to a new server) |
 | `signInReadyMs` | From `goto` until the sign-in heading shows |
-| `dashboardReadyMs` | From `goto("/dashboard")` until "Across N trades" shows (Alice, Main USD) |
-| `journalReadyMs` | From `goto("/journal")` until the first AAPL row shows |
+| `dashboardReadyMs` | From `goto("/home")` until "Across N trades" shows (Alice, Main USD) |
+| `journalReadyMs` | From `goto("/trades")` until the first AAPL row shows |
 
 Conditions: production build, Nitro `node-server`, local PostgreSQL, seeded data, Chromium, one page with no other test running.
 

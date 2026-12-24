@@ -81,7 +81,7 @@ export function ViolationItem({
 				{violation.sourceTradeIds.map((id) => (
 					<Link
 						key={id}
-						to="/journal/$tradeId"
+						to="/trades/$tradeId"
 						params={{ tradeId: String(id) }}
 						className={LINK_CLASS}
 					>
@@ -90,7 +90,7 @@ export function ViolationItem({
 				))}
 				{violation.kind === RiskRuleKind.DailyLoss && (
 					<Link
-						to="/journal"
+						to="/trades"
 						search={{
 							status: TradeStatus.Closed,
 							period: PeriodPreset.Custom,

@@ -11,7 +11,7 @@ import {
 test("a protected page sends a signed-out visitor to sign in", async ({
 	page,
 }) => {
-	await open(page, "/journal");
+	await open(page, "/trades");
 
 	await expect(page).toHaveURL(/\/sign-in$/);
 	await expect(
@@ -27,10 +27,13 @@ test("sign in with email keeps the session after a reload", async ({
 	await page.getByLabel("Password").fill(SEED_PASSWORD);
 	await page.getByRole("button", { name: "Sign In", exact: true }).click();
 
-	await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 	await page.reload();
-	await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-	await expect(page.getByText(SeedUser.Alice)).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+	await page.getByRole("button", { name: /Main USD/ }).click();
+	await expect(
+		page.getByRole("menuitem", { name: `Profile ${SeedUser.Alice}` }),
+	).toBeVisible();
 });
 
 test("a wrong password shows an error and does not sign in", async ({
@@ -42,7 +45,7 @@ test("a wrong password shows an error and does not sign in", async ({
 	await page.getByRole("button", { name: "Sign In", exact: true }).click();
 
 	await expect(page.getByText(/invalid email or password/i)).toBeVisible();
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await expect(page).toHaveURL(/\/sign-in$/);
 });
 
@@ -52,7 +55,7 @@ test("a user cannot open another user's trade", async ({
 	extraHTTPHeaders,
 }, testInfo) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await page.getByRole("link", { name: /AAPL/ }).first().click();
 	await expect(page.getByRole("heading", { name: "AAPL" })).toBeVisible();
 
@@ -78,8 +81,8 @@ test("sign-out deletes the user's drafts, and the next user sees none", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Alice);
-	await open(page, "/journal");
-	await page.getByRole("button", { name: "Log Trade" }).click();
+	await open(page, "/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill("E2ESHARED");
 	await form.getByRole("button", { name: "Keep as draft" }).click();
@@ -94,7 +97,7 @@ test("sign-out deletes the user's drafts, and the next user sees none", async ({
 	await expect.poll(draftKeys).toHaveLength(1);
 	const [aliceKey] = await draftKeys();
 
-	await page.getByRole("button", { name: /Alice Active/ }).click();
+	await page.getByRole("button", { name: /Main USD/ }).click();
 	await page.getByRole("menuitem", { name: "Sign out" }).click();
 	const confirm = page.getByRole("alertdialog", {
 		name: "Delete drafts and sign out?",
@@ -110,9 +113,9 @@ test("sign-out deletes the user's drafts, and the next user sees none", async ({
 	expect(await draftKeys()).toEqual([]);
 
 	await signIn(page, SeedUser.Bob);
-	await open(page, "/journal");
-	await expect(page.getByRole("button", { name: /^Log Trade/ })).toHaveText(
-		"Log Trade",
+	await open(page, "/trades");
+	await expect(page.getByRole("button", { name: /^Log trade/ })).toHaveText(
+		"Log trade",
 	);
 	expect(
 		await page.evaluate((key) => localStorage.getItem(key), aliceKey),
@@ -124,18 +127,16 @@ test.describe("sign-out on a phone", () => {
 
 	test("Cancel keeps the draft and the session", async ({ page }) => {
 		await signIn(page, SeedUser.Sam);
-		await open(page, "/journal");
-		const logTrade = page.getByRole("button", { name: /^Log Trade/ });
+		await open(page, "/trades");
+		const logTrade = page.getByRole("button", { name: /^Log trade/ });
 		await logTrade.click();
 		const form = page.getByRole("dialog", { name: "Log trade" });
 		await form.getByRole("textbox", { name: "Symbol" }).fill("E2EPHONE");
 		await form.getByRole("button", { name: "Keep as draft" }).click();
-		await expect(logTrade).toHaveAccessibleName("Log Trade Draft");
+		await expect(logTrade).toHaveAccessibleName("Log trade Draft");
 
-		await page
-			.getByRole("button", { name: "Open account and settings" })
-			.click();
-		await page.getByRole("button", { name: "Sign out" }).click();
+		await page.getByRole("button", { name: /Sam Main/ }).click();
+		await page.getByRole("menuitem", { name: "Sign out" }).click();
 		const confirm = page.getByRole("alertdialog", {
 			name: "Delete drafts and sign out?",
 		});
@@ -144,8 +145,8 @@ test.describe("sign-out on a phone", () => {
 		await page.keyboard.press("Enter");
 
 		await expect(confirm).toBeHidden();
-		await expect(page).toHaveURL(/\/journal(\?|$)/);
-		await expect(logTrade).toHaveAccessibleName("Log Trade Draft");
+		await expect(page).toHaveURL(/\/trades(\?|$)/);
+		await expect(logTrade).toHaveAccessibleName("Log trade Draft");
 	});
 });
 
@@ -158,8 +159,8 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 	extraHTTPHeaders,
 }, testInfo) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/journal");
-	await page.getByRole("button", { name: /^Log Trade/ }).click();
+	await open(page, "/trades");
+	await page.getByRole("button", { name: /^Log trade/ }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(NOTE_SYMBOL);
 	await fillOpened(form, "2026-09-03T08:00");
@@ -216,5 +217,5 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 		.getByRole("alertdialog", { name: "Delete trade?" })
 		.getByRole("button", { name: "Delete permanently" })
 		.click();
-	await expect(page).toHaveURL(/\/journal(\?|$)/);
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
 });

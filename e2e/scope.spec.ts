@@ -29,16 +29,16 @@ test("one scope from the journal gives the same totals on the dashboard and the 
 	page,
 }) => {
 	await signIn(page, SeedUser.Bob);
-	await open(page, `/journal?${FEBRUARY}`);
+	await open(page, `/trades?${FEBRUARY}`);
 	await page.getByRole("button", { name: /Filters/ }).click();
 	await page.getByRole("textbox", { name: "Symbol" }).fill("SPY");
 	await expect(page).toHaveURL(/symbol=SPY/);
 	await expect(
 		page.getByText("Closed or opened in: Feb 1, 2026"),
 	).toBeVisible();
-	await expect(page.getByText("1 closed · net P&L +$15.80")).toBeVisible();
+	await expect(page.getByText("1 closed, net P&L +$15.80")).toBeVisible();
 
-	await goTo(page, "Dashboard");
+	await goTo(page, "Home");
 	await expectDashboardScope(page);
 	await page.reload({ waitUntil: "domcontentloaded" });
 	await expectDashboardScope(page);
@@ -62,7 +62,7 @@ test("a page above the last page recovers to the last page", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Bob);
-	await open(page, "/journal?symbol=SPY&page=99");
+	await open(page, "/trades?symbol=SPY&page=99");
 	await expect(page).toHaveURL(/page=1(&|$)/);
 	await expect(page.getByText("SPY").first()).toBeVisible();
 });

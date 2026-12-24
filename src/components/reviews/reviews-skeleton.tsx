@@ -21,7 +21,7 @@ export function QueueRowsSkeleton() {
 export function ReviewsSkeleton() {
 	return (
 		<output aria-busy="true" aria-label="Loading review" className="block">
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+			<div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div className="space-y-4 lg:order-last">
 					<div className="rounded-lg border bg-card space-y-4 p-4">
 						<Skeleton className="h-4 w-36" />

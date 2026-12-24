@@ -36,7 +36,7 @@ export function GroupedPosition({ trade, onUngrouped }: GroupedPositionProps) {
 			<p className="text-sm text-muted-foreground">
 				This broker row is part of a grouped position.{" "}
 				<Link
-					to="/journal/$tradeId"
+					to="/trades/$tradeId"
 					params={{ tradeId: String(trade.groupedIntoId) }}
 					className="text-foreground underline"
 				>
