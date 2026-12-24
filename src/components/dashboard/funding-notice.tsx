@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AccountEntriesView } from "@/lib/account-entry";
 
 export function FundingNotice() {
 	return (
@@ -18,7 +19,12 @@ export function FundingNotice() {
 				</div>
 			</div>
 			<Button asChild variant="outline" size="sm">
-				<Link to="/settings">Add deposits</Link>
+				<Link
+					to="/settings/accounts"
+					search={{ entries: AccountEntriesView.Funding }}
+				>
+					Add deposits
+				</Link>
 			</Button>
 		</div>
 	);

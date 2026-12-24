@@ -1,114 +1,165 @@
 import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { useState } from "react";
+import { AccountRequired } from "@/components/account/account-required";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
-import { useAccounts } from "@/hooks/use-accounts";
+import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
+import type { ImportReceipt } from "@/lib/import-batch";
 import { QueryKey } from "@/lib/query-keys";
+import { plural } from "@/lib/risk-rule-format";
 import { getImportHistory } from "@/server/importActions";
+import type { AccountRecord } from "@/server/portfolioActions";
 import { ImportBatchDetail } from "./import-batch-detail";
 
-function AccountImportHistory({ accountId }: { accountId: number }) {
+const PAGE_SIZE = 50;
+const STATE_LABELS: Record<string, string> = {
+	staged: "Not applied yet",
+	applied: "Applied",
+	"partially-undone": "Partly undone",
+	undone: "Undone",
+};
+
+/** The imports of the active account, or the records of one import. */
+export function ImportHistory({
+	batchId,
+	onBatchChange,
+}: {
+	batchId?: string;
+	onBatchChange: (batchId?: string) => void;
+}) {
+	return (
+		<div className="space-y-3">
+			<SectionHeading title="Import history" />
+			{batchId ? (
+				<ImportBatchDetail
+					key={batchId}
+					batchId={batchId}
+					onClose={() => onBatchChange(undefined)}
+				/>
+			) : (
+				<AccountRequired>
+					{(account) => (
+						<AccountImportHistory
+							key={account.id}
+							account={account}
+							onSelect={onBatchChange}
+						/>
+					)}
+				</AccountRequired>
+			)}
+		</div>
+	);
+}
+
+function AccountImportHistory({
+	account,
+	onSelect,
+}: {
+	account: AccountRecord;
+	onSelect: (batchId: string) => void;
+}) {
 	const { data: session } = authClient.useSession();
 	const [cursors, setCursors] = useState<
 		({ createdAt: string; id: string } | undefined)[]
 	>([undefined]);
 	const cursor = cursors.at(-1);
-	const [selected, setSelected] = useState<string | null>(null);
 	const query = useQuery({
-		queryKey: [QueryKey.ImportBatches, session?.user.id, accountId, cursor],
+		queryKey: [QueryKey.ImportBatches, session?.user.id, account.id, cursor],
 		queryFn: () =>
-			getImportHistory({ data: { portfolioId: accountId, cursor } }),
+			getImportHistory({ data: { portfolioId: account.id, cursor } }),
 		enabled: Boolean(session?.user.id),
 	});
-	const batch = query.data?.find((item) => item.id === selected);
-	if (batch)
-		return (
-			<ImportBatchDetail
-				key={batch.id}
-				initial={batch}
-				onClose={() => setSelected(null)}
-			/>
-		);
+	const hasNewer = cursors.length > 1;
+	const hasOlder = (query.data?.length ?? 0) >= PAGE_SIZE;
+	const showOlder = () => {
+		const last = query.data?.at(-1);
+		if (last)
+			setCursors((values) => [
+				...values,
+				{ createdAt: new Date(last.createdAt).toISOString(), id: last.id },
+			]);
+	};
 	return (
-		<div className="space-y-3">
-			<p className="text-sm">Recent imports for the selected account</p>
-			<p className="text-xs text-muted-foreground">
-				Legacy imports have no historical batch or undo. Reimport their original
-				source to match them safely.
+		<>
+			<p className="max-w-prose text-muted-foreground">
+				CSV files and broker syncs that changed {account.name}. Open one to see
+				each record or to undo it. An import from before this history existed
+				has no undo: import its file again to match the records safely.
 			</p>
-			{query.isPending && <p className="text-sm">Loading history…</p>}
+			{query.isPending && (
+				<div className="space-y-2">
+					<output className="sr-only">Loading history…</output>
+					<Skeleton className="h-10 w-full" />
+					<Skeleton className="h-10 w-full" />
+				</div>
+			)}
 			{query.error && (
-				<p role="alert" className="text-sm text-warning">
+				<div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
 					{query.error.message}
-				</p>
+					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
+						Retry
+					</Button>
+				</div>
 			)}
 			{query.data?.length === 0 && (
-				<p className="text-sm">No import batches yet.</p>
+				<p>No imports in {account.name} yet. Import a CSV file from Trades.</p>
 			)}
-			<ul className="space-y-2">
+			<ul>
 				{query.data?.map((item) => (
-					<li
+					<ImportItem
 						key={item.id}
-						className="flex flex-wrap items-center justify-between gap-2 rounded border p-3"
-					>
-						<div>
-							<p className="text-sm">{item.fileName}</p>
-							<p className="text-xs text-muted-foreground">
-								{item.kind} · {item.state} · {item.summary.rows} source records
-								·{" "}
-								{new Date(item.createdAt)
-									.toISOString()
-									.replace("T", " ")
-									.slice(0, 19)}{" "}
-								UTC
-							</p>
-						</div>
-						<Button
-							size="sm"
-							variant="outline"
-							onClick={() => setSelected(item.id)}
-						>
-							Details and recovery
-						</Button>
-					</li>
+						item={item}
+						onSelect={() => onSelect(item.id)}
+					/>
 				))}
 			</ul>
-			<div className="flex gap-2">
-				<Button
-					size="sm"
-					variant="outline"
-					disabled={cursors.length === 1 || query.isPending}
-					onClick={() => setCursors((values) => values.slice(0, -1))}
-				>
-					Newer batches
-				</Button>
-				<Button
-					size="sm"
-					variant="outline"
-					disabled={query.isPending || (query.data?.length ?? 0) < 50}
-					onClick={() => {
-						const last = query.data?.at(-1);
-						if (last)
-							setCursors((values) => [
-								...values,
-								{
-									createdAt: new Date(last.createdAt).toISOString(),
-									id: last.id,
-								},
-							]);
-					}}
-				>
-					Older batches
-				</Button>
-			</div>
-		</div>
+			{(hasNewer || hasOlder) && (
+				<div className="flex gap-2">
+					<Button
+						variant="outline"
+						disabled={!hasNewer || query.isPending}
+						onClick={() => setCursors((values) => values.slice(0, -1))}
+					>
+						Newer imports
+					</Button>
+					<Button
+						variant="outline"
+						disabled={query.isPending || !hasOlder}
+						onClick={showOlder}
+					>
+						Older imports
+					</Button>
+				</div>
+			)}
+		</>
 	);
 }
-export function ImportHistory() {
-	const { activeAccount } = useAccounts();
-	if (!activeAccount)
-		return <p className="text-sm">Choose an account to view import history.</p>;
+
+function ImportItem({
+	item,
+	onSelect,
+}: {
+	item: Pick<
+		ImportReceipt,
+		"fileName" | "kind" | "state" | "createdAt" | "summary"
+	>;
+	onSelect: () => void;
+}) {
 	return (
-		<AccountImportHistory key={activeAccount.id} accountId={activeAccount.id} />
+		<li className="flex items-center justify-between gap-3 py-2">
+			<div className="min-w-0">
+				<p className="truncate">{item.fileName}</p>
+				<p className="text-xs text-muted-foreground">
+					{STATE_LABELS[item.state] ?? item.state},{" "}
+					{plural(item.summary.rows, "record")} of {item.kind},{" "}
+					{format(new Date(item.createdAt), "dd MMM yyyy, HH:mm")}
+				</p>
+			</div>
+			<Button variant="outline" size="sm" onClick={onSelect}>
+				Details and undo
+			</Button>
+		</li>
 	);
 }

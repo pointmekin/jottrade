@@ -8,6 +8,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DailyLossUnit, RULES_DISCLAIMER } from "@/lib/risk-rules";
 
@@ -17,6 +18,12 @@ const mocks = vi.hoisted(() => ({
 	clearRiskRules: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, to }: { children: ReactNode; to: string }) => (
+		<a href={to}>{children}</a>
+	),
+	useNavigate: () => vi.fn(),
+}));
 vi.mock("@/server/riskRuleActions", () => mocks);
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "alice" } } }) },
@@ -71,8 +78,10 @@ describe("RiskRulesSettings", () => {
 	it("asks for the review timezone first", async () => {
 		renderRules({ current: null, reviewTimezone: null });
 		expect(
-			await screen.findByText(/Choose your review timezone first\./),
-		).toBeTruthy();
+			(
+				await screen.findByRole("link", { name: "Choose your review timezone" })
+			).getAttribute("href"),
+		).toBe("/settings/reviews");
 		expect(screen.queryByRole("button", { name: "Save rules" })).toBeNull();
 	});
 

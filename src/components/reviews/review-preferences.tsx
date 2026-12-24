@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -31,7 +32,13 @@ export function ReviewPreferences() {
 		return (
 			<p role="alert">
 				Review preferences could not be loaded.{" "}
-				<Button onClick={() => preferences.refetch()}>Retry</Button>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => preferences.refetch()}
+				>
+					Retry
+				</Button>
 			</p>
 		);
 	if (!preferences.data) return <p>Loading review preferences...</p>;
@@ -65,17 +72,19 @@ function PreferenceForm({
 			updateReviewPreferences({
 				data: { portfolioId, timezone: zone, weekStartsOn: week },
 			}),
-		onSuccess: () =>
-			Promise.all([
+		onSuccess: () => {
+			toast.success("Review preferences saved");
+			return Promise.all([
 				queryClient.invalidateQueries({
 					queryKey: [QueryKey.ReviewPreferences],
 				}),
 				queryClient.invalidateQueries({ queryKey: [QueryKey.Onboarding] }),
 				queryClient.invalidateQueries({ queryKey: [QueryKey.RiskRules] }),
-			]),
+			]);
+		},
 	});
 	return (
-		<section className="rounded-lg border bg-card space-y-3 p-5">
+		<section className="max-w-3xl space-y-3">
 			<h2 className="font-medium">Account review preferences</h2>
 			<p className="text-sm text-muted-foreground">
 				Saved reviews keep their original timezone and dates. Calendar and

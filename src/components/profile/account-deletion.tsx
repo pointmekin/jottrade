@@ -61,7 +61,7 @@ export function AccountDeletion() {
 					</ul>
 					<p className="text-sm text-muted-foreground">
 						To keep a copy,{" "}
-						<Link to="/settings" className="text-foreground underline">
+						<Link to="/settings/data" className="text-foreground underline">
 							download your archive
 						</Link>{" "}
 						in Settings first. The archive does not include the screenshot

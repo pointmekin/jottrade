@@ -167,7 +167,7 @@ describe("rule check preview", () => {
 		await screen.findByText(/No rules for this account/);
 		expect(
 			screen.getByRole("link", { name: "Set rules" }).getAttribute("href"),
-		).toBe("/settings");
+		).toBe("/settings/rules");
 	});
 
 	it("keeps the log button on when the context fails, and retries", async () => {

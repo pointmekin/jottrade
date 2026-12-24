@@ -17,18 +17,19 @@ async function previewImport(page: Page, file = CSV) {
 }
 
 async function previewUndo(page: Page) {
+	await open(page, "/trades");
 	await page.getByRole("button", { name: "Import CSV" }).click();
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
-	await dialog.getByRole("tab", { name: "Import history" }).click();
-	await dialog
+	await page.getByRole("link", { name: "Import history and undo" }).click();
+	const history = page.getByRole("region", { name: "Your data" });
+	await history
 		.getByRole("listitem")
 		.filter({ hasText: "exness-partial-close.csv" })
-		.getByRole("button", { name: "Details and recovery" })
+		.getByRole("button", { name: "Details and undo" })
 		.click();
-	await dialog
+	await history
 		.getByRole("button", { name: "Preview selected batch undo" })
 		.click();
-	return dialog;
+	return history;
 }
 
 test("a reimport of the same CSV adds no duplicate trades", async ({
@@ -92,6 +93,8 @@ test("a CSV from another broker gets specific guidance", async ({ page }) => {
 test("a partial close groups into one position only after the user confirms", async ({
 	page,
 }) => {
+	// The import, two undo previews in Settings and an ungroup take longer than one default test.
+	test.slow();
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades");
 	const audusd = page.getByRole("link", { name: /AUDUSD/ });
@@ -114,8 +117,8 @@ test("a partial close groups into one position only after the user confirms", as
 	await expect(
 		blocked.getByText("Trade is grouped into a position. Ungroup it first."),
 	).toHaveCount(2);
-	await page.keyboard.press("Escape");
 
+	await open(page, "/trades");
 	await audusd.click();
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
 	await page.getByRole("button", { name: "Ungroup" }).click();
@@ -131,9 +134,57 @@ test("a partial close groups into one position only after the user confirms", as
 	await eligible
 		.getByRole("button", { name: "Undo eligible records in this batch" })
 		.click();
-	await page.keyboard.press("Escape");
-	await page.reload();
+	await expect(eligible.getByText(/· undone$/)).toBeVisible();
+	await open(page, "/trades");
+	await expect(page.getByRole("tab", { name: "Trades" })).toBeVisible();
 	await expect(audusd).toHaveCount(0);
+});
+
+test("an adjustment is imported, found under its account and undone", async ({
+	page,
+}) => {
+	const signUp = await page.request.post("/api/auth/sign-up/email", {
+		data: {
+			name: "Adjustment import",
+			email: `adjustment-${randomUUID()}@jottrade.test`,
+			password: SEED_PASSWORD,
+		},
+	});
+	expect(signUp.ok()).toBe(true);
+	await open(page, "/trades");
+	await page.getByRole("button", { name: "Import CSV" }).click();
+	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	await dialog.getByRole("tab", { name: "Adjustment CSV" }).click();
+	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
+	await dialog.locator('input[type="file"]').setInputFiles({
+		name: "adjustments.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(
+			'Symbol,Type,Lots,Position ID,Ex-date,Adjustment day,Adjustment date,Dividend rate,Adjustment\n"XAU/USD","Buy","0.01","2268622980","12 Sep 2026","14 Sep 2026","14 Sep 2026 21:00:00 UTC","4.50","-4.50 USD"\n',
+		),
+	});
+	await dialog.getByRole("button", { name: "Apply import" }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole("button", { name: "See or undo" }).click();
+	await expect(page).toHaveURL(/\/settings\/data\?batch=/);
+	const batchUrl = page.url();
+
+	const adjustments = page.getByRole("region", { name: "Account adjustments" });
+	await open(page, "/journal?view=adjustments");
+	await expect(page).toHaveURL(/\/settings\/accounts\?entries=adjustments$/);
+	await expect(adjustments).toContainText("-$4.50");
+
+	await open(page, batchUrl);
+	await page
+		.getByRole("button", { name: "Preview selected batch undo" })
+		.click();
+	await expect(page.getByText("Eligible to undo")).toBeVisible();
+	await page
+		.getByRole("button", { name: "Undo eligible records in this batch" })
+		.click();
+	await expect(page.getByText(/· undone$/)).toBeVisible();
+	await open(page, "/settings/accounts?entries=adjustments");
+	await expect(adjustments).toContainText("No adjustments recorded.");
 });
 
 test("native Exness decimals and blank breakeven profit import and reimport", async ({

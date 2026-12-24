@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TRADE_REQUIRED_HEADERS } from "@/lib/trade-import";
 import { AdjustmentImportZone } from "./AdjustmentImportZone";
 import { ImportZone } from "./ImportZone";
-import { ImportHistory } from "./import-history";
 
 export function ImportDialog() {
 	const [isOpen, setIsOpen] = useState(false);
@@ -36,7 +36,7 @@ export function ImportDialog() {
 					</DialogDescription>
 				</DialogHeader>
 				<Tabs defaultValue="trades" className="mt-2">
-					<TabsList className="grid h-auto w-full grid-cols-3">
+					<TabsList className="grid h-auto w-full grid-cols-2">
 						<TabsTrigger
 							className="min-w-0 whitespace-normal text-xs sm:text-sm"
 							value="trades"
@@ -48,12 +48,6 @@ export function ImportDialog() {
 							value="adjustments"
 						>
 							Adjustment CSV
-						</TabsTrigger>
-						<TabsTrigger
-							className="min-w-0 whitespace-normal text-xs sm:text-sm"
-							value="history"
-						>
-							Import history
 						</TabsTrigger>
 					</TabsList>
 					{/* A fixed body height keeps the dialog still when the tab changes. */}
@@ -70,11 +64,14 @@ export function ImportDialog() {
 						<TabsContent value="adjustments">
 							<AdjustmentImportZone onSuccess={close} />
 						</TabsContent>
-						<TabsContent value="history">
-							<ImportHistory />
-						</TabsContent>
 					</div>
 				</Tabs>
+				<Link
+					to="/settings/data"
+					className="justify-self-start text-sm text-muted-foreground hover:text-foreground hover:underline"
+				>
+					Import history and undo
+				</Link>
 			</DialogContent>
 		</Dialog>
 	);

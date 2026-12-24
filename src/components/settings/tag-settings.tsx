@@ -1,6 +1,5 @@
 import { Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { SectionHeading } from "@/components/section-heading";
 import { TagDot } from "@/components/tags/tag-chip";
 import {
 	AlertDialog,
@@ -21,6 +20,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
 	isPendingTag,
 	useCreateTag,
@@ -35,6 +35,7 @@ import {
 	type TradeTag,
 } from "@/lib/trade-tag";
 import { cn } from "@/lib/utils";
+import { SettingsSection } from "./settings-section";
 
 function TagRow({ tag }: { tag: TradeTag }) {
 	const [name, setName] = useState(tag.name);
@@ -139,11 +140,11 @@ export function TagSettings() {
 	};
 
 	return (
-		<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
-			<SectionHeading title="Trade tags" detail={`${tags.length} tags`} />
+		<SettingsSection title="Tags and mistakes">
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Rename a tag to update it on every trade. Names ignore letter case, so
-				“FOMO” and “fomo” are one tag.
+				“FOMO” and “fomo” are one tag. Mistakes are a fixed list, and you choose
+				one on the page of a trade.
 			</p>
 			<form onSubmit={submit} className="flex gap-2">
 				<Input
@@ -165,6 +166,14 @@ export function TagSettings() {
 					</Button>
 				</div>
 			)}
+			{isLoading && (
+				<div className="space-y-2">
+					<output className="sr-only">Loading tags</output>
+					<Skeleton className="h-9 w-full" />
+					<Skeleton className="h-9 w-full" />
+					<Skeleton className="h-9 w-full" />
+				</div>
+			)}
 			{!isLoading && !isError && tags.length === 0 && (
 				<p className="text-sm text-muted-foreground">
 					No tags yet. Add one here or from a trade.
@@ -177,6 +186,6 @@ export function TagSettings() {
 					))}
 				</ul>
 			)}
-		</div>
+		</SettingsSection>
 	);
 }

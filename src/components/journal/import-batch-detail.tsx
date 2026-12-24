@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAccounts } from "@/hooks/use-accounts";
 import { authClient } from "@/lib/auth-client";
-import type { ImportReceipt } from "@/lib/import-batch";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -15,10 +15,10 @@ import {
 } from "@/server/importActions";
 import { ImportBatchReceipt } from "./import-batch-receipt";
 export function ImportBatchDetail({
-	initial,
+	batchId,
 	onClose,
 }: {
-	initial: ImportReceipt;
+	batchId: string;
 	onClose: () => void;
 }) {
 	const { data: session } = authClient.useSession();
@@ -26,18 +26,21 @@ export function ImportBatchDetail({
 	const queryClient = useQueryClient();
 	const [showUndo, setShowUndo] = useState(false);
 	const details = useQuery({
-		queryKey: [QueryKey.ImportBatch, userId, initial.id],
-		queryFn: () => getImportBatch({ data: { batchId: initial.id } }),
+		queryKey: [QueryKey.ImportBatch, userId, batchId],
+		queryFn: () => getImportBatch({ data: { batchId } }),
 		enabled: Boolean(userId),
 	});
-	const batch = details.data ?? initial;
+	const batch = details.data;
+	const accountName = useAccounts().accounts.find(
+		(account) => account.id === batch?.portfolioId,
+	)?.name;
 	const preview = useQuery({
-		queryKey: [QueryKey.ImportUndo, userId, batch.id, batch.revision],
-		queryFn: () => getImportUndoPreview({ data: { batchId: batch.id } }),
-		enabled: Boolean(userId) && showUndo,
+		queryKey: [QueryKey.ImportUndo, userId, batchId, batch?.revision],
+		queryFn: () => getImportUndoPreview({ data: { batchId } }),
+		enabled: Boolean(userId) && Boolean(batch) && showUndo,
 	});
 	const undo = useMutation({
-		mutationFn: () => undoImportBatch({ data: { batchId: batch.id } }),
+		mutationFn: () => undoImportBatch({ data: { batchId } }),
 		onSuccess: () => {
 			invalidateTradeQueries(queryClient);
 			invalidateAccountEntryQueries(queryClient);
@@ -56,8 +59,11 @@ export function ImportBatchDetail({
 				</p>
 			)}
 			{details.isPending && <p className="text-sm">Loading batch records…</p>}
-			{details.data && <ImportBatchReceipt batch={batch} />}
-			{["applied", "partially-undone"].includes(batch.state) && (
+			{accountName && (
+				<p className="text-muted-foreground">Imported into {accountName}</p>
+			)}
+			{batch && <ImportBatchReceipt batch={batch} />}
+			{batch && ["applied", "partially-undone"].includes(batch.state) && (
 				<Button variant="outline" onClick={() => setShowUndo(true)}>
 					Preview selected batch undo
 				</Button>

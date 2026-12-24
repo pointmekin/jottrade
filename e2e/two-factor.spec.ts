@@ -18,7 +18,7 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 	});
 	expect(response.ok(), `sign up ${email}`).toBe(true);
 
-	await open(page, "/profile");
+	await open(page, "/settings/security");
 	await page.getByLabel("Confirm with your password").fill(PASSWORD);
 	await page.getByRole("button", { name: "Set up two-factor" }).click();
 	const setupKey = await page.getByLabel("Setup key").inputValue();
@@ -44,7 +44,7 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 	await page.getByRole("button", { name: "Verify" }).click();
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 
-	await open(page, "/profile");
+	await open(page, "/settings/security");
 	await page.getByLabel("Confirm with your password").fill(PASSWORD);
 	await page.getByRole("button", { name: "Turn off" }).click();
 	await expect(

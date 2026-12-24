@@ -79,7 +79,7 @@ The workflow deploys only from `main`. A manual run on a different branch does n
 ## 7. App: set the review timezone for each account
 
 - [ ] Sign in to the production app. Go to **Settings**.
-- [ ] For each trading account, select the account. In **Account review preferences**, set the timezone. Click **Save review preferences**.
+- [ ] For each trading account, select the account. Set the timezone. Click **Save review preferences**.
 
 Daily and weekly reviews do not work for an account until it has a review timezone. The server stops with the message "Choose your review timezone first." (see `src/db/reviews.ts`).
 
@@ -121,7 +121,7 @@ Account deletion lists and deletes the objects under `trades/<user id>/` in the 
 
 - [ ] In the Google Cloud console, open **Cloud Storage → Buckets**, select the bucket in `GCP_BUCKET_NAME`, and open **Permissions**.
 - [ ] Make sure that the service account in `GCP_SERVICE_ACCOUNT_KEY` has `storage.objects.list` and `storage.objects.delete` on the bucket. The **Storage Object Admin** role has both.
-- [ ] Test: sign up a test user, add a trade with a screenshot, and delete the account on `/profile`. Make sure that the object is gone from the bucket.
+- [ ] Test: sign up a test user, add a trade with a screenshot, and delete the account on `/settings/security`. Make sure that the object is gone from the bucket.
 - [ ] Check that object versioning is off on the bucket. With versioning on, a delete keeps the old object versions.
 - [ ] Optional: an upload URL from before a delete stays valid for 15 minutes, so an object can appear under a deleted user's prefix. To remove such objects, find them with `gsutil ls gs://<bucket>/trades/` against the user ids that no longer exist, or keep this gap as accepted (it is listed in `docs/feature-map.md`).
 
@@ -132,7 +132,7 @@ Accounts sync while the app is open. A daily job also syncs them when nobody ope
 - [ ] Make a secret: `openssl rand -hex 32`.
 - [ ] In Vercel, add `CRON_SECRET` with this value to the **Production** environment variables. Vercel sends it to the job by itself.
 - [ ] Deploy again. Open **Settings → Cron Jobs** and make sure that `/api/cron/broker-sync` shows. Click **Run** and make sure that the log shows status 200.
-- [ ] In JotTrade, go to **Settings → Broker connections** and connect your account. Use a key with **Trading: Read-only**.
+- [ ] In JotTrade, go to **Settings → Brokers** and connect your account. Use a key with **Trading: Read-only**.
 - [ ] Do not change `BETTER_AUTH_SECRET` without a reason. It also encrypts the saved broker keys. After a change, each connection asks for its key again.
 
 Binance refuses requests from some countries, for example the United States, with status 451. The default region of a Vercel function is Washington, D.C. (`iad1`).

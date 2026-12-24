@@ -178,7 +178,7 @@ describe("RulesTodayCard", () => {
 		setup(<RulesTodayCard />);
 
 		const link = await screen.findByRole("link", { name: "Set rules" });
-		expect(link.getAttribute("href")).toBe("/settings");
+		expect(link.getAttribute("href")).toBe("/settings/rules");
 		expect(screen.queryByRole("note")).toBeNull();
 	});
 

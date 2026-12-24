@@ -27,7 +27,7 @@ test("a user deletes the account with the password and cannot sign in again", as
 		page.getByRole("link", { name: new RegExp(SYMBOL) }),
 	).toBeVisible();
 
-	await open(page, "/profile");
+	await open(page, "/settings/security");
 	await page.getByRole("button", { name: "Delete account" }).click();
 	const dialog = page.getByRole("alertdialog", {
 		name: "Delete your account?",
@@ -35,7 +35,7 @@ test("a user deletes the account with the password and cannot sign in again", as
 	await expect(dialog).toContainText("You cannot undo this.");
 	await expect(
 		dialog.getByRole("link", { name: "download your archive" }),
-	).toHaveAttribute("href", "/settings");
+	).toHaveAttribute("href", "/settings/data");
 	const confirm = dialog.getByRole("button", { name: "Delete account" });
 	await expect(confirm).toBeDisabled();
 	await dialog.getByLabel("Current password").fill(PASSWORD);

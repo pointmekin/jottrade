@@ -52,7 +52,7 @@ export function BrokerSyncNotice() {
 					size="sm"
 					className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
 				>
-					<Link to="/settings">Connection</Link>
+					<Link to="/settings/brokers">Connection</Link>
 				</Button>
 				<Button
 					variant="link"

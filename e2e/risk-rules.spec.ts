@@ -14,12 +14,13 @@ test("a user saves two rule versions on a phone, and they stay after a reload", 
 	});
 	expect(signUp.ok(), `sign up ${email}`).toBe(true);
 
-	await open(page, "/settings");
-	await expect(
-		page.getByText("Choose your review timezone first."),
-	).toBeVisible();
+	await open(page, "/settings/rules");
+	await page.getByRole("link", { name: "Choose your review timezone" }).click();
 	await page.getByLabel("IANA timezone").fill("UTC");
 	await page.getByRole("button", { name: "Save review preferences" }).click();
+	await expect(page.getByText("Review preferences saved")).toBeVisible();
+	await page.getByRole("link", { name: "Back to Settings" }).click();
+	await page.getByRole("link", { name: "Trading rules" }).click();
 
 	const tradesPerDay = page.getByLabel("Max trades per day");
 	const dailyLoss = page.getByLabel("Daily loss limit");

@@ -34,7 +34,7 @@ export function UpdateKeyDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="bg-card sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Update API key</DialogTitle>
+					<DialogTitle>Replace the API key</DialogTitle>
 					<DialogDescription>
 						For {BROKER_INFO[connection.broker].name} account{" "}
 						{connection.externalAccountId}. The new key replaces the saved one.

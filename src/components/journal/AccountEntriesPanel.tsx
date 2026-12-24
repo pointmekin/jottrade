@@ -1,19 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SectionHeading } from "@/components/section-heading";
+import { AccountRequired } from "@/components/account/account-required";
+import { Button } from "@/components/ui/button";
 import { useAccountEntries } from "@/hooks/use-account-entries";
-import { useAccounts } from "@/hooks/use-accounts";
-import { useCurrency } from "@/hooks/use-currency";
-import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
-import { formatMoney } from "@/lib/currency";
-import { JournalView } from "@/lib/journal-search";
+import {
+	AccountEntriesView,
+	AccountEntryKind,
+	type AccountEntryRecord,
+} from "@/lib/account-entry";
+import { formatMoneyWithCode } from "@/lib/currency";
 import { invalidateAccountEntryQueries } from "@/lib/query-keys";
 import { deleteCashFlow } from "@/server/cashFlowActions";
+import type { AccountRecord } from "@/server/portfolioActions";
 import { AccountEntryForm } from "./account-entry-form";
 import { AccountEntryList } from "./account-entry-list";
-
-type PanelMode = typeof JournalView.Adjustments | typeof JournalView.Funding;
 
 function useDeleteAccountEntry(onError: (message: string) => void) {
 	const queryClient = useQueryClient();
@@ -32,63 +33,94 @@ function useDeleteAccountEntry(onError: (message: string) => void) {
 	});
 }
 
-export function AccountEntriesPanel({ mode }: { mode: PanelMode }) {
-	const currency = useCurrency();
-	const isAdjustment = mode === JournalView.Adjustments;
+/** The deposits and withdrawals, or the adjustments, of one account. Without `account`, of the active one. */
+export function AccountEntriesPanel({
+	mode,
+	account,
+}: {
+	mode: AccountEntriesView;
+	account?: AccountRecord;
+}) {
+	const entriesOf = (target: AccountRecord) => (
+		<AccountEntries key={`${target.id}:${mode}`} mode={mode} account={target} />
+	);
+	return account ? (
+		entriesOf(account)
+	) : (
+		<AccountRequired>{entriesOf}</AccountRequired>
+	);
+}
+
+function AccountEntries({
+	mode,
+	account: { id: accountId, currency },
+}: {
+	mode: AccountEntriesView;
+	account: AccountRecord;
+}) {
+	const isAdjustment = mode === AccountEntriesView.Adjustments;
 	const [editing, setEditing] = useState<AccountEntryRecord | null>(null);
 	const [formKey, setFormKey] = useState(0);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const remove = useDeleteAccountEntry(setDeleteError);
-	const { activeAccount } = useAccounts();
-	const { data: entries = [], isLoading } = useAccountEntries(
-		activeAccount?.id,
-	);
-	const visibleEntries = entries.filter(
+	const query = useAccountEntries(accountId);
+	const entries = query.data?.filter(
 		(entry) => (entry.kind === AccountEntryKind.Adjustment) === isAdjustment,
 	);
-	const netFunded = visibleEntries.reduce(
-		(sum, entry) => sum + entry.amount,
-		0,
-	);
+	const netFunded = entries?.reduce((sum, entry) => sum + entry.amount, 0);
 	const finishEditing = () => {
 		setEditing(null);
 		setFormKey((key) => key + 1);
 	};
 
 	return (
-		<div className="rounded-lg border bg-card space-y-5 p-5">
-			<SectionHeading
-				title={
-					isAdjustment ? "Account adjustments" : "Deposits and withdrawals"
-				}
-				detail={
-					isAdjustment
-						? `${visibleEntries.length} entries`
-						: `Net funded ${formatMoney(netFunded, currency)} ${currency}`
-				}
-			/>
-			<p className="text-xs leading-5 text-muted-foreground">
+		<section
+			aria-label={
+				isAdjustment ? "Account adjustments" : "Deposits and withdrawals"
+			}
+			className="space-y-4"
+		>
+			<p className="max-w-prose text-xs text-muted-foreground">
 				{isAdjustment
 					? "Adjustments change account balance and net P&L without changing trade statistics. Use a negative amount for a charge and a positive amount for a credit."
 					: "Funding changes account balance without being counted as trading profit or loss."}
 			</p>
 			<AccountEntryForm
 				key={editing?.id ?? `new-${formKey}`}
+				accountId={accountId}
+				currency={currency}
 				isAdjustment={isAdjustment}
 				editing={editing}
 				onDone={finishEditing}
 			/>
-			{deleteError && <p className="text-sm text-warning">{deleteError}</p>}
-			<div className="border-t border-border pt-3">
+			{deleteError && (
+				<p role="alert" className="text-sm text-warning">
+					{deleteError}
+				</p>
+			)}
+			{query.isError && (
+				<div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+					The entries did not load.
+					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
+						Retry
+					</Button>
+				</div>
+			)}
+			{!isAdjustment && netFunded !== undefined && (
+				<p className="text-sm">
+					Net funded {formatMoneyWithCode(netFunded, currency)}
+				</p>
+			)}
+			{!query.isError && (
 				<AccountEntryList
-					entries={visibleEntries}
-					isLoading={isLoading}
+					entries={entries}
+					currency={currency}
 					emptyLabel={isAdjustment ? "adjustments" : "funding entries"}
 					isDeleting={remove.isPending}
 					onEdit={setEditing}
 					onDelete={(id) => remove.mutate(id)}
 				/>
-			</div>
-		</div>
+			)}
+		</section>
 	);
 }

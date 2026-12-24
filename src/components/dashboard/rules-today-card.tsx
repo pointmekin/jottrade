@@ -19,7 +19,7 @@ const LINK_CLASS =
 
 function RulesLink({ text }: { text: string }) {
 	return (
-		<Link to="/settings" className={LINK_CLASS}>
+		<Link to="/settings/rules" className={LINK_CLASS}>
 			{text}
 		</Link>
 	);

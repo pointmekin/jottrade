@@ -17,8 +17,8 @@ export function DataExport() {
 	});
 
 	return (
-		<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
-			<SectionHeading title="Your data" detail="Full archive" />
+		<div className="space-y-3 pt-4">
+			<SectionHeading title="Full archive" />
 			<div className="flex flex-wrap items-center justify-between gap-5">
 				<p className="max-w-prose text-sm text-muted-foreground">
 					One JSON file with all your accounts, trades, funding entries,

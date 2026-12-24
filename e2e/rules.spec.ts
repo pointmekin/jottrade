@@ -19,9 +19,12 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	});
 	expect(signUp.ok(), `sign up ${email}`).toBe(true);
 
-	await open(page, "/settings");
+	await open(page, "/settings/reviews");
 	await page.getByLabel("IANA timezone").fill("UTC");
 	await page.getByRole("button", { name: "Save review preferences" }).click();
+	await expect(page.getByText("Review preferences saved")).toBeVisible();
+	await page.getByRole("link", { name: "Back to Settings" }).click();
+	await page.getByRole("link", { name: "Trading rules" }).click();
 	await page.getByLabel("Max trades per day").fill("3");
 	await page.getByRole("button", { name: "Save rules" }).click();
 	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();

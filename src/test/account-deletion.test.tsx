@@ -88,7 +88,7 @@ describe("account deletion", () => {
 			screen
 				.getByRole("link", { name: /download your archive/i })
 				.getAttribute("href"),
-		).toBe("/settings");
+		).toBe("/settings/data");
 	});
 
 	it("a password user must enter the password", async () => {

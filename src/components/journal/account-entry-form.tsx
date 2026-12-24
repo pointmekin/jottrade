@@ -12,8 +12,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { useAccounts } from "@/hooks/use-accounts";
-import { useCurrency } from "@/hooks/use-currency";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { invalidateAccountEntryQueries } from "@/lib/query-keys";
@@ -57,18 +55,17 @@ function amountError(isAdjustment: boolean, amount: number): string | null {
 	return null;
 }
 
-function useSaveAccountEntry(editingId: number | null, onSaved: () => void) {
+function useSaveAccountEntry(
+	portfolioId: number,
+	editingId: number | null,
+	onSaved: () => void,
+) {
 	const queryClient = useQueryClient();
-	const { activeAccount } = useAccounts();
 	return useMutation({
-		mutationFn: (input: EntryInput) => {
-			if (!activeAccount) {
-				return Promise.reject(new Error("No active account."));
-			}
-			return editingId
+		mutationFn: (input: EntryInput) =>
+			editingId
 				? updateCashFlow({ data: { ...input, id: editingId } })
-				: addCashFlow({ data: { ...input, portfolioId: activeAccount.id } });
-		},
+				: addCashFlow({ data: { ...input, portfolioId } }),
 		onSuccess: () => {
 			invalidateAccountEntryQueries(queryClient);
 			toast.success(
@@ -86,19 +83,22 @@ function submitLabel(isPending: boolean, isEditing: boolean) {
 
 /** Remount with a new `key` to start editing another entry. */
 export function AccountEntryForm({
+	accountId,
+	currency,
 	isAdjustment,
 	editing,
 	onDone,
 }: {
+	accountId: number;
+	currency: string;
 	isAdjustment: boolean;
 	editing: AccountEntryRecord | null;
 	onDone: () => void;
 }) {
-	const currency = useCurrency();
 	const id = useId();
 	const [draft, setDraft] = useState(() => initialDraft(isAdjustment, editing));
 	const [error, setError] = useState<string | null>(null);
-	const save = useSaveAccountEntry(editing?.id ?? null, onDone);
+	const save = useSaveAccountEntry(accountId, editing?.id ?? null, onDone);
 	const patch = (next: Partial<typeof draft>) =>
 		setDraft({ ...draft, ...next });
 
@@ -131,7 +131,7 @@ export function AccountEntryForm({
 		<>
 			<form
 				onSubmit={submit}
-				className="grid gap-3 border-t border-border pt-4 sm:grid-cols-[auto_1fr_1.2fr_1.2fr_auto] sm:items-end"
+				className="grid gap-3 sm:grid-cols-[auto_1fr_1.2fr_1.2fr_auto] sm:items-end"
 			>
 				{!isAdjustment && (
 					<div className="grid gap-2">

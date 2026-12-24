@@ -1,44 +1,38 @@
 import { Link2 } from "lucide-react";
-import { SectionHeading } from "@/components/section-heading";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBrokerConnections } from "@/hooks/use-broker";
 import { BROKER_INFO, Broker } from "@/lib/broker";
-import { BrokerConnectionCard } from "./broker-connection-card";
+import { cn } from "@/lib/utils";
+import { BROKER_ROW, BrokerConnectionRow } from "./broker-connection-row";
 import { ConnectBrokerDialog } from "./connect-broker-dialog";
 
 export function BrokerConnections() {
 	const connections = useBrokerConnections();
 	return (
-		<section
-			aria-label="Broker connections"
-			className="rounded-lg border bg-card mt-6 space-y-4 p-5"
+		<SettingsSection
+			title="Brokers"
+			detail="Read-only. JotTrade cannot place orders."
 		>
-			<SectionHeading
-				title="Broker connections"
-				detail="Trades, deposits and account figures sync by themselves."
-				actions={
-					<div className="flex flex-wrap gap-2">
-						{Object.values(Broker).map((broker) => (
-							<ConnectBrokerDialog
-								key={broker}
-								broker={broker}
-								trigger={
-									<Button variant="outline" size="sm">
-										<Link2 className="size-4" />
-										Connect {BROKER_INFO[broker].name}
-									</Button>
-								}
-							/>
-						))}
-					</div>
-				}
-			/>
-			{connections.isPending && <Skeleton className="h-24 w-full" />}
+			{connections.isPending && (
+				<div className="space-y-2">
+					<output className="sr-only">Loading brokers</output>
+					<Skeleton className="h-9 w-full" />
+					<Skeleton className="h-9 w-full" />
+				</div>
+			)}
 			{connections.isError && (
-				<p role="alert" className="text-sm text-warning">
+				<div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
 					{connections.error.message}
-				</p>
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => connections.refetch()}
+					>
+						Retry
+					</Button>
+				</div>
 			)}
 			{connections.data?.length === 0 && (
 				<p className="text-sm text-muted-foreground">
@@ -47,12 +41,42 @@ export function BrokerConnections() {
 				</p>
 			)}
 			{connections.data && connections.data.length > 0 && (
-				<ul className="divide-y divide-border">
-					{connections.data.map((connection) => (
-						<BrokerConnectionCard key={connection.id} connection={connection} />
-					))}
-				</ul>
+				<div>
+					<div
+						aria-hidden
+						className={cn(
+							BROKER_ROW,
+							"h-[30px] text-xs text-faint max-md:hidden",
+						)}
+					>
+						<span>Broker</span>
+						<span>Goes to</span>
+						<span>Status</span>
+					</div>
+					<ul className="max-md:space-y-4">
+						{connections.data.map((connection) => (
+							<BrokerConnectionRow
+								key={connection.id}
+								connection={connection}
+							/>
+						))}
+					</ul>
+				</div>
 			)}
-		</section>
+			<div className="flex flex-wrap gap-2">
+				{Object.values(Broker).map((broker) => (
+					<ConnectBrokerDialog
+						key={broker}
+						broker={broker}
+						trigger={
+							<Button variant="outline">
+								<Link2 />
+								Connect {BROKER_INFO[broker].name}
+							</Button>
+						}
+					/>
+				))}
+			</div>
+		</SettingsSection>
 	);
 }
