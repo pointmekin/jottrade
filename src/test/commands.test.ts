@@ -185,6 +185,8 @@ describe("local commands", () => {
 		"long",
 		"buy the dip",
 		"short gold 4550 rejected twice",
+		"sell stop 2650",
+		"buy at 2400",
 		"deposit",
 		"dark",
 		"gold",

@@ -127,6 +127,22 @@ describe("Gemini fallback", () => {
 		}
 	});
 
+	it("still shows the answer when an arrow key is pressed while it interprets", async () => {
+		let settle: (value: unknown) => void = () => {};
+		mocks.extract.mockReturnValue(
+			new Promise((resolve) => {
+				settle = resolve;
+			}),
+		);
+		open("something vague");
+		fireEvent.click(screen.getByText("Interpret with Gemini"));
+		fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+		settle({ intent: "unknown" });
+
+		await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+		expect(screen.queryByText("Interpreting…")).toBeNull();
+	});
+
 	it("discards a response that arrives after the query changed", async () => {
 		let settle: (value: unknown) => void = () => {};
 		mocks.extract.mockReturnValue(

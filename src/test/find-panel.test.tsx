@@ -183,7 +183,7 @@ describe("finding trades", () => {
 		cleanup();
 		mocks.account = { id: 7, name: "Main", currency: "USD" };
 		openPalette("word ".repeat(30));
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 		expect(mocks.find).not.toHaveBeenCalled();
 	});
 });
@@ -218,6 +218,38 @@ describe("Enter: find or log", () => {
 		press("Enter");
 		expect(form()).toBeTruthy();
 		expect(mocks.navigate).not.toHaveBeenCalled();
+	});
+
+	it("starts at the first result again when the text changes and comes back", async () => {
+		mocks.find.mockResolvedValue(GOLD);
+		openPalette("short gold");
+		await waitFor(() => expect(chosenRow()).toMatch(/^Open/));
+		press("End");
+		press("ArrowUp");
+		expect(chosenRow()).toMatch(/^Log short XAUUSDM trade/);
+		type("short goldx");
+		type("short gold");
+		press("Enter");
+		await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(TRADE_9));
+		expect(form()).toBeNull();
+	});
+
+	it("chooses the first trade, not the form, after a click on Try again", async () => {
+		mocks.find.mockRejectedValueOnce(new Error("offline"));
+		openPalette("short gold");
+		const retry = await screen.findByText(/could not be searched/);
+		let answer: (found: FoundTrades) => void = () => {};
+		mocks.find.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		fireEvent.pointerMove(retry);
+		fireEvent.click(retry);
+		await waitFor(() => expect(chosenRow()).toBeUndefined());
+		await act(async () => answer(GOLD));
+		await waitFor(() => expect(chosenRow()).toMatch(/^Open/));
 	});
 
 	it("goes to a page at once for its exact name", () => {
