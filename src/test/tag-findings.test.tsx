@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TagFindings } from "@/components/dashboard/tag-findings";
 import { INSIGHT_FOOTER } from "@/lib/insights";
@@ -12,11 +11,7 @@ vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	),
 }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
-vi.mock("@tanstack/react-router", () => ({
-	Link: ({ children }: { children: ReactNode }) => (
-		<a href="/trades">{children}</a>
-	),
-}));
+vi.mock("@tanstack/react-router", () => import("./router-mock"));
 
 const scope = { count: 60, avgPnl: 10 };
 

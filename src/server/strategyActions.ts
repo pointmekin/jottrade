@@ -2,12 +2,25 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { strategies, trades } from "@/db/schema";
-import { tradeAdherence, tradeConditions } from "@/db/trade-filter";
+import { loadTradeChecks } from "@/db/account-history";
+import { loadClosedStrategyScope } from "@/db/closed-scope";
+import { strategies } from "@/db/schema";
+import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { summarizeAdherence } from "@/lib/group-summary";
+import {
+	averageR,
+	byResult,
+	insightGroups,
+	latestTrades,
+	spreadOfR,
+	toListedTrade,
+} from "@/lib/insight-groups";
 import { playbookFieldsSchema } from "@/lib/playbook";
-import { TradeStatus } from "@/lib/trade";
+import { PlanAdherence } from "@/lib/playbook-check";
+import { conditionResults } from "@/lib/strategy-conditions";
 import { authMiddleware } from "./auth-middleware";
+
+const LATEST_TRADES = 8;
 
 const strategyIdSchema = z.object({ id: z.number() });
 
@@ -18,31 +31,50 @@ export const getStrategies = createServerFn({ method: "GET" })
 		return db.select().from(strategies).where(eq(strategies.userId, userId));
 	});
 
-/** All time, over every closed trade of the strategy, so it does not depend on journal pages. The journal filter gives the same buckets. */
+/** Every closed trade of the strategy in the scope, so it does not depend on journal pages. Without dates, the scope is all time. The journal filter gives the same buckets. */
 export const getStrategyPerformance = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(
-		z.object({
-			portfolioId: z.number().int().positive(),
-			strategyId: z.number().int().positive(),
-		}),
+		analysisScopeSchema.extend({ strategyId: z.number().int().positive() }),
 	)
-	.handler(async ({ data, context }) => {
+	.handler(async ({ data: { strategyId, ...scope }, context }) => {
 		const { userId } = context;
-		const rows = await db
-			.select({ netPnl: trades.netPnl, adherence: tradeAdherence })
-			.from(trades)
-			.where(
-				tradeConditions(userId, {
-					portfolioId: data.portfolioId,
-					setupId: data.strategyId,
-					status: TradeStatus.Closed,
-				}),
-			);
-		return summarizeAdherence(
-			rows.map((row) => ({ ...row, netPnl: Number(row.netPnl ?? 0) })),
-		);
+		const [closed, checks, [strategy]] = await Promise.all([
+			loadClosedStrategyScope(userId, scope, strategyId),
+			loadTradeChecks(userId, scope.portfolioId),
+			db
+				.select({ criteria: strategies.criteria })
+				.from(strategies)
+				.where(
+					and(eq(strategies.id, strategyId), eq(strategies.userId, userId)),
+				),
+		]);
+		return {
+			...summarizeAdherence(
+				closed.map(({ id, netPnl }) => ({
+					netPnl,
+					adherence: checks.adherence.get(id) ?? PlanAdherence.Unchecked,
+				})),
+			),
+			avgR: averageR(closed),
+			conditions: conditionResults(
+				strategy?.criteria ?? [],
+				strategyId,
+				closed,
+			),
+			latest: latestTrades(closed, LATEST_TRADES).map(toListedTrade),
+			spread: spreadOfR(closed),
+			bySymbol: insightGroups(
+				closed,
+				(trade) => trade.symbol,
+				(key) => key,
+			).sort(byResult),
+		};
 	});
+
+export type StrategyPerformanceResult = Awaited<
+	ReturnType<typeof getStrategyPerformance>
+>;
 
 export const createStrategy = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

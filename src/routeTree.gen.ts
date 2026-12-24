@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedJournalRouteImport } from './routes/_authenticated/journal'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReviewsRouteImport } from './routes/_authenticated/reviews'
@@ -25,6 +26,11 @@ import { Route as UnauthenticatedResetPasswordRouteImport } from './routes/_unau
 import { Route as UnauthenticatedSignInRouteImport } from './routes/_unauthenticated/sign-in'
 import { Route as UnauthenticatedSignUpRouteImport } from './routes/_unauthenticated/sign-up'
 import { Route as UnauthenticatedTwoFactorRouteImport } from './routes/_unauthenticated/two-factor'
+import { Route as AuthenticatedInsightsIndexRouteImport } from './routes/_authenticated/insights.index'
+import { Route as AuthenticatedInsightsHabitsRouteImport } from './routes/_authenticated/insights.habits'
+import { Route as AuthenticatedInsightsPerformanceRouteImport } from './routes/_authenticated/insights.performance'
+import { Route as AuthenticatedInsightsRulesRouteImport } from './routes/_authenticated/insights.rules'
+import { Route as AuthenticatedInsightsStrategiesRouteImport } from './routes/_authenticated/insights.strategies'
 import { Route as AuthenticatedJournalTradeIdRouteImport } from './routes/_authenticated/journal_.$tradeId'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings.index'
 import { Route as AuthenticatedSettingsAccountsRouteImport } from './routes/_authenticated/settings.accounts'
@@ -61,6 +67,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedJournalRoute = AuthenticatedJournalRouteImport.update({
@@ -120,6 +131,36 @@ const UnauthenticatedTwoFactorRoute =
     id: '/_unauthenticated/two-factor',
     path: '/two-factor',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedInsightsIndexRoute =
+  AuthenticatedInsightsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedInsightsRoute,
+  } as any)
+const AuthenticatedInsightsHabitsRoute =
+  AuthenticatedInsightsHabitsRouteImport.update({
+    id: '/habits',
+    path: '/habits',
+    getParentRoute: () => AuthenticatedInsightsRoute,
+  } as any)
+const AuthenticatedInsightsPerformanceRoute =
+  AuthenticatedInsightsPerformanceRouteImport.update({
+    id: '/performance',
+    path: '/performance',
+    getParentRoute: () => AuthenticatedInsightsRoute,
+  } as any)
+const AuthenticatedInsightsRulesRoute =
+  AuthenticatedInsightsRulesRouteImport.update({
+    id: '/rules',
+    path: '/rules',
+    getParentRoute: () => AuthenticatedInsightsRoute,
+  } as any)
+const AuthenticatedInsightsStrategiesRoute =
+  AuthenticatedInsightsStrategiesRouteImport.update({
+    id: '/strategies',
+    path: '/strategies',
+    getParentRoute: () => AuthenticatedInsightsRoute,
   } as any)
 const AuthenticatedJournalTradeIdRoute =
   AuthenticatedJournalTradeIdRouteImport.update({
@@ -203,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/insights': typeof AuthenticatedInsightsRouteWithChildren
   '/journal': typeof AuthenticatedJournalRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reviews': typeof AuthenticatedReviewsRoute
@@ -214,6 +256,10 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof UnauthenticatedSignInRoute
   '/sign-up': typeof UnauthenticatedSignUpRoute
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/insights/habits': typeof AuthenticatedInsightsHabitsRoute
+  '/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
+  '/insights/rules': typeof AuthenticatedInsightsRulesRoute
+  '/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -226,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
+  '/insights/': typeof AuthenticatedInsightsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -243,6 +290,10 @@ export interface FileRoutesByTo {
   '/sign-in': typeof UnauthenticatedSignInRoute
   '/sign-up': typeof UnauthenticatedSignUpRoute
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/insights/habits': typeof AuthenticatedInsightsHabitsRoute
+  '/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
+  '/insights/rules': typeof AuthenticatedInsightsRulesRoute
+  '/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -255,6 +306,7 @@ export interface FileRoutesByTo {
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
+  '/insights': typeof AuthenticatedInsightsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -264,6 +316,7 @@ export interface FileRoutesById {
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/insights': typeof AuthenticatedInsightsRouteWithChildren
   '/_authenticated/journal': typeof AuthenticatedJournalRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reviews': typeof AuthenticatedReviewsRoute
@@ -275,6 +328,10 @@ export interface FileRoutesById {
   '/_unauthenticated/sign-in': typeof UnauthenticatedSignInRoute
   '/_unauthenticated/sign-up': typeof UnauthenticatedSignUpRoute
   '/_unauthenticated/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/_authenticated/insights/habits': typeof AuthenticatedInsightsHabitsRoute
+  '/_authenticated/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
+  '/_authenticated/insights/rules': typeof AuthenticatedInsightsRulesRoute
+  '/_authenticated/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/_authenticated/journal_/$tradeId': typeof AuthenticatedJournalTradeIdRoute
   '/_authenticated/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -287,6 +344,7 @@ export interface FileRoutesById {
   '/_authenticated/trades_/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
+  '/_authenticated/insights/': typeof AuthenticatedInsightsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -296,6 +354,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/dashboard'
     | '/home'
+    | '/insights'
     | '/journal'
     | '/profile'
     | '/reviews'
@@ -307,6 +366,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/two-factor'
+    | '/insights/habits'
+    | '/insights/performance'
+    | '/insights/rules'
+    | '/insights/strategies'
     | '/journal/$tradeId'
     | '/settings/accounts'
     | '/settings/appearance'
@@ -319,6 +382,7 @@ export interface FileRouteTypes {
     | '/trades/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
+    | '/insights/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -336,6 +400,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/two-factor'
+    | '/insights/habits'
+    | '/insights/performance'
+    | '/insights/rules'
+    | '/insights/strategies'
     | '/journal/$tradeId'
     | '/settings/accounts'
     | '/settings/appearance'
@@ -348,6 +416,7 @@ export interface FileRouteTypes {
     | '/trades/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
+    | '/insights'
     | '/settings'
   id:
     | '__root__'
@@ -356,6 +425,7 @@ export interface FileRouteTypes {
     | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
     | '/_authenticated/home'
+    | '/_authenticated/insights'
     | '/_authenticated/journal'
     | '/_authenticated/profile'
     | '/_authenticated/reviews'
@@ -367,6 +437,10 @@ export interface FileRouteTypes {
     | '/_unauthenticated/sign-in'
     | '/_unauthenticated/sign-up'
     | '/_unauthenticated/two-factor'
+    | '/_authenticated/insights/habits'
+    | '/_authenticated/insights/performance'
+    | '/_authenticated/insights/rules'
+    | '/_authenticated/insights/strategies'
     | '/_authenticated/journal_/$tradeId'
     | '/_authenticated/settings/accounts'
     | '/_authenticated/settings/appearance'
@@ -379,6 +453,7 @@ export interface FileRouteTypes {
     | '/_authenticated/trades_/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
+    | '/_authenticated/insights/'
     | '/_authenticated/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -429,6 +504,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/insights': {
+      id: '/_authenticated/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof AuthenticatedInsightsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/journal': {
@@ -507,6 +589,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/two-factor'
       preLoaderRoute: typeof UnauthenticatedTwoFactorRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/insights/': {
+      id: '/_authenticated/insights/'
+      path: '/'
+      fullPath: '/insights/'
+      preLoaderRoute: typeof AuthenticatedInsightsIndexRouteImport
+      parentRoute: typeof AuthenticatedInsightsRoute
+    }
+    '/_authenticated/insights/habits': {
+      id: '/_authenticated/insights/habits'
+      path: '/habits'
+      fullPath: '/insights/habits'
+      preLoaderRoute: typeof AuthenticatedInsightsHabitsRouteImport
+      parentRoute: typeof AuthenticatedInsightsRoute
+    }
+    '/_authenticated/insights/performance': {
+      id: '/_authenticated/insights/performance'
+      path: '/performance'
+      fullPath: '/insights/performance'
+      preLoaderRoute: typeof AuthenticatedInsightsPerformanceRouteImport
+      parentRoute: typeof AuthenticatedInsightsRoute
+    }
+    '/_authenticated/insights/rules': {
+      id: '/_authenticated/insights/rules'
+      path: '/rules'
+      fullPath: '/insights/rules'
+      preLoaderRoute: typeof AuthenticatedInsightsRulesRouteImport
+      parentRoute: typeof AuthenticatedInsightsRoute
+    }
+    '/_authenticated/insights/strategies': {
+      id: '/_authenticated/insights/strategies'
+      path: '/strategies'
+      fullPath: '/insights/strategies'
+      preLoaderRoute: typeof AuthenticatedInsightsStrategiesRouteImport
+      parentRoute: typeof AuthenticatedInsightsRoute
     }
     '/_authenticated/journal_/$tradeId': {
       id: '/_authenticated/journal_/$tradeId'
@@ -602,6 +719,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedInsightsRouteChildren {
+  AuthenticatedInsightsHabitsRoute: typeof AuthenticatedInsightsHabitsRoute
+  AuthenticatedInsightsPerformanceRoute: typeof AuthenticatedInsightsPerformanceRoute
+  AuthenticatedInsightsRulesRoute: typeof AuthenticatedInsightsRulesRoute
+  AuthenticatedInsightsStrategiesRoute: typeof AuthenticatedInsightsStrategiesRoute
+  AuthenticatedInsightsIndexRoute: typeof AuthenticatedInsightsIndexRoute
+}
+
+const AuthenticatedInsightsRouteChildren: AuthenticatedInsightsRouteChildren = {
+  AuthenticatedInsightsHabitsRoute: AuthenticatedInsightsHabitsRoute,
+  AuthenticatedInsightsPerformanceRoute: AuthenticatedInsightsPerformanceRoute,
+  AuthenticatedInsightsRulesRoute: AuthenticatedInsightsRulesRoute,
+  AuthenticatedInsightsStrategiesRoute: AuthenticatedInsightsStrategiesRoute,
+  AuthenticatedInsightsIndexRoute: AuthenticatedInsightsIndexRoute,
+}
+
+const AuthenticatedInsightsRouteWithChildren =
+  AuthenticatedInsightsRoute._addFileChildren(
+    AuthenticatedInsightsRouteChildren,
+  )
+
 interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsAccountsRoute: typeof AuthenticatedSettingsAccountsRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
@@ -635,6 +773,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRouteWithChildren
   AuthenticatedJournalRoute: typeof AuthenticatedJournalRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
@@ -649,6 +788,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedInsightsRoute: AuthenticatedInsightsRouteWithChildren,
   AuthenticatedJournalRoute: AuthenticatedJournalRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,

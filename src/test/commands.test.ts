@@ -205,6 +205,8 @@ describe("local commands", () => {
 		["go to brokers", "/settings/brokers"],
 		["settings reviews", "/settings/reviews"],
 		["reviews", "/reviews"],
+		["strategies", "/insights/strategies"],
+		["insights habits", "/insights/habits"],
 		["settings", "/settings"],
 	])("opens the page that %s names", (query, path) => {
 		expect(matchCommands(query)[0]).toMatchObject({

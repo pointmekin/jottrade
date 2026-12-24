@@ -29,6 +29,8 @@ export const QueryKey = {
 	DailyResults: "daily-results",
 	Analytics: "analytics",
 	AdvancedAnalytics: "advanced-analytics",
+	PerformanceInsights: "performance-insights",
+	HabitInsights: "habit-insights",
 	Strategies: "strategies",
 	Tags: "tags",
 	SavedViews: "saved-views",
@@ -37,6 +39,7 @@ export const QueryKey = {
 	OpenRisk: "open-risk",
 	RuleToday: "rule-today",
 	RuleCompliance: "rule-compliance",
+	RuleInsights: "rule-insights",
 	StrategyPerformance: "strategy-performance",
 	PlaybookCheck: "playbook-check",
 	ExnessExportScript: "exness-export-script",
@@ -69,12 +72,15 @@ const TRADE_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.DailyResults,
 	QueryKey.Analytics,
 	QueryKey.AdvancedAnalytics,
+	QueryKey.PerformanceInsights,
+	QueryKey.HabitInsights,
 	QueryKey.StrategyPerformance,
 	QueryKey.PlaybookCheck,
 	QueryKey.RuleContext,
 	QueryKey.OpenRisk,
 	QueryKey.RuleToday,
 	QueryKey.RuleCompliance,
+	QueryKey.RuleInsights,
 	QueryKey.Accounts,
 	QueryKey.Onboarding,
 ];
@@ -94,6 +100,7 @@ const ACCOUNT_ENTRY_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.RuleToday,
 	QueryKey.RuleCompliance,
 	QueryKey.CalendarRuleBreaks,
+	QueryKey.RuleInsights,
 	QueryKey.Onboarding,
 ];
 
@@ -116,6 +123,7 @@ export const invalidateRiskRuleQueries = (queryClient: QueryClient) =>
 		QueryKey.RuleToday,
 		QueryKey.RuleCompliance,
 		QueryKey.CalendarRuleBreaks,
+		QueryKey.RuleInsights,
 	]);
 
 export const invalidateImportQueries = (queryClient: QueryClient) =>
@@ -123,4 +131,13 @@ export const invalidateImportQueries = (queryClient: QueryClient) =>
 		QueryKey.ImportBatches,
 		QueryKey.ImportBatch,
 		QueryKey.ImportUndo,
+	]);
+
+export const invalidateStrategyQueries = (queryClient: QueryClient) =>
+	invalidate(queryClient, [
+		QueryKey.Strategies,
+		QueryKey.PlaybookCheck,
+		QueryKey.StrategyPerformance,
+		QueryKey.PerformanceInsights,
+		QueryKey.AdvancedAnalytics,
 	]);

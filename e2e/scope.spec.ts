@@ -16,7 +16,9 @@ const FEBRUARY = "period=custom&dateFrom=2026-02-01&dateTo=2026-02-28";
 
 async function goTo(page: Page, title: string) {
 	await page.getByRole("link", { name: title, exact: true }).first().click();
-	await expect(page).toHaveURL(new RegExp(`/${title.toLowerCase()}\\?`));
+	await expect(page).toHaveURL(
+		new RegExp(`/${title.toLowerCase()}(/\\w+)?\\?`),
+	);
 }
 
 async function expectDashboardScope(page: Page) {
@@ -63,6 +65,35 @@ test("one scope from the journal gives the same totals on the dashboard and the 
 	const [trades, pnl] = label.split(", ").slice(-2);
 	expect(Number.parseInt(trades, 10)).toBe(1);
 	expect(Math.abs(money(pnl) - SPY_PNL)).toBeLessThanOrEqual(1);
+});
+
+test("the scope moves from the calendar to Insights and on to the journal", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Bob);
+	await open(page, `/calendar?${FEBRUARY}&symbol=SPY`);
+	await goTo(page, "Insights");
+	await expect(
+		page.getByRole("link", { name: "Open 1 Breakout trades" }),
+	).toBeVisible();
+
+	await page
+		.getByRole("navigation", { name: "Insights" })
+		.getByRole("link", { name: "Habits" })
+		.click();
+	await expect(page).toHaveURL(/\/insights\/habits\?.*symbol=SPY/);
+
+	await goTo(page, "Trades");
+	await expect(page).toHaveURL(/symbol=SPY/);
+	await expect(
+		page.getByRole("button", { name: /^Period: Feb 1 – Feb 28/ }),
+	).toBeVisible();
+	await expectListTotal(page, 1, "+$15.80");
+
+	await goTo(page, "Calendar");
+	await expect(page).toHaveURL(
+		/dateFrom=2026-02-01.*symbol=SPY|symbol=SPY.*dateFrom=2026-02-01/,
+	);
 });
 
 test("a page above the last page recovers to the last page", async ({

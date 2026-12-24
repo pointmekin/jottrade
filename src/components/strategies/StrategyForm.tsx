@@ -12,10 +12,9 @@ import {
 	playbookFieldsSchema,
 	type Strategy,
 } from "@/lib/playbook";
-import { QueryKey } from "@/lib/query-keys";
+import { invalidateStrategyQueries } from "@/lib/query-keys";
 import { createStrategy, updateStrategy } from "@/server/strategyActions";
 import { PlaybookCriteriaFields } from "./playbook-criteria-fields";
-import { StrategyPerformance } from "./StrategyPerformance";
 
 interface StrategyFormProps {
 	strategy: Strategy | null;
@@ -52,9 +51,8 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 			strategy
 				? updateStrategy({ data: { id: strategy.id, ...values } })
 				: createStrategy({ data: values }),
-		onSuccess: (saved) => {
-			qc.invalidateQueries({ queryKey: [QueryKey.Strategies] });
-			qc.invalidateQueries({ queryKey: [QueryKey.PlaybookCheck] });
+		onSuccess: async (saved) => {
+			await invalidateStrategyQueries(qc);
 			onSaved(saved);
 			if (!strategy) reset();
 		},
@@ -127,8 +125,6 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 			{saveMut.isSuccess && !isDirty && (
 				<output className="block text-sm text-muted-foreground">Saved.</output>
 			)}
-
-			{strategy && <StrategyPerformance strategyId={strategy.id} />}
 		</form>
 	);
 }

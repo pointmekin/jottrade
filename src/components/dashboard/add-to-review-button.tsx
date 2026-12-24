@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { NotebookPen } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useScopeSearch } from "@/hooks/use-scope-search";
 import { insightReviewLine } from "@/lib/insight-review";
-import type { DashboardSearch } from "@/lib/journal-search";
+import { ROW_ACTION_CLASS } from "@/lib/insight-text";
+import type { ScopeSearch } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { ReviewKind } from "@/lib/review";
 import { addReviewNextAction } from "@/server/reviewActions";
@@ -13,12 +15,15 @@ import { addReviewNextAction } from "@/server/reviewActions";
 export function AddToReviewButton({
 	text,
 	search,
+	isQuiet = false,
 }: {
 	text: string;
-	search: Partial<DashboardSearch>;
+	search: Partial<ScopeSearch>;
+	/** Plain text, for a button in each row of a table. */
+	isQuiet?: boolean;
 }) {
 	const router = useRouter();
-	const scope = useSearch({ from: "/_authenticated/home" });
+	const scope = useScopeSearch();
 	const navigate = useNavigate();
 	const client = useQueryClient();
 	const { activeAccount } = useAccounts();
@@ -34,7 +39,11 @@ export function AddToReviewButton({
 			});
 		},
 		onSuccess: async ({ start, added }, accountId) => {
-			await client.invalidateQueries({ queryKey: [QueryKey.ReviewPeriod] });
+			await Promise.all(
+				[QueryKey.ReviewPeriod, QueryKey.ReviewList].map((key) =>
+					client.invalidateQueries({ queryKey: [key] }),
+				),
+			);
 			toast.success(
 				added
 					? "Added to the next action of this week's review."
@@ -57,13 +66,14 @@ export function AddToReviewButton({
 
 	return (
 		<Button
-			variant="outline"
+			variant={isQuiet ? "ghost" : "outline"}
 			size="sm"
+			className={isQuiet ? ROW_ACTION_CLASS : undefined}
 			aria-label={`Add to next review: ${text}`}
 			disabled={portfolioId === undefined || add.isPending}
 			onClick={() => portfolioId !== undefined && add.mutate(portfolioId)}
 		>
-			<NotebookPen aria-hidden="true" />
+			{!isQuiet && <NotebookPen aria-hidden="true" />}
 			{add.isPending ? "Adding..." : "Add to next review"}
 		</Button>
 	);

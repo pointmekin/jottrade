@@ -1,3 +1,4 @@
+import { insightsPages } from "@/lib/insights-pages";
 import { navItems } from "@/lib/nav-items";
 import { settingsPages } from "@/lib/settings-pages";
 
@@ -19,6 +20,15 @@ const mainNames = new Set(mainPages.flatMap((page) => page.names));
 /** Every page that Find or ask can open, by text or through Gemini. */
 export const commandPages: CommandPage[] = [
 	...mainPages,
+	...insightsPages.map(({ title, url }) => {
+		const name = title.toLowerCase();
+		return {
+			title: `Insights: ${title}`,
+			url,
+			names: [name, `insights ${name}`, `insights: ${name}`],
+			isSearchOnly: true,
+		};
+	}),
 	...settingsPages.map(({ title, url }) => {
 		const name = title.toLowerCase();
 		return {

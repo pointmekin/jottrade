@@ -23,17 +23,13 @@ import {
 	plural,
 	RULE_COMPLIANCE_ID,
 	RULE_LABEL,
+	versionsText,
 } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { TradeStatus } from "@/lib/trade";
 import { getRuleCompliance } from "@/server/riskRuleActions";
 
 const PAGE_SIZE = 20;
-
-const versionLabel = (version: number) => `v${version}`;
-
-const versionsText = (versions: number[]) =>
-	versions.map(versionLabel).join(", ") || "No versions used";
 
 const LINK_CLASS =
 	"inline-flex min-h-11 items-center rounded-sm underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0";
@@ -110,7 +106,7 @@ export function ViolationItem({
 	);
 }
 
-function ViolationList({ violations }: { violations: RuleViolation[] }) {
+export function ViolationList({ violations }: { violations: RuleViolation[] }) {
 	const currency = useCurrency();
 	const [shown, setShown] = useState(PAGE_SIZE);
 	if (violations.length === 0)

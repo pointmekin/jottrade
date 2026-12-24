@@ -145,7 +145,7 @@ function MissingPlaybook({ hasStrategy }: { hasStrategy: boolean }) {
 	return (
 		<p className="text-sm text-muted-foreground">
 			This playbook has no criteria yet.{" "}
-			<Link to="/strategies" className="underline underline-offset-4">
+			<Link to="/insights/strategies" className="underline underline-offset-4">
 				Add criteria
 			</Link>
 		</p>

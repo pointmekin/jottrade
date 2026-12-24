@@ -19,8 +19,8 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	page,
 }) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/strategies");
-	await page.getByRole("button", { name: "New Strategy" }).click();
+	await open(page, "/insights/strategies");
+	await page.getByRole("button", { name: /^(New|Create a) strategy$/ }).click();
 	await page.getByPlaceholder("e.g. Breakout").fill(STRATEGY);
 	await page
 		.getByRole("group", { name: "Entry criteria" })
@@ -30,7 +30,7 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 		.getByRole("textbox", { name: "Entry criterion 1" })
 		.fill(CRITERION);
 	await page.getByRole("button", { name: "Create Strategy" }).click();
-	await expect(page.getByText("Saved.")).toBeVisible();
+	await expect(page.getByText(`${STRATEGY} is saved.`)).toBeVisible();
 
 	await open(page, "/trades?period=all");
 	const row = tradeRow(page, SYMBOL);

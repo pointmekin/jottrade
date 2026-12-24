@@ -1,10 +1,10 @@
 import {
 	CalendarDays,
+	ChartNoAxesColumn,
 	House,
 	List,
 	Pencil,
 	Settings,
-	Target,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -16,12 +16,12 @@ export type NavItem = {
 	aliases?: string[];
 };
 
-/** The sidebar and the phone tab bar show these pages. Insights takes the place of Strategies in #133. */
+/** The sidebar and the phone tab bar show these pages. */
 export const pageItems: NavItem[] = [
 	{ title: "Home", url: "/home", icon: House, aliases: ["dashboard"] },
 	{ title: "Trades", url: "/trades", icon: List, aliases: ["journal"] },
 	{ title: "Calendar", url: "/calendar", icon: CalendarDays },
-	{ title: "Strategies", url: "/strategies", icon: Target },
+	{ title: "Insights", url: "/insights", icon: ChartNoAxesColumn },
 	{ title: "Reviews", url: "/reviews", icon: Pencil },
 ];
 

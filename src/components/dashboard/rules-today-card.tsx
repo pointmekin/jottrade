@@ -8,10 +8,10 @@ import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import { MetricVariant } from "@/lib/metric";
 import { QueryKey } from "@/lib/query-keys";
-import type { RuleToday } from "@/lib/risk-rule-compliance";
 import { RuleOutcome, type RuleResult } from "@/lib/risk-rule-evaluation";
 import { formatRuleDay, formatRuleTime, plural } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import type { RuleToday } from "@/lib/rule-today";
 import { getRuleToday } from "@/server/riskRuleActions";
 
 const LINK_CLASS =

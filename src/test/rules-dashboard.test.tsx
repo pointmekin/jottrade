@@ -11,13 +11,10 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RulesComplianceSection } from "@/components/dashboard/rules-compliance-section";
 import { RulesTodayCard } from "@/components/dashboard/rules-today-card";
-import {
-	ComplianceUnit,
-	type RuleToday,
-	type RuleViolation,
-} from "@/lib/risk-rule-compliance";
+import { ComplianceUnit, type RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import type { RuleToday } from "@/lib/rule-today";
 import {
 	getRuleCompliance,
 	getRuleToday,

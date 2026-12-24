@@ -12,7 +12,7 @@ describe("navItems", () => {
 			"/home",
 			"/trades",
 			"/calendar",
-			"/strategies",
+			"/insights",
 			"/reviews",
 			"/settings",
 		]);
@@ -23,7 +23,7 @@ describe("navItems", () => {
 			"Home",
 			"Trades",
 			"Calendar",
-			"Strategies",
+			"Insights",
 			"Reviews",
 		]);
 	});

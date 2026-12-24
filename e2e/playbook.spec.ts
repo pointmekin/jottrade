@@ -18,8 +18,8 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	page,
 }) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/strategies");
-	await page.getByRole("button", { name: "New Strategy" }).click();
+	await open(page, "/insights/strategies");
+	await page.getByRole("button", { name: /^(New|Create a) strategy$/ }).click();
 	await page.getByPlaceholder("e.g. Breakout").fill(STRATEGY);
 	await page
 		.getByRole("group", { name: "Entry criteria" })
@@ -28,7 +28,7 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	const criterion = page.getByRole("textbox", { name: "Entry criterion 1" });
 	await criterion.fill(OLD_RULE);
 	await page.getByRole("button", { name: "Create Strategy" }).click();
-	await expect(page.getByText("Saved.")).toBeVisible();
+	await expect(page.getByText(`${STRATEGY} is saved.`)).toBeVisible();
 
 	await open(page, "/trades?period=all");
 	await page.getByRole("button", { name: "Log trade" }).click();
@@ -59,11 +59,13 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await expect(check.getByText("Followed plan")).toBeVisible();
 	await expect(check.getByText(/1 of 1 followed/)).toBeVisible();
 
-	await open(page, "/strategies");
+	await open(page, "/insights/strategies");
 	await page.getByRole("button", { name: STRATEGY }).click();
+	await expect(page.getByText(OLD_RULE)).toBeVisible();
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
 	await criterion.fill(NEW_RULE);
 	await page.getByRole("button", { name: "Save Changes" }).click();
-	await expect(page.getByText("Saved.")).toBeVisible();
+	await expect(page.getByText(`${STRATEGY} is saved.`)).toBeVisible();
 
 	await open(page, tradeUrl);
 	await page
