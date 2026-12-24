@@ -323,6 +323,9 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 			reads.getTradeById({
 				data: { portfolioId: ALICE_ACCOUNT, id: aliceTradeId },
 			}),
+			reads.getTradeNeighbours({
+				data: { portfolioId: ALICE_ACCOUNT, id: aliceTradeId },
+			}),
 			accounts.getAccounts(),
 			strategies.getStrategies(),
 			accounts.ensureDefaultAccount(),

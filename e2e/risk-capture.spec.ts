@@ -61,9 +61,18 @@ for (const width of [1440, 768, 390, 375, 320]) {
 			await page.reload();
 			await page.getByRole("link", { name: new RegExp(symbol) }).click();
 			await expect(page.getByRole("heading", { name: symbol })).toBeVisible();
+			const note = page.getByRole("textbox", { name: "Your note" });
+			await expect(note).toHaveValue("Keep this draft.");
 			await expect(
-				page.getByText("Keep this draft.", { exact: true }),
+				page.getByRole("img", { name: /^Entry 100 USD; Stop 90 USD/ }),
 			).toBeVisible();
+			await expect(page.getByLabel("Trade facts")).toContainText("$20.00");
+			const overflow = await page.evaluate(
+				() =>
+					document.documentElement.scrollWidth -
+					document.documentElement.clientWidth,
+			);
+			expect(overflow).toBe(0);
 			await page.getByRole("button", { name: "Delete trade" }).click();
 			await page
 				.getByRole("alertdialog", { name: "Delete trade?" })

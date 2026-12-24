@@ -62,7 +62,7 @@ test("an old address opens the new page with every search param and the hash", a
 
 	await open(page, "/trades");
 	await page.getByRole("link", { name: /AAPL/ }).first().click();
-	await expect(page).toHaveURL(/\/trades\/\d+$/);
+	await expect(page).toHaveURL(/\/trades\/\d+(\?|$)/);
 	const { pathname } = new URL(page.url());
 	await open(page, `${pathname.replace("/trades/", "/journal/")}?utm=mail`);
 	await expect(page).toHaveURL(new RegExp(`${pathname}\\?utm=mail$`));

@@ -1,14 +1,13 @@
 import { Plus } from "lucide-react";
-import { useId } from "react";
 import { TagChip } from "@/components/tags/tag-chip";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
 import { useBulkEdit } from "@/hooks/use-bulk-edit";
 import type { Trade } from "@/lib/trade";
 import { BulkTradeAction, type TradeTag } from "@/lib/trade-tag";
+import { cn } from "@/lib/utils";
 
 export function TradeTags({ trade }: { trade: Trade }) {
-	const headingId = useId();
 	const edit = useBulkEdit({ notify: false });
 	const tags = trade.tags ?? [];
 	const selectedIds = tags.map((tag) => tag.id);
@@ -26,23 +25,8 @@ export function TradeTags({ trade }: { trade: Trade }) {
 		);
 
 	return (
-		<section aria-labelledby={headingId} className="space-y-2">
-			<div className="flex items-center justify-between gap-3">
-				<h3 id={headingId} className="text-sm font-medium">
-					Tags
-				</h3>
-				<TagPicker
-					align="end"
-					selectedIds={selectedIds}
-					onSelect={toggle}
-					trigger={
-						<Button variant="outline" size="sm" disabled={edit.isPending}>
-							<Plus className="size-3.5" /> Add tag
-						</Button>
-					}
-				/>
-			</div>
-			{tags.length > 0 ? (
+		<section aria-label="Tags" className="flex flex-wrap items-center gap-1.5">
+			{tags.length > 0 && (
 				<ul className="flex flex-wrap gap-1.5" aria-label="Trade tags">
 					{tags.map((tag) => (
 						<li key={tag.id}>
@@ -53,11 +37,22 @@ export function TradeTags({ trade }: { trade: Trade }) {
 						</li>
 					))}
 				</ul>
-			) : (
-				<p className="text-sm text-muted-foreground">
-					No tags yet. Add the factors that applied, such as news or tilt.
-				</p>
 			)}
+			<TagPicker
+				align="start"
+				selectedIds={selectedIds}
+				onSelect={toggle}
+				trigger={
+					<Button
+						variant="ghost"
+						size="sm"
+						className={cn(!tags.length && "-ml-[7px]")}
+						disabled={edit.isPending}
+					>
+						<Plus className="size-3.5" /> Add tag
+					</Button>
+				}
+			/>
 		</section>
 	);
 }

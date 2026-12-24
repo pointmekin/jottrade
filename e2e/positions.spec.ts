@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, fillOpened, open, SEED_PASSWORD, test } from "./support";
+import {
+	expect,
+	fillOpened,
+	open,
+	openTradeDetails,
+	SEED_PASSWORD,
+	test,
+} from "./support";
 
 async function logTrade(
 	page: Page,
@@ -20,6 +27,7 @@ async function logTrade(
 	await expect(form).toBeHidden();
 	await page.getByRole("link", { name: new RegExp(symbol) }).click();
 	await expect(page.getByRole("heading", { name: symbol })).toBeVisible();
+	await openTradeDetails(page);
 }
 
 async function addFill(
@@ -83,12 +91,16 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 	});
 	await expect(form).toBeHidden();
 	await expectTotals(page, "1.5 lots", "+$375.00");
+	const facts = page.getByLabel("Trade facts");
+	await expect(facts).toContainText("1.5 of 2.0 lots open");
+	await expect(facts).toContainText("+$375.00");
 
 	await open(page, "/trades");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toContainText(
 		"Partly closed · 1.5 of 2.0 open",
 	);
 	await page.getByRole("link", { name: /EURUSD/ }).click();
+	await openTradeDetails(page);
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T11:00",

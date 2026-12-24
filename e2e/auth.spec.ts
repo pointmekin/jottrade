@@ -171,7 +171,7 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 	await page.getByRole("link", { name: new RegExp(NOTE_SYMBOL) }).click();
 	await expect(page.getByRole("heading", { name: NOTE_SYMBOL })).toBeVisible();
 	const tradeUrl = page.url();
-	const notes = page.getByRole("textbox", { name: "Notes and review" });
+	const notes = page.getByRole("textbox", { name: "Your note" });
 
 	await context.setOffline(true);
 	await notes.fill("Written offline.");
@@ -196,7 +196,7 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 	const phone = await phoneContext.newPage();
 	await signIn(phone, SeedUser.Erin);
 	await open(phone, tradeUrl);
-	const phoneNotes = phone.getByRole("textbox", { name: "Notes and review" });
+	const phoneNotes = phone.getByRole("textbox", { name: "Your note" });
 	await expect(phoneNotes).toHaveValue("Written offline.");
 	await phoneNotes.fill("Edited on the phone.");
 	await expect(phone.getByText("Saved", { exact: true })).toBeVisible();

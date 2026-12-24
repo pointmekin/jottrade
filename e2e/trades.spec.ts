@@ -44,8 +44,12 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await page.reload();
 	await expect(row).toContainText("+$20.00");
 
+	await open(page, `/trades?period=all&symbol=${SYMBOL}`);
 	await row.click();
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();
+	const facts = page.getByLabel("Trade facts");
+	await expect(facts).toContainText(STRATEGY);
+	await page.getByRole("button", { name: "Edit facts" }).click();
 	await expect(
 		page.getByRole("group", { name: "Strategy" }).getByRole("combobox"),
 	).toHaveText(STRATEGY);
@@ -54,20 +58,19 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 		.getByRole("textbox");
 	await exitPrice.fill("115");
 	await page.getByRole("button", { name: "Save Changes" }).click();
-	await expect(
-		page.getByRole("region", { name: "Trade returns" }),
-	).toContainText("Net P&L+$30.00");
+	const result = page.getByRole("region", { name: "Result" });
+	await expect(result).toContainText("+$30.00");
 
 	await page.reload();
-	await expect(exitPrice).toHaveValue("115");
-	await expect(
-		page.getByRole("region", { name: "Trade returns" }),
-	).toContainText("Net P&L+$30.00");
+	await expect(facts).toContainText("115");
+	await expect(result).toContainText("+$30.00");
 
 	await page.getByRole("button", { name: "Delete trade" }).click();
 	const confirm = page.getByRole("alertdialog", { name: "Delete trade?" });
 	await confirm.getByRole("button", { name: "Delete permanently" }).click();
-	await expect(page).toHaveURL(/\/trades(\?|$)/);
+	await expect(page).toHaveURL(/\/trades\?/);
+	await expect(page).toHaveURL(/period=all/);
+	await expect(page).toHaveURL(new RegExp(`symbol=${SYMBOL}`));
 	await page.reload();
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
 	await expect(row).toHaveCount(0);
@@ -165,4 +168,118 @@ test("each account shows only its own draft", async ({ page }) => {
 	await logTrade.click();
 	await expect(symbol).toHaveValue(DRAFT_SYMBOL);
 	await expect(form.getByText(/Draft on this device/)).toBeVisible();
+});
+
+// Sam's data has no writer: 55 closed trades, 50 on a page.
+test("the arrows of a trade walk the filtered, sorted list, and Back returns to its page", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&sort=symbol&dir=asc&page=1");
+	const rows = page.getByRole("table").getByRole("link");
+	await expect(rows).toHaveCount(50);
+	await rows.last().click();
+	const heading = page.getByRole("heading", { level: 1 });
+	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
+	await expect(arrows).toContainText("50 of 55");
+	const fiftieth = page.url();
+
+	const next = arrows.getByRole("button", { name: "Next trade" });
+	await next.click();
+	await expect(arrows).toContainText("51 of 55");
+	await expect(page).toHaveURL(/sort=symbol&dir=asc/);
+	// The focus stays, so Enter goes on through the list.
+	for (const place of [52, 53, 54, 55]) {
+		await page.keyboard.press("Enter");
+		await expect(arrows).toContainText(`${place} of 55`);
+	}
+	await expect(next).toHaveAttribute("aria-disabled", "true");
+	await page.reload();
+	await expect(arrows).toContainText("55 of 55");
+	await expect(heading).toBeVisible();
+
+	await page.getByRole("link", { name: "Back to Trades" }).click();
+	await expect(page).toHaveURL(/page=2/);
+	await expect(page).toHaveURL(/sort=symbol/);
+	await expect(rows).toHaveCount(5);
+	await rows.first().click();
+	await arrows.getByRole("button", { name: "Previous trade" }).click();
+	await expect(arrows).toContainText("50 of 55");
+	expect(new URL(page.url()).pathname).toBe(new URL(fiftieth).pathname);
+});
+
+test("All time stays All time after an old trade, and the trade page adds no period of its own", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&symbol=NFLX");
+	const row = page.getByRole("table").getByRole("link", { name: /NFLX/ });
+	await row.click();
+	await expect(page).toHaveURL(/\/trades\/\d+\?.*period=all/);
+	const trade = new URL(page.url()).pathname;
+	const back = page.getByRole("link", { name: "Back to Trades" });
+	await back.click();
+	await expect(page).toHaveURL(/\/trades\?.*period=all/);
+	await expect(page).toHaveURL(/symbol=NFLX/);
+	await expect(row).toBeVisible();
+
+	const dates = "dateFrom=2025-05-01&dateTo=2025-07-31";
+	await open(page, `${trade}?period=custom&${dates}`);
+	await expect(back).toHaveAttribute("href", /period=custom/);
+	await expect(back).toHaveAttribute("href", new RegExp(dates));
+
+	await open(page, `${trade}?symbol=NFLX`);
+	await expect(
+		page.getByRole("navigation", { name: "Trades in this list" }),
+	).toContainText("1 of 1");
+	expect(page.url()).not.toContain("period");
+	await expect(back).toHaveAttribute("href", /symbol=NFLX/);
+});
+
+test("the arrows keep a filter, and a direct link has no arrows", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&symbol=NFLX");
+	await page.getByRole("table").getByRole("link").first().click();
+	await expect(page.getByRole("heading", { name: "NFLX" })).toBeVisible();
+	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
+	await expect(arrows).toContainText("1 of 1");
+
+	await open(page, new URL(page.url()).pathname);
+	await expect(page.getByRole("region", { name: "Result" })).toContainText(
+		"+$500.00",
+	);
+	await expect(arrows).toHaveCount(0);
+	await page.getByRole("link", { name: "Back to Trades" }).click();
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+});
+
+test.describe("a trade on a phone", () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test("shows the note after the result and the price line, before the facts", async ({
+		page,
+	}) => {
+		await signIn(page, SeedUser.Sam);
+		await open(page, "/trades?period=all&symbol=NFLX");
+		await page.getByRole("link", { name: /NFLX/ }).click();
+		await expect(
+			page.getByRole("navigation", { name: "Trades in this list" }),
+		).toContainText("1 of 1");
+		const tops = await Promise.all(
+			[
+				page.getByRole("region", { name: "Result" }),
+				page.getByRole("img", { name: /^Exit|^Entry/ }),
+				page.getByRole("textbox", { name: "Your note" }),
+				page.getByRole("button", { name: /^Playbook/ }),
+				page.getByLabel("Trade facts"),
+				page.getByRole("button", { name: /^Fills, original risk plan/ }),
+			].map(async (part) => {
+				await expect(part).toBeVisible();
+				return (await part.boundingBox())?.y ?? 0;
+			}),
+		);
+		expect(tops).toEqual([...tops].sort((a, b) => a - b));
+	});
 });

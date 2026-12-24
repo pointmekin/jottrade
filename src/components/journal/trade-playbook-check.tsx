@@ -17,6 +17,7 @@ import {
 	getPlaybookCheck,
 	savePlaybookCheck,
 } from "@/server/playbookCheckActions";
+import { DisclosureLine } from "./disclosure-line";
 
 type Loaded = Awaited<ReturnType<typeof getPlaybookCheck>>;
 type Answers = Record<string, CriterionResult>;
@@ -41,28 +42,46 @@ export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 	});
 	if (query.isError)
 		return (
-			<p role="alert">
+			<p role="alert" className="text-sm">
 				The playbook check could not be loaded.{" "}
-				<Button variant="outline" onClick={() => query.refetch()}>
+				<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 					Retry
 				</Button>
 			</p>
 		);
 	if (!query.data || !portfolioId)
 		return (
-			<p className="text-sm text-muted-foreground">Loading playbook check...</p>
+			<p className="flex min-h-[30px] items-center text-sm text-muted-foreground pointer-coarse:min-h-10">
+				Playbook
+			</p>
 		);
 	return (
-		<section className="space-y-3" aria-label="Playbook check">
-			<h3 className="text-sm font-medium">Playbook check</h3>
-			<CheckPanel
-				data={query.data}
-				portfolioId={portfolioId}
-				tradeId={tradeId}
-				reload={() => query.refetch()}
-			/>
-		</section>
+		<DisclosureLine label="Playbook" {...playbookLine(query.data)}>
+			<section className="space-y-3" aria-label="Playbook check">
+				<CheckPanel
+					data={query.data}
+					portfolioId={portfolioId}
+					tradeId={tradeId}
+					reload={() => query.refetch()}
+				/>
+			</section>
+		</DisclosureLine>
 	);
+}
+
+const followedCount = (check: PlaybookCheck) =>
+	check.items.filter((item) => item.result === CriterionResult.Followed).length;
+
+function playbookLine({ check, strategy, isStale }: Loaded) {
+	if (check)
+		return {
+			value: `${followedCount(check)} of ${check.items.length} met${isStale ? ", old playbook" : ""}`,
+			isWarning: check.result !== PlanAdherence.Followed,
+		};
+	if (!strategy) return { value: "No strategy" };
+	return {
+		value: strategy.criteria.length ? "Not checked" : "No criteria yet",
+	};
 }
 
 function CheckPanel({
@@ -140,9 +159,6 @@ function CheckSummary({
 	check: PlaybookCheck;
 	notice?: string;
 }) {
-	const followed = check.items.filter(
-		(item) => item.result === CriterionResult.Followed,
-	).length;
 	const isFollowed = check.result === PlanAdherence.Followed;
 	return (
 		<div className="space-y-2">
@@ -151,7 +167,7 @@ function CheckSummary({
 					{isFollowed ? "Followed plan" : "Broke plan"}
 				</Badge>
 				<span className="text-xs text-muted-foreground">
-					{followed} of {check.items.length} followed ·{" "}
+					{followedCount(check)} of {check.items.length} followed,{" "}
 					{format(new Date(check.checkedAt), "MMM d, yyyy")}
 				</span>
 			</div>
@@ -219,7 +235,7 @@ function CheckForm({
 						key={criterion.id}
 						role="radiogroup"
 						aria-label={criterion.text}
-						className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+						className="space-y-2"
 					>
 						<span className="text-sm">
 							{criterion.text}

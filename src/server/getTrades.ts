@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, count, eq, getTableColumns, sum } from "drizzle-orm";
+import { and, count, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadAccountHistory } from "@/db/account-history";
@@ -84,6 +84,45 @@ export const getTradeIds = createServerFn({ method: "GET" })
 			.orderBy(...tradeOrder(data))
 			.limit(BULK_EDIT_LIMIT + 1);
 		return rows.map((row) => row.id);
+	});
+
+/**
+ * The trades before and after one trade in a filtered, sorted list, and its place in it.
+ * Null when the trade is not in that list. The database reads the list; the answer is one row.
+ */
+export const getTradeNeighbours = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(
+		sortedTradeFilterSchema.extend({ id: z.number().int().positive() }),
+	)
+	.handler(async ({ data, context }) => {
+		const comma = sql`, `;
+		const order = sql`(order by ${sql.join(tradeOrder(data), comma)})`;
+		const list = db
+			.select({
+				id: trades.id,
+				previousId: sql<number | null>`lag(${trades.id}) over ${order}`.as(
+					"previous_id",
+				),
+				nextId: sql<number | null>`lead(${trades.id}) over ${order}`.as(
+					"next_id",
+				),
+				position: sql<string>`row_number() over ${order}`.as("position"),
+				total: sql<string>`count(*) over ()`.as("total"),
+			})
+			.from(trades)
+			.where(tradeConditions(context.userId, data))
+			.as("list");
+		const [row] = await db.select().from(list).where(eq(list.id, data.id));
+		if (!row) return null;
+		const position = Number(row.position);
+		return {
+			previousId: row.previousId,
+			nextId: row.nextId,
+			position,
+			total: Number(row.total),
+			page: Math.ceil(position / PAGE_SIZE),
+		};
 	});
 
 export const getTradeById = createServerFn({ method: "GET" })

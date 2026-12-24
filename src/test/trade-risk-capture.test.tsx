@@ -233,6 +233,7 @@ describe("risk capture flows", () => {
 					netPnl: "195",
 					returnPercent: "0.91",
 				}}
+				onClose={vi.fn()}
 			/>,
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));

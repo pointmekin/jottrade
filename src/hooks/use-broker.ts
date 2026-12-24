@@ -35,10 +35,15 @@ export function useBrokerConnections() {
 }
 
 /** The last price of an open trade. Null once the trade is closed. */
-export function useOpenPosition(portfolioId: number, tradeId: number) {
+export function useOpenPosition(
+	portfolioId: number,
+	tradeId: number,
+	enabled = true,
+) {
 	return useQuery({
 		queryKey: [QueryKey.OpenPosition, portfolioId, tradeId],
 		queryFn: () => getOpenPosition({ data: { portfolioId, tradeId } }),
+		enabled,
 	});
 }
 

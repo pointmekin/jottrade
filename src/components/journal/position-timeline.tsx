@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ExecutionFill } from "@/db/positions";
 import { useCurrency } from "@/hooks/use-currency";
+import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatMoney } from "@/lib/currency";
 import { toDateTimeLocalValue } from "@/lib/date";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
@@ -28,12 +29,9 @@ import {
 	positionErrorMessage,
 	positionSummary,
 } from "@/lib/position";
-import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
+import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
-import {
-	deleteExecution,
-	getPositionExecutions,
-} from "@/server/positionActions";
+import { deleteExecution } from "@/server/positionActions";
 import { ExecutionDrawer, type FillDraft } from "./execution-form";
 
 const KIND_LABEL = {
@@ -56,10 +54,7 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 	const [draft, setDraft] = useState<FillDraft | null>(null);
 	const isImported = Boolean(trade.importHash || trade.brokerSource);
 	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
-	const query = useQuery({
-		queryKey: [QueryKey.PositionExecutions, trade.id],
-		queryFn: () => getPositionExecutions({ data: { tradeId: trade.id } }),
-	});
+	const query = usePositionExecutions(trade.id);
 	const replay = query.data?.replay;
 	const steps = replay?.ok ? replay.steps : [];
 	const open = positionSummary(steps).open;
@@ -76,9 +71,12 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 	return (
 		<section className="space-y-3" aria-labelledby={`fills-${trade.id}`}>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 id={`fills-${trade.id}`} className="text-sm font-medium">
+				<h2
+					id={`fills-${trade.id}`}
+					className="flex min-h-[30px] items-center text-sm font-medium"
+				>
 					Fills
-				</h3>
+				</h2>
 				{!isImported && open > 0 && (
 					<div className="flex gap-2">
 						<Button
@@ -131,7 +129,7 @@ export function PositionTimeline({ trade }: { trade: Trade }) {
 						currency={currency}
 						symbol={trade.symbol}
 					/>
-					<ol className="divide-y divide-border rounded-md border border-border">
+					<ol className="space-y-4">
 						{steps.map((step) => (
 							<FillRow
 								key={(step.fill as ExecutionFill).id ?? step.fill.kind}
@@ -198,8 +196,8 @@ function stepState(
 	const realized = formatMoney(step.cumulativeRealizedPnl, currency, {
 		signed: true,
 	});
-	if (step.remainingQty === 0) return `Closed · realized ${realized}`;
-	return `Open ${formatQuantity(step.remainingQty)} ${unit} · avg ${formatInstrumentPrice(step.averageEntryPrice, symbol)} · realized ${realized}`;
+	if (step.remainingQty === 0) return `Closed, realized ${realized}`;
+	return `Open ${formatQuantity(step.remainingQty)} ${unit}, average ${formatInstrumentPrice(step.averageEntryPrice, symbol)}, realized ${realized}`;
 }
 
 function FillRow({
@@ -212,7 +210,7 @@ function FillRow({
 	const fill = step.fill as ExecutionFill;
 	const label = `${KIND_LABEL[fill.kind]} at ${formatEntryDate(fill.executedAt)}`;
 	return (
-		<li className="space-y-2 p-3" aria-label={label}>
+		<li className="space-y-1.5" aria-label={label}>
 			<div className="flex items-center justify-between gap-2">
 				<p className="text-sm">
 					<span className="font-medium">{KIND_LABEL[fill.kind]}</span>{" "}
