@@ -58,6 +58,8 @@ export function withOpenTrades(
 				: total,
 		);
 		if (actual <= (result.limit ?? Infinity)) return result;
+		// An open trade with its stop at breakeven adds nothing.
+		if (actual === result.actual) return result;
 		const together = { actual, openCount: open.length, isStored };
 		return { ...result, outcome: RuleOutcome.Violated, together };
 	});
