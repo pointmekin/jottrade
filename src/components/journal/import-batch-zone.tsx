@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -38,6 +39,7 @@ function ScopedImportBatchZone({
 }: ImportBatchZoneProps) {
 	const { accounts } = useAccounts();
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 	const [batch, setBatch] = useState<ImportReceipt | null>(initialBatch);
 	const updateStage = (receipt: ImportReceipt) => {
 		setBatch(receipt);
@@ -76,6 +78,14 @@ function ScopedImportBatchZone({
 			invalidateAccountEntryQueries(queryClient);
 			toast.success(
 				`Import applied. Account change ${receipt.summary.accountDelta} ${receipt.sourceCurrency}.`,
+				{
+					duration: 10_000,
+					action: {
+						label: "See or undo",
+						onClick: () =>
+							navigate({ to: "/settings/data", search: { batch: receipt.id } }),
+					},
+				},
 			);
 			onSuccess?.();
 		},
@@ -126,8 +136,14 @@ function ScopedImportBatchZone({
 			)}{" "}
 			{batch && batch.state !== "staged" && (
 				<div className="rounded border p-3 text-sm">
-					Applied {batch.summary.rows} source records. Open Import history for
-					row outcomes, undo and recovery.
+					Applied {batch.summary.rows} source records.{" "}
+					<Link
+						to="/settings/data"
+						search={{ batch: batch.id }}
+						className="underline"
+					>
+						See each record, or undo the import
+					</Link>
 				</div>
 			)}
 			{!batch && (

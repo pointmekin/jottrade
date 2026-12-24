@@ -17,7 +17,7 @@ export function OnboardingGuide() {
 	if (!progress || !isDismissed || progress.isComplete) return null;
 
 	return (
-		<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
+		<div className="space-y-2">
 			<SectionHeading
 				title="Setup guide"
 				detail={`${progress.doneCount} of ${progress.totalCount} steps done`}

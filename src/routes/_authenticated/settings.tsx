@@ -1,50 +1,50 @@
-import { createFileRoute } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	Outlet,
+	useLocation,
+} from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { AppPageHeader } from "@/components/app-page-header";
-import { BrokerConnections } from "@/components/broker/broker-connections";
-import { ModeToggle } from "@/components/mode-toggle";
-import { ReviewPreferences } from "@/components/reviews/review-preferences";
-import { SectionHeading } from "@/components/section-heading";
-import { DataExport } from "@/components/settings/data-export";
-import { OnboardingGuide } from "@/components/settings/onboarding-guide";
-import { RiskRulesSettings } from "@/components/settings/risk-rules-settings";
-import { TradingAccounts } from "@/components/settings/TradingAccounts";
-import { TagSettings } from "@/components/settings/tag-settings";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { settingsPages } from "@/lib/settings-pages";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-	component: RouteComponent,
+	component: SettingsLayout,
 	ssr: false,
 });
 
-function RouteComponent() {
+function SettingsLayout() {
+	const { pathname } = useLocation();
+	const isMobile = useIsMobile();
+	const page = settingsPages.find(({ url }) => pathname.startsWith(url));
+	const phonePage = isMobile ? page : undefined;
+
 	return (
 		<div className="app-page">
-			<AppPageHeader title="Settings" />
-			<main className="page-frame max-w-4xl">
-				<OnboardingGuide />
-				<TradingAccounts />
-				<BrokerConnections />
-				<div className="mt-6">
-					<ReviewPreferences />
-				</div>
-				<RiskRulesSettings />
-
-				<TagSettings />
-
-				<DataExport />
-
-				<div className="rounded-lg border bg-card mt-6 space-y-4 p-5">
-					<SectionHeading title="Appearance" detail="Local preference" />
-					<div>
-						<div className="flex items-center justify-between gap-5 py-2">
-							<div>
-								<p className="text-sm font-medium text-foreground">Theme</p>
-								<p className="text-xs text-muted-foreground mt-0.5">
-									Switch between light and dark mode.
-								</p>
-							</div>
-							<ModeToggle />
-						</div>
-					</div>
+			<AppPageHeader
+				title={phonePage?.title ?? "Settings"}
+				back={phonePage && { to: "/settings", label: "Back to Settings" }}
+			/>
+			<main className="page-frame md:grid md:grid-cols-[180px_minmax(0,1fr)] md:gap-8 md:pt-4">
+				<nav aria-label="Settings" className={cn(page && "max-md:hidden")}>
+					<ul className="md:sticky md:top-18 md:-ml-2">
+						{settingsPages.map(({ title, url }) => (
+							<li key={url}>
+								<Link
+									to={url}
+									className="flex h-12 items-center justify-between rounded-md text-base transition-colors hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground md:h-[30px] md:px-2 md:text-sm md:text-muted-foreground md:hover:bg-secondary md:pointer-coarse:h-10"
+								>
+									{title}
+									<ChevronRight className="size-4 text-muted-foreground md:hidden" />
+								</Link>
+							</li>
+						))}
+					</ul>
+				</nav>
+				<div className="min-w-0">
+					<Outlet />
 				</div>
 			</main>
 		</div>

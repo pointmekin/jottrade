@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImportBatchZone } from "@/components/journal/import-batch-zone";
 import { ImportPreview } from "@/components/journal/import-preview";
@@ -15,6 +16,12 @@ import { summarizeImport } from "@/lib/import-reconciliation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, to }: { children: ReactNode; to: string }) => (
+		<a href={to}>{children}</a>
+	),
+	useNavigate: () => vi.fn(),
+}));
 const state = vi.hoisted(() => ({
 	activeAccount: { id: 1, name: "Account A", currency: "USD" },
 	accounts: [

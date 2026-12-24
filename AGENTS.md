@@ -42,10 +42,10 @@ Vercel is the only deploy target. `vite.config.ts` builds the server with Nitro.
 Routes live in `src/routes/`. Underscore-prefixed directories are route groups; `_authenticated/route.tsx` applies the authentication guard. `src/routeTree.gen.ts` is generated and must not be edited manually.
 
 - `__root.tsx` defines the root layout, sidebar, theme provider, and development tools.
-- `_authenticated/` contains protected home, trades, trade detail (`trades_.$tradeId.tsx`), calendar, strategies, reviews, and settings routes. `dashboard.tsx`, `journal.tsx` and `journal_.$tradeId.tsx` only redirect the old addresses.
+- `_authenticated/` contains protected home, trades, trade detail (`trades_.$tradeId.tsx`), calendar, strategies, reviews, and settings routes. `dashboard.tsx`, `journal.tsx`, `journal_.$tradeId.tsx` and `profile.tsx` only redirect the old addresses.
 - `_unauthenticated/` contains sign-in and sign-up routes.
 - `api/` contains API route handlers, including Better Auth endpoints.
-- `index.tsx` is the public landing page. `profile.tsx` checks the session in the page.
+- `index.tsx` is the public landing page.
 
 The guard runs on the client: unauthenticated visitors to protected routes are redirected to `/sign-in`.
 

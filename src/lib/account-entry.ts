@@ -14,3 +14,11 @@ export type AccountEntryRecord = {
 	kind: AccountEntryKind;
 	note: string | null;
 };
+
+export const AccountEntriesView = {
+	Funding: "funding",
+	Adjustments: "adjustments",
+} as const;
+
+export type AccountEntriesView =
+	(typeof AccountEntriesView)[keyof typeof AccountEntriesView];

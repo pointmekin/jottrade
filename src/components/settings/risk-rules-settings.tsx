@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
-import { SectionHeading } from "@/components/section-heading";
+import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAccounts } from "@/hooks/use-accounts";
 import { authClient } from "@/lib/auth-client";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { invalidateRiskRuleQueries, QueryKey } from "@/lib/query-keys";
@@ -15,12 +15,14 @@ import {
 	RULES_DISCLAIMER,
 	riskRulesInputSchema,
 } from "@/lib/risk-rules";
+import type { AccountRecord } from "@/server/portfolioActions";
 import {
 	clearRiskRules,
 	getRiskRules,
 	type RiskRulesState,
 	saveRiskRules,
 } from "@/server/riskRuleActions";
+import { SettingsSection } from "./settings-section";
 
 type RulesForm = {
 	tradeRiskAmount: string;
@@ -78,33 +80,39 @@ const formatSince = (date: Date, timeZone: string) =>
 	}).format(new Date(date));
 
 export function RiskRulesSettings() {
-	const { activeAccount } = useAccounts();
+	return (
+		<SettingsSection title="Trading rules">
+			<AccountRequired>
+				{(account) => <AccountRules account={account} />}
+			</AccountRequired>
+		</SettingsSection>
+	);
+}
+
+function AccountRules({ account }: { account: AccountRecord }) {
 	const { data: session } = authClient.useSession();
-	const portfolioId = activeAccount?.id;
+	const portfolioId = account.id;
 	const rules = useQuery({
 		queryKey: [QueryKey.RiskRules, session?.user.id, portfolioId],
-		queryFn: () =>
-			getRiskRules({ data: { portfolioId: portfolioId as number } }),
-		enabled: !!session?.user.id && portfolioId !== undefined,
+		queryFn: () => getRiskRules({ data: { portfolioId } }),
+		enabled: !!session?.user.id,
 	});
-	if (!activeAccount) return null;
 	return (
-		<section className="rounded-lg border bg-card mt-6 space-y-4 p-5">
-			<SectionHeading
-				title="Risk and discipline rules"
-				detail={activeAccount.name}
-			/>
+		<>
+			<p className="text-muted-foreground">
+				These limits are for {account.name}. Each account has its own.
+			</p>
 			<RulesBody
 				state={rules.data}
 				isError={rules.isError}
 				onRetry={() => rules.refetch()}
-				portfolioId={activeAccount.id}
-				currency={activeAccount.currency}
+				portfolioId={account.id}
+				currency={account.currency}
 			/>
 			<p role="note" className="text-xs text-muted-foreground">
 				{RULES_DISCLAIMER}
 			</p>
-		</section>
+		</>
 	);
 }
 
@@ -135,8 +143,11 @@ function RulesBody({
 	if (!state.reviewTimezone)
 		return (
 			<p className="text-sm">
-				Choose your review timezone first. Rules use it to find the end of a
-				day.
+				Rules need a timezone to know when a day ends.{" "}
+				<Link to="/settings/reviews" className="underline">
+					Choose your review timezone
+				</Link>{" "}
+				first.
 			</p>
 		);
 	return (

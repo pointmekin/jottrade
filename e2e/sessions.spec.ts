@@ -3,7 +3,7 @@ import { expect, open, test } from "./support";
 
 const PASSWORD = "jottrade-dev-password";
 
-test("a user signs out another device from the profile page", async ({
+test("a user signs out another device in Settings", async ({
 	page,
 	browser,
 	extraHTTPHeaders,
@@ -27,7 +27,7 @@ test("a user signs out another device from the profile page", async ({
 	await open(otherPage, "/home");
 	await expect(otherPage.getByRole("heading", { name: "Home" })).toBeVisible();
 
-	await open(page, "/profile");
+	await open(page, "/settings/security");
 	const sessions = page.getByRole("list", { name: "Sessions" });
 	await expect(sessions.getByRole("listitem")).toHaveCount(2);
 	await sessions

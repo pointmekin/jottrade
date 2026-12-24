@@ -1,0 +1,29 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { ImportHistory } from "@/components/journal/import-history";
+import { DataExport } from "@/components/settings/data-export";
+import { SettingsSection } from "@/components/settings/settings-section";
+
+const dataSearchSchema = z.object({
+	/** The import whose records are open. */
+	batch: z.uuid().optional().catch(undefined),
+});
+
+export const Route = createFileRoute("/_authenticated/settings/data")({
+	validateSearch: dataSearchSchema,
+	component: DataPage,
+});
+
+function DataPage() {
+	const { batch } = Route.useSearch();
+	const navigate = Route.useNavigate();
+	return (
+		<SettingsSection title="Your data">
+			<ImportHistory
+				batchId={batch}
+				onBatchChange={(next) => navigate({ search: { batch: next } })}
+			/>
+			<DataExport />
+		</SettingsSection>
+	);
+}

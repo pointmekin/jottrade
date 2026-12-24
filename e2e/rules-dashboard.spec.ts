@@ -30,9 +30,11 @@ test("the dashboard shows the trades left today and links a violation to its tra
 	});
 	expect(signUp.ok(), `sign up ${email}`).toBe(true);
 
-	await open(page, "/settings");
+	await open(page, "/settings/reviews");
 	await page.getByLabel("IANA timezone").fill("UTC");
 	await page.getByRole("button", { name: "Save review preferences" }).click();
+	await expect(page.getByText("Review preferences saved")).toBeVisible();
+	await page.getByRole("link", { name: "Trading rules" }).click();
 	await page.getByLabel("Max trades per day").fill("1");
 	await page.getByRole("button", { name: "Save rules" }).click();
 	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();

@@ -4,7 +4,8 @@ import { Check, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useOnboarding } from "@/hooks/use-onboarding";
-import { JournalIntent, JournalView } from "@/lib/journal-search";
+import { AccountEntriesView } from "@/lib/account-entry";
+import { JournalIntent } from "@/lib/journal-search";
 import { OnboardingStep } from "@/lib/onboarding";
 import { QueryKey } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,10 @@ function StepAction({
 	let link: ReactNode;
 	if (step === OnboardingStep.Funding) {
 		link = (
-			<Link to="/trades" search={{ view: JournalView.Funding }}>
+			<Link
+				to="/settings/accounts"
+				search={{ entries: AccountEntriesView.Funding }}
+			>
 				{actionLabel}
 			</Link>
 		);

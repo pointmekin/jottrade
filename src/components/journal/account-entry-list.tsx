@@ -4,7 +4,6 @@ import { EmptyField } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrency } from "@/hooks/use-currency";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
 
@@ -34,18 +33,17 @@ function AccountEntriesSkeleton() {
 
 function AccountEntryItem({
 	entry,
+	currency,
 	isDeleting,
 	onEdit,
 	onDelete,
 }: {
 	entry: AccountEntryRecord;
+	currency: string;
 	isDeleting: boolean;
 	onEdit: () => void;
 	onDelete: () => void;
 }) {
-	const currency = useCurrency();
-	const note = entry.note ? ` · ${entry.note}` : "";
-
 	return (
 		<li className="flex items-center justify-between gap-4 py-3">
 			<div className="min-w-0">
@@ -55,8 +53,11 @@ function AccountEntryItem({
 					</p>
 					<Badge variant="secondary">{KIND_LABELS[entry.kind]}</Badge>
 				</div>
-				<p className="mt-1 truncate text-xs text-muted-foreground">
-					{`${format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm")}${note}`}
+				<p className="mt-1 flex gap-3 text-xs text-muted-foreground">
+					<span className="shrink-0">
+						{format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm")}
+					</span>
+					{entry.note && <span className="truncate">{entry.note}</span>}
 				</p>
 			</div>
 			<div className="flex shrink-0">
@@ -84,20 +85,21 @@ function AccountEntryItem({
 
 export function AccountEntryList({
 	entries,
-	isLoading,
+	currency,
 	emptyLabel,
 	isDeleting,
 	onEdit,
 	onDelete,
 }: {
-	entries: AccountEntryRecord[];
-	isLoading: boolean;
+	/** Undefined while they load. */
+	entries: AccountEntryRecord[] | undefined;
+	currency: string;
 	emptyLabel: string;
 	isDeleting: boolean;
 	onEdit: (entry: AccountEntryRecord) => void;
 	onDelete: (id: number) => void;
 }) {
-	if (isLoading) return <AccountEntriesSkeleton />;
+	if (!entries) return <AccountEntriesSkeleton />;
 	if (entries.length === 0) {
 		return (
 			<EmptyField className="min-h-28">No {emptyLabel} recorded.</EmptyField>
@@ -109,6 +111,7 @@ export function AccountEntryList({
 				<AccountEntryItem
 					key={entry.id}
 					entry={entry}
+					currency={currency}
 					isDeleting={isDeleting}
 					onEdit={() => onEdit(entry)}
 					onDelete={() => onDelete(entry.id)}

@@ -69,7 +69,7 @@ test("a user resets a forgotten password with the emailed link", async ({
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
-test("a user changes the password on the profile page", async ({
+test("a user changes the password in Settings", async ({
 	page,
 	browser,
 	extraHTTPHeaders,
@@ -82,7 +82,7 @@ test("a user changes the password on the profile page", async ({
 	const otherPage = await other.newPage();
 	expect(await signInStatus(otherPage, email, PASSWORD)).toBe(200);
 
-	await open(page, "/profile");
+	await open(page, "/settings/security");
 	await page.getByLabel("Current password").fill(PASSWORD);
 	await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
 	await page.getByLabel("Confirm new password").fill(NEW_PASSWORD);

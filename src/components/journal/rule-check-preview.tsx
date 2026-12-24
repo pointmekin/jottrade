@@ -56,7 +56,7 @@ export function RuleCheckPreview({
 			<p className="text-sm text-muted-foreground">
 				No rules for this account.{" "}
 				<Link
-					to="/settings"
+					to="/settings/rules"
 					className="inline-flex min-h-11 items-center text-foreground underline sm:min-h-0"
 				>
 					Set rules

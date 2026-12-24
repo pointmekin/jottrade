@@ -50,12 +50,12 @@ test("an old address opens the new page with every search param and the hash", a
 		page.getByText("Closed or opened in: Feb 1, 2026"),
 	).toBeVisible();
 
-	await open(page, "/journal?view=funding&page=1&symbol=AAPL&utm=mail");
+	await open(page, "/journal?view=trades&page=1&symbol=AAPL&utm=mail");
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
 	await expect(page).toHaveURL(
-		/\/trades\?view=funding&page=1&symbol=AAPL&utm=mail/,
+		/\/trades\?view=trades&page=1&symbol=AAPL&utm=mail/,
 	);
-	await expect(page.getByRole("tab", { name: "Funding" })).toHaveAttribute(
+	await expect(page.getByRole("tab", { name: "Trades" })).toHaveAttribute(
 		"aria-selected",
 		"true",
 	);
@@ -188,13 +188,17 @@ for (const viewport of [
 			).toBeVisible();
 			await expect(switched).toBeInViewport({ ratio: 1 });
 		}
-		for (const name of ["Settings", "Profile"]) {
+		const isPhone = viewport.width < 768;
+		for (const [name, title] of [
+			["Settings", "Settings"],
+			["Profile", isPhone ? "Profile and security" : "Settings"],
+		]) {
 			await switched.click();
 			await menu
 				.getByRole("menuitem", { name: new RegExp(`^${name}`) })
 				.click();
 			await expect(
-				page.getByRole("heading", { name, exact: true, level: 1 }),
+				page.getByRole("heading", { name: title, exact: true, level: 1 }),
 			).toBeVisible();
 		}
 

@@ -80,7 +80,7 @@ export function AccountMenu({
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem asChild className={ITEM_CLASS}>
-							<Link to="/profile">
+							<Link to="/settings/security">
 								<User /> Profile
 								<span className="ml-auto min-w-0 truncate pl-3 text-xs text-muted-foreground">
 									{session?.user.email}

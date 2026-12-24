@@ -128,6 +128,8 @@ export type ImportReceipt = {
 	rows: ImportPreviewRow[];
 	createdAt: Date | string;
 	expiresAt: Date | string;
+	/** The connection whose sync made this batch. A CSV import has none. */
+	brokerConnectionId?: number | null;
 };
 export type ImportParsedValue = ImportedTrade | ImportedAdjustment;
 export type ImportCommitPlan = ImportOutcome & {

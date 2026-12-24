@@ -45,15 +45,19 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	page,
 }) => {
 	await signUp(page);
-	await open(page, "/settings");
+	await open(page, "/settings/brokers");
 	const dialog = await connect(page);
 	await expect(dialog).toBeHidden();
 	await expect(
 		page.getByText("Synced 3 trades and 1 account entry."),
 	).toBeVisible();
 
-	const section = page.getByRole("region", { name: "Broker connections" });
-	await expect(section.getByText("Connected", { exact: true })).toBeVisible();
+	const section = page.getByRole("region", { name: "Brokers" });
+	const details = section.getByRole("button", {
+		name: "Balance check and recent syncs",
+	});
+	await expect(section.getByText(/^Synced \w{3} \d+/)).toBeVisible();
+	await details.click();
 	await expect(
 		section.getByText("Balance", { exact: true }).locator(".."),
 	).toContainText("$1,042.50");
@@ -62,6 +66,9 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	).toBeVisible();
 	await section.getByRole("button", { name: "Sync now" }).click();
 	await expect(page.getByText("Already up to date")).toBeVisible();
+	await section.getByRole("link", { name: /3 trades$/ }).click();
+	await expect(page).toHaveURL(/\/settings\/data\?batch=/);
+	await expect(page.getByText("Imported into Fake Standard")).toBeVisible();
 
 	await open(page, "/trades");
 	await expect(page.getByRole("link", { name: /EURUSD/ })).toHaveCount(2);
@@ -77,7 +84,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	await expect(position).toContainText("Price 1.103");
 	await expect(position).toContainText("JotTrade calculates this result");
 
-	await open(page, "/settings");
+	await open(page, "/settings/brokers");
 	await section
 		.getByRole("button", { name: "More actions for Fake Standard" })
 		.click();
@@ -95,7 +102,7 @@ test("a wrong private key says what to fix and saves nothing", async ({
 	page,
 }) => {
 	await signUp(page);
-	await open(page, "/settings");
+	await open(page, "/settings/brokers");
 	const dialog = await connect(page, "ab".repeat(64));
 	await expect(dialog.getByRole("alert")).toContainText(
 		"The private key does not match the API key.",
@@ -108,7 +115,7 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	page,
 }) => {
 	await signUp(page);
-	await open(page, "/trades?view=funding");
+	await open(page, "/settings/accounts?entries=funding");
 	await page.getByLabel("Amount (USD)").fill("1000");
 	await page
 		.getByLabel("Date and time")
@@ -116,11 +123,14 @@ test("a synced deposit that is already in the journal waits for a decision", asy
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	await expect(page.getByText("Account entry added")).toBeVisible();
 
-	await open(page, "/settings");
+	await open(page, "/settings/brokers");
 	const dialog = await connect(page, FAKE_PRIVATE_KEY, "Main account");
 	await expect(dialog).toBeHidden();
-	const section = page.getByRole("region", { name: "Broker connections" });
+	const section = page.getByRole("region", { name: "Brokers" });
 	await expect(section).toContainText("1 record needs your decision.");
+	await section
+		.getByRole("button", { name: "Balance check and recent syncs" })
+		.click();
 	await expect(section).toContainText(
 		"The journal matches the Exness balance.",
 	);
@@ -142,7 +152,7 @@ test("a user connects Binance and sees each position as one trade", async ({
 	page,
 }) => {
 	await signUp(page);
-	await open(page, "/settings");
+	await open(page, "/settings/brokers");
 	await page.getByRole("button", { name: "Connect Binance" }).click();
 	const dialog = page.getByRole("dialog", { name: "Connect Binance" });
 	await expect(dialog.getByLabel("Exness account number")).toHaveCount(0);
@@ -159,8 +169,11 @@ test("a user connects Binance and sees each position as one trade", async ({
 		page.getByText("Synced 3 trades and 1 account entry."),
 	).toBeVisible();
 
-	const section = page.getByRole("region", { name: "Broker connections" });
+	const section = page.getByRole("region", { name: "Brokers" });
 	await expect(section).toContainText("Binance FakeAlias");
+	await section
+		.getByRole("button", { name: "Balance check and recent syncs" })
+		.click();
 	await expect(section).toContainText(
 		"The journal matches the Binance balance.",
 	);

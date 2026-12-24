@@ -1,114 +1,84 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
+import { AccountRequired } from "@/components/account/account-required";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
-import { SectionHeading } from "@/components/section-heading";
+import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAccounts } from "@/hooks/use-accounts";
+import { AccountEntriesView } from "@/lib/account-entry";
+import { formatBalance } from "@/lib/account-menu";
+import { plural } from "@/lib/risk-rule-format";
+import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
+import { OnboardingGuide } from "./onboarding-guide";
+import { SettingsSection } from "./settings-section";
 
-const SKELETON_KEYS = ["account-1", "account-2", "account-3"];
+const VIEW_LABELS: Record<AccountEntriesView, string> = {
+	[AccountEntriesView.Funding]: "Deposits and withdrawals",
+	[AccountEntriesView.Adjustments]: "Adjustments",
+};
 
-export function TradingAccounts() {
-	const { accounts, activeAccount, isLoading } = useAccounts();
+/** Without an account, the entries of the active one are open. */
+type OpenEntries = { accountId?: number; view: AccountEntriesView };
+
+export function TradingAccounts({
+	openEntries,
+	onOpenEntriesChange,
+}: {
+	openEntries?: OpenEntries;
+	onOpenEntriesChange: (next?: OpenEntries) => void;
+}) {
+	const { accounts, activeAccount } = useAccounts();
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<AccountRecord | null>(null);
 	const [deleting, setDeleting] = useState<AccountRecord | null>(null);
+	const openId = openEntries && (openEntries.accountId ?? activeAccount?.id);
 
 	return (
-		<div className="rounded-lg border bg-card space-y-4 p-5">
-			<SectionHeading
-				title="Trading accounts"
-				detail="Each account keeps its own trades, cash flows, and analytics."
-				actions={
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							setEditing(null);
-							setFormOpen(true);
-						}}
-					>
-						<Plus className="size-4" />
-						Add account
-					</Button>
-				}
-			/>
-
-			{isLoading ? (
-				<ul className="divide-y divide-border">
-					{SKELETON_KEYS.map((key) => (
-						<li
-							key={key}
-							className="flex items-center justify-between gap-4 py-3"
-						>
-							<div className="min-w-0 flex-1 space-y-1.5">
-								<Skeleton className="h-4 w-32" />
-								<Skeleton className="h-3 w-48" />
-							</div>
-							<Skeleton className="h-8 w-20" />
-						</li>
-					))}
-				</ul>
-			) : (
-				<ul className="divide-y divide-border">
-					{accounts.map((account) => (
-						<li
-							key={account.id}
-							className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
-						>
-							<div className="min-w-0">
-								<div className="flex flex-wrap items-center gap-2">
-									<p className="truncate text-sm font-medium">{account.name}</p>
-									<AccountKindBadge kind={account.kind} />
-									{account.isDefault && (
-										<Badge variant="secondary">Default</Badge>
-									)}
-									{activeAccount?.id === account.id && (
-										<Badge variant="secondary">Active</Badge>
-									)}
-								</div>
-								{account.description && (
-									<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-										{account.description}
-									</p>
-								)}
-								<p className="text-xs text-muted-foreground mt-0.5">
-									{account.currency} ·{" "}
-									{account.tradeCount === 1
-										? "1 trade"
-										: `${account.tradeCount} trades`}
-								</p>
-							</div>
-							<div className="flex shrink-0 items-center gap-1">
-								<Button
-									variant="ghost"
-									size="icon"
-									aria-label={`Edit ${account.name}`}
-									onClick={() => {
-										setEditing(account);
-										setFormOpen(true);
-									}}
-								>
-									<Pencil className="size-3.5" />
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon"
-									aria-label={`Delete ${account.name}`}
-									onClick={() => setDeleting(account)}
-								>
-									<Trash2 className="size-3.5" />
-								</Button>
-							</div>
-						</li>
-					))}
-				</ul>
-			)}
-
+		<SettingsSection
+			title="Accounts"
+			detail="Each account keeps its own trades, money and rules."
+			actions={
+				<Button
+					variant="outline"
+					onClick={() => {
+						setEditing(null);
+						setFormOpen(true);
+					}}
+				>
+					<Plus />
+					Add account
+				</Button>
+			}
+		>
+			<OnboardingGuide />
+			<AccountRequired>
+				{(active) => (
+					<ul className="space-y-6">
+						{accounts.map((account) => (
+							<AccountItem
+								key={account.id}
+								account={account}
+								balance={formatBalance(account, accounts)}
+								isActive={account.id === active.id}
+								view={account.id === openId ? openEntries?.view : undefined}
+								onViewChange={(view) =>
+									onOpenEntriesChange(view && { accountId: account.id, view })
+								}
+								onEdit={() => {
+									setEditing(account);
+									setFormOpen(true);
+								}}
+								onDelete={() => setDeleting(account)}
+							/>
+						))}
+					</ul>
+				)}
+			</AccountRequired>
 			<AccountFormDialog
 				open={formOpen}
 				onOpenChange={setFormOpen}
@@ -120,6 +90,106 @@ export function TradingAccounts() {
 					if (!next) setDeleting(null);
 				}}
 			/>
-		</div>
+		</SettingsSection>
+	);
+}
+
+function AccountItem({
+	account,
+	balance,
+	isActive,
+	view,
+	onViewChange,
+	onEdit,
+	onDelete,
+}: {
+	account: AccountRecord;
+	balance: string;
+	isActive: boolean;
+	view?: AccountEntriesView;
+	onViewChange: (view?: AccountEntriesView) => void;
+	onEdit: () => void;
+	onDelete: () => void;
+}) {
+	const itemRef = useRef<HTMLLIElement>(null);
+	const entriesId = useId();
+	const isOpenAtFirst = useRef(view !== undefined);
+
+	// A link can open an account that is far down the list.
+	useEffect(() => {
+		if (isOpenAtFirst.current)
+			itemRef.current?.scrollIntoView({ block: "nearest" });
+	}, []);
+
+	return (
+		<li ref={itemRef} className="scroll-mt-16">
+			<div className="flex items-start justify-between gap-3">
+				<div className="min-w-0">
+					<div className="flex flex-wrap items-center gap-2">
+						<h3 className="truncate font-medium">{account.name}</h3>
+						<AccountKindBadge kind={account.kind} />
+						{account.isDefault && <Badge variant="secondary">Default</Badge>}
+						{isActive && <Badge variant="secondary">Active</Badge>}
+					</div>
+					{account.description && (
+						<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+							{account.description}
+						</p>
+					)}
+					<p className="mt-0.5 text-xs text-muted-foreground">
+						{plural(account.tradeCount, "trade")} in {account.currency}
+					</p>
+				</div>
+				<div className="flex shrink-0 items-center gap-1">
+					<span className="mr-1">{balance}</span>
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label={`Edit ${account.name}`}
+						onClick={onEdit}
+					>
+						<Pencil className="size-3.5" />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label={`Delete ${account.name}`}
+						onClick={onDelete}
+					>
+						<Trash2 className="size-3.5" />
+					</Button>
+				</div>
+			</div>
+			<Button
+				variant="ghost"
+				className="-ml-2.5 pointer-coarse:-ml-3.5"
+				aria-expanded={view !== undefined}
+				aria-controls={view && entriesId}
+				onClick={() =>
+					onViewChange(view ? undefined : AccountEntriesView.Funding)
+				}
+			>
+				Deposits, withdrawals and adjustments
+				<span className="sr-only"> of {account.name}</span>
+				<ChevronDown
+					className={cn(
+						"size-3.5 transition-transform motion-reduce:transition-none",
+						view && "rotate-180",
+					)}
+				/>
+			</Button>
+			{view && (
+				<div id={entriesId} className="mt-2 space-y-4 pb-4">
+					<SegmentedControl
+						label={`Entries of ${account.name}`}
+						options={VIEW_LABELS}
+						value={view}
+						onChange={onViewChange}
+						className="w-full max-w-sm"
+					/>
+					<AccountEntriesPanel mode={view} account={account} />
+				</div>
+			)}
+		</li>
 	);
 }
