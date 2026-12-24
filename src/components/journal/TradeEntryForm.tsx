@@ -163,8 +163,14 @@ function startInAccount(
 		if (hasContent) draft.schedule(values);
 		return { portfolioId: to.id };
 	}
+	// A chosen strategy or confidence is stored too, although it is not text.
+	draft.flush();
+	const isStored = !draft.isUnreadable && hasStoredTradeDraft(userId, from?.id);
 	draft.logged();
-	return { ...valuesForAccount(values, from, to), isMoved: hasContent };
+	return {
+		...valuesForAccount(values, from, to),
+		isMoved: hasContent || isStored,
+	};
 }
 
 function startValuesOf(initial: Partial<StartDraft>): TradeCaptureValues {

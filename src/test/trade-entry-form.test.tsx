@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TradeEntryForm } from "@/components/journal/TradeEntryForm";
 import { toDateTimeLocalValue } from "@/lib/date";
+import { TradeConfidence } from "@/lib/trade";
 import { type TradeDraft, tradeDraftKey } from "@/lib/trade-draft";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import { createTrade } from "@/server/tradeActions";
@@ -392,11 +393,25 @@ describe("values that the trader did not type", () => {
 	});
 
 	it("keeps the side when the account changes first", () => {
-		const view = setup();
+		setup();
 		fireEvent.click(screen.getByRole("radio", { name: "Short" }));
 		toAccount8();
 		const short = screen.getByRole("radio", { name: "Short" });
 		expect((short as HTMLInputElement).checked).toBe(true);
+	});
+
+	it("moves a draft that has only a choice", () => {
+		const view = setup();
+		fill("Confidence", TradeConfidence.High);
+		toAccount8();
+		view.unmount();
+		expect(stored(KEY_8).values.confidence).toBe(TradeConfidence.High);
+		expect(localStorage.getItem(KEY_7)).toBeNull();
+	});
+
+	it("writes no draft for an untouched form", () => {
+		const view = setup();
+		toAccount8();
 		view.unmount();
 		expect(localStorage.getItem(KEY_8)).toBeNull();
 	});
