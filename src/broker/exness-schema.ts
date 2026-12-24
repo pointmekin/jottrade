@@ -105,6 +105,11 @@ export const conditionsSchema = z.object({
 	contract_size: decimal.nullish(),
 });
 
+const candleSide = z.object({ close: z.number().positive() });
+export const candlesSchema = z.object({
+	candles: z.array(z.object({ time, bid: candleSide, ask: candleSide })),
+});
+
 export const errorSchema = z.object({
 	code: z.number().optional(),
 	error_message: z.string().optional(),

@@ -182,17 +182,22 @@ async function pullDeals(
 
 type PricedPosition = BinancePosition & { reading: PriceReading };
 
+function gapOf(price: string | null, result: string | null) {
+	if (!price) return PriceGap.NotReturned;
+	return result ? null : PriceGap.NoResult;
+}
+
 /** Binance gives the unrealized profit in the margin asset, which is a dollar here. */
 function toReading(
 	{ markPrice, unRealizedProfit }: BinancePositionRisk,
 	readAt: Date,
 ): PriceReading {
 	const price = Number(markPrice) > 0 ? markPrice : null;
-	const isComplete = price !== null && unRealizedProfit !== null;
 	return {
 		price: price && new Decimal(price).toFixed(),
-		floatingResult: isComplete ? new Decimal(unRealizedProfit).toFixed() : null,
-		gap: isComplete ? null : PriceGap.NotReturned,
+		floatingResult:
+			price && unRealizedProfit && new Decimal(unRealizedProfit).toFixed(),
+		gap: gapOf(price, unRealizedProfit),
 		readAt,
 	};
 }

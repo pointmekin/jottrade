@@ -75,6 +75,11 @@ describe.skipIf(!verifyUrl)(
 				.update(schema.trades)
 				.set({ groupedIntoId: null })
 				.where(orm.inArray(schema.trades.groupedIntoId, created));
+			// `source_trade_id` does not cascade, so a delete of a group with its rows
+			// fails when PostgreSQL visits a source row before its position.
+			await db
+				.delete(schema.tradeExecutions)
+				.where(orm.inArray(schema.tradeExecutions.tradeId, created));
 			await db
 				.delete(schema.trades)
 				.where(orm.inArray(schema.trades.id, created));

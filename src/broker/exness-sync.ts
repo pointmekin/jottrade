@@ -7,13 +7,13 @@ import {
 import { savePositionPrices } from "@/db/position-prices";
 import type { LedgerDeal } from "@/lib/broker-ledger";
 import { buildExnessRows } from "@/lib/exness-rows";
-import { PriceGap } from "@/lib/open-position";
 import type { BrokerProvider, SyncInput } from "./broker-provider";
 import {
 	createExnessClient,
 	type ExnessClient,
 	type HistoryRange,
 } from "./exness-client";
+import { readExnessPrices } from "./exness-prices";
 import type { ExnessDeal, ExnessOrder } from "./exness-schema";
 import { importLedger } from "./import-ledger";
 import { requireCurrency } from "./require-currency";
@@ -101,7 +101,6 @@ async function syncExness({
 	// until the next sync, and is never both open and closed.
 	await pullDeals(client, connection, startedAt);
 	const snapshot = await client.snapshot();
-	const readAt = new Date();
 	const openPositions = snapshot.positions.map((position) => ({
 		positionId: position.position_id,
 		direction: position.direction,
@@ -127,18 +126,12 @@ async function syncExness({
 	const counts = await importLedger(connection, currency, {
 		...rows,
 		deals,
-		readContract: client.conditions,
+		readContract: (symbol) => client.conditions(symbol),
 	});
 	await savePositionPrices(
 		connection.id,
 		currency,
-		openPositions.map(({ positionId }) => ({
-			ticket: positionId,
-			price: null,
-			floatingResult: null,
-			gap: PriceGap.Unsupported,
-			readAt,
-		})),
+		await readExnessPrices(client, openPositions, currency),
 	);
 	return {
 		counts,

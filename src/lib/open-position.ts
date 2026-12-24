@@ -1,13 +1,15 @@
 import { formatDistanceStrict } from "date-fns";
 import type { Broker } from "./broker";
 
-/** Why an open trade has no price or no floating result. The first three are stored by a sync. */
+/** Why an open trade has no price or no floating result. */
 export const PriceGap = {
-	/** The API of the broker has no price for a position. */
-	Unsupported: "UNSUPPORTED",
-	/** The broker left the value out of its answer. */
+	/** The last sync got no price from the broker. */
 	NotReturned: "NOT_RETURNED",
-	/** The value is not in the currency of the account. */
+	/** There is a price, but the data for a result is not complete. */
+	NoResult: "NO_RESULT",
+	/** The instrument is not quoted in the currency of the account. */
+	OtherQuote: "OTHER_QUOTE",
+	/** The currency of the account changed after the last sync. */
 	OtherCurrency: "OTHER_CURRENCY",
 	/** No sync has read a price for this trade, or the last one did not find the position. */
 	NotRead: "NOT_READ",
@@ -17,11 +19,12 @@ export const PriceGap = {
 } as const;
 export type PriceGap = (typeof PriceGap)[keyof typeof PriceGap];
 
-/** What a broker said about one position. The floating result is in the account currency. */
+/** The last price and result of one position. The floating result is in the account currency. */
 export type PriceReading = {
 	price: string | null;
 	floatingResult: string | null;
 	gap: PriceGap | null;
+	/** The time of the price. For Exness it is the start of the one-minute candle. */
 	readAt: Date;
 };
 

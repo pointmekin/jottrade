@@ -95,6 +95,25 @@ describe("open position on the trade page", () => {
 		expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
 	});
 
+	it("says that JotTrade calculates an Exness result, and what is not in it", () => {
+		const text = /JotTrade calculates this result.*Swap and commission are not/;
+		show(priced);
+		expect(screen.queryByText(text)).toBeNull();
+		cleanup();
+		show({ ...priced, broker: Broker.Exness });
+		expect(screen.getByText(text)).toBeTruthy();
+	});
+
+	it.each([
+		[PriceGap.OtherQuote, /ETHUSDT is not quoted in USD/],
+		[PriceGap.NoResult, /could not get the data for a result from Exness/],
+	])("shows an Exness price without a result: %s", (gap, text) => {
+		show({ ...priced, broker: Broker.Exness, floatingResult: null, gap });
+		expect(screen.getByText(/^Price 3150\.5/)).toBeTruthy();
+		expect(screen.getByText(text)).toBeTruthy();
+		expect(screen.queryByText(/JotTrade calculates this/)).toBeNull();
+	});
+
 	it("keeps the price when only the result is missing", () => {
 		show({ ...priced, floatingResult: null, gap: PriceGap.OtherCurrency });
 		expect(screen.getByText(/^Price 3150\.5/)).toBeTruthy();
