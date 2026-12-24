@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOpenPosition, useSyncBroker } from "@/hooks/use-broker";
 import { useCurrency } from "@/hooks/use-currency";
-import { BROKER_INFO } from "@/lib/broker";
+import { BROKER_INFO, Broker } from "@/lib/broker";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
+import { formatEntryDate } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import {
 	describePriceAge,
@@ -27,7 +28,8 @@ function useNow() {
 }
 
 function describeGap(
-	{ gap, broker, price }: OpenPositionPrice,
+	{ gap, broker }: OpenPositionPrice,
+	symbol: string,
 	currency: string,
 ): string | null {
 	const name = broker ? BROKER_INFO[broker].name : "The broker";
@@ -38,16 +40,16 @@ function describeGap(
 			return "This trade came from a file, so it has no live price.";
 		case PriceGap.Disconnected:
 			return `${name} is not connected to this account, so this trade has no live price.`;
-		case PriceGap.Unsupported:
-			return `${name} does not share the price of an open position.`;
+		case PriceGap.OtherQuote:
+			return `${symbol} is not quoted in ${currency}, so JotTrade does not calculate a result.`;
 		case PriceGap.OtherCurrency:
 			return `The result is not in ${currency}, the currency of this account.`;
 		case PriceGap.NotRead:
 			return "The last sync has no price for this trade.";
 		case PriceGap.NotReturned:
-			return price
-				? `${name} did not return the result at the last sync.`
-				: `${name} did not return a price at the last sync.`;
+			return `The last sync could not get a price from ${name}.`;
+		case PriceGap.NoResult:
+			return `The last sync could not get the data for a result from ${name}.`;
 		default:
 			return null;
 	}
@@ -66,7 +68,8 @@ function PriceLine({
 	return (
 		<span className="tabular-nums">
 			Price {formatInstrumentPrice(price, symbol)}
-			{age && `, ${age}`}
+			{` at ${formatEntryDate(readAt)}`}
+			{age && ` (${age})`}
 		</span>
 	);
 }
@@ -115,7 +118,7 @@ export function OpenPositionSummary({
 	if (!data) return null;
 	const result =
 		data.floatingResult === null ? null : Number(data.floatingResult);
-	const gap = describeGap(data, currency);
+	const gap = describeGap(data, trade.symbol, currency);
 	return (
 		<section className="mb-6" aria-label="Open position">
 			{result !== null && (
@@ -146,10 +149,16 @@ export function OpenPositionSummary({
 					/>
 				)}
 				{gap && <span>{gap}</span>}
-				{data.connectionId !== null && data.gap !== PriceGap.Unsupported && (
+				{data.connectionId !== null && (
 					<SyncNow connectionId={data.connectionId} />
 				)}
 			</div>
+			{result !== null && data.broker === Broker.Exness && (
+				<p className="mt-1 max-w-prose text-sm text-muted-foreground">
+					JotTrade calculates this result from the last one-minute price, so it
+					can differ from the Exness app. Swap and commission are not in it.
+				</p>
+			)}
 		</section>
 	);
 }

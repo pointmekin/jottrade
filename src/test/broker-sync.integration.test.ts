@@ -183,19 +183,114 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 		expect(text).not.toContain(FAKE_API_KEY);
 	});
 
-	it("says that Exness has no price for an open position", async () => {
+	/** Opens position 9004, which sells 0.1 lots of a symbol. */
+	function sell(symbol: string, price: string) {
+		account.positions.push({
+			id: "9004",
+			direction: "sell",
+			symbol,
+			volume: "0.1",
+			price,
+			time: ago(1),
+		});
+	}
+	/** A partial close leaves a closed and an open trade with the same ticket. */
+	async function readPosition(portfolioId: number, ticket: string) {
+		const trade = (await readTrades(portfolioId))
+			.filter((item) => item.brokerTicket === ticket)
+			.at(-1);
+		if (!trade) throw new Error(`No trade ${ticket}`);
+		const position = await broker.getOpenPosition({
+			data: { portfolioId, tradeId: trade.id },
+		});
+		if (!position) throw new Error(`Trade ${ticket} is not open`);
+		return position;
+	}
+
+	it("uses the bid for a long, the ask for a short, and the time of the candle", async () => {
+		const time = new Date("2026-12-18T21:58:00.000Z");
+		account.quotes.EURUSD = { bid: 1.103, ask: 1.1032, time };
+		sell("EURUSD", "1.1040");
 		const { portfolioId } = await connect();
-		const [, , open] = await readTrades(portfolioId);
-		expect(
-			await broker.getOpenPosition({
-				data: { portfolioId, tradeId: open.id },
-			}),
-		).toMatchObject({
-			price: null,
-			floatingResult: null,
-			gap: PriceGap.Unsupported,
+		const long = await readPosition(portfolioId, "9003");
+		expect(long).toMatchObject({
+			gap: null,
+			readAt: time.toISOString(),
 			broker: Broker.Exness,
 		});
+		expect(Number(long.price)).toBeCloseTo(1.103, 6);
+		expect(Number(long.floatingResult)).toBe(20);
+		const short = await readPosition(portfolioId, "9004");
+		expect(Number(short.price)).toBeCloseTo(1.1032, 6);
+		expect(Number(short.floatingResult)).toBe(8);
+	});
+
+	it("shows a price without a result for an instrument in another currency", async () => {
+		account.contracts.USDJPY = { size: "100000", quote: "JPY" };
+		account.quotes.USDJPY = { bid: 155.1, ask: 155.12 };
+		sell("USDJPY", "155.50");
+		const { portfolioId } = await connect();
+		const position = await readPosition(portfolioId, "9004");
+		expect(Number(position.price)).toBeCloseTo(155.12, 6);
+		expect(position).toMatchObject({
+			floatingResult: null,
+			gap: PriceGap.OtherQuote,
+		});
+	});
+
+	it("shows a price without a result when the contract is unknown", async () => {
+		account.quotes.GBPUSD = { bid: 1.25, ask: 1.2502 };
+		sell("GBPUSD", "1.2600");
+		const { portfolioId } = await connect();
+		const position = await readPosition(portfolioId, "9004");
+		expect(Number(position.price)).toBeCloseTo(1.2502, 6);
+		expect(position).toMatchObject({
+			floatingResult: null,
+			gap: PriceGap.NoResult,
+		});
+	});
+
+	it.each([
+		["limits", { status: 429, name: "REQUEST_RATE_LIMIT" }],
+		["fails", { status: 503, name: "UNAVAILABLE" }],
+		["does not know", { status: 404, name: "MARKET_NO_QUOTES" }],
+		["returns nothing for", undefined],
+	])(
+		"syncs without the old result when Exness %s the candle request",
+		async (_, failure) => {
+			const { connectionId, portfolioId } = await connect();
+			expect(
+				Number((await readPosition(portfolioId, "9003")).floatingResult),
+			).toBe(20);
+			account.candleFailure = failure;
+			account.quotes = {};
+			closeOpenPosition("7", 0.5, "0.1", "10.00", "0.1");
+			expect(await sync(connectionId)).toMatchObject({ error: null });
+			expect(await view()).toMatchObject({
+				status: BrokerConnectionStatus.Active,
+				balanceDifference: "0.00",
+			});
+			expect(await readPosition(portfolioId, "9003")).toMatchObject({
+				price: null,
+				floatingResult: null,
+				gap: PriceGap.NotReturned,
+			});
+		},
+	);
+
+	it("keeps no price for a closed Exness trade", async () => {
+		const { connectionId, portfolioId } = await connect();
+		closeOpenPosition("7", 0.5, "0.2", "20.00", null);
+		await sync(connectionId);
+		await expect(readPosition(portfolioId, "9003")).rejects.toThrow(
+			"is not open",
+		);
+		expect(
+			await db
+				.select()
+				.from(schema.brokerPositionPrices)
+				.where(orm.eq(schema.brokerPositionPrices.connectionId, connectionId)),
+		).toEqual([]);
 	});
 
 	it("changes nothing when the same history syncs again", async () => {
@@ -208,6 +303,7 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 		expect(await readTrades(portfolioId)).toEqual(before);
 	});
 
+	// Each sync waits between its history requests, so this test needs almost 5 seconds.
 	it("follows an open position through a partial close, a swap and the final close", async () => {
 		const { connectionId, portfolioId } = await connect();
 		const openId = (await readTrades(portfolioId))[2].id;
@@ -244,7 +340,7 @@ describe.skipIf(!verifyUrl)("Exness sync on the seeded database", () => {
 		expect(closed).toMatchObject({ status: TradeStatus.Closed });
 		expect(Number(closed?.netPnl)).toBe(10.75);
 		expect((await view()).balanceDifference).toBe("0.00");
-	});
+	}, 15_000);
 
 	it("does not lose a swap that Exness records after the close was synced", async () => {
 		const { connectionId } = await connect();

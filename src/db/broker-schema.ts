@@ -85,7 +85,7 @@ export const brokerDeals = pgTable(
 	],
 );
 
-// What the broker said about each open position at the last sync. It is a table of its own,
+// The last price and floating result of each open position. It is a table of its own,
 // so no query of the trade history, the statistics, the reviews or an export can count it.
 export const brokerPositionPrices = pgTable(
 	"broker_position_prices",

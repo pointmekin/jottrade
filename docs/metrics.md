@@ -20,12 +20,14 @@ This file defines each performance metric in JotTrade. The code is in `src/lib/a
 
 ## Floating result
 
-- **Floating result** is what the broker says an open position gains or loses at its last price. JotTrade does not calculate it. For Binance it is `unRealizedProfit` at the mark price. Fees and funding are not in it.
+- **Floating result** is what an open position gains or loses at its last price.
+  - Binance: the broker gives it. It is `unRealizedProfit` at the mark price. Fees and funding are not in it.
+  - Exness: the API gives no floating result, so JotTrade calculates it (`src/lib/exness-result.ts`) with the [formula that Exness publishes](https://www.exness-api.com/trading/guides/formulas-calculations.md): volume × price move × contract size. The price is the close of the newest one-minute candle: the bid for a long, the ask for a short. Swap and commission are not in it. It can differ from the Exness app, and the page says so.
 - It is never in Net P&L, win rate, R, drawdown, Sharpe, the balance, the calendar, the rules, a review or an export. It is in a table of its own (`broker_position_prices`) that only the open trade page reads. The trade keeps an empty net P&L until it closes.
-- It is in the account currency. When it is not, or when the broker does not return it, the page shows the reason and no number. It never shows zero for a missing result.
-- Each successful sync replaces the prices of all open positions, with the time of the reading. A position that closed keeps none. A failed sync keeps the last price and its time.
+- It is in the account currency. JotTrade does not convert it. When the result or the instrument is in another currency, or when the broker does not return the data, the page shows the reason and no number. It never shows zero for a missing result.
+- Each successful sync replaces the prices of all open positions, with the time of the reading. For Exness this is the start of the candle, not the time of the sync. A position that closed keeps none. A failed sync keeps the last price and its time.
 - A price that is more than one minute old shows its age.
-- The Exness API has no current price and no floating result for a position, so an open Exness trade says so. A manual trade has no live price.
+- A manual trade has no live price.
 
 ## Two curves
 

@@ -40,6 +40,12 @@ export type FakeAccount = {
 	deals: FakeDeal[];
 	positions: FakePosition[];
 	contracts: Record<string, { size: string; quote: string }>;
+	/** The newest candle of an instrument. Without one, the answer has no candles. */
+	quotes: Record<string, { bid: number; ask: number; time?: Date }>;
+	/** Set to answer only the candle requests with this Exness error. */
+	candleFailure?: { status: number; name: string };
+	/** Set to answer only the contract requests with this Exness error. */
+	contractFailure?: { status: number; name: string };
 	/** Set to answer every request with this Exness error. */
 	failure?: { status: number; name: string };
 };
@@ -154,6 +160,38 @@ const snapshot = (account: FakeAccount) => ({
 	})),
 });
 
+function candles(account: FakeAccount, query: URLSearchParams) {
+	if (account.candleFailure)
+		throw new FakeError(
+			account.candleFailure.status,
+			account.candleFailure.name,
+		);
+	const isValid =
+		query.get("timeframe") === "M1" &&
+		query.get("price_type") === "both" &&
+		query.get("count") === "-1" &&
+		!Number.isNaN(Date.parse(query.get("from") ?? ""));
+	if (!isValid) throw new FakeError(400, "REQUEST_INVALID_PARAMETERS");
+	const quote = account.quotes[query.get("instrument") ?? ""];
+	if (!quote) return { candles: [] };
+	const side = (close: number) => ({
+		open: close,
+		high: close,
+		low: close,
+		close,
+	});
+	return {
+		candles: [
+			{
+				time: (quote.time ?? new Date()).toISOString(),
+				bid: side(quote.bid),
+				ask: side(quote.ask),
+				volume: 1,
+			},
+		],
+	};
+}
+
 function answer(account: FakeAccount, url: URL) {
 	if (url.pathname === "/v1/trading/access-point") {
 		if (url.searchParams.get("account_id") !== account.id)
@@ -164,6 +202,11 @@ function answer(account: FakeAccount, url: URL) {
 	const history = `/v1/history/accounts/${account.id}`;
 	const contract = url.pathname.match(/\/instruments\/([^/]+)\/conditions$/);
 	if (contract) {
+		if (account.contractFailure)
+			throw new FakeError(
+				account.contractFailure.status,
+				account.contractFailure.name,
+			);
 		const { size, quote } = account.contracts[contract[1]];
 		return { contract_size: size, quote_currency: quote };
 	}
@@ -174,6 +217,8 @@ function answer(account: FakeAccount, url: URL) {
 			return { limits: { rest: { methods: [] } } };
 		case `/v1/trading/accounts/${account.id}/snapshot`:
 			return snapshot(account);
+		case `/v1/market-data/accounts/${account.id}/candles`:
+			return candles(account, url.searchParams);
 		case `${history}/deals`:
 			return historyPage(url.searchParams, account.deals, dealItem);
 		case `${history}/orders`:
@@ -233,6 +278,7 @@ export function sampleAccount(now = Date.now()): FakeAccount {
 			EURUSD: { size: "100000", quote: "USD" },
 			XAUUSD: { size: "100", quote: "USD" },
 		},
+		quotes: { EURUSD: { bid: 1.103, ask: 1.1032 } },
 		deals: [
 			{ id: "1", time: ago(96), type: "balance", profit: "1000" },
 			{

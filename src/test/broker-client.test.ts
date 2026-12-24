@@ -97,6 +97,29 @@ describe("Exness client", () => {
 		await expect(result).resolves.toMatchObject({ account_id: account.id });
 	});
 
+	it("reads the bid and the ask of the newest one-minute candle", async () => {
+		const time = new Date("2026-12-24T12:00:00.000Z");
+		account.quotes.EURUSD = { bid: 1.1, ask: 1.2, time };
+		const client = createExnessClient(KEY, account.id);
+		const quote = await client.lastQuote("EURUSD");
+		expect(quote).toMatchObject({ bid: 1.1, ask: 1.2 });
+		expect(new Date(quote?.time ?? "")).toEqual(time);
+		await expect(client.lastQuote("GBPUSD")).resolves.toBeUndefined();
+	});
+
+	it("does not wait when Exness limits a candle request", async () => {
+		account.candleFailure = { status: 429, name: "REQUEST_RATE_LIMIT" };
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		await expect(
+			createExnessClient(KEY, account.id).lastQuote("EURUSD"),
+		).rejects.toBeInstanceOf(BrokerError);
+		const candleRequests = fetchSpy.mock.calls.filter(([url]) =>
+			String(url).includes("/candles"),
+		);
+		expect(candleRequests).toHaveLength(1);
+		fetchSpy.mockRestore();
+	});
+
 	it.each([
 		[{ ...KEY, apiKey: "some-other-key" }, /does not accept this API key/],
 		[

@@ -4,6 +4,7 @@ import type { BrokerKey } from "./credentials";
 import {
 	accessPointSchema,
 	accountSchema,
+	candlesSchema,
 	conditionsSchema,
 	dealsPageSchema,
 	errorSchema,
@@ -15,6 +16,7 @@ import { readPrivateKey, signedGetHeaders } from "./exness-signature";
 
 const DEFAULT_GATEWAY = "https://api.exness.com";
 const TIMEOUT_MS = 20_000;
+const EXTRA_TIMEOUT_MS = 5000;
 /** Exness allows two history requests per second for each account. */
 const HISTORY_GAP_MS = 550;
 const RATE_LIMIT_WAITS_MS = [1500, 3000, 6000];
@@ -82,6 +84,9 @@ function gatewayOrigin(): string {
 	return url.origin;
 }
 
+/** `isExtra` is for data that a sync can miss: it fails fast and does not wait for a rate limit. */
+type GetOptions = { attempt?: number; isExtra?: boolean };
+
 export type HistoryRange = { from: Date; to: Date };
 
 export function createExnessClient(key: BrokerKey, accountId: string) {
@@ -94,24 +99,24 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		origin: string,
 		path: string,
 		schema: T,
-		attempt = 0,
+		{ attempt = 0, isExtra = false }: GetOptions = {},
 	): Promise<z.infer<T>> {
 		const response = await fetch(origin + path, {
 			headers: signedGetHeaders(key.apiKey, privateKey, path),
 			redirect: "error",
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			signal: AbortSignal.timeout(isExtra ? EXTRA_TIMEOUT_MS : TIMEOUT_MS),
 		}).catch(() => {
-			accessPoints.delete(accessPointKey);
+			if (!isExtra) accessPoints.delete(accessPointKey);
 			throw new BrokerError(UNAVAILABLE);
 		});
 		const body: unknown = await response.json().catch(() => null);
 		const retryWait = RATE_LIMIT_WAITS_MS.at(attempt);
-		if (response.status === 429 && retryWait !== undefined) {
+		if (response.status === 429 && retryWait !== undefined && !isExtra) {
 			await wait(retryWait);
-			return get(origin, path, schema, attempt + 1);
+			return get(origin, path, schema, { attempt: attempt + 1 });
 		}
 		// Exness can move an account, so the next request asks for its address again.
-		if (response.status === 404 || response.status >= 500)
+		if (!isExtra && (response.status === 404 || response.status >= 500))
 			accessPoints.delete(accessPointKey);
 		if (!response.ok) throw toError(response.status, body);
 		const parsed = schema.safeParse(body);
@@ -122,18 +127,23 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		return parsed.data;
 	}
 
-	async function trader<T extends z.ZodType>(path: string, schema: T) {
+	async function trader<T extends z.ZodType>(
+		path: string,
+		schema: T,
+		options?: GetOptions,
+	) {
 		let accessPoint = accessPoints.get(accessPointKey);
 		if (!accessPoint) {
 			const found = await get(
 				gateway,
 				`/v1/trading/access-point?account_id=${accountId}`,
 				accessPointSchema,
+				options,
 			);
 			accessPoint = trustedOrigin(found.access_point, gateway);
 			accessPoints.set(accessPointKey, accessPoint);
 		}
-		return get(accessPoint, path, schema);
+		return get(accessPoint, path, schema, options);
 	}
 
 	async function* history<T extends z.ZodType>(
@@ -164,10 +174,31 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			trader(`/v1/configuration/accounts/${accountId}/account`, accountSchema),
 		snapshot: () =>
 			trader(`/v1/trading/accounts/${accountId}/snapshot`, snapshotSchema),
-		conditions: (symbol: string) =>
+		/** The bid and the ask at the end of the newest one-minute candle. Undefined when there is none. */
+		async lastQuote(symbol: string) {
+			const query = new URLSearchParams({
+				instrument: symbol,
+				price_type: "both",
+				timeframe: "M1",
+				from: new Date().toISOString(),
+				// Exness counts back from `from` for a negative number.
+				count: "-1",
+			});
+			const { candles } = await trader(
+				`/v1/market-data/accounts/${accountId}/candles?${query}`,
+				candlesSchema,
+				{ isExtra: true },
+			);
+			const last = candles.at(-1);
+			return (
+				last && { time: last.time, bid: last.bid.close, ask: last.ask.close }
+			);
+		},
+		conditions: (symbol: string, options?: GetOptions) =>
 			trader(
 				`/v1/configuration/accounts/${accountId}/instruments/${encodeURIComponent(symbol)}/conditions`,
 				conditionsSchema,
+				options,
 			),
 		async historyDays() {
 			const { limits } = await trader(

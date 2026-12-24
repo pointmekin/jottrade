@@ -70,6 +70,13 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 		"Synced with Exness",
 	);
 
+	await open(page, "/journal?status=OPEN");
+	await page.getByRole("link", { name: /EURUSD/ }).click();
+	const position = page.getByRole("region", { name: "Open position" });
+	await expect(position).toContainText("+$20.00");
+	await expect(position).toContainText("Price 1.103");
+	await expect(position).toContainText("JotTrade calculates this result");
+
 	await open(page, "/settings");
 	await section
 		.getByRole("button", { name: "More actions for Fake Standard" })
