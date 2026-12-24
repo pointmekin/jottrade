@@ -92,6 +92,10 @@ test.describe("log trade draft on a phone", () => {
 		await form.getByText(/and note$/).click();
 		await form.getByRole("textbox", { name: "Note" }).fill("Draft note.");
 		await expect(form.getByText(/Draft on this device/)).toBeVisible();
+		// The first save already shows the notice, so wait for the save that has the note.
+		await page.waitForFunction(() =>
+			Object.values(localStorage).some((text) => text.includes("Draft note.")),
+		);
 
 		await page.reload();
 		await page.getByRole("button", { name: "Log Trade Draft" }).click();
