@@ -87,6 +87,28 @@ describe("the list of reviews", () => {
 		});
 	});
 
+	it("keeps the result of a partial exit, whose trade is still open", () => {
+		const review = {
+			window: { periodStart: "2026-12-22", periodEndExclusive: "2026-12-23" },
+			sources: { results: results("120.4", 0) },
+		};
+		expect(rowOfReview(review, "2026-12-23")).toMatchObject({
+			netPnl: 120.4,
+			isDue: true,
+		});
+		const empty = { ...review, sources: { results: results("0", 0) } };
+		expect(rowOfReview(empty, "2026-12-23").netPnl).toBeNull();
+		const [, finished] = rows(ReviewKind.Daily, [
+			{
+				start: "2026-12-22",
+				endExclusive: "2026-12-23",
+				status: ReviewStatus.Complete,
+				results: results("120.4", 0),
+			},
+		] as never[]);
+		expect(finished).toMatchObject({ netPnl: 120.4, isDue: false });
+	});
+
 	it("keeps the open day in the list when it is outside the period", () => {
 		const listed = [row("2026-12-23"), row("2026-12-21")];
 		expect(withChosen(listed, row("2026-12-21", 5))).toBe(listed);
