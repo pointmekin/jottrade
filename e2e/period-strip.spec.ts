@@ -131,6 +131,7 @@ test.describe("in a tall window", () => {
 		await page.waitForFunction(
 			() => document.documentElement.scrollHeight > window.innerHeight + 300,
 		);
+		await expect(page.getByText(/^Loading your /)).toHaveCount(0);
 		// The slider ignores the keys while it loads.
 		await expect(strip(page)).toHaveAttribute("aria-busy", "false");
 		await strip(page).focus();
