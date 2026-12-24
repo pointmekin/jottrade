@@ -50,6 +50,7 @@ export function HomeContent({
 						{summary.data && (
 							<ScopeNotice
 								summary={summary.data}
+								isAllTime={search.period === PeriodPreset.All}
 								onClear={() =>
 									navigate({
 										search: {

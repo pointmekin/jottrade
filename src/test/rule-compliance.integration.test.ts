@@ -166,8 +166,16 @@ describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 			timezone: TIMEZONE,
 			trades: { limit: 2, entered: 0 },
 		});
+		// A page that was open before #135 reads the old shape.
+		expect(await server.getRuleToday({ data: scope() })).toMatchObject({
+			version: 1,
+			openRisk: { unknownCount: expect.any(Number) },
+		});
 
 		session.userId = BOB;
+		await expect(server.getRuleToday({ data: scope() })).rejects.toThrow(
+			"Account not found.",
+		);
 		await expect(home.getHomeToday({ data: scope() })).rejects.toThrow(
 			"Account not found.",
 		);
@@ -181,5 +189,6 @@ describe.skipIf(!verifyUrl)("rule compliance on the seeded database", () => {
 		const data = { portfolioId: 4, timeZone: "UTC" };
 		expect((await home.getHomeToday({ data })).rules).toBeNull();
 		expect(await server.getRuleCompliance({ data })).toBeNull();
+		expect(await server.getRuleToday({ data })).toBeNull();
 	});
 });

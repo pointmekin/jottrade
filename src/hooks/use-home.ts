@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useAnalysisScope } from "@/hooks/use-analysis-scope";
+import { BROKER_SYNC_STALE_MS } from "@/lib/broker-connection";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { getAnalytics } from "@/server/getAnalytics";
@@ -22,6 +23,8 @@ export function useOpenPositions() {
 		queryKey: [QueryKey.OpenPosition, portfolioId],
 		queryFn: () => getOpenPositions({ data: accountOf(portfolioId) }),
 		enabled: portfolioId !== undefined,
+		// The same as Today, so both show the same prices.
+		refetchInterval: BROKER_SYNC_STALE_MS,
 	});
 }
 

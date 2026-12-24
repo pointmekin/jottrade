@@ -5,13 +5,24 @@ import { plural } from "@/lib/risk-rule-format";
 /** With a filter on, says which numbers are about the filtered trades and which about the whole account. */
 export function ScopeNotice({
 	summary,
+	isAllTime,
 	onClear,
 }: {
 	summary: HomeSummary;
+	isAllTime: boolean;
 	onClear: () => void;
 }) {
 	const { scope, stats } = summary;
 	const { isFiltered, excludedAdjustments } = scope;
+	if (stats.totalTrades === 0 && isAllTime && !isFiltered)
+		return (
+			<div className="mb-6 text-sm">
+				<h2 className="text-base font-medium">No closed trades yet</h2>
+				<p className="mt-1 text-muted-foreground">
+					Your result shows here after you close a trade.
+				</p>
+			</div>
+		);
 	if (stats.totalTrades === 0)
 		return (
 			<div className="mb-6 text-sm">
