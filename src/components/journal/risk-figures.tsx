@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useOpenRisk } from "@/hooks/use-open-risk";
 import { useRuleCheck } from "@/hooks/use-rule-check";
-import { formatMoney } from "@/lib/currency";
+import { formatMoney, roundCents } from "@/lib/currency";
 import { stopSideError, unitOf } from "@/lib/log-trade";
 import {
 	type OpenRisk,
@@ -159,8 +159,9 @@ function isOverTradeLimit(
 	const total = held + risk;
 	const balance = Number(values.balanceAccount);
 	return (
-		total > Number(rules.maxTradeRiskAmount ?? Infinity) ||
+		roundCents(total) > Number(rules.maxTradeRiskAmount ?? Infinity) ||
 		(balance > 0 &&
-			(total / balance) * 100 > Number(rules.maxTradeRiskPercent ?? Infinity))
+			roundCents((total / balance) * 100) >
+				Number(rules.maxTradeRiskPercent ?? Infinity))
 	);
 }
