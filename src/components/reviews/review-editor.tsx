@@ -43,7 +43,7 @@ export function ReviewEditor({
 	const { portfolioId, kind } = scope;
 	const numbersId = useId();
 	const editor = useReviewEditor(review, scope);
-	const { isComplete, autosave, finish } = editor;
+	const { isComplete, isFinishing, autosave } = editor;
 	const [opened, setOpened] = useState<OtherPrompt[]>([]);
 	const [focused, setFocused] = useState<OtherPrompt>();
 	const [hasEdited, setHasEdited] = useState(false);
@@ -52,7 +52,7 @@ export function ReviewEditor({
 	const Trades = isWeek ? ReviewWeekDays : ReviewTrades;
 	const currency = isComplete ? review.currency : review.liveCurrency;
 	const fields: ReviewFields = isComplete ? review.fields : autosave.fields;
-	const isReadOnly = isComplete || finish.isPending;
+	const isReadOnly = isComplete || isFinishing;
 
 	const write = (field: keyof ReviewFields, value: string) => {
 		setHasEdited(true);
@@ -109,7 +109,14 @@ export function ReviewEditor({
 					{(!isComplete || fields.intent) && (
 						<ReviewPrompt label="What was the plan?" {...field("intent")} />
 					)}
-					<Trades review={review} isComplete={isComplete} currency={currency} />
+					{/* The finished review replaces the notes, so a word typed now would disappear. */}
+					<fieldset disabled={isFinishing} className="min-w-0">
+						<Trades
+							review={review}
+							isComplete={isComplete}
+							currency={currency}
+						/>
+					</fieldset>
 					{OTHER_PROMPT_KEYS.filter(
 						(prompt) => prompt !== "commitmentReflection",
 					).map(otherPrompt)}
