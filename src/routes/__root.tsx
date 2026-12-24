@@ -9,12 +9,12 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useState } from "react";
-import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
@@ -119,7 +119,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						</div>
 					</ThemeProvider>
 				</SidebarProvider>
-				<Toaster richColors closeButton />
+				<Toaster />
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[
