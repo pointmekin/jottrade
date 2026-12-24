@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 /** The account and its balance at the top of the sidebar. */
 export function AccountSwitcher() {
-	const { accounts, activeAccount, isLoading, isError } = useAccounts();
+	const { accounts, activeAccount, isLoading } = useAccounts();
 	const isCollapsed = useSidebar().state === "collapsed";
 	const isDemo = activeAccount?.kind === AccountKind.Demo;
 
@@ -43,7 +43,7 @@ export function AccountSwitcher() {
 										<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
 									</span>
 									{isLoading && <Skeleton className="mt-1 h-3.5 w-20" />}
-									{activeAccount && !isError && (
+									{activeAccount && (
 										<span className="block truncate text-muted-foreground">
 											{formatBalance(activeAccount, accounts)}
 											{isDemo && ` ${ACCOUNT_KIND_LABELS[AccountKind.Demo]}`}
