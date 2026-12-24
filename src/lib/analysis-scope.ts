@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DateRange } from "./analytics";
 import { isValidTimeZone } from "./date";
+import { HabitGroup, TradingSession } from "./insights";
 import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
@@ -37,6 +38,10 @@ export const tradeFilterSchema = z.object({
 	/** 0 is Sunday. Closed trades by exit, other trades by entry, in `timeZone`. */
 	weekday: z.number().int().min(0).max(6).optional(),
 	entryHour: z.number().int().min(0).max(23).optional(),
+	/** By the entry, in fixed UTC windows. */
+	session: z.enum(TradingSession).optional(),
+	/** A trade must be in each group. */
+	habits: z.array(z.enum(HabitGroup)).optional(),
 	dateFrom: z.iso.datetime().optional(),
 	dateTo: z.iso.datetime().optional(),
 	timeZone: timeZoneSchema.optional(),
@@ -63,7 +68,9 @@ export function isTradeAttributeFiltered(filter: TradeFilter) {
 			filter.mistake?.length ||
 			filter.tagIds?.length ||
 			filter.weekday !== undefined ||
-			filter.entryHour !== undefined,
+			filter.entryHour !== undefined ||
+			filter.session ||
+			filter.habits?.length,
 	);
 }
 

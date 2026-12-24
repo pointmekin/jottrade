@@ -6,7 +6,8 @@ import { useAppliedView } from "@/hooks/use-saved-views";
 import { useTags } from "@/hooks/use-tags";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { hourLabel, WEEKDAY_NAMES } from "@/lib/date";
-import { NO_STRATEGY } from "@/lib/journal-search";
+import { HABIT_GROUP_LABEL, sessionName } from "@/lib/insights";
+import { NO_STRATEGY, toHabitGroups } from "@/lib/journal-search";
 import { strategyLabel } from "@/lib/playbook";
 import { PLAN_ADHERENCE_LABEL } from "@/lib/playbook-check";
 import { QueryKey } from "@/lib/query-keys";
@@ -179,6 +180,24 @@ export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 					onClear={() => update({ entryHour: undefined })}
 				>
 					Entry hour: {hourLabel(filters.entryHour)}
+				</FilterChip>
+			)}
+			{filters.session && (
+				<FilterChip
+					clearLabel="Clear session filter"
+					onClear={() => update({ session: undefined })}
+				>
+					Session: {sessionName(filters.session)}
+				</FilterChip>
+			)}
+			{filters.habit && (
+				<FilterChip
+					clearLabel="Clear habit filter"
+					onClear={() => update({ habit: undefined })}
+				>
+					{toHabitGroups(filters.habit)
+						?.map((group) => HABIT_GROUP_LABEL[group])
+						.join(", ")}
 				</FilterChip>
 			)}
 			{filters.confidence && (

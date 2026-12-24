@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
+import { HabitGroup, TradingSession } from "./insights";
 import { DEFAULT_PERIOD, PeriodPreset, type PeriodSelection } from "./period";
 import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
@@ -35,6 +36,8 @@ export const scopeSearchSchema = z.object({
 	tagMatch: z.enum(TagMatch).optional(),
 	weekday: tradeFilterSchema.shape.weekday.catch(undefined),
 	entryHour: tradeFilterSchema.shape.entryHour.catch(undefined),
+	session: z.enum(TradingSession).optional().catch(undefined),
+	habit: z.string().optional(),
 	period: z.enum(PeriodPreset).default(DEFAULT_PERIOD),
 	dateFrom: z.string().optional(),
 	dateTo: z.string().optional(),
@@ -75,6 +78,8 @@ export const CLEARED_TRADE_FILTERS = {
 	tagMatch: undefined,
 	weekday: undefined,
 	entryHour: undefined,
+	session: undefined,
+	habit: undefined,
 } satisfies Partial<ScopeSearch>;
 
 export const journalSearchSchema = scopeSearchSchema.extend({
@@ -105,6 +110,13 @@ const CONFIDENCE_LEVELS = new Set<string>(Object.values(TradeConfidence));
 
 const splitList = (value?: string) => value?.split(",").filter(Boolean);
 
+const HABIT_GROUPS = new Set<string>(Object.values(HabitGroup));
+
+export const toHabitGroups = (habit?: string) =>
+	splitList(habit)?.filter((value): value is HabitGroup =>
+		HABIT_GROUPS.has(value),
+	);
+
 function toSetupFilter(setupId?: string) {
 	if (setupId === NO_STRATEGY) return NO_STRATEGY;
 	return setupId ? Number(setupId) : undefined;
@@ -131,6 +143,8 @@ export function toTradeQuery(
 		tagMatch: search.tagMatch,
 		weekday: search.weekday,
 		entryHour: search.entryHour,
+		session: search.session,
+		habits: toHabitGroups(search.habit),
 		dateFrom: range.from?.toISOString(),
 		dateTo: range.to?.toISOString(),
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -148,6 +162,8 @@ export const ChartGroup = {
 	RuleCheck: "ruleCheck",
 	Weekday: "weekday",
 	EntryHour: "entryHour",
+	Session: "session",
+	Side: "side",
 } as const;
 
 export type ChartGroup = (typeof ChartGroup)[keyof typeof ChartGroup];
@@ -173,5 +189,18 @@ function groupFilter(group: ChartGroup, key: string) {
 			return { weekday: Number(key) };
 		case ChartGroup.EntryHour:
 			return { entryHour: Number(key) };
+		case ChartGroup.Session:
+			return { session: z.enum(TradingSession).parse(key) };
+		case ChartGroup.Side:
+			return { side: z.enum(TradeSide).parse(key) };
 	}
 }
+
+/** Adds a group to the groups in the scope, so the list has the same trades as the row. */
+export const habitGroupSearch = (
+	scope: Partial<ScopeSearch>,
+	group: string,
+) => ({
+	habit: [...new Set([...(splitList(scope.habit) ?? []), group])].join(","),
+	status: TradeStatus.Closed,
+});
