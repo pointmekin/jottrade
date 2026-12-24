@@ -14,7 +14,7 @@ const mainPages: CommandPage[] = navItems.map(({ title, url, aliases }) => ({
 	url,
 	names: [title.toLowerCase(), ...(aliases ?? [])],
 }));
-const mainNames = mainPages.flatMap((page) => page.names);
+const mainNames = new Set(mainPages.flatMap((page) => page.names));
 
 /** Every page that Find or ask can open, by text or through Gemini. */
 export const commandPages: CommandPage[] = [
@@ -26,7 +26,7 @@ export const commandPages: CommandPage[] = [
 			url,
 			// "reviews" alone stays the name of the main page.
 			names: [name, `settings ${name}`, `settings: ${name}`].filter(
-				(each) => !mainNames.includes(each),
+				(each) => !mainNames.has(each),
 			),
 			isSearchOnly: true,
 		};
