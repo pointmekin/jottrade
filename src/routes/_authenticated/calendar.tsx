@@ -12,11 +12,11 @@ import { z } from "zod";
 import { AppPageHeader } from "@/components/app-page-header";
 import { CalendarGrid } from "@/components/calendar/CalendarGrid";
 import { CalendarSkeleton } from "@/components/calendar/CalendarSkeleton";
-import { FilterBar } from "@/components/journal/FilterBar";
+import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
+import { FilterChips } from "@/components/journal/filter-chips";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useCurrency } from "@/hooks/use-currency";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import type { CalendarDay } from "@/lib/calendar-days";
 import {
@@ -43,7 +43,6 @@ function CalendarPage() {
 	const navigate = useNavigate({ from: "/calendar" });
 	const search = useSearch({ from: "/_authenticated/calendar" });
 	const { year, month } = search;
-	const currency = useCurrency();
 	const { activeAccount } = useAccounts();
 	const { hasTrades } = useOnboarding();
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -101,59 +100,53 @@ function CalendarPage() {
 		navigate({ search: { year: ny, month: nm } });
 	};
 
+	const setFilters = (filters: JournalFilters) =>
+		navigate({ search: { ...search, ...filters } });
+
 	const firstOfMonth = new Date(year, month - 1, 1);
 	const monthName = format(firstOfMonth, "MMMM yyyy");
 	const monthControlName = format(firstOfMonth, "MMM yyyy");
 
 	return (
 		<div className="app-page">
-			<main className="page-frame space-y-6">
-				<AppPageHeader
-					title="Calendar"
-					description="Read performance in the rhythm it happened, one trading day at a time."
-					meta={`${monthName} · ${currency}`}
-					actions={
-						<div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-							<Button
-								variant="outline"
-								size="icon"
-								aria-label="Previous month"
-								onClick={() => goTo(year, month - 1)}
-							>
-								<ChevronLeft className="h-4 w-4" />
-							</Button>
-							<span className="min-w-0 flex-1 text-center text-sm font-medium text-foreground sm:min-w-36">
-								<span className="sm:hidden">{monthControlName}</span>
-								<span className="hidden sm:inline">{monthName}</span>
-							</span>
-							<Button
-								variant="outline"
-								size="icon"
-								aria-label="Next month"
-								onClick={() => goTo(year, month + 1)}
-							>
-								<ChevronRight className="h-4 w-4" />
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								className="border-border text-foreground"
-								onClick={() =>
-									goTo(new Date().getFullYear(), new Date().getMonth() + 1)
-								}
-							>
-								Today
-							</Button>
-						</div>
-					}
-				/>
-
-				<FilterBar
-					filters={search}
-					onFiltersChange={(filters) =>
-						navigate({ search: { ...search, ...filters } })
-					}
-				/>
+			<AppPageHeader
+				title="Calendar"
+				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
+			/>
+			<main className="page-frame space-y-4">
+				<div className="flex min-w-0 items-center gap-2">
+					<Button
+						variant="outline"
+						size="icon"
+						aria-label="Previous month"
+						onClick={() => goTo(year, month - 1)}
+					>
+						<ChevronLeft className="h-4 w-4" />
+					</Button>
+					<span className="min-w-0 text-center text-sm font-medium text-foreground sm:min-w-36">
+						<span className="sm:hidden">{monthControlName}</span>
+						<span className="hidden sm:inline">{monthName}</span>
+					</span>
+					<Button
+						variant="outline"
+						size="icon"
+						aria-label="Next month"
+						onClick={() => goTo(year, month + 1)}
+					>
+						<ChevronRight className="h-4 w-4" />
+					</Button>
+					<Button
+						variant="outline"
+						size="sm"
+						className="border-border text-foreground"
+						onClick={() =>
+							goTo(new Date().getFullYear(), new Date().getMonth() + 1)
+						}
+					>
+						Today
+					</Button>
+				</div>
+				<FilterBar filters={search} onFiltersChange={setFilters} />
 				{hasTrades === false && (
 					<FirstTradeEmptyState
 						icon={CalendarDays}

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_unauthenticated/sign-up")({
 			const { data } = await authClient.getSession();
 			if (data) {
 				throw redirect({
-					to: "/dashboard",
+					to: "/home",
 				});
 			}
 		} catch (e) {
@@ -45,7 +45,7 @@ function SignUp() {
 
 	useEffect(() => {
 		if (session && !isPending) {
-			router.navigate({ to: "/dashboard" });
+			router.navigate({ to: "/home" });
 		}
 	}, [session, isPending, router]);
 
@@ -62,7 +62,7 @@ function SignUp() {
 				},
 				{
 					onSuccess: () => {
-						router.navigate({ to: "/dashboard" });
+						router.navigate({ to: "/home" });
 					},
 					onError: (ctx) => {
 						flow.fail(ctx.error.message || SIGN_UP_FAILED);

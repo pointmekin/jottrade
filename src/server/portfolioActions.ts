@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { loadAccountBalances } from "@/db/account-balances";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { portfolios, trades } from "@/db/schema";
 import { AccountKind } from "@/lib/account";
@@ -16,14 +17,18 @@ export type AccountRecord = {
 	currency: string;
 	isDefault: boolean;
 	tradeCount: number;
+	/** Deposits minus withdrawals, plus trading P&L and broker adjustments. */
+	balance: number;
 };
+
+type AccountDetails = Omit<AccountRecord, "tradeCount" | "balance">;
 
 type AccountFields = Pick<
 	typeof portfolios.$inferSelect,
 	"id" | "name" | "description" | "kind" | "currency" | "isDefault"
 >;
 
-function toAccountRecord(row: AccountFields, tradeCount = 0): AccountRecord {
+function toAccountDetails(row: AccountFields): AccountDetails {
 	return {
 		id: row.id,
 		name: row.name,
@@ -31,27 +36,33 @@ function toAccountRecord(row: AccountFields, tradeCount = 0): AccountRecord {
 		kind: row.kind === AccountKind.Demo ? AccountKind.Demo : AccountKind.Real,
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
-		tradeCount,
 	};
 }
 
 async function readAccounts(userId: string): Promise<AccountRecord[]> {
-	const rows = await db
-		.select({
-			id: portfolios.id,
-			name: portfolios.name,
-			description: portfolios.description,
-			kind: portfolios.kind,
-			currency: portfolios.currency,
-			isDefault: portfolios.isDefault,
-			tradeCount: count(trades.id),
-		})
-		.from(portfolios)
-		.leftJoin(trades, eq(trades.portfolioId, portfolios.id))
-		.where(eq(portfolios.userId, userId))
-		.groupBy(portfolios.id)
-		.orderBy(desc(portfolios.isDefault), asc(portfolios.id));
-	return rows.map((row) => toAccountRecord(row, row.tradeCount));
+	const [rows, balances] = await Promise.all([
+		db
+			.select({
+				id: portfolios.id,
+				name: portfolios.name,
+				description: portfolios.description,
+				kind: portfolios.kind,
+				currency: portfolios.currency,
+				isDefault: portfolios.isDefault,
+				tradeCount: count(trades.id),
+			})
+			.from(portfolios)
+			.leftJoin(trades, eq(trades.portfolioId, portfolios.id))
+			.where(eq(portfolios.userId, userId))
+			.groupBy(portfolios.id)
+			.orderBy(desc(portfolios.isDefault), asc(portfolios.id)),
+		loadAccountBalances(userId),
+	]);
+	return rows.map((row) => ({
+		...toAccountDetails(row),
+		tradeCount: row.tradeCount,
+		balance: balances.get(row.id) ?? 0,
+	}));
 }
 
 /** A read with no side effects. `useAccounts` calls `ensureDefaultAccount` when no account is the default. */
@@ -84,7 +95,7 @@ const accountDetailsSchema = z.object({
 export const createAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(accountDetailsSchema)
-	.handler(async ({ data, context }): Promise<AccountRecord> => {
+	.handler(async ({ data, context }): Promise<AccountDetails> => {
 		const { userId } = context;
 
 		const [created] = await db
@@ -99,7 +110,7 @@ export const createAccount = createServerFn({ method: "POST" })
 			})
 			.returning();
 
-		return toAccountRecord(created);
+		return toAccountDetails(created);
 	});
 
 const updateAccountSchema = accountDetailsSchema
@@ -109,7 +120,7 @@ const updateAccountSchema = accountDetailsSchema
 export const updateAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(updateAccountSchema)
-	.handler(async ({ data, context }): Promise<AccountRecord> => {
+	.handler(async ({ data, context }): Promise<AccountDetails> => {
 		const { userId } = context;
 
 		const patch: Partial<typeof portfolios.$inferInsert> = {};
@@ -127,7 +138,7 @@ export const updateAccount = createServerFn({ method: "POST" })
 
 		if (!updated) throw new Error("Account not found.");
 
-		return toAccountRecord(updated);
+		return toAccountDetails(updated);
 	});
 
 const deleteAccountSchema = z.object({

@@ -44,7 +44,7 @@ export function TradeCard({
 
 	return (
 		<Link
-			to="/journal/$tradeId"
+			to="/trades/$tradeId"
 			params={{ tradeId: String(trade.id) }}
 			className="rounded-lg border bg-card block min-h-11 p-3 transition-colors hover:bg-hover focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2"
 			aria-label={`Review ${trade.symbol} ${trade.side} trade from ${entryDate}`}

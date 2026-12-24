@@ -24,10 +24,8 @@ test("a user signs out another device from the profile page", async ({
 		data: { email, password: PASSWORD },
 	});
 	expect(signIn.ok(), `sign in ${email}`).toBe(true);
-	await open(otherPage, "/dashboard");
-	await expect(
-		otherPage.getByRole("heading", { name: "Dashboard" }),
-	).toBeVisible();
+	await open(otherPage, "/home");
+	await expect(otherPage.getByRole("heading", { name: "Home" })).toBeVisible();
 
 	await open(page, "/profile");
 	const sessions = page.getByRole("list", { name: "Sessions" });
@@ -45,7 +43,7 @@ test("a user signs out another device from the profile page", async ({
 	await expect(sessions.getByRole("listitem")).toHaveCount(1);
 	await expect(sessions.getByRole("listitem")).toContainText("This device");
 
-	await open(otherPage, "/journal");
+	await open(otherPage, "/trades");
 	await expect(otherPage).toHaveURL(/\/sign-in/);
 	await other.close();
 

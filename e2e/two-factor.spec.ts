@@ -42,7 +42,7 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 	await page.getByRole("button", { name: "Use a recovery code" }).click();
 	await page.getByLabel("Recovery code").fill(codes[0]);
 	await page.getByRole("button", { name: "Verify" }).click();
-	await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 
 	await open(page, "/profile");
 	await page.getByLabel("Confirm with your password").fill(PASSWORD);

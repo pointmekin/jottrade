@@ -40,8 +40,8 @@ describe("insight review lines", () => {
 	});
 
 	it("adds the scope link to the line", () => {
-		expect(insightReviewLine("Text.", "/journal?status=CLOSED")).toBe(
-			"- Text. Trades: /journal?status=CLOSED",
+		expect(insightReviewLine("Text.", "/trades?status=CLOSED")).toBe(
+			"- Text. Trades: /trades?status=CLOSED",
 		);
 	});
 

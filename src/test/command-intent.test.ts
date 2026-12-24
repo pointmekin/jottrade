@@ -45,8 +45,8 @@ describe("extracted intent schema", () => {
 
 	it("constrains the model schema to the supported routes and intents", () => {
 		expect(intentJsonSchema.properties.path.enum).toEqual([
-			"/dashboard",
-			"/journal",
+			"/home",
+			"/trades",
 			"/calendar",
 			"/strategies",
 			"/reviews",
@@ -110,8 +110,8 @@ describe("intent to candidate", () => {
 
 	it("maps navigation and theme intents", () => {
 		expect(
-			toCommandCandidate({ intent: "navigation", path: "/journal" })?.intent,
-		).toEqual({ type: "navigation", path: "/journal" });
+			toCommandCandidate({ intent: "navigation", path: "/trades" })?.intent,
+		).toEqual({ type: "navigation", path: "/trades" });
 		expect(
 			toCommandCandidate({ intent: "theme", theme: "system" })?.intent,
 		).toEqual({ type: "theme", theme: "system" });

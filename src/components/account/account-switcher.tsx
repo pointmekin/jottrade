@@ -1,16 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, Plus, RotateCw, Settings } from "lucide-react";
-import { useState } from "react";
-import { AccountFormDialog } from "@/components/account/account-form-dialog";
-import { AccountKindBadge } from "@/components/account/account-kind-badge";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
+import type { ComponentProps } from "react";
+import { AccountMenu } from "@/components/account/account-menu";
 import {
 	SidebarMenu,
 	SidebarMenuButton,
@@ -18,134 +8,105 @@ import {
 	useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
-import { ACCOUNT_KIND_LABELS } from "@/lib/account";
+import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { formatBalance } from "@/lib/account-menu";
 import { cn } from "@/lib/utils";
 
+/** The account and its balance at the top of the sidebar. */
 export function AccountSwitcher() {
-	const {
-		accounts,
-		activeAccount,
-		setActiveAccount,
-		isLoading,
-		isError,
-		refetch,
-	} = useAccounts();
-	const { state } = useSidebar();
-	const isCollapsed = state === "collapsed";
-	const [createOpen, setCreateOpen] = useState(false);
-
-	if (isError && !activeAccount)
-		return (
-			<SidebarMenu>
-				<SidebarMenuItem>
-					<SidebarMenuButton
-						tooltip="Accounts did not load. Retry"
-						className="h-11 pointer-coarse:h-11"
-						onClick={() => refetch()}
-					>
-						<RotateCw className="size-4 shrink-0 text-warning" />
-						{!isCollapsed && (
-							<div role="alert" className="min-w-0 flex-1 text-left">
-								<p className="truncate text-xs text-warning">
-									Accounts did not load
-								</p>
-								<p className="truncate text-[11px] text-muted-foreground">
-									Retry
-								</p>
-							</div>
-						)}
-					</SidebarMenuButton>
-				</SidebarMenuItem>
-			</SidebarMenu>
-		);
-
-	const initial = (activeAccount?.name.charAt(0) || "A").toUpperCase();
+	const { accounts, activeAccount, isLoading, isError } = useAccounts();
+	const isCollapsed = useSidebar().state === "collapsed";
+	const isDemo = activeAccount?.kind === AccountKind.Demo;
 
 	return (
 		<SidebarMenu>
 			<SidebarMenuItem>
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
+				<AccountMenu
+					side={isCollapsed ? "right" : "bottom"}
+					trigger={
 						<SidebarMenuButton
-							tooltip={activeAccount ? activeAccount.name : "Accounts"}
-							className="h-11 pointer-coarse:h-11"
-							disabled={isLoading && !activeAccount}
+							tooltip={activeAccount?.name ?? "Accounts"}
+							className="h-auto min-h-[30px] text-sidebar-accent-foreground pointer-coarse:min-h-11"
 						>
-							<div
-								aria-hidden
-								className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-[11px] font-medium"
-							>
-								{initial}
-							</div>
-							{!isCollapsed && (
-								<>
-									{isLoading && !activeAccount ? (
-										<div className="min-w-0 flex-1 space-y-1">
-											<Skeleton className="h-3 w-20" />
-											<Skeleton className="h-2.5 w-12" />
-										</div>
-									) : (
-										<div className="min-w-0 flex-1 text-left">
-											<p className="truncate text-xs font-medium">
-												{activeAccount?.name ?? "No account"}
-											</p>
-											{activeAccount && (
-												<p className="truncate text-[11px] text-muted-foreground">
-													{ACCOUNT_KIND_LABELS[activeAccount.kind]} ·{" "}
-													{activeAccount.currency}
-												</p>
-											)}
-										</div>
+							{isCollapsed ? (
+								<span className="relative mx-auto text-xs font-medium">
+									{(activeAccount?.name.charAt(0) || "A").toUpperCase()}
+									<AttentionDot className="absolute -top-0.5 -right-2" />
+								</span>
+							) : (
+								<div className="min-w-0 flex-1">
+									<span className="flex items-center gap-1.5">
+										<AccountName className="flex-1" />
+										<AttentionDot />
+										<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+									</span>
+									{isLoading && <Skeleton className="mt-1 h-3.5 w-20" />}
+									{activeAccount && !isError && (
+										<span className="block truncate text-muted-foreground">
+											{formatBalance(activeAccount, accounts)}
+											{isDemo && ` ${ACCOUNT_KIND_LABELS[AccountKind.Demo]}`}
+										</span>
 									)}
-									<ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-								</>
+								</div>
 							)}
 						</SidebarMenuButton>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent
-						side={isCollapsed ? "right" : "bottom"}
-						align="start"
-						className="min-w-56 rounded-md"
-					>
-						<DropdownMenuLabel className="text-xs text-muted-foreground">
-							Trading accounts
-						</DropdownMenuLabel>
-						{accounts.map((account) => {
-							const isActive = account.id === activeAccount?.id;
-							return (
-								<DropdownMenuItem
-									key={account.id}
-									onSelect={() => setActiveAccount(account.id)}
-									className="gap-2"
-								>
-									<Check
-										className={cn(
-											"size-3.5 shrink-0",
-											isActive ? "opacity-100" : "opacity-0",
-										)}
-									/>
-									<span className="min-w-0 flex-1 truncate text-sm">
-										{account.name}
-									</span>
-									<AccountKindBadge kind={account.kind} />
-								</DropdownMenuItem>
-							);
-						})}
-						<DropdownMenuSeparator />
-						<DropdownMenuItem onSelect={() => setCreateOpen(true)}>
-							<Plus className="size-4" /> New account
-						</DropdownMenuItem>
-						<Link to="/settings">
-							<DropdownMenuItem>
-								<Settings className="size-4" /> Manage accounts
-							</DropdownMenuItem>
-						</Link>
-					</DropdownMenuContent>
-				</DropdownMenu>
+					}
+				/>
 			</SidebarMenuItem>
-
-			<AccountFormDialog open={createOpen} onOpenChange={setCreateOpen} />
 		</SidebarMenu>
+	);
+}
+
+/** The account under the page title on a phone. */
+export function PhoneAccountSwitcher() {
+	return (
+		<AccountMenu
+			trigger={
+				<button
+					type="button"
+					className="-my-2.5 flex min-h-9 max-w-full items-center gap-1.5 rounded-md text-xs text-muted-foreground"
+				>
+					<AccountName />
+					<AttentionDot />
+					<ChevronDown className="size-3.5 shrink-0" />
+				</button>
+			}
+		/>
+	);
+}
+
+function AccountName({ className }: { className?: string }) {
+	const { activeAccount, isLoading, isError } = useAccounts();
+	if (activeAccount)
+		return (
+			<span className={cn("truncate", className)}>{activeAccount.name}</span>
+		);
+	if (isError)
+		return (
+			<span className={cn("truncate text-warning", className)}>
+				Accounts did not load
+			</span>
+		);
+	if (isLoading)
+		return (
+			<span className={className}>
+				<Skeleton className="h-4 w-24" />
+				<span className="sr-only">Loading accounts</span>
+			</span>
+		);
+	return <span className={cn("truncate", className)}>No account</span>;
+}
+
+function AttentionDot({ className }: Pick<ComponentProps<"i">, "className">) {
+	const warnings = useAccountWarnings();
+	if (warnings.size === 0) return null;
+	return (
+		<span
+			role="img"
+			aria-label="An account needs attention"
+			className={cn("size-1.5 shrink-0 rounded-full bg-warning", className)}
+		/>
 	);
 }

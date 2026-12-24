@@ -55,7 +55,7 @@ function DrillDownBar({
 	chartGroup,
 	...props
 }: BarShapeProps & { chartGroup: ChartGroup }) {
-	const navigate = useNavigate({ from: "/dashboard" });
+	const navigate = useNavigate({ from: "/home" });
 	const group = props.payload as GroupStats;
 	const search = (prev: DashboardSearch) => ({
 		...prev,
@@ -65,15 +65,15 @@ function DrillDownBar({
 	if (group.count === 0) return <Rectangle {...props} />;
 	return (
 		<Link
-			from="/dashboard"
-			to="/journal"
+			from="/home"
+			to="/trades"
 			search={search}
 			aria-label={`Open ${group.count} ${group.name} trades`}
 			className="group cursor-pointer outline-none"
 			onKeyDown={(event) => {
 				if (event.key !== " ") return;
 				event.preventDefault();
-				navigate({ to: "/journal", search });
+				navigate({ to: "/trades", search });
 			}}
 		>
 			<Rectangle

@@ -56,8 +56,10 @@ export function MetricCardSkeleton({
 	const isCompact = variant === MetricVariant.Compact;
 	return (
 		<div className={CONTAINER_CLASS[variant]} aria-hidden="true">
-			<Skeleton className="h-4 w-24" />
-			<Skeleton className={cn("mt-2", isCompact ? "h-5 w-16" : "h-7 w-28")} />
+			<Skeleton className="h-4 w-24 max-w-full" />
+			<Skeleton
+				className={cn("mt-2 max-w-full", isCompact ? "h-5 w-16" : "h-7 w-28")}
+			/>
 			<Skeleton className="mt-2 h-3 w-20" />
 		</div>
 	);

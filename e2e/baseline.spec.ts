@@ -26,10 +26,10 @@ test("startup and navigation baseline", async ({ page }, testInfo) => {
 		await ready();
 		return Math.round(performance.now() - begin);
 	};
-	const dashboardReady = await timeTo("/dashboard", () =>
+	const dashboardReady = await timeTo("/home", () =>
 		expect(page.getByText(/Across \d+ trades/)).toBeVisible(),
 	);
-	const journalReady = await timeTo("/journal", () =>
+	const journalReady = await timeTo("/trades", () =>
 		expect(page.getByRole("link", { name: /AAPL/ }).first()).toBeVisible(),
 	);
 

@@ -235,14 +235,14 @@ describe("RulesComplianceSection", () => {
 				.getAllByRole("link")
 				.map((link) => link.getAttribute("href")),
 		).toEqual([
-			"/journal/51",
-			"/journal/52",
-			"/journal?status=CLOSED&period=custom&dateFrom=2026-10-09T04%3A00%3A00.000Z&dateTo=2026-10-10T03%3A59%3A59.999Z",
+			"/trades/51",
+			"/trades/52",
+			"/trades?status=CLOSED&period=custom&dateFrom=2026-10-09T04%3A00%3A00.000Z&dateTo=2026-10-10T03%3A59%3A59.999Z",
 		]);
 		expect(count.textContent).toContain("Trades per day: 4 of 3");
 		expect(count.textContent).toContain("Fri 9 Oct · Rules v2");
 		expect(within(count).getByRole("link").getAttribute("href")).toBe(
-			"/journal/41",
+			"/trades/41",
 		);
 		expect(section.textContent).toContain(
 			"Prop Challenge · America/New_York · v1, v2",

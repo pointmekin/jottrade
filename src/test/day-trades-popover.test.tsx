@@ -127,7 +127,7 @@ describe("DayTradesPopover", () => {
 		expect(screen.getByText("AAPL")).toBeTruthy();
 
 		const tradeLink = screen.getByRole("link", { name: /AAPL/i });
-		expect(tradeLink.getAttribute("href")).toBe("/journal/42");
+		expect(tradeLink.getAttribute("href")).toBe("/trades/42");
 		fireEvent.click(tradeLink);
 		expect(onTradeClick).toHaveBeenCalledOnce();
 		fireEvent.click(screen.getByRole("button", { name: "Dismiss slider" }));

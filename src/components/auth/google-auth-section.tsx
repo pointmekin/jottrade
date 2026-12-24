@@ -45,7 +45,7 @@ export function GoogleAuthSection({
 		try {
 			const { error } = await authClient.signIn.social({
 				provider: "google",
-				callbackURL: "/dashboard",
+				callbackURL: "/home",
 			});
 			if (error) flow.fail(error.message || GOOGLE_FAILED);
 		} catch {

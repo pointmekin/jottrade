@@ -35,7 +35,7 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const eurusd = page.getByRole("link", { name: /EURUSD/ });
 	const gbpusd = page.getByRole("link", { name: /GBPUSD/ });
 
@@ -75,7 +75,7 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 
 test("a CSV from another broker gets specific guidance", async ({ page }) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await page.getByRole("button", { name: "Import CSV" }).click();
 	const dialog = page.getByRole("dialog", { name: "Import journal data" });
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
@@ -93,7 +93,7 @@ test("a partial close groups into one position only after the user confirms", as
 	page,
 }) => {
 	await signIn(page, SeedUser.Erin);
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const audusd = page.getByRole("link", { name: /AUDUSD/ });
 
 	const preview = await previewImport(page, PARTIAL_CLOSE_CSV);
@@ -123,7 +123,7 @@ test("a partial close groups into one position only after the user confirms", as
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Ungroup" })
 		.click();
-	await expect(page).toHaveURL(/\/journal(\?|$)/);
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
 	await expect(audusd).toHaveCount(2);
 
 	const eligible = await previewUndo(page);
@@ -147,7 +147,7 @@ test("native Exness decimals and blank breakeven profit import and reimport", as
 		},
 	});
 	expect(signUp.ok()).toBe(true);
-	await open(page, "/journal");
+	await open(page, "/trades");
 	const file = new URL("fixtures/exness-native-values.csv", import.meta.url)
 		.pathname;
 	const first = await previewImport(page, file);

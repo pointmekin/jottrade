@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
+import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { navItems } from "@/lib/nav-items";
 
 const navigate = vi.fn();
@@ -31,7 +32,7 @@ vi.mock("@tanstack/react-router", () => ({
 			{children}
 		</a>
 	),
-	useLocation: () => ({ pathname: "/dashboard" }),
+	useLocation: () => ({ pathname: "/home" }),
 	useRouter: () => ({ navigate }),
 }));
 
@@ -58,6 +59,7 @@ const mockAccounts = vi.hoisted(() => [
 		currency: "USD",
 		isDefault: true,
 		tradeCount: 3,
+		balance: 9840.5,
 	},
 	{
 		id: 2,
@@ -67,6 +69,7 @@ const mockAccounts = vi.hoisted(() => [
 		currency: "USD",
 		isDefault: false,
 		tradeCount: 41,
+		balance: 14034.92,
 	},
 	{
 		id: 3,
@@ -76,6 +79,7 @@ const mockAccounts = vi.hoisted(() => [
 		currency: "USD",
 		isDefault: false,
 		tradeCount: 0,
+		balance: 0,
 	},
 ]);
 
@@ -90,6 +94,14 @@ vi.mock("@/hooks/use-accounts", () => ({
 	}),
 }));
 
+const queue = vi.hoisted(() => ({ total: 2 }));
+vi.mock("@/hooks/use-review-queue", () => ({
+	useReviewQueue: () => ({ data: queue }),
+}));
+vi.mock("@/hooks/use-account-warnings", () => ({
+	useAccountWarnings: () => new Map(),
+}));
+
 vi.mock("@/components/ui/sidebar", () => ({
 	Sidebar: ({ children }: { children: ReactNode }) => <aside>{children}</aside>,
 	SidebarContent: ({ children }: { children: ReactNode }) => (
@@ -98,19 +110,18 @@ vi.mock("@/components/ui/sidebar", () => ({
 	SidebarFooter: ({ children }: { children: ReactNode }) => (
 		<footer>{children}</footer>
 	),
-	SidebarGroup: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SidebarGroupContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
 	SidebarMenu: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
 	SidebarMenuButton: ({
 		asChild: _asChild,
+		isActive: _isActive,
 		tooltip: _tooltip,
 		children,
 		...props
-	}: ComponentProps<"button"> & { asChild?: boolean; tooltip?: string }) => (
+	}: ComponentProps<"button"> & {
+		asChild?: boolean;
+		isActive?: boolean;
+		tooltip?: string;
+	}) => (
 		<button type="button" {...props}>
 			{children}
 		</button>
@@ -145,7 +156,9 @@ describe("AppSidebar navigation", () => {
 		renderSidebar();
 
 		for (const item of navItems) {
-			const link = screen.getByRole("link", { name: item.title });
+			const link = screen.getByRole("link", {
+				name: new RegExp(`^${item.title}`),
+			});
 			expect(link.getAttribute("href")).toBe(item.url);
 
 			fireEvent.mouseDown(link, primaryMouseEvent());
@@ -160,24 +173,42 @@ describe("AppSidebar navigation", () => {
 
 	it("leaves modified and non-primary mouse interactions to the link", () => {
 		renderSidebar();
-		const link = screen.getByRole("link", { name: "Journal" });
+		const link = screen.getByRole("link", { name: "Trades" });
 
 		fireEvent.mouseDown(link, { button: 0, ctrlKey: true });
 		fireEvent.click(link, { button: 0, ctrlKey: true, detail: 1 });
 		fireEvent.mouseDown(link, { button: 1 });
 
 		expect(navigate).not.toHaveBeenCalled();
-		expect(link.getAttribute("href")).toBe("/journal");
+		expect(link.getAttribute("href")).toBe("/trades");
 	});
 
 	it("keeps keyboard link activation working", () => {
 		renderSidebar();
-		const link = screen.getByRole("link", { name: "Journal" });
+		const link = screen.getByRole("link", { name: "Trades" });
 
 		fireEvent.click(link, { button: 0, detail: 0 });
 
 		expect(navigate).toHaveBeenCalledOnce();
-		expect(navigate).toHaveBeenCalledWith({ to: "/journal" });
+		expect(navigate).toHaveBeenCalledWith({ to: "/trades" });
+	});
+
+	it("shows how many trades wait for a review, and nothing when none do", () => {
+		const { unmount } = renderSidebar();
+		expect(
+			screen.getByRole("link", { name: /^Reviews\s*2\s*to review$/ }),
+		).toBeTruthy();
+		unmount();
+
+		queue.total = 0;
+		renderSidebar();
+		expect(screen.getByRole("link", { name: "Reviews" })).toBeTruthy();
+	});
+
+	it("opens the commands", () => {
+		renderSidebar();
+		fireEvent.click(screen.getByRole("button", { name: "Commands" }));
+		expect(useCommandPaletteStore.getState().isOpen).toBe(true);
 	});
 
 	it("switches the active account from the switcher menu", async () => {

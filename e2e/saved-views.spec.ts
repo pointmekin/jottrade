@@ -9,8 +9,8 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 }) => {
 	const name = `Feb SPY ${Date.now()}`;
 	await signIn(page, SeedUser.Bob);
-	await open(page, `/journal?${SCOPE}`);
-	await expect(page.getByText("1 closed · net P&L +$15.80")).toBeVisible();
+	await open(page, `/trades?${SCOPE}`);
+	await expect(page.getByText("1 closed, net P&L +$15.80")).toBeVisible();
 
 	await page.getByRole("button", { name: "Views", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Save current as…" }).click();
@@ -19,7 +19,7 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 	await page.getByRole("button", { name: "Save view" }).click();
 	await expect(page.getByText(`View: ${name}`)).toBeVisible();
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await page.getByRole("button", { name: /Bob Main/ }).click();
 	await page.getByRole("menuitem", { name: /^Bob Crypto/ }).click();
 	await expect(page.getByRole("button", { name: /Bob Crypto/ })).toBeVisible();
@@ -29,18 +29,15 @@ test("a saved view survives a reload, opens its account and gives the dashboard 
 	await expect(page).toHaveURL(/symbol=SPY/);
 	await expect(page.getByRole("button", { name: /Bob Main/ })).toBeVisible();
 	await expect(page.getByText(`View: ${name}`)).toBeVisible();
-	const header = page.getByText("closed · net P&L");
+	const header = page.getByText("closed, net P&L");
 	await expect(header).toContainText("1 closed");
-	// "3 trades · 1 closed · net P&L +$15.80 · 0 adjustments · Feb 1, 2026 – Feb 28, 2026"
-	const parts = ((await header.textContent()) ?? "").split(" · ");
+	// "3 trades, 1 closed, net P&L +$15.80, 0 adjustments"
+	const parts = ((await header.textContent()) ?? "").split(", ");
 	const count = Number.parseInt(parts[1], 10);
 	const netPnl = money(parts[2]);
 
-	await page
-		.getByRole("link", { name: "Dashboard", exact: true })
-		.first()
-		.click();
-	await expect(page).toHaveURL(/\/dashboard\?.*savedView=/);
+	await page.getByRole("link", { name: "Home", exact: true }).first().click();
+	await expect(page).toHaveURL(/\/home\?.*savedView=/);
 	const summary = page.getByRole("region", { name: "Account summary" });
 	await expect(summary.getByText(`Across ${count} trades`)).toBeVisible();
 	const dashboardPnl = await summary

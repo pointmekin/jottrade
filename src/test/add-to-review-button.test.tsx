@@ -50,7 +50,7 @@ describe("AddToReviewButton", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.buildLocation.mockReturnValue({
-			href: "/journal?period=30d&status=CLOSED&tags=3",
+			href: "/trades?period=30d&status=CLOSED&tags=3",
 		});
 	});
 
@@ -60,13 +60,13 @@ describe("AddToReviewButton", () => {
 
 		await waitFor(() => expect(mocks.success).toHaveBeenCalled());
 		expect(mocks.buildLocation).toHaveBeenCalledWith({
-			to: "/journal",
+			to: "/trades",
 			search: { period: "30d", status: TradeStatus.Closed, tags: "3" },
 		});
 		expect(mocks.add).toHaveBeenCalledWith({
 			data: {
 				portfolioId: 7,
-				line: "- Tag A. Trades: /journal?period=30d&status=CLOSED&tags=3",
+				line: "- Tag A. Trades: /trades?period=30d&status=CLOSED&tags=3",
 			},
 		});
 		const [message, options] = mocks.success.mock.calls[0];

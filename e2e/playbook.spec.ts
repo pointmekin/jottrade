@@ -21,8 +21,8 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await page.getByRole("button", { name: "Create Strategy" }).click();
 	await expect(page.getByText("Saved.")).toBeVisible();
 
-	await open(page, "/journal");
-	await page.getByRole("button", { name: "Log Trade" }).click();
+	await open(page, "/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
 	await fillOpened(form, "2026-09-02T08:00");

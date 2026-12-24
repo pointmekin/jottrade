@@ -241,7 +241,7 @@ describe("palette dictation", () => {
 			target: { value: "journal" },
 		});
 		expect(screen.queryByRole("alert")).toBeNull();
-		expect(screen.getByText("Journal")).toBeTruthy();
+		expect(screen.getByText("Trades")).toBeTruthy();
 	});
 
 	it("names the likely cause when the speech service is unreachable", async () => {

@@ -47,13 +47,17 @@ export function useAccounts() {
 		if (userId) useAccountStore.getState().clearActiveAccount(userId);
 	};
 
+	// A refetch without data resets the query to pending. The error stays until the accounts load, so Retry keeps its place and focus.
+	const isRetrying = query.isPending && query.errorUpdateCount > 0;
+
 	return {
 		accounts,
 		activeAccount,
 		setActiveAccount,
 		clearActiveAccount,
-		isLoading: query.isPending,
-		isError: query.isError,
+		isLoading: query.isPending && !isRetrying,
+		isError: query.isError || isRetrying,
+		isFetching: query.isFetching,
 		refetch: query.refetch,
 	};
 }

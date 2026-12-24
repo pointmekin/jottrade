@@ -18,7 +18,7 @@ export function AddToReviewButton({
 	search: Partial<DashboardSearch>;
 }) {
 	const router = useRouter();
-	const scope = useSearch({ from: "/_authenticated/dashboard" });
+	const scope = useSearch({ from: "/_authenticated/home" });
 	const navigate = useNavigate();
 	const client = useQueryClient();
 	const { activeAccount } = useAccounts();
@@ -26,7 +26,7 @@ export function AddToReviewButton({
 	const add = useMutation({
 		mutationFn: (accountId: number) => {
 			const { href } = router.buildLocation({
-				to: "/journal",
+				to: "/trades",
 				search: { ...scope, ...search },
 			});
 			return addReviewNextAction({

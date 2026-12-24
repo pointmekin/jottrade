@@ -8,13 +8,13 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
@@ -69,7 +69,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const location = useLocation();
-	const [commandsOpen, setCommandsOpen] = useState(false);
+	const { isOpen: commandsOpen, setIsOpen: setCommandsOpen } =
+		useCommandPaletteStore();
 
 	const hideSidebarRoutes = [
 		"/sign-in",
@@ -92,11 +93,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<SidebarProvider>
 					{!shouldHideSidebar && (
 						<>
-							{/* Desktop project index */}
-							<div className="hidden lg:block">
-								<AppSidebar onOpenCommands={() => setCommandsOpen(true)} />
+							<div className="hidden md:block">
+								<AppSidebar />
 							</div>
-							<BottomNav onOpenCommands={() => setCommandsOpen(true)} />
+							<BottomNav />
 						</>
 					)}
 					<ThemeProvider
@@ -112,7 +112,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						<div
 							className={cn(
 								"w-full min-w-0 transform-gpu",
-								!shouldHideSidebar && "pb-16 lg:pb-0",
+								!shouldHideSidebar && "pb-16 md:pb-0",
 							)}
 						>
 							{children}

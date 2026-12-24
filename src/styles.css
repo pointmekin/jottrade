@@ -181,6 +181,11 @@ b {
   color: var(--foreground);
 }
 
+/* A link to a section stops below the page bar. */
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 * {
   scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;
@@ -198,19 +203,15 @@ a {
 
 @layer components {
   .app-page {
-    @apply min-h-screen w-full px-4 pb-24 pt-4 md:px-6 lg:px-6 lg:pb-8 lg:pt-6;
+    @apply min-h-screen w-full;
   }
 
   .page-frame {
-    @apply mx-auto w-full max-w-[96rem];
+    @apply w-full max-w-[96rem] px-4 pt-2 pb-8 md:px-7;
   }
 
   .page-title {
     @apply text-lg font-medium text-foreground;
-  }
-
-  .page-description {
-    @apply mt-1 max-w-2xl text-sm text-muted-foreground;
   }
 
   .toolbar {

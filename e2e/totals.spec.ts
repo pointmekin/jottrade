@@ -10,7 +10,7 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 }) => {
 	await signIn(page, SeedUser.Bob);
 
-	await open(page, "/dashboard?period=all");
+	await open(page, "/home?period=all");
 	const summary = page.getByRole("region", { name: "Account summary" });
 	await expect(summary.getByText("Across 2 trades")).toBeVisible();
 	const netPnl = money(
@@ -55,5 +55,5 @@ test("dashboard, calendar and strategy totals agree for one account", async ({
 	await adherence.getByRole("link", { name: "Open 1 trade" }).click();
 	await expect(page).toHaveURL(/adherence=unchecked/);
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();
-	await expect(page.getByText(/· 1 closed · net P&L \+\$15\.80/)).toBeVisible();
+	await expect(page.getByText(/, 1 closed, net P&L \+\$15\.80/)).toBeVisible();
 });

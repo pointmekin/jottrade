@@ -104,7 +104,7 @@ describe("StrategyPerformance", () => {
 			within(followed)
 				.getByRole("link", { name: "Open 2 trades" })
 				.getAttribute("href"),
-		).toBe("/journal?setupId=3&adherence=followed&status=CLOSED");
+		).toBe("/trades?setupId=3&adherence=followed&status=CLOSED");
 		const broken = within(table).getByRole("listitem", { name: "Broke" });
 		expect(within(broken).getByText("No trades")).toBeTruthy();
 		expect(within(broken).queryByRole("link")).toBeNull();

@@ -66,7 +66,7 @@ test("a user resets a forgotten password with the emailed link", async ({
 	await page.getByLabel("Email").fill(email);
 	await page.getByLabel("Password").fill(NEW_PASSWORD);
 	await page.getByRole("button", { name: "Sign In", exact: true }).click();
-	await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
 test("a user changes the password on the profile page", async ({

@@ -12,9 +12,10 @@ export const commandRegistry: RegisteredCommand[] = [
 		id: `nav:${item.url}`,
 		title: item.title,
 		aliases: [
-			item.title.toLowerCase(),
-			`go to ${item.title.toLowerCase()}`,
-			...(item.url === "/journal" ? ["trades"] : []),
+			...[item.title.toLowerCase(), ...(item.aliases ?? [])].flatMap((name) => [
+				name,
+				`go to ${name}`,
+			]),
 		],
 		intent: { type: IntentType.Navigation, path: item.url },
 	})),

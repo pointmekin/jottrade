@@ -14,8 +14,8 @@ test("a user deletes the account with the password and cannot sign in again", as
 	});
 	expect(signUp.ok(), `sign up ${email}`).toBe(true);
 
-	await open(page, "/journal");
-	await page.getByRole("button", { name: "Log Trade" }).click();
+	await open(page, "/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(SYMBOL);
 	await fillOpened(form, "2026-09-01T08:00");

@@ -1,0 +1,212 @@
+import { Link } from "@tanstack/react-router";
+import { Check, LogOut, Plus, RotateCw, Settings, User } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
+import { AccountFormDialog } from "@/components/account/account-form-dialog";
+import { SignOutDialog } from "@/components/sign-out-dialog";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAccountWarnings } from "@/hooks/use-account-warnings";
+import { useAccounts } from "@/hooks/use-accounts";
+import { useSignOut } from "@/hooks/use-sign-out";
+import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { formatBalance } from "@/lib/account-menu";
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+
+const ITEM_CLASS = "min-h-[30px] max-md:min-h-10 pointer-coarse:min-h-10";
+const SKELETON_KEYS = ["account-1", "account-2", "account-3"];
+
+/** Every account with its balance, then the pages that belong to the user. */
+export function AccountMenu({
+	trigger,
+	side = "bottom",
+}: {
+	trigger: ReactNode;
+	side?: "bottom" | "right";
+}) {
+	const { data: session } = authClient.useSession();
+	const { accounts, isError } = useAccounts();
+	const signOut = useSignOut();
+	const [isFormOpen, setIsFormOpen] = useState(false);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const afterClose = useRef<(() => void) | null>(null);
+
+	return (
+		<>
+			{/* An alert inside the button would drop out of the name of the button. */}
+			{isError && accounts.length === 0 && (
+				<p role="alert" className="sr-only">
+					Accounts did not load
+				</p>
+			)}
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild ref={triggerRef}>
+					{trigger}
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					side={side}
+					align="start"
+					collisionPadding={8}
+					className="flex w-72 max-w-[calc(100vw-1rem)] flex-col p-0"
+					// A dialog opens after the menu gave focus back, so the dialog can give it back too.
+					onCloseAutoFocus={() => {
+						const open = afterClose.current;
+						afterClose.current = null;
+						if (!open) return;
+						triggerRef.current?.focus();
+						open();
+					}}
+				>
+					<AccountList />
+					<div className="shrink-0 border-t border-border p-1">
+						<DropdownMenuItem
+							className={ITEM_CLASS}
+							onSelect={() => {
+								afterClose.current = () => setIsFormOpen(true);
+							}}
+						>
+							<Plus /> New account
+						</DropdownMenuItem>
+						<DropdownMenuItem asChild className={ITEM_CLASS}>
+							<Link to="/settings">
+								<Settings /> Settings
+							</Link>
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem asChild className={ITEM_CLASS}>
+							<Link to="/profile">
+								<User /> Profile
+								<span className="ml-auto min-w-0 truncate pl-3 text-xs text-muted-foreground">
+									{session?.user.email}
+								</span>
+							</Link>
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							className={ITEM_CLASS}
+							onSelect={() => {
+								afterClose.current = signOut.requestSignOut;
+							}}
+						>
+							<LogOut /> Sign out
+						</DropdownMenuItem>
+					</div>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<AccountFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} />
+			<SignOutDialog {...signOut} />
+		</>
+	);
+}
+
+function AccountList() {
+	const {
+		accounts,
+		activeAccount,
+		setActiveAccount,
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = useAccounts();
+	const warnings = useAccountWarnings();
+	const listRef = useRef<HTMLDivElement>(null);
+	const hasFailed = isError && accounts.length === 0;
+	const isEmpty = !isLoading && !isError && accounts.length === 0;
+
+	// The Retry item goes away when the accounts load, so focus moves to the menu, which reads the arrow keys.
+	const retry = async () => {
+		const result = await refetch();
+		if (result.isSuccess)
+			listRef.current?.closest<HTMLElement>('[role="menu"]')?.focus();
+	};
+
+	return (
+		<div
+			ref={listRef}
+			className="min-h-24 overflow-y-auto overscroll-contain p-1"
+		>
+			<output className="sr-only">
+				{isFetching && accounts.length === 0 && "Loading accounts"}
+				{!isFetching && accounts.length > 0 && "Accounts loaded"}
+				{!isFetching && hasFailed && "Accounts did not load"}
+			</output>
+			{isLoading &&
+				SKELETON_KEYS.map((key) => (
+					<div key={key} className="flex justify-between px-2 py-2">
+						<Skeleton className="h-4 w-28" />
+						<Skeleton className="h-4 w-20" />
+					</div>
+				))}
+			{hasFailed && (
+				<>
+					<p role="alert" className="px-2 py-1.5 text-sm">
+						Your accounts did not load. Check your connection, then retry.
+					</p>
+					<DropdownMenuItem
+						className={ITEM_CLASS}
+						onSelect={(event) => {
+							event.preventDefault();
+							if (!isFetching) void retry();
+						}}
+					>
+						<RotateCw
+							className={cn(isFetching && "motion-safe:animate-spin")}
+						/>
+						{isFetching ? "Retrying…" : "Retry"}
+					</DropdownMenuItem>
+				</>
+			)}
+			{isEmpty && (
+				<p className="px-2 py-1.5 text-sm text-muted-foreground">
+					No accounts yet. Add one to start logging trades.
+				</p>
+			)}
+			{accounts.map((account) => {
+				const isActive = account.id === activeAccount?.id;
+				const warning = warnings.get(account.id);
+				return (
+					<DropdownMenuItem
+						key={account.id}
+						aria-current={isActive || undefined}
+						className={cn(ITEM_CLASS, isActive && "bg-accent")}
+						onSelect={() => setActiveAccount(account.id)}
+					>
+						<Check
+							className={cn(
+								"size-3.5",
+								isActive ? "text-foreground" : "invisible",
+							)}
+						/>
+						<span className="min-w-0 flex-1">
+							<span
+								className={cn(
+									"line-clamp-2 break-words",
+									isActive && "font-medium",
+								)}
+							>
+								{account.name}
+							</span>
+							{account.kind === AccountKind.Demo && (
+								<span className="block text-xs text-muted-foreground">
+									{ACCOUNT_KIND_LABELS[account.kind]}
+								</span>
+							)}
+							{warning && (
+								<span className="block text-xs text-warning">{warning}</span>
+							)}
+						</span>
+						<span className="shrink-0 text-muted-foreground">
+							{formatBalance(account, accounts)}
+						</span>
+					</DropdownMenuItem>
+				);
+			})}
+		</div>
+	);
+}

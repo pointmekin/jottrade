@@ -60,15 +60,13 @@ vi.mock("@/components/journal/group-positions-dialog", () => ({
 }));
 vi.mock("@/components/journal/export-dialog", () => ({ ExportDialog: Empty }));
 vi.mock("@/components/journal/import-dialog", () => ({ ImportDialog: Empty }));
-vi.mock("@/components/journal/log-trade-drawer", () => ({
-	LogTradeDrawer: Empty,
-}));
+vi.mock("@/components/journal/filter-chips", () => ({ FilterChips: Empty }));
 vi.mock("@/components/journal/JournalTable", () => ({
 	JournalTable: Empty,
 	JournalTableSkeleton: Empty,
 }));
 vi.mock("@/components/app-page-header", () => ({
-	AppPageHeader: ({ meta }: { meta: ReactNode }) => <p>{meta}</p>,
+	AppPageHeader: Empty,
 }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/hooks/use-onboarding", () => ({
@@ -78,7 +76,7 @@ vi.mock("@/hooks/use-trade-selection", () => ({
 	useTradeSelection: () => ({ selectedIds: new Set() }),
 }));
 
-const { Route } = await import("@/routes/_authenticated/journal");
+const { Route } = await import("@/routes/_authenticated/trades");
 const JournalPage = (
 	Route as unknown as { options: { component: () => ReactNode } }
 ).options.component;
@@ -96,7 +94,9 @@ afterEach(() => {
 describe("journal page", () => {
 	it("shows the closed count and net P&L of the scope", () => {
 		const view = renderJournal();
-		expect(view.getByText(/40 closed · net P&L \+\$12\.50/)).toBeTruthy();
+		expect(
+			view.getByText("60 trades, 40 closed, net P&L +$12.50, 0 adjustments"),
+		).toBeTruthy();
 	});
 
 	it("goes to page 1 when a filter changes", () => {
@@ -123,7 +123,7 @@ describe("journal page", () => {
 		renderJournal({ page: 99, symbol: "SPY" });
 		expect(mocks.navigate).toHaveBeenCalledWith(
 			expect.objectContaining({
-				to: "/journal",
+				to: "/trades",
 				search: expect.objectContaining({ page: 2, symbol: "SPY" }),
 				replace: true,
 			}),

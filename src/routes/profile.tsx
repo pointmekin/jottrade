@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { AppPageHeader, SectionHeading } from "@/components/app-page-header";
 import { AccountDeletion } from "@/components/profile/account-deletion";
 import { PasswordSettings } from "@/components/profile/password-settings";
@@ -48,22 +48,11 @@ function Profile() {
 
 	return (
 		<div className="app-page">
+			<AppPageHeader
+				title="Profile"
+				back={{ to: "/home", label: "Back to Home" }}
+			/>
 			<main className="page-frame max-w-5xl">
-				<div>
-					<Link
-						to="/dashboard"
-						className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-					>
-						<ArrowLeft className="h-4 w-4" />
-						Back to Dashboard
-					</Link>
-					<AppPageHeader
-						title="Profile"
-						description="Review the identity attached to this private trading record."
-						meta="Account record"
-					/>
-				</div>
-
 				<div className="rounded-lg border bg-card overflow-hidden">
 					<div className="relative h-28 border-b border-border bg-hover">
 						<div className="absolute -bottom-10 left-8">

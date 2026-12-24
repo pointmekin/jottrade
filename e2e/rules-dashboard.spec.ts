@@ -8,7 +8,7 @@ const inMinutes = (minutes: number) =>
 	new Date(Date.now() + minutes * 60_000).toISOString().slice(0, 16);
 
 async function logTrade(page: Page, symbol: string, entryDate: string) {
-	await page.getByRole("button", { name: "Log Trade" }).click();
+	await page.getByRole("button", { name: "Log trade" }).click();
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
 	await fillOpened(form, entryDate);
@@ -37,11 +37,11 @@ test("the dashboard shows the trades left today and links a violation to its tra
 	await page.getByRole("button", { name: "Save rules" }).click();
 	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
 
-	await open(page, "/journal");
+	await open(page, "/trades");
 	await logTrade(page, "RULEONE", inMinutes(2));
 	await logTrade(page, "RULETWO", inMinutes(3));
 
-	await open(page, "/dashboard");
+	await open(page, "/home");
 	const today = page.getByRole("region", { name: "Rules today" });
 	await expect(today).toContainText("Trades left0 of 1");
 	await expect(today).toContainText("2 trades entered today");

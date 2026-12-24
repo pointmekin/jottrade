@@ -138,11 +138,11 @@ describe("local commands", () => {
 			intent: { type: "account-entry", params: { kind, amount } },
 		});
 	});
-	it.each(["journal", "journ", "trades", "jrnl"])(
+	it.each(["journal", "journ", "trades", "jrnl", "go to journal"])(
 		"matches navigation %s",
 		(query) => {
 			expect(matchCommands(query)[0]).toMatchObject({
-				intent: { type: "navigation", path: "/journal" },
+				intent: { type: "navigation", path: "/trades" },
 			});
 		},
 	);

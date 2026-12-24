@@ -6,6 +6,7 @@ const manifest = JSON.parse(
 ) as {
 	name: string;
 	short_name: string;
+	id: string;
 	start_url: string;
 	display: string;
 	icons: { src: string; sizes: string; purpose: string }[];
@@ -20,7 +21,9 @@ describe("app manifest", () => {
 	it("names the installed app JotTrade", () => {
 		expect(manifest.name).toBe("JotTrade");
 		expect(manifest.short_name).toBe("JotTrade");
-		expect(manifest.start_url).toBe("/dashboard");
+		expect(manifest.start_url).toBe("/home");
+		// Without the same id, a browser treats the new start_url as another app.
+		expect(manifest.id).toBe("/");
 		expect(manifest.display).toBe("standalone");
 	});
 

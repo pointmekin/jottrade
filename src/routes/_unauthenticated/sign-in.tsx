@@ -25,7 +25,7 @@ function SignIn() {
 
 	useEffect(() => {
 		if (session && !isPending) {
-			router.navigate({ to: "/dashboard" });
+			router.navigate({ to: "/home" });
 		}
 	}, [session, isPending, router]);
 
@@ -42,7 +42,7 @@ function SignIn() {
 				{
 					onSuccess: (ctx) => {
 						router.navigate({
-							to: ctx.data?.twoFactorRedirect ? "/two-factor" : "/dashboard",
+							to: ctx.data?.twoFactorRedirect ? "/two-factor" : "/home",
 						});
 					},
 					onError: (ctx) => {

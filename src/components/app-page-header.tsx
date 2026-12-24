@@ -1,34 +1,59 @@
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { ChevronLeft, Search } from "lucide-react";
 import type { ReactNode } from "react";
+import { PhoneAccountSwitcher } from "@/components/account/account-switcher";
+import { LogTradeButton } from "@/components/log-trade-button";
+import { Button } from "@/components/ui/button";
+import { useCommandPaletteStore } from "@/lib/command-palette-store";
 
 interface AppPageHeaderProps {
 	title: string;
-	description?: string;
-	/** Short context line, such as the active period and currency. */
-	meta?: string;
-	actions?: ReactNode;
-	toolbar?: ReactNode;
+	back?: { to: LinkProps["to"]; label: string };
+	/** The filters that decide what the page is about. */
+	filters?: ReactNode;
+	isLogTradeOpen?: boolean;
 }
 
+/** The page bar: where you are, what is filtered, and Log trade. */
 export function AppPageHeader({
 	title,
-	description,
-	meta,
-	actions,
-	toolbar,
+	back,
+	filters,
+	isLogTradeOpen,
 }: AppPageHeaderProps) {
+	const openCommands = useCommandPaletteStore((state) => state.setIsOpen);
 	return (
-		<header className="mb-6">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0">
-					<h1 className="page-title">{title}</h1>
-					{description && <p className="page-description">{description}</p>}
-					{meta && <p className="text-xs text-muted-foreground mt-1">{meta}</p>}
+		<header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-2 bg-background px-4 md:flex-nowrap md:pr-6 md:pl-7">
+			{back && (
+				<Button asChild variant="ghost" size="icon" className="-ml-2">
+					<Link to={back.to} aria-label={back.label}>
+						<ChevronLeft />
+					</Link>
+				</Button>
+			)}
+			<div className="min-w-0 flex-1 md:flex-none">
+				<h1 className="page-title truncate">{title}</h1>
+				<div className="md:hidden">
+					<PhoneAccountSwitcher />
 				</div>
-				{actions && (
-					<div className="flex flex-wrap items-center gap-2">{actions}</div>
-				)}
 			</div>
-			{toolbar && <div className="toolbar mt-4">{toolbar}</div>}
+			{filters && (
+				<div className="order-last w-full min-w-0 md:order-none md:w-auto md:flex-1 md:pl-3">
+					{filters}
+				</div>
+			)}
+			<div className="ml-auto flex h-14 shrink-0 items-center gap-1">
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Open commands"
+					className="size-10 md:hidden"
+					onClick={() => openCommands(true)}
+				>
+					<Search />
+				</Button>
+				<LogTradeButton defaultOpen={isLogTradeOpen} />
+			</div>
 		</header>
 	);
 }

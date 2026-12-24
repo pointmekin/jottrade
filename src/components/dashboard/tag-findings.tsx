@@ -35,8 +35,8 @@ export function TagFindings({
 			<p className="mt-1 text-xs text-muted-foreground">
 				{"Avg net P&L per closed trade with the tag, minus the avg of all "}
 				<Link
-					from="/dashboard"
-					to="/journal"
+					from="/home"
+					to="/trades"
 					search={(prev: DashboardSearch) => ({
 						...prev,
 						status: TradeStatus.Closed,
@@ -58,8 +58,8 @@ export function TagFindings({
 							<span className="text-muted-foreground">
 								{" · "}
 								<Link
-									from="/dashboard"
-									to="/journal"
+									from="/home"
+									to="/trades"
 									search={(prev: DashboardSearch) => ({
 										...prev,
 										...drillDownSearch(ChartGroup.Tag, tag.key),

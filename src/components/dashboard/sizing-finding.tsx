@@ -54,8 +54,8 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 					"Median initial risk of the first trade after a losing trade, against the median of the other "
 				}
 				<Link
-					from="/dashboard"
-					to="/journal"
+					from="/home"
+					to="/trades"
 					search={(prev: DashboardSearch) => ({
 						...prev,
 						status: TradeStatus.Closed,
@@ -100,7 +100,7 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 						{afterLoss.tradeIds.map((id) => (
 							<Link
 								key={id}
-								to="/journal/$tradeId"
+								to="/trades/$tradeId"
 								params={{ tradeId: String(id) }}
 								className={LINK_CLASS}
 							>

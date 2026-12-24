@@ -84,7 +84,7 @@ describe("Google button", () => {
 		);
 		expect(mocks.social).toHaveBeenCalledWith({
 			provider: "google",
-			callbackURL: "/dashboard",
+			callbackURL: "/home",
 		});
 	});
 
