@@ -22,7 +22,7 @@ export function FindInput({
 			{/* 16px on a phone, because iOS zooms the page into a smaller field. */}
 			<Command.Input
 				aria-label="Find or ask"
-				placeholder="Find a trade, go to a page, or log a trade"
+				placeholder="Find or log a trade"
 				value={query}
 				onValueChange={onQueryChange}
 				className={cn(
