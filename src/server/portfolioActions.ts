@@ -7,6 +7,12 @@ import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { portfolios, trades } from "@/db/schema";
 import { AccountKind } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import {
+	isLimitInsideBalance,
+	LIMIT_ABOVE_BALANCE,
+	type PropLimits,
+	propLimitsShape,
+} from "@/lib/prop-limits";
 import { authMiddleware } from "./auth-middleware";
 
 export type AccountRecord = {
@@ -19,13 +25,19 @@ export type AccountRecord = {
 	tradeCount: number;
 	/** Deposits minus withdrawals, plus trading P&L and broker adjustments. */
 	balance: number;
-};
+} & PropLimits;
 
 type AccountDetails = Omit<AccountRecord, "tradeCount" | "balance">;
 
 type AccountFields = Pick<
 	typeof portfolios.$inferSelect,
-	"id" | "name" | "description" | "kind" | "currency" | "isDefault"
+	| "id"
+	| "name"
+	| "description"
+	| "kind"
+	| "currency"
+	| "isDefault"
+	| keyof PropLimits
 >;
 
 function toAccountDetails(row: AccountFields): AccountDetails {
@@ -36,6 +48,9 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		kind: row.kind === AccountKind.Demo ? AccountKind.Demo : AccountKind.Real,
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
+		startingBalance: row.startingBalance,
+		overallLossLimit: row.overallLossLimit,
+		profitTarget: row.profitTarget,
 	};
 }
 
@@ -49,6 +64,9 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				kind: portfolios.kind,
 				currency: portfolios.currency,
 				isDefault: portfolios.isDefault,
+				startingBalance: portfolios.startingBalance,
+				overallLossLimit: portfolios.overallLossLimit,
+				profitTarget: portfolios.profitTarget,
 				tradeCount: count(trades.id),
 			})
 			.from(portfolios)
@@ -90,11 +108,14 @@ const accountDetailsSchema = z.object({
 	description: z.string().trim().max(500),
 	kind: z.enum([AccountKind.Real, AccountKind.Demo]),
 	currency: z.string().trim().length(3).toUpperCase(),
+	...propLimitsShape,
 });
 
 export const createAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(accountDetailsSchema)
+	.validator(
+		accountDetailsSchema.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE),
+	)
 	.handler(async ({ data, context }): Promise<AccountDetails> => {
 		const { userId } = context;
 
@@ -106,6 +127,9 @@ export const createAccount = createServerFn({ method: "POST" })
 				description: data.description || null,
 				kind: data.kind,
 				currency: data.currency,
+				startingBalance: data.startingBalance,
+				overallLossLimit: data.overallLossLimit,
+				profitTarget: data.profitTarget,
 				isDefault: false,
 			})
 			.returning();
@@ -115,7 +139,8 @@ export const createAccount = createServerFn({ method: "POST" })
 
 const updateAccountSchema = accountDetailsSchema
 	.partial()
-	.extend({ id: z.number().int().positive() });
+	.extend({ id: z.number().int().positive() })
+	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE);
 
 export const updateAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -129,6 +154,12 @@ export const updateAccount = createServerFn({ method: "POST" })
 			patch.description = data.description || null;
 		if (data.kind !== undefined) patch.kind = data.kind;
 		if (data.currency !== undefined) patch.currency = data.currency;
+		// A client from before these fields leaves them out, and that must not clear them.
+		if (data.startingBalance !== undefined)
+			patch.startingBalance = data.startingBalance;
+		if (data.overallLossLimit !== undefined)
+			patch.overallLossLimit = data.overallLossLimit;
+		if (data.profitTarget !== undefined) patch.profitTarget = data.profitTarget;
 
 		const [updated] = await db
 			.update(portfolios)

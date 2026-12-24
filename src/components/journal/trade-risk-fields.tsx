@@ -1,6 +1,6 @@
-import { ChevronRight } from "lucide-react";
-import { type ReactNode, type Ref, useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useFormContext } from "react-hook-form";
+import { FoldedFields } from "@/components/folded-fields";
 import {
 	FormControl,
 	FormDescription,
@@ -15,6 +15,7 @@ import { resolveInstrumentSpec } from "@/lib/instruments";
 import { isEntryRateShown } from "@/lib/log-trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import type { RiskInputs } from "@/lib/trade-risk-schema";
+import { OverallAfterTrade } from "./overall-after-trade";
 import { RiskAgainstAccount, RiskFigures } from "./risk-figures";
 import { RuleCheckPreview } from "./rule-check-preview";
 
@@ -151,6 +152,11 @@ export function RiskSummary({
 				)}
 				{children}
 			</RiskFigures>
+			<OverallAfterTrade
+				values={values}
+				currency={currency}
+				portfolioId={portfolioId}
+			/>
 			{portfolioId !== undefined && (
 				<RuleCheckPreview
 					values={values}
@@ -159,38 +165,6 @@ export function RiskSummary({
 				/>
 			)}
 		</>
-	);
-}
-
-export function FoldedFields({
-	title,
-	hint,
-	isOpen,
-	onToggle,
-	ref,
-	children,
-}: {
-	title: string;
-	hint?: string;
-	isOpen: boolean;
-	onToggle?: (isOpen: boolean) => void;
-	ref?: Ref<HTMLDetailsElement>;
-	children: ReactNode;
-}) {
-	return (
-		<details
-			ref={ref}
-			className="group"
-			open={isOpen}
-			onToggle={(event) => onToggle?.(event.currentTarget.open)}
-		>
-			<summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-				<ChevronRight className="size-4 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none" />
-				<span className="font-medium">{title}</span>
-				{hint && <span className="text-xs">{hint}</span>}
-			</summary>
-			<div className="mt-3 space-y-3">{children}</div>
-		</details>
 	);
 }
 

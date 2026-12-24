@@ -36,6 +36,7 @@ export const getHomeToday = createServerFn({ method: "GET" })
 		return evaluateHomeToday(history, [...prices.values()], {
 			timezone: account.reviewTimezone ?? data.timeZone,
 			now: new Date(),
+			limits: account,
 		});
 	});
 

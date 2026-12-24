@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useAnalysisScope } from "@/hooks/use-analysis-scope";
-import { BROKER_SYNC_STALE_MS } from "@/lib/broker-connection";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { getAnalytics } from "@/server/getAnalytics";
 import { getHabitInsights } from "@/server/getInsights";
 import {
-	getHomeToday,
 	getHomeTrades,
 	getOpenPositions,
 	getReviewFocus,
@@ -17,24 +15,6 @@ import { answerReviewPromise } from "@/server/reviewActions";
 const accountOf = (portfolioId: number | undefined) => ({
 	portfolioId: portfolioId ?? 0,
 });
-
-/** Today, live. The period and the filters of the page are not in it. */
-export function useHomeToday() {
-	const portfolioId = useAccounts().activeAccount?.id;
-	return useQuery({
-		queryKey: [QueryKey.HomeToday, portfolioId],
-		queryFn: () =>
-			getHomeToday({
-				data: {
-					...accountOf(portfolioId),
-					timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-				},
-			}),
-		enabled: portfolioId !== undefined,
-		// A day that ends while the page is open must not keep the result of yesterday.
-		refetchInterval: BROKER_SYNC_STALE_MS,
-	});
-}
 
 export function useOpenPositions() {
 	const portfolioId = useAccounts().activeAccount?.id;

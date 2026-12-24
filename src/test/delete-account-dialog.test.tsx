@@ -27,6 +27,9 @@ vi.mock("@/hooks/use-accounts", () => ({
 			isDefault: true,
 			tradeCount: 0,
 			balance: 0,
+			startingBalance: null,
+			overallLossLimit: null,
+			profitTarget: null,
 		},
 		clearActiveAccount: state.clearActiveAccount,
 		setActiveAccount: vi.fn(),
@@ -45,6 +48,9 @@ const account = {
 	isDefault: false,
 	tradeCount: 12,
 	balance: 0,
+	startingBalance: null,
+	overallLossLimit: null,
+	profitTarget: null,
 };
 
 function renderDialog(onOpenChange = vi.fn()) {

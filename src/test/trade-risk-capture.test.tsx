@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
 	],
 	activeAccount: { id: 7, name: "USD account", currency: "USD" },
 }));
+vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/server/tradeActions", () => ({

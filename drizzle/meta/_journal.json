@@ -148,6 +148,13 @@
       "when": 1798135714131,
       "tag": "0020_commitment_kept",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798146797782,
+      "tag": "0021_prop_limits",
+      "breakpoints": true
     }
   ]
 }

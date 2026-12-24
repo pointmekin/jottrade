@@ -1,7 +1,5 @@
-import {
-	FoldedFields,
-	RiskFields,
-} from "@/components/journal/trade-risk-fields";
+import { FoldedFields } from "@/components/folded-fields";
+import { RiskFields } from "@/components/journal/trade-risk-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";

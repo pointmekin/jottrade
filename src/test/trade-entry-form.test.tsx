@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
 	activeAccount: { id: 7, name: "USD account", currency: "USD" },
 	strategies: [] as { id: number; name: string; archivedAt: Date | null }[],
 }));
+vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
