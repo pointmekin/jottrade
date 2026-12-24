@@ -105,13 +105,14 @@ function DeletionForm() {
 		try {
 			const { error } = await authClient.deleteUser(
 				isPasswordUser ? { password: value } : {},
+				// Leave before the client drops the session. If not, the guard of the signed-in pages sends the user to the sign-in page.
+				{ onSuccess: () => navigate({ to: "/" }) },
 			);
 			if (error) {
 				setError(ERROR_MESSAGES[error.code ?? ""] ?? NOT_DELETED);
 				return;
 			}
 			toast.success("Your account was deleted.");
-			await navigate({ to: "/" });
 			queryClient.clear();
 		} catch {
 			setError(NOT_DELETED);
