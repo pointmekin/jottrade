@@ -117,9 +117,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						>
 							{children}
 						</div>
+						<Toaster />
 					</ThemeProvider>
 				</SidebarProvider>
-				<Toaster />
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[
