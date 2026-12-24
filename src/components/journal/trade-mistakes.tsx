@@ -56,6 +56,11 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 					</button>
 				))}
 			</fieldset>
+			{save.isPaused && (
+				<output className="mt-1 block text-sm text-warning">
+					You are offline. The mistake is not saved yet.
+				</output>
+			)}
 			{save.isError && (
 				<p role="alert" className="mt-1 text-sm text-warning">
 					The mistake was not saved. {save.error.message}

@@ -29,7 +29,7 @@ export function useTradeNeighbours(
 				data: { ...query, portfolioId: portfolioId as number, id },
 			}),
 		enabled: query !== null && portfolioId !== undefined && id > 0,
-		placeholderData: keepPreviousData,
+		placeholderData: query ? keepPreviousData : undefined,
 		// Read once on arrival. An edit can move the trade out of the filter, and the arrows must still work.
 		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: 0,

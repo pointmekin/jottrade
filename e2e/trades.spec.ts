@@ -1,4 +1,12 @@
-import { expect, fillOpened, open, SeedUser, signIn, test } from "./support";
+import {
+	expect,
+	fillOpened,
+	open,
+	openTradeDetails,
+	SeedUser,
+	signIn,
+	test,
+} from "./support";
 
 const SYMBOL = "E2ECRUD";
 const STRATEGY = "E2E Breakout";
@@ -253,6 +261,30 @@ test("the arrows keep a filter, and a direct link has no arrows", async ({
 	await expect(arrows).toHaveCount(0);
 	await page.getByRole("link", { name: "Back to Trades" }).click();
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+});
+
+test("similar trades open their own list, and the way back shows no arrows of that list", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&symbol=QQQ&weekday=1");
+	await page.getByRole("table").getByRole("link").first().click();
+	await expect(page.getByRole("heading", { name: "QQQ" })).toBeVisible();
+	const trade = new URL(page.url()).pathname;
+	await openTradeDetails(page);
+	const similar = page.getByRole("region", { name: "Similar trades" });
+	await similar.getByRole("link", { name: "See them in Trades" }).click();
+	await expect(page).toHaveURL(/\/trades\?.*symbolMatch=exact/);
+	expect(page.url()).not.toContain("weekday");
+
+	await open(page, trade);
+	await openTradeDetails(page);
+	await similar.getByRole("listitem").getByRole("link").first().click();
+	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
+	await expect(arrows).toContainText("of 54");
+	await page.goBack();
+	await expect(page).toHaveURL(new RegExp(`${trade}$`));
+	await expect(arrows).toHaveCount(0);
 });
 
 test.describe("a trade on a phone", () => {

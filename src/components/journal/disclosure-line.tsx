@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { useWasOpened } from "@/hooks/use-was-opened";
 import { cn } from "@/lib/utils";
 
 /** One line with a name and an answer. Pressing it opens the details in the same place. */
@@ -16,6 +17,7 @@ export function DisclosureLine({
 }) {
 	const panelId = useId();
 	const [isOpen, setIsOpen] = useState(false);
+	const wasOpened = useWasOpened(isOpen);
 	return (
 		<div>
 			<button
@@ -38,7 +40,7 @@ export function DisclosureLine({
 				</span>
 			</button>
 			<div id={panelId} hidden={!isOpen} className="pt-2 pb-4">
-				{isOpen && children}
+				{wasOpened && children}
 			</div>
 		</div>
 	);
