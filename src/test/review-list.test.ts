@@ -184,7 +184,7 @@ describe("the suggested promise", () => {
 			),
 		).toEqual({
 			promise: "Take a break after a loss before the next trade.",
-			reason: "Revenge Trading came up twice that day, -$60.00.",
+			reason: "Revenge trading came up twice that day, -$60.00.",
 		});
 	});
 

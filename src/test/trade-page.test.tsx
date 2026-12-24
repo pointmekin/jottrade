@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+	onlineManager,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
+import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -8,6 +13,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DisclosureLine } from "@/components/journal/disclosure-line";
 import { TradeFacts } from "@/components/journal/trade-facts";
@@ -15,10 +21,12 @@ import { TradeListNav } from "@/components/journal/trade-list-nav";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradePriceLine } from "@/components/journal/trade-price-line";
 import { TradeResult } from "@/components/journal/trade-result";
+import { QueryKey } from "@/lib/query-keys";
 import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
 import { getPositionExecutions } from "@/server/positionActions";
-import { updateTrade } from "@/server/tradeActions";
+import { saveTradeMistake } from "@/server/tradeReviewActions";
 
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const position = vi.hoisted(() => ({ data: null as unknown }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -34,8 +42,8 @@ vi.mock("@/server/positionActions", () => ({ getPositionExecutions: vi.fn() }));
 vi.mock("@/server/strategyActions", () => ({ getStrategies: async () => [] }));
 vi.mock("@/server/riskRuleActions", () => ({}));
 vi.mock("@/server/tradeRiskActions", () => ({}));
+vi.mock("@/server/tradeReviewActions", () => ({ saveTradeMistake: vi.fn() }));
 vi.mock("@/server/tradeActions", () => ({
-	updateTrade: vi.fn(),
 	deleteTrade: vi.fn(),
 }));
 
@@ -251,14 +259,93 @@ describe("mistakes", () => {
 			.map((button) => button.textContent);
 
 	it("keep a word that is not on the list, and the chosen one can be removed", async () => {
-		vi.mocked(updateTrade).mockResolvedValue({ success: true });
+		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
 		show(<TradeMistakes trade={{ ...closed, mistake: "Chased entry" }} />);
 		expect(pressed()).toEqual(["Chased entry"]);
 		fireEvent.click(screen.getByRole("button", { name: "Chased entry" }));
 		await waitFor(() =>
-			expect(updateTrade).toHaveBeenCalledWith({
-				data: { id: 1, expectedRevision: 4, mistake: "" },
+			expect(saveTradeMistake).toHaveBeenCalledWith({
+				data: { id: 1, expected: ["Chased entry"], mistake: "" },
 			}),
+		);
+	});
+
+	it("say the same thing once when a stored word is the new name of a list word", () => {
+		show(<TradeMistakes trade={{ ...closed, mistake: "Moved stop" }} />);
+		expect(pressed()).toEqual(["Moved stop"]);
+		expect(screen.getAllByRole("button", { name: "Moved stop" })).toHaveLength(
+			1,
+		);
+	});
+
+	it("save the stored word, not its name", async () => {
+		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
+		show(<TradeMistakes trade={closed} />);
+		fireEvent.click(screen.getByRole("button", { name: "Oversized" }));
+		await waitFor(() =>
+			expect(saveTradeMistake).toHaveBeenCalledWith({
+				data: {
+					id: 1,
+					expected: [""],
+					mistake: "Oversize Position",
+				},
+			}),
+		);
+	});
+
+	it("keep a second press during a save, and send it after the first", async () => {
+		let finish = () => {};
+		vi.mocked(saveTradeMistake).mockReset();
+		vi.mocked(saveTradeMistake)
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					finish = () => resolve({ success: true });
+				}) as never,
+			)
+			.mockResolvedValue({ success: true });
+		show(<TradeMistakes trade={closed} />);
+		fireEvent.click(screen.getByRole("button", { name: "FOMO" }));
+		await waitFor(() => expect(pressed()).toEqual(["FOMO"]));
+		fireEvent.click(screen.getByRole("button", { name: "Chased" }));
+		await waitFor(() => expect(pressed()).toEqual(["Chased"]));
+		expect(saveTradeMistake).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText(/You are offline/)).toBeNull();
+		act(() => onlineManager.setOnline(false));
+		expect(screen.getByText(/You are offline/)).toBeTruthy();
+		act(() => onlineManager.setOnline(true));
+		finish();
+		await waitFor(() =>
+			expect(saveTradeMistake).toHaveBeenLastCalledWith({
+				data: { id: 1, expected: ["", "FOMO"], mistake: "Chased" },
+			}),
+		);
+	});
+
+	it("say it when a save fails after the trader left the trade, and know the new word after a save", async () => {
+		const client = new QueryClient();
+		const key = [QueryKey.Trade, 7, 1];
+		client.setQueryData(key, closed);
+		const showOn1 = () =>
+			render(
+				<QueryClientProvider client={client}>
+					<TradeMistakes trade={closed} />
+				</QueryClientProvider>,
+			);
+		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
+		showOn1().getByRole("button", { name: "FOMO" }).click();
+		cleanup();
+		await waitFor(() =>
+			expect(client.getQueryData(key)).toMatchObject({ mistake: "FOMO" }),
+		);
+		expect(toast.error).not.toHaveBeenCalled();
+
+		vi.mocked(saveTradeMistake).mockRejectedValue(new Error("Failed to fetch"));
+		showOn1().getByRole("button", { name: "FOMO" }).click();
+		cleanup();
+		await waitFor(() =>
+			expect(toast.error).toHaveBeenCalledWith(
+				"The mistake of EURUSD was not saved. Failed to fetch",
+			),
 		);
 	});
 
@@ -268,9 +355,9 @@ describe("mistakes", () => {
 	});
 
 	it("go back to the stored word when the save fails", async () => {
-		vi.mocked(updateTrade).mockRejectedValue(new Error("Trade changed."));
+		vi.mocked(saveTradeMistake).mockRejectedValue(new Error("Trade changed."));
 		show(<TradeMistakes trade={{ ...closed, mistake: "FOMO" }} />);
-		fireEvent.click(screen.getByRole("button", { name: "Early Exit" }));
+		fireEvent.click(screen.getByRole("button", { name: "Early exit" }));
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"Trade changed.",
 		);
@@ -284,12 +371,13 @@ describe("the arrows", () => {
 
 	it("are absent without a list", () => {
 		const { container } = show(
-			<TradeListNav neighbours={neighbours(undefined)} />,
+			<TradeListNav neighbours={neighbours(undefined)} onOpen={vi.fn()} />,
 		);
 		expect(container.textContent).toBe("");
 	});
 
-	it("open the trades around this one with the params of the list, and stop at the end", () => {
+	it("open the trades around this one with their place in the list, and stop at the end", () => {
+		const onOpen = vi.fn();
 		show(
 			<TradeListNav
 				neighbours={neighbours({
@@ -299,24 +387,25 @@ describe("the arrows", () => {
 					total: 123,
 					page: 3,
 				})}
+				onOpen={onOpen}
 			/>,
 		);
 		expect(screen.getByText("123 of 123")).toBeTruthy();
 		const next = screen.getByRole("button", { name: "Next trade" });
 		expect(next.getAttribute("aria-disabled")).toBe("true");
 		fireEvent.click(next);
-		expect(navigate).not.toHaveBeenCalled();
+		expect(onOpen).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Previous trade" }));
-		const [{ params, search }] = navigate.mock.calls[0];
-		expect(params).toEqual({ tradeId: "9" });
-		expect(search({ symbol: "SPY", sort: "netPnl" })).toEqual({
-			symbol: "SPY",
-			sort: "netPnl",
-		});
+		expect(onOpen).toHaveBeenCalledWith(9, 122);
 	});
 
 	it("offer a retry when the list does not load", () => {
-		show(<TradeListNav neighbours={neighbours(undefined, true)} />);
+		show(
+			<TradeListNav
+				neighbours={neighbours(undefined, true)}
+				onOpen={vi.fn()}
+			/>,
+		);
 		expect(screen.getByRole("button", { name: /Try again/ })).toBeTruthy();
 	});
 });

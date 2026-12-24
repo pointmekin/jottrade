@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
 import { trades } from "./schema";
@@ -91,4 +91,33 @@ export async function writeTradeAnnotation(
 			"This trade changed elsewhere. Your draft is kept. Reload to resolve.",
 		);
 	return { revision: saved.revision, fields: { notes: saved.notes ?? "" } };
+}
+
+/**
+ * Compares the mistake itself, not the revision of the trade: a note that is
+ * saved at the same moment must not stop it. The same mistake twice is a retry.
+ */
+export async function writeTradeMistake(
+	userId: string,
+	data: { id: number; expected: string[]; mistake: string },
+) {
+	const saved = await db
+		.update(trades)
+		.set({
+			mistake: data.mistake,
+			editRevision: sql`${trades.editRevision} + 1`,
+		})
+		.where(
+			and(
+				eq(trades.id, data.id),
+				eq(trades.userId, userId),
+				inArray(sql`coalesce(${trades.mistake}, '')`, [
+					...data.expected,
+					data.mistake,
+				]),
+			),
+		)
+		.returning({ id: trades.id });
+	if (!saved.length)
+		throw new Error("Another tab or device changed it. Choose again.");
 }

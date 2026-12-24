@@ -44,6 +44,35 @@ export const TRADE_CONFIDENCE_LABEL: Record<TradeConfidence, string> = {
 	[TradeConfidence.Low]: "Low",
 };
 
+/** The name of a confidence level in an address, which can hold any text. */
+export const confidenceLabel = (value: string) =>
+	TRADE_CONFIDENCE_LABEL[value as TradeConfidence] ?? value;
+
+const MISTAKE_LABEL = new Map([
+	["FOMO", "FOMO"],
+	["Chased", "Chased"],
+	["Revenge Trading", "Revenge trading"],
+	["Oversize Position", "Oversized"],
+	["Averaged down", "Averaged down"],
+	["Early Exit", "Early exit"],
+	["Late Exit", "Late exit"],
+	["No Trading Plan", "No trading plan"],
+	["Moved Stop Loss", "Moved stop"],
+]);
+
+/** The values of `trades.mistake`. A stored value never changes; `mistakeLabel` gives its name. */
+export const MISTAKES = [...MISTAKE_LABEL.keys()];
+
+/** The old form stored this value for "None". */
+const NO_MISTAKE = "__none__";
+
+export const mistakeOf = (value: string | null | undefined) =>
+	value && value !== NO_MISTAKE ? value : "";
+
+/** The name of a mistake on every page. An import can hold a word that is not on the list. */
+export const mistakeLabel = (value: string) =>
+	MISTAKE_LABEL.get(value) ?? value;
+
 export type Trade = {
 	id: number;
 	portfolioId?: number;
@@ -88,4 +117,7 @@ export type Trade = {
 	reviewedExecutionFingerprint?: string | null;
 	screenshots?: string[] | null;
 	tags?: TradeTag[];
+	strategyName?: string | null;
+	/** What an open trade was worth at the last broker sync. It is not a result yet. */
+	floatingResult?: string | null;
 };

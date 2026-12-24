@@ -16,6 +16,8 @@ import {
 } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
 import {
+	mistakeLabel,
+	mistakeOf,
 	TRADE_SIDE_LABEL,
 	TRADE_STATUS_LABEL,
 	type TradeSide,
@@ -24,8 +26,6 @@ import {
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-/** The value of an old form for "None". */
-const NO_MISTAKE = "__none__";
 
 /** "15:25", and "Dec 21, 15:25" when the trade opened on another day. */
 function openedText(entryDate: string, { window }: Review) {
@@ -108,7 +108,7 @@ function FrozenTrade({
 	const changes = changesSince(trade, live, (value) =>
 		formatMoney(value, currency, { signed: true }),
 	);
-	const mistake = trade.mistake === NO_MISTAKE ? null : trade.mistake;
+	const mistake = mistakeLabel(mistakeOf(trade.mistake));
 	return (
 		<>
 			{trade.notes && (

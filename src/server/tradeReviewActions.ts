@@ -4,6 +4,7 @@ import { requireOwnedPortfolio } from "@/db/portfolios";
 import {
 	loadTradeAnnotation,
 	writeTradeAnnotation,
+	writeTradeMistake,
 } from "@/db/review-annotations";
 import { authMiddleware } from "./auth-middleware";
 
@@ -43,4 +44,19 @@ export const saveTradeReviewAnnotation = createServerFn({ method: "POST" })
 		const { userId } = context;
 		await requireOwnedPortfolio(userId, data.portfolioId);
 		return writeTradeAnnotation(userId, data);
+	});
+
+/** `expected` holds the mistake that the trader saw, and the ones that they chose since. */
+export const saveTradeMistake = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({
+			id: z.number().int().positive(),
+			expected: z.array(z.string()).min(1).max(50),
+			mistake: z.string(),
+		}),
+	)
+	.handler(async ({ data, context }) => {
+		await writeTradeMistake(context.userId, data);
+		return { success: true };
 	});

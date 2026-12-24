@@ -63,7 +63,15 @@ function TradePage() {
 				filters={
 					<div className="flex min-h-[30px] items-center justify-between gap-x-3 text-sm text-muted-foreground md:-ml-2">
 						<span>{data && tradeTimeText(data)}</span>
-						<TradeListNav neighbours={neighbours} />
+						<TradeListNav
+							neighbours={neighbours}
+							onOpen={(nextId) =>
+								navigate({
+									params: { tradeId: String(nextId) },
+									search: (prev) => prev,
+								})
+							}
+						/>
 					</div>
 				}
 			/>
