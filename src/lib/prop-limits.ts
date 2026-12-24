@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cashRealizations, realizedAt } from "./analytics";
+import { cashRealizations } from "./analytics";
 import { formatMoney, roundCents } from "./currency";
 import type { RuleTrade } from "./risk-rule-evaluation";
 import { plural } from "./risk-rule-format";
@@ -44,7 +44,7 @@ export const hasPropLimits = (limits: PropLimits) =>
 		limits.startingBalance || limits.overallLossLimit || limits.profitTarget,
 	);
 
-/** The limits, and the result of every closed trade of the account until now. */
+/** The limits, and the result of every closed trade of the account. */
 export type OverallFacts = {
 	startingBalance: number | null;
 	lossLimit: number | null;
@@ -61,14 +61,12 @@ const toNumber = (value: string | null) =>
 export function overallFacts(
 	limits: PropLimits,
 	trades: RuleTrade[],
-	now: Date,
 ): OverallFacts | null {
 	if (!hasPropLimits(limits)) return null;
-	const realized = trades
-		.flatMap((trade) =>
-			cashRealizations({ ...trade, netPnl: trade.netPnl ?? 0 }),
-		)
-		.filter(({ at }) => at < now);
+	// Also an exit with a time in the future: the balance counts it, and a loss that is left out shows too much room.
+	const realized = trades.flatMap((trade) =>
+		cashRealizations({ ...trade, netPnl: trade.netPnl ?? 0 }),
+	);
 	return {
 		startingBalance: toNumber(limits.startingBalance),
 		lossLimit: toNumber(limits.overallLossLimit),
@@ -80,8 +78,7 @@ export function overallFacts(
 			(trade) =>
 				trade.status === TradeStatus.Closed &&
 				trade.netPnl === null &&
-				!trade.realizations &&
-				realizedAt(trade) < now,
+				!trade.realizations,
 		).length,
 	};
 }

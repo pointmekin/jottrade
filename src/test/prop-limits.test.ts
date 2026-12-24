@@ -22,7 +22,6 @@ const facts = (patch: Partial<OverallFacts> = {}): OverallFacts => ({
 const NOTHING_OPEN = { count: 0, risk: 0 };
 
 describe("overallFacts", () => {
-	const NOW = new Date("2026-03-03T12:00:00Z");
 	const LIMITS = {
 		startingBalance: "10000",
 		overallLossLimit: "1000",
@@ -39,23 +38,18 @@ describe("overallFacts", () => {
 		netPnl,
 	});
 
-	it("adds the closed trades and the partial exits until now", () => {
+	it("adds the closed trades and the partial exits", () => {
 		const partly = {
 			...trade(TradeStatus.Open, null, null),
 			realizations: [{ at: new Date("2026-03-02T12:00:00Z"), amount: 40.1 }],
 		};
 		expect(
-			overallFacts(
-				LIMITS,
-				[
-					trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", -100.2),
-					trade(TradeStatus.Closed, "2026-03-04T12:00:00Z", -500),
-					trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", null),
-					trade(TradeStatus.Open, null, null),
-					partly,
-				],
-				NOW,
-			),
+			overallFacts(LIMITS, [
+				trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", -100.2),
+				trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", null),
+				trade(TradeStatus.Open, null, null),
+				partly,
+			]),
 		).toEqual({
 			startingBalance: 10_000,
 			lossLimit: 1_000,
@@ -65,13 +59,27 @@ describe("overallFacts", () => {
 		});
 	});
 
+	it("agrees with the balance, also with a loss in the future", () => {
+		const results = [250, -100.25, -500];
+		const found = overallFacts(LIMITS, [
+			trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", 250),
+			trade(TradeStatus.Closed, "2026-03-02T13:00:00Z", -100.25),
+			trade(TradeStatus.Closed, "2999-01-01T12:00:00Z", -500),
+		]);
+		const balance = results.reduce((total, value) => total + value, 10_000);
+		expect(found && overallRoom(found)).toEqual({
+			kind: "room",
+			room: balance - (10_000 - 1_000),
+		});
+	});
+
 	it("is null for an account without limits", () => {
 		const none = {
 			startingBalance: null,
 			overallLossLimit: null,
 			profitTarget: null,
 		};
-		expect(overallFacts(none, [], NOW)).toBeNull();
+		expect(overallFacts(none, [])).toBeNull();
 	});
 });
 

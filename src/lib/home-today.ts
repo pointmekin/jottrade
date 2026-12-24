@@ -82,6 +82,6 @@ export function evaluateHomeToday(
 		open: openResult(prices),
 		rules,
 		savedRules: versionInEffect(history.versions, now)?.rules ?? null,
-		overall: overallFacts(limits, history.trades, now),
+		overall: overallFacts(limits, history.trades),
 	};
 }
