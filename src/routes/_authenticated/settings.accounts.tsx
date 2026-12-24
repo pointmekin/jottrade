@@ -24,6 +24,7 @@ function AccountsPage() {
 				navigate({
 					search: { account: next?.accountId, entries: next?.view },
 					replace: true,
+					resetScroll: false,
 				})
 			}
 		/>

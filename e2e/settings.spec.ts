@@ -83,4 +83,21 @@ test("the old funding address opens the entries of the active account, and anoth
 	await expect(funding).toHaveCount(1);
 	await expect(funding.getByLabel("Amount (EUR)")).toBeVisible();
 	await expect(funding.getByRole("listitem").first()).toContainText("€");
+
+	// A screen this low shows one account at a time.
+	await page.setViewportSize({ width: 1280, height: 300 });
+	const views = page.getByRole("radiogroup", { name: "Entries of EUR Swing" });
+	await views.evaluate((element) => element.scrollIntoView());
+	await views.getByText("Adjustments").click();
+	await expect(page).toHaveURL(/entries=adjustments/);
+	await expect(views, "a new view keeps the scroll position").toBeInViewport();
+
+	await page
+		.getByRole("navigation", { name: "Settings" })
+		.getByRole("link", { name: "Appearance" })
+		.click();
+	await expect(page).toHaveURL(/\/settings\/appearance$/);
+	await page.goBack();
+	await expect(euro).toHaveAttribute("aria-expanded", "true");
+	await expect(euro, "an open account comes into view").toBeInViewport();
 });

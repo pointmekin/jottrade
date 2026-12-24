@@ -32,13 +32,15 @@ export function ImportHistory({
 	return (
 		<div className="space-y-3">
 			<SectionHeading title="Import history" />
-			{batchId ? (
+			{batchId && (
 				<ImportBatchDetail
 					key={batchId}
 					batchId={batchId}
 					onClose={() => onBatchChange(undefined)}
 				/>
-			) : (
+			)}
+			{/* The list stays mounted, so "Back to history" returns to the same page of it. */}
+			<div hidden={Boolean(batchId)} className="space-y-3">
 				<AccountRequired>
 					{(account) => (
 						<AccountImportHistory
@@ -48,7 +50,7 @@ export function ImportHistory({
 						/>
 					)}
 				</AccountRequired>
-			)}
+			</div>
 		</div>
 	);
 }
