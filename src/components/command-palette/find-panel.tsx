@@ -98,7 +98,9 @@ export function FindPanel({
 			chosen.moveByKey();
 		}
 		const isWaiting =
-			chosen.value === NO_ROW && find.status === FindStatus.Searching;
+			chosen.value === NO_ROW &&
+			find.status === FindStatus.Searching &&
+			!gemini.isInterpreting;
 		if (event.key === "Enter" && !event.nativeEvent.isComposing && isWaiting) {
 			event.preventDefault();
 			void openFirst();
@@ -152,7 +154,10 @@ export function FindPanel({
 					canInterpret={canAskGemini(text, find, commands)}
 					isInterpreting={gemini.isInterpreting}
 					onChoose={onChoose}
-					onInterpret={() => void gemini.interpret(text)}
+					onInterpret={() => {
+						pendingEnter.current++;
+						void gemini.interpret(text);
+					}}
 				/>
 			</Command.List>
 			{error && (

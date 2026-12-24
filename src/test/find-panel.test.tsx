@@ -252,6 +252,24 @@ describe("Enter: find or log", () => {
 		await waitFor(() => expect(chosenRow()).toMatch(/^Open/));
 	});
 
+	it("lets a click on Gemini replace an Enter that still waits, and Enter wait for Gemini", async () => {
+		let answer: (found: FoundTrades) => void = () => {};
+		mocks.find.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		mocks.extract.mockReturnValue(new Promise(() => {}));
+		openPalette("something vague");
+		press("Enter");
+		fireEvent.click(screen.getByText("Interpret with Gemini"));
+		press("Enter");
+		await act(async () => answer(GOLD));
+		expect(mocks.navigate).not.toHaveBeenCalled();
+		expect(screen.getByText("Interpreting…")).toBeTruthy();
+	});
+
 	it("goes to a page at once for its exact name", () => {
 		openPalette("calendar");
 		press("Enter");
