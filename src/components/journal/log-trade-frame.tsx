@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import type { PreviewResult } from "@/lib/combined-risk";
 import { logButtonText } from "@/lib/rule-check-text";
 import { TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
 
@@ -46,14 +47,14 @@ export function StatusControl({
 }
 
 export function LogTradeFooter({
-	brokenCount,
+	broken,
 	isSaving,
 	isDisabled,
 	canKeepDraft,
 	error,
 	onCancel,
 }: {
-	brokenCount: number;
+	broken: PreviewResult[];
 	isSaving: boolean;
 	isDisabled: boolean;
 	canKeepDraft: boolean;
@@ -70,11 +71,11 @@ export function LogTradeFooter({
 			<div className="flex gap-2">
 				<Button
 					type="submit"
-					variant={brokenCount ? "warning" : "default"}
+					variant={broken.length ? "warning" : "default"}
 					disabled={isDisabled}
 					className="h-[34px] min-w-0 flex-1 pointer-coarse:h-11"
 				>
-					{isSaving ? "Logging…" : logButtonText(brokenCount)}
+					{isSaving ? "Logging…" : logButtonText(broken)}
 				</Button>
 				{onCancel && (
 					<Button

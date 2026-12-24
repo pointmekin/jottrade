@@ -1,3 +1,4 @@
+import { isOverOnlyTogether, type PreviewResult } from "./combined-risk";
 import { formatMoney } from "./currency";
 import {
 	RiskRuleKind,
@@ -52,9 +53,24 @@ export const ruleLineOf = (
 	timeZone: string,
 ) => `${RULE_LABEL[result.kind]}: ${detailOf(result, currency, timeZone)}`;
 
+const percent = (value: number | null) => `${(value ?? 0).toFixed(2)}%`;
+
+/** "Risk is 2.75% with your open trade", after the value of this trade alone when that is over too. */
+function riskText(
+	{ actual, together }: PreviewResult,
+	format: (value: number | null) => string,
+) {
+	if (!together) return `Risk is ${format(actual)}`;
+	const open = together.openCount === 1 ? "open trade" : "open trades";
+	const sum = `${format(together.actual)} with your ${open}`;
+	return together.isStored
+		? `Risk is ${format(actual)}, ${sum}`
+		: `Risk is ${sum}`;
+}
+
 /** The rule in the trader's words, with the value and its limit: "This is trade 5 today, limit 4". */
 export function ruleSentenceOf(
-	result: RuleResult,
+	result: PreviewResult,
 	currency: string,
 	timeZone: string,
 ) {
@@ -64,9 +80,9 @@ export function ruleSentenceOf(
 	const money = (value: number | null) => formatMoney(value ?? 0, currency);
 	switch (kind) {
 		case RiskRuleKind.TradeRiskAmount:
-			return `Risk is ${money(actual)}, limit ${money(limit)}`;
+			return `${riskText(result, money)}, limit ${money(limit)}`;
 		case RiskRuleKind.TradeRiskPercent:
-			return `Risk is ${(actual ?? 0).toFixed(2)}%, limit ${limit}%`;
+			return `${riskText(result, percent)}, limit ${limit}%`;
 		case RiskRuleKind.DailyLoss:
 			return `Loss today is ${money(actual)}, limit ${money(limit)}`;
 		case RiskRuleKind.DailyTradeCount:
@@ -86,10 +102,13 @@ export function keptRulesText(outcomes: RuleResult[]) {
 	return `${isAll ? "All" : "The other"} ${kept} rules are fine.`;
 }
 
-export const logButtonText = (brokenCount: number) =>
-	brokenCount
-		? `Log anyway, breaks ${plural(brokenCount, "rule")}`
-		: "Log trade";
+/** The count is the one that the server stores, so a sum with open trades gets its own words. */
+export function logButtonText(broken: PreviewResult[]) {
+	if (!broken.length) return "Log trade";
+	if (broken.some(isOverOnlyTogether))
+		return `Log anyway, over your ${broken.length === 1 ? "limit" : "limits"}`;
+	return `Log anyway, breaks ${plural(broken.length, "rule")}`;
+}
 
 export const setOutcomes = (outcomes: RuleResult[]) =>
 	outcomes.filter((result) => result.outcome !== RuleOutcome.NotSet);
