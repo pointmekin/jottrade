@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAccounts } from "@/hooks/use-accounts";
 import { FIND_TEXT_LIMIT, type FoundTrades } from "@/lib/find-trades";
 import { QueryKey } from "@/lib/query-keys";
@@ -35,6 +35,12 @@ export function useFindTrades(input: string) {
 	}, [text]);
 
 	const accountId = activeAccount?.id;
+	const onAccountLoaded = useRef<(id: number | undefined) => void>(undefined);
+	useEffect(() => {
+		if (isLoading) return;
+		onAccountLoaded.current?.(accountId);
+		onAccountLoaded.current = undefined;
+	}, [accountId, isLoading]);
 	const isSearch = text.length > 0 && text.length <= FIND_TEXT_LIMIT;
 	const query = useQuery({
 		...findQuery(accountId ?? 0, settledText),
@@ -62,10 +68,16 @@ export function useFindTrades(input: string) {
 		found: status === FindStatus.Idle ? undefined : query.data,
 		accountName: activeAccount?.name,
 		retry: () => void query.refetch(),
-		/** The results for the text as it is now, without the pause for typing. */
-		load: async () =>
-			accountId === undefined
+		/** The results for the text as it is now, without the pause for typing. Waits for the accounts when they still load. */
+		load: async () => {
+			const id = isLoading
+				? await new Promise<number | undefined>((resolve) => {
+						onAccountLoaded.current = resolve;
+					})
+				: accountId;
+			return id === undefined
 				? undefined
-				: queryClient.fetchQuery(findQuery(accountId, text)),
+				: queryClient.fetchQuery(findQuery(id, text));
+		},
 	};
 }

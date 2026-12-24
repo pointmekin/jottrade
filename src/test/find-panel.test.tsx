@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
 	extract: vi.fn(),
 	find: vi.fn(),
 	account: { id: 7, name: "Main", currency: "USD" } as object | undefined,
+	isLoading: false,
 }));
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mocks.navigate,
@@ -43,7 +44,10 @@ vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
 }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ activeAccount: mocks.account, isLoading: false }),
+	useAccounts: () => ({
+		activeAccount: mocks.account,
+		isLoading: mocks.isLoading,
+	}),
 }));
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: mocks.extract,
@@ -72,6 +76,7 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.resetAllMocks();
+	mocks.isLoading = false;
 	mocks.account = { id: 7, name: "Main", currency: "USD" };
 });
 
@@ -283,6 +288,27 @@ describe("Enter: find or log", () => {
 			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/calendar" }),
 		);
 	});
+
+	it.each([
+		["opens the first trade", { id: 7 }, TRADE_9],
+		["does nothing without an account", undefined, undefined],
+	])(
+		"keeps an Enter from before the accounts are there: %s",
+		async (_, account, page) => {
+			mocks.find.mockResolvedValue(GOLD);
+			mocks.account = undefined;
+			mocks.isLoading = true;
+			openPalette("xau 2");
+			press("Enter");
+			expect(mocks.find).not.toHaveBeenCalled();
+
+			// The panel renders again after the pause for typing, now with the accounts.
+			mocks.account = account;
+			mocks.isLoading = false;
+			await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+			expect(mocks.navigate.mock.calls).toEqual(page ? [[page]] : []);
+		},
+	);
 
 	it("forgets Enter when the text changes before the answer", async () => {
 		let answer: (found: FoundTrades) => void = () => {};
