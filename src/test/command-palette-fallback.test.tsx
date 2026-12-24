@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/react";
-import { useState } from "react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { CommandPalette } from "@/components/command-palette/command-palette";
+import { openPalette, stubListLayout } from "./find-panel-fixture";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
@@ -24,6 +17,10 @@ vi.mock("@/components/theme-provider", () => ({
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
 }));
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ activeAccount: undefined, isLoading: false }),
+}));
+vi.mock("@/server/findActions", () => ({ findTrades: vi.fn() }));
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: mocks.extract,
 }));
@@ -32,31 +29,13 @@ vi.mock("@/components/command-palette/command-preview", () => ({
 		<div>Review before saving{warning ? `: ${warning}` : ""}</div>
 	),
 }));
-beforeAll(() => {
-	vi.stubGlobal(
-		"ResizeObserver",
-		class {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		},
-	);
-	HTMLElement.prototype.scrollIntoView = vi.fn();
-});
+beforeAll(stubListLayout);
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 });
 
-function open(query: string) {
-	function Harness() {
-		const [isOpen, setOpen] = useState(false);
-		return <CommandPalette open={isOpen} onOpenChange={setOpen} />;
-	}
-	render(<Harness />);
-	fireEvent.keyDown(document, { key: "k", metaKey: true });
-	fireEvent.change(screen.getByRole("combobox"), { target: { value: query } });
-}
+const open = (query: string) => openPalette(query);
 const fallback = () => screen.queryByText("Interpret with Gemini");
 
 describe("Gemini fallback", () => {
@@ -116,7 +95,7 @@ describe("Gemini fallback", () => {
 			target: { value: "journal" },
 		});
 		expect(screen.queryByRole("alert")).toBeNull();
-		expect(screen.getByText("Trades")).toBeTruthy();
+		expect(screen.getByText("Go to Trades")).toBeTruthy();
 	});
 
 	it("reports an unsupported intent instead of saving", async () => {
@@ -126,7 +105,7 @@ describe("Gemini fallback", () => {
 
 		await waitFor(() =>
 			expect(screen.getByRole("alert").textContent).toMatch(
-				/did not match a supported command/,
+				/found no page or action/,
 			),
 		);
 		expect(screen.queryByText(/Review before saving/)).toBeNull();

@@ -169,4 +169,32 @@ describe("local commands", () => {
 			0.9,
 		);
 	});
+	it.each([
+		"short gold 4550 0.01 lot",
+		"buy eurusd 1.17",
+		"log short gold",
+		"log trade",
+		"deposit 1000",
+		"journal",
+		"dark mode",
+	])("reads %s as a complete command", (query) => {
+		expect(matchCommands(query)[0]?.isComplete).toBe(true);
+	});
+	it.each([
+		"short gold",
+		"long",
+		"buy the dip",
+		"short gold 4550 rejected twice",
+		"deposit",
+		"dark",
+		"gold",
+		"jour",
+	])("leaves %s to the search", (query) => {
+		expect(matchCommands(query).some((command) => command.isComplete)).toBe(
+			false,
+		);
+	});
+	it("offers no page for letters that only happen to be in order", () => {
+		expect(matchCommands("gold")).toEqual([]);
+	});
 });

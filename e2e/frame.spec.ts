@@ -91,9 +91,7 @@ test("N opens Log trade from a page, and focus goes back to its button", async (
 	await expect(logTrade).toBeFocused();
 
 	await page.keyboard.press("ControlOrMeta+k");
-	await expect(
-		page.getByRole("dialog", { name: "JotTrade commands" }),
-	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Find or ask" })).toBeVisible();
 	await page.keyboard.press("n");
 	await expect(form).toBeHidden();
 });

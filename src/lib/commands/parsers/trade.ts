@@ -117,6 +117,23 @@ function readUnlabelledPrices(rest: string, params: TradeParams): TradeParams {
 	return params;
 }
 
+const SAYS_LOG = /^(?:please\s+)?log\s/i;
+
+/**
+ * "short gold" can also be a search for short gold trades. It is a trade to log
+ * only with "log" in front, or with a price or a size and no unknown words.
+ */
+function isTradeToLog(query: string, params: TradeParams, rest: string) {
+	if (SAYS_LOG.test(query.trim())) return true;
+	const hasNumber = Boolean(
+		params.entryPrice ||
+			params.quantity ||
+			params.targetPrice ||
+			params.initialStopPrice,
+	);
+	return Boolean(params.symbol) && hasNumber && !rest;
+}
+
 export function parseTrade(query: string): CommandCandidate | null {
 	const corrected = correctTypos(query.trim().replace(leadIn, ""), vocabulary);
 	const action = /^(buy|sell|long|short)\b\s*([a-z][a-z0-9./_-]*)?/i.exec(
@@ -164,6 +181,7 @@ export function parseTrade(query: string): CommandCandidate | null {
 			),
 		intent: { type: IntentType.Trade, params },
 		confidence: valid ? 0.95 : 0.75,
+		isComplete: isTradeToLog(query, params, rest),
 		...(rest
 			? {
 					warning:

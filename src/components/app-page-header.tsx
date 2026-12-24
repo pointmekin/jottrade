@@ -21,7 +21,7 @@ export function AppPageHeader({
 	filters,
 	isLogTradeOpen,
 }: AppPageHeaderProps) {
-	const openCommands = useCommandPaletteStore((state) => state.setIsOpen);
+	const openFind = useCommandPaletteStore((state) => state.setIsOpen);
 	return (
 		<header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-2 bg-background px-4 md:flex-nowrap md:pr-6 md:pl-7">
 			{back && (
@@ -46,9 +46,9 @@ export function AppPageHeader({
 				<Button
 					variant="ghost"
 					size="icon"
-					aria-label="Open commands"
+					aria-label="Find or ask"
 					className="size-10 md:hidden"
-					onClick={() => openCommands(true)}
+					onClick={() => openFind(true)}
 				>
 					<Search />
 				</Button>

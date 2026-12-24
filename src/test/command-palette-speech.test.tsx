@@ -3,13 +3,11 @@ import {
 	act,
 	cleanup,
 	fireEvent,
-	render,
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { CommandPalette } from "@/components/command-palette/command-palette";
+import { openPalette, stubListLayout } from "./find-panel-fixture";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
@@ -25,6 +23,10 @@ vi.mock("@/components/theme-provider", () => ({
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
 }));
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ activeAccount: undefined, isLoading: false }),
+}));
+vi.mock("@/server/findActions", () => ({ findTrades: vi.fn() }));
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: mocks.extract,
 }));
@@ -79,17 +81,7 @@ function say(entries: { transcript: string; isFinal: boolean }[]) {
 	act(() => latest().onresult?.(results(entries)));
 }
 
-beforeAll(() => {
-	vi.stubGlobal(
-		"ResizeObserver",
-		class {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		},
-	);
-	HTMLElement.prototype.scrollIntoView = vi.fn();
-});
+beforeAll(stubListLayout);
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
@@ -107,18 +99,8 @@ function support(key: "SpeechRecognition" | "webkitSpeechRecognition") {
 		writable: true,
 	});
 }
-function setup() {
-	const result = { close: () => {} };
-	function Harness() {
-		const [open, setOpen] = useState(false);
-		result.close = () => setOpen(false);
-		return <CommandPalette open={open} onOpenChange={setOpen} />;
-	}
-	const view = render(<Harness />);
-	fireEvent.keyDown(document, { key: "k", metaKey: true });
-	return { ...view, ...result };
-}
-const mic = () => screen.queryByRole("button", { name: "Dictate a command" });
+const setup = () => openPalette();
+const mic = () => screen.queryByRole("button", { name: "Dictate" });
 const stopButton = () => screen.getByRole("button", { name: "Stop dictation" });
 
 describe("palette dictation", () => {
@@ -241,7 +223,7 @@ describe("palette dictation", () => {
 			target: { value: "journal" },
 		});
 		expect(screen.queryByRole("alert")).toBeNull();
-		expect(screen.getByText("Trades")).toBeTruthy();
+		expect(screen.getByText("Go to Trades")).toBeTruthy();
 	});
 
 	it("names the likely cause when the speech service is unreachable", async () => {

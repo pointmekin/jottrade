@@ -272,7 +272,7 @@ export function CommandPreview({
 				)}
 				{hasCurrencyMismatch && (
 					<p role="alert" className="text-sm text-warning">
-						{`The command specifies ${requestedCurrency}. Choose an account in that currency.`}
+						{`You wrote ${requestedCurrency}. Choose an account in that currency.`}
 					</p>
 				)}
 				{error && (

@@ -38,13 +38,10 @@ export const extractCommandIntent = createServerFn({ method: "POST" })
 	.validator(z.object({ command: z.string().trim().min(1) }))
 	.handler(async ({ data }): Promise<ExtractedIntent> => {
 		const apiKey = process.env.GEMINI_API_KEY;
-		if (!apiKey)
-			throw new Error(
-				"Command interpretation is not configured. Use a typed command instead.",
-			);
+		if (!apiKey) throw new Error("Gemini is not set up here. Try other words.");
 		if (data.command.length > MAX_COMMAND_LENGTH)
 			throw new Error(
-				`Shorten the command to ${MAX_COMMAND_LENGTH} characters or fewer.`,
+				`Shorten the text to ${MAX_COMMAND_LENGTH} characters or fewer.`,
 			);
 
 		const response = await fetch(ENDPOINT, {
@@ -64,10 +61,10 @@ export const extractCommandIntent = createServerFn({ method: "POST" })
 			}),
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		}).catch(() => {
-			throw new Error("Could not reach Gemini. Try a typed command instead.");
+			throw new Error("Could not reach Gemini. Try again, or use other words.");
 		});
 		if (!response.ok)
-			throw new Error("Gemini could not read that command. Try typing it.");
+			throw new Error("Gemini could not read that text. Try other words.");
 
 		const body = (await response.json().catch(() => null)) as {
 			output_text?: string;
@@ -78,17 +75,20 @@ export const extractCommandIntent = createServerFn({ method: "POST" })
 			body?.steps
 				?.find((step) => step.type === "model_output")
 				?.content?.find((part) => part.type === "text")?.text;
-		if (!text)
-			throw new Error("Gemini returned no command. Try typing it instead.");
+		if (!text) throw new Error("Gemini returned no answer. Try other words.");
 
 		let json: unknown;
 		try {
 			json = JSON.parse(text);
 		} catch {
-			throw new Error("Gemini returned an unusable command. Try typing it.");
+			throw new Error(
+				"Gemini returned an answer that JotTrade cannot use. Try other words.",
+			);
 		}
 		const parsed = extractedIntentSchema.safeParse(json);
 		if (!parsed.success)
-			throw new Error("Gemini returned an unusable command. Try typing it.");
+			throw new Error(
+				"Gemini returned an answer that JotTrade cannot use. Try other words.",
+			);
 		return parsed.data;
 	});

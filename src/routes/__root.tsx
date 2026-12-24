@@ -69,7 +69,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const location = useLocation();
-	const { isOpen: commandsOpen, setIsOpen: setCommandsOpen } =
+	const { isOpen: isFindOpen, setIsOpen: setIsFindOpen } =
 		useCommandPaletteStore();
 
 	const hideSidebarRoutes = [
@@ -104,10 +104,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						storageKey={THEME_STORAGE_KEY}
 					>
 						{!shouldHideSidebar && (
-							<CommandPalette
-								open={commandsOpen}
-								onOpenChange={setCommandsOpen}
-							/>
+							<CommandPalette open={isFindOpen} onOpenChange={setIsFindOpen} />
 						)}
 						<div
 							className={cn(

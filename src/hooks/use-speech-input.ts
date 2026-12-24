@@ -33,16 +33,16 @@ function recognitionConstructor(): RecognitionConstructor | undefined {
 }
 
 const BLOCKED =
-	"Microphone access is blocked. Allow it in your browser, or type the command.";
+	"Microphone access is blocked. Allow it in your browser, or type instead.";
 const ERRORS: Record<string, string> = {
 	"not-allowed": BLOCKED,
 	"service-not-allowed": BLOCKED,
-	"audio-capture": "No microphone was found. Type the command instead.",
-	"no-speech": "Nothing was heard. Try again, or type the command.",
+	"audio-capture": "No microphone was found. Type instead.",
+	"no-speech": "Nothing was heard. Try again, or type instead.",
 	network:
-		"Your browser could not reach its speech service. Brave, Arc and other non-Chrome browsers often block it. Use Chrome or Safari, or type the command.",
+		"Your browser could not reach its speech service. Brave, Arc and other non-Chrome browsers often block it. Use Chrome or Safari, or type instead.",
 };
-const FAILED = "Dictation failed. Type the command instead.";
+const FAILED = "Dictation failed. Type instead.";
 
 export function useSpeechInput(onTranscript: (text: string) => void) {
 	const [supported, setSupported] = useState(false);

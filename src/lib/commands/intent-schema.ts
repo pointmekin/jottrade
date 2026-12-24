@@ -82,7 +82,7 @@ function navigationCandidate(
 	if (!path) return null;
 	return {
 		id: `nav:${path}`,
-		title: `Go to ${path}`,
+		title: `Go to ${navItems.find((item) => item.url === path)?.title}`,
 		intent: { type: IntentType.Navigation, path },
 		confidence: AI_CONFIDENCE,
 	};
