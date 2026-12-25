@@ -8,6 +8,7 @@ import {
 	type Trade,
 } from "@/lib/trade";
 import { cn } from "@/lib/utils";
+import { MistakeMeanings } from "./mistake-meanings";
 
 /** One mistake per trade. Pressing the chosen one removes it. */
 export function TradeMistakes({
@@ -68,6 +69,11 @@ export function TradeMistakes({
 					</p>
 				)}
 			</fieldset>
+			{hasHint && (
+				<div className="mt-2">
+					<MistakeMeanings />
+				</div>
+			)}
 			{isOffline && (
 				<output className="mt-1 block text-sm text-warning">
 					You are offline. The mistake is not saved yet.

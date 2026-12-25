@@ -103,10 +103,11 @@ export function neighbourStart(
 	rows: ReviewRow[],
 	start: string,
 	direction: 1 | -1,
+	lastDay: string,
 ) {
 	const starts = rows.map((row) => row.start).sort();
-	// Before the period of the list, there can be days that the list does not show.
-	if (start < starts[0]) return undefined;
+	// Outside the period of the list, there can be days that the list does not show.
+	if (start < starts[0] || start > lastDay) return undefined;
 	return direction === 1
 		? starts.find((one) => one > start)
 		: starts.filter((one) => one < start).at(-1);

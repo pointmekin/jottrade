@@ -54,7 +54,10 @@ function stepState(
 	if (step.remainingQty === 0)
 		return `Closed, realized ${money(netPnl ?? step.cumulativeRealizedPnl)}`;
 	// With one entry, the row itself already says the size and the price.
-	if (Number(step.fill.quantity) === step.remainingQty) return null;
+	const isFirstEntry =
+		step.fill.kind === ExecutionKind.Entry &&
+		Number(step.fill.quantity) === step.remainingQty;
+	if (isFirstEntry) return null;
 	const open = `Open ${formatQuantity(step.remainingQty)} ${unit}, average ${formatInstrumentPrice(step.averageEntryPrice, symbol)}`;
 	return step.cumulativeRealizedPnl === 0
 		? open

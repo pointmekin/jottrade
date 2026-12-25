@@ -57,14 +57,14 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 		.getByText("Followed")
 		.click();
 	await check.getByRole("button", { name: "Save check" }).click();
-	await expect(check.getByText("Followed plan")).toBeVisible();
+	await expect(check.getByText("You followed it")).toBeVisible();
 	await page.reload();
 	await expect(
 		page.getByRole("button", {
-			name: "Did you follow your strategy? 1 of 1 met",
+			name: "Did you follow your strategy? 1 of 1 followed",
 		}),
 	).toBeVisible();
-	await expect(check.getByText("Followed plan")).toBeVisible();
+	await expect(check.getByText("You followed it")).toBeVisible();
 	await expect(check.getByText(/1 of 1 followed/)).toBeVisible();
 
 	await open(page, "/insights/strategies");
@@ -78,11 +78,11 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await open(page, tradeUrl);
 	await expect(
 		page.getByRole("button", {
-			name: "Did you follow your strategy? 1 of 1 met, old playbook",
+			name: "Did you follow your strategy? 1 of 1 followed, old rules",
 		}),
 	).toBeVisible();
 	await expect(
-		check.getByText(`Checked against ${STRATEGY} v1. The playbook is now v2.`),
+		check.getByText(`Checked against ${STRATEGY} v1. The rules are now v2.`),
 	).toBeVisible();
 	await expect(check.getByText(OLD_RULE)).toBeVisible();
 	await expect(check.getByText(NEW_RULE)).toHaveCount(0);

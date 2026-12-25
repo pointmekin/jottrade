@@ -212,12 +212,19 @@ describe("the arrows", () => {
 		netPnl: 1,
 		isDue: false,
 	}));
+	const lastDay = "2026-10-20";
+
+	it("go one day at a time after the end of the period", () => {
+		expect(neighbourStart(rows, "2026-10-20", -1, lastDay)).toBe("2026-10-14");
+		expect(neighbourStart(rows, "2026-10-21", -1, lastDay)).toBeUndefined();
+	});
+
 	it("go to the nearest day of the list, and stop at its ends", () => {
-		expect(neighbourStart(rows, "2026-09-28", 1)).toBe("2026-10-14");
-		expect(neighbourStart(rows, "2026-10-14", -1)).toBe("2026-09-28");
-		expect(neighbourStart(rows, "2026-10-01", -1)).toBe("2026-09-28");
-		expect(neighbourStart(rows, "2026-10-14", 1)).toBeUndefined();
-		expect(neighbourStart(rows, "2026-08-03", 1)).toBeUndefined();
-		expect(neighbourStart([], "2026-08-03", 1)).toBeUndefined();
+		expect(neighbourStart(rows, "2026-09-28", 1, lastDay)).toBe("2026-10-14");
+		expect(neighbourStart(rows, "2026-10-14", -1, lastDay)).toBe("2026-09-28");
+		expect(neighbourStart(rows, "2026-10-01", -1, lastDay)).toBe("2026-09-28");
+		expect(neighbourStart(rows, "2026-10-14", 1, lastDay)).toBeUndefined();
+		expect(neighbourStart(rows, "2026-08-03", 1, lastDay)).toBeUndefined();
+		expect(neighbourStart([], "2026-08-03", 1, lastDay)).toBeUndefined();
 	});
 });

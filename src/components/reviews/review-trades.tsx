@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { MistakeMeanings } from "@/components/journal/mistake-meanings";
 import { TradeChart } from "@/components/journal/trade-chart";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradeReviewAnnotation } from "@/components/journal/trade-review-annotation";
@@ -240,6 +241,7 @@ export function ReviewTrades({
 						what each mistake costs you.
 					</p>
 				)}
+				{!isComplete && <MistakeMeanings />}
 			</div>
 			<ul className="space-y-3">
 				{ordered.slice(0, shown).map((trade) => {

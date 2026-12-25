@@ -98,11 +98,9 @@ export async function writePlaybookCheck(
 		data.id,
 	);
 	if (!strategy)
-		throw new Error(
-			"Assign a strategy to check this trade against its playbook.",
-		);
+		throw new Error("Assign a strategy to check this trade against its rules.");
 	if (strategy.criteriaVersion !== data.criteriaVersion)
-		throw new Error("The playbook changed. Reload.");
+		throw new Error("The rules of the strategy changed. Reload.");
 	const check = buildPlaybookCheck(strategy, data.results, new Date());
 	const rows = await db.batch([
 		lockPortfolio(userId, data.portfolioId),

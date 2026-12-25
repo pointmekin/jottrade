@@ -25,7 +25,7 @@ export function useReviewList(
 		tradingDay(new Date(), clock),
 		clock,
 	);
-	return useQuery({
+	const query = useQuery({
 		queryKey: [QueryKey.ReviewList, userId, portfolioId, kind, from, to],
 		queryFn: () =>
 			getReviewList({
@@ -33,6 +33,7 @@ export function useReviewList(
 			}),
 		enabled: isEnabled && !!userId && portfolioId !== undefined,
 	});
+	return { query, lastDay: to };
 }
 
-export type ReviewListQuery = ReturnType<typeof useReviewList>;
+export type ReviewListQuery = ReturnType<typeof useReviewList>["query"];
