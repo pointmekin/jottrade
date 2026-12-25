@@ -64,7 +64,8 @@ export function transportPool(
 	return pool;
 }
 
-export async function resetIntegrationDatabase(pool: Pool) {
+/** An empty database with every migration in `drizzle/`. */
+export async function resetSchema(pool: Pool) {
 	await pool.query("drop schema public cascade; create schema public");
 	// Historical 0001 drops a pre-Drizzle table that is absent from 0000.
 	await pool.query("create table todos(id integer)");
@@ -73,6 +74,10 @@ export async function resetIntegrationDatabase(pool: Pool) {
 		.filter((name) => name.endsWith(".sql"))
 		.sort())
 		await pool.query(readFileSync(new URL(file, directory), "utf8"));
+}
+
+export async function resetIntegrationDatabase(pool: Pool) {
+	await resetSchema(pool);
 	await pool.query(`
 insert into "user"(id,name,email) values('fixture-user','Fixture','fixture@example.invalid'),('other-user','Other','other@example.invalid');
 insert into portfolios(id,user_id,name,currency,review_timezone) values(1,'fixture-user','A','USD','UTC'),(2,'fixture-user','B','USD','Asia/Bangkok'),(3,'other-user','Other','USD','UTC');
