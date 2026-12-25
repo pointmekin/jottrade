@@ -2,7 +2,11 @@ import { and, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { BrokerConnection } from "@/db/broker-connections";
 import { dealIdOf, markDealsProcessed } from "@/db/broker-deals";
-import { applyImportPlan, createImportBatch } from "@/db/import-batches";
+import {
+	applyImportPlan,
+	createImportBatch,
+	requireImportBatch,
+} from "@/db/import-batches";
 import { loadBrokerMatches } from "@/db/import-records";
 import { importBatches } from "@/db/schema";
 import { BROKER_INFO } from "@/lib/broker";
@@ -102,13 +106,18 @@ async function applyRows(
 			await batchValues(connection, currency, kind, rows),
 		);
 		try {
-			const receipt = await applyImportPlan(
+			await applyImportPlan(
 				connection.userId,
 				batch,
 				plan,
 				summarizeImport(rows, plan),
 			);
-			await saveOpeningRisk(receipt, plan, contracts, connection.userId);
+			await saveOpeningRisk(
+				await requireImportBatch(connection.userId, batch.id),
+				plan,
+				contracts,
+				connection.userId,
+			);
 		} catch (error) {
 			// A batch that did not apply is not a review. The next sync makes it again.
 			await db

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { loadTradeChecks } from "@/db/account-history";
+import { loadTradeChecks, withNotes } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
 import {
 	type ClosedTrade,
@@ -67,6 +67,10 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 			loadClosedScope(context.userId, data),
 			loadStrategyNames(context.userId),
 		]);
+		const [best, worst] = await Promise.all([
+			withNotes(context.userId, bestTrades(closed, EXTREMES)),
+			withNotes(context.userId, worstTrades(closed, EXTREMES)),
+		]);
 		return {
 			closedTrades: closed.length,
 			withR: closed.filter((trade) => trade.r !== null).length,
@@ -113,8 +117,8 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 				winners: computeAvgHoldTime(closed.filter((t) => t.netPnl > 0)),
 				losers: computeAvgHoldTime(closed.filter((t) => t.netPnl < 0)),
 			},
-			best: bestTrades(closed, EXTREMES).map(toListedTrade),
-			worst: worstTrades(closed, EXTREMES).map(toListedTrade),
+			best: best.map(toListedTrade),
+			worst: worst.map(toListedTrade),
 		};
 	});
 

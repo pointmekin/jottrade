@@ -42,6 +42,25 @@ export function accountDay(
 	return sql<string>`case ${trades}.${sql.identifier("portfolio_id")} ${cases} end`;
 }
 
+/** No time zone is or was this far from UTC. The largest offset is 15:56 (Manila before 1845). */
+const OFFSET_LIMIT_HOURS = 16;
+
+/**
+ * True for each timestamp on these trading days, and for some just outside them.
+ * It needs no time zone rules, so it cannot leave out a row that `tradingDay` keeps.
+ * Use it to load fewer rows, and let `tradingDay` make the decision.
+ */
+export function nearTradingDays(
+	column: SQLWrapper,
+	days: { from: string; toExclusive: string },
+	{ dayEndsAt }: DayClock,
+) {
+	const start = dayStartHour(dayEndsAt);
+	const bound = (day: string, hours: number) =>
+		sql`${day}::timestamp + make_interval(hours => ${hours}::int)`;
+	return sql`(${column} >= ${bound(days.from, start - OFFSET_LIMIT_HOURS)} and ${column} < ${bound(days.toExclusive, start + OFFSET_LIMIT_HOURS)})`;
+}
+
 /** 0 is Sunday, the same as `tradingWeekday`. */
 export const zonedWeekday = (column: SQLWrapper, clock: DayClock) =>
 	sql`extract(dow from ${dayTime(column, clock)})`;

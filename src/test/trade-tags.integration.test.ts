@@ -20,6 +20,7 @@ import {
 import { getTrades } from "@/server/getTrades";
 import {
 	commitImport,
+	getImportBatch,
 	stageImport,
 	undoImportBatch,
 } from "@/server/importActions";
@@ -403,7 +404,10 @@ describe.skipIf(!url)("trade tags on migrated PostgreSQL", () => {
 		await bulk([id], { action: BulkTradeAction.AddTags, tagIds: [tag] });
 		const undone = await undoImportBatch({ data: { batchId: committed.id } });
 		expect(undone.state).toBe("partially-undone");
-		expect(undone.outcomes[0].undoState).toBe("protected");
+		expect(
+			(await getImportBatch({ data: { batchId: committed.id } })).outcomes[0]
+				.undoState,
+		).toBe("protected");
 		expect(await tagLinks()).toEqual([{ trade_id: id, tag_id: tag }]);
 	});
 });

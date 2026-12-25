@@ -1,4 +1,15 @@
-import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	exists,
+	getTableColumns,
+	gt,
+	inArray,
+	or,
+	type SQLWrapper,
+	sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
 	EMPTY_REVIEW_FIELDS,
@@ -32,7 +43,8 @@ import {
 	tradeExecutions,
 	trades,
 } from "./schema";
-import { positionRow } from "./trade-filter";
+import { positionRow, tradeScopeDate } from "./trade-filter";
+import { nearTradingDays } from "./trading-day-sql";
 
 type StoredExecution = typeof tradeExecutions.$inferSelect;
 async function fillsByTrade(userId: string, tradeIds: number[]) {
@@ -94,6 +106,27 @@ export async function loadReviewSources(
 	portfolioId: number,
 	window: ReviewWindow,
 ) {
+	const nearWindow = (column: SQLWrapper) =>
+		nearTradingDays(
+			column,
+			{ from: window.periodStart, toExclusive: window.periodEndExclusive },
+			reviewClock(window),
+		);
+	const hasFillNearWindow = and(
+		gt(trades.executionCount, 0),
+		exists(
+			db
+				.select({ id: tradeExecutions.id })
+				.from(tradeExecutions)
+				.where(
+					and(
+						eq(tradeExecutions.tradeId, trades.id),
+						eq(tradeExecutions.userId, userId),
+						nearWindow(tradeExecutions.executedAt),
+					),
+				),
+		),
+	);
 	const [tradeRows, flowRows] = await Promise.all([
 		db
 			.select({
@@ -106,6 +139,7 @@ export async function loadReviewSources(
 					positionRow,
 					eq(trades.userId, userId),
 					eq(trades.portfolioId, portfolioId),
+					or(nearWindow(tradeScopeDate), hasFillNearWindow),
 				),
 			)
 			.orderBy(trades.id),
@@ -119,6 +153,7 @@ export async function loadReviewSources(
 				and(
 					eq(cashFlows.userId, userId),
 					eq(cashFlows.portfolioId, portfolioId),
+					nearWindow(cashFlows.occurredAt),
 				),
 			)
 			.orderBy(cashFlows.id),

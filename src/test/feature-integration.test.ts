@@ -15,6 +15,7 @@ import { TradeSide } from "@/lib/trade";
 import { saveTradeImage } from "@/server/imageActions";
 import {
 	commitImport,
+	getImportBatch,
 	stageImport,
 	undoImportBatch,
 } from "@/server/importActions";
@@ -211,7 +212,10 @@ describe.skipIf(!integrationUrl)(
 			});
 			const undone = await undoImportBatch({ data: { batchId: first.id } });
 			expect(undone.state).toBe("partially-undone");
-			expect(undone.outcomes[0].undoState).toBe("protected");
+			expect(
+				(await getImportBatch({ data: { batchId: first.id } })).outcomes[0]
+					.undoState,
+			).toBe("protected");
 			row = await trade();
 			expect(row.notes).toBe("lesson");
 			expect(Number(row.initial_risk_amount)).toBeCloseTo(50);

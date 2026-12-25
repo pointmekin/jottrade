@@ -12,7 +12,41 @@ type ExportContext = {
 	strategyNames: ReadonlyMap<number, string>;
 };
 
-type ExportTrade = Trade & { portfolioId: number };
+/** Every field that a column reads. All are required, so a query that misses one does not compile. */
+export type ExportTrade = Required<
+	Pick<
+		Trade,
+		| "id"
+		| "portfolioId"
+		| "symbol"
+		| "side"
+		| "status"
+		| "entryDate"
+		| "exitDate"
+		| "entryPrice"
+		| "exitPrice"
+		| "quantity"
+		| "fees"
+		| "netPnl"
+		| "returnPercent"
+		| "initialStopPrice"
+		| "initialTargetPrice"
+		| "initialRiskAmount"
+		| "initialRiskPercent"
+		| "setupId"
+		| "confidence"
+		| "mistake"
+		| "tags"
+		| "notes"
+		| "reviewedAt"
+		| "brokerSource"
+		| "brokerTicket"
+		| "brokerProfit"
+		| "brokerCommission"
+		| "brokerSwap"
+		| "screenshots"
+	>
+>;
 
 type Column = {
 	header: string;
@@ -69,7 +103,7 @@ export const TRADE_CSV_COLUMNS: readonly Column[] = [
 	}),
 	raw("confidence", (trade) => trade.confidence),
 	text("mistake", (trade) => trade.mistake),
-	text("tags", (trade) => trade.tags?.map((tag) => tag.name).join("; ")),
+	text("tags", (trade) => trade.tags.map((tag) => tag.name).join("; ")),
 	text("notes", (trade) => trade.notes),
 	raw("reviewed_at_utc", (trade) => iso(trade.reviewedAt)),
 	text("broker_source", (trade) => trade.brokerSource),

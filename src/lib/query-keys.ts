@@ -118,6 +118,55 @@ function invalidate(queryClient: QueryClient, keys: QueryKey[]) {
 export const invalidateTradeQueries = (queryClient: QueryClient) =>
 	invalidate(queryClient, TRADE_DEPENDENT_KEYS);
 
+/** They show the note, or hold the edit revision that a saved note raises and the next edit must send. */
+const NOTE_DEPENDENT_KEYS = new Set<QueryKey>([
+	QueryKey.Trade,
+	QueryKey.PositionExecutions,
+	QueryKey.PlaybookCheck,
+	QueryKey.ReviewPeriod,
+]);
+
+type NotedTrade = { id: number; notes?: string | null };
+type NotedList = {
+	trades: (NotedTrade & { annotationRevision?: number })[];
+};
+
+/**
+ * Shows a saved note without reading each number of the page again, because a note changes no number.
+ * The other reads become old, so each one runs when its page opens or the window gets the focus.
+ */
+export function showSavedNote(
+	queryClient: QueryClient,
+	saved: { tradeId: number; notes: string; revision: number },
+) {
+	const { tradeId, notes, revision } = saved;
+	const lists = { queryKey: [QueryKey.Trades] };
+	// A list that loads now can bring the text from before this save.
+	const isListLoading = queryClient.isFetching(lists) > 0;
+	queryClient.setQueriesData<NotedList>(
+		lists,
+		(list) =>
+			list && {
+				...list,
+				trades: list.trades.map((trade) =>
+					// The answer of an older save can arrive after the answer of a newer one.
+					trade.id === tradeId && (trade.annotationRevision ?? 0) < revision
+						? { ...trade, notes, annotationRevision: revision }
+						: trade,
+				),
+			},
+	);
+	for (const key of TRADE_DEPENDENT_KEYS) {
+		const isRead =
+			NOTE_DEPENDENT_KEYS.has(key) ||
+			(key === QueryKey.Trades && isListLoading);
+		void queryClient.invalidateQueries({
+			queryKey: [key],
+			refetchType: isRead ? "active" : "none",
+		});
+	}
+}
+
 export const invalidateAccountEntryQueries = (queryClient: QueryClient) =>
 	invalidate(queryClient, ACCOUNT_ENTRY_DEPENDENT_KEYS);
 

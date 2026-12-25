@@ -21,6 +21,12 @@ const isNear = (a: string | null, b: string | null, tolerance: number) =>
 	a !== null &&
 	b !== null &&
 	Math.abs(Date.parse(a) - Date.parse(b)) <= tolerance;
+const entryMinute = (time: string) => Math.floor(Date.parse(time) / MINUTE_MS);
+/** Two times that are one minute apart or less are in the same minute or in adjacent minutes. */
+export const minutesNear = (time: string) => {
+	const minute = entryMinute(time);
+	return [minute - 1, minute, minute + 1];
+};
 const isEqual = (a: string | null, b: string | null) =>
 	a !== null && b !== null && subtractImportMoney(a, b) === "0";
 
@@ -129,6 +135,23 @@ function target(
 	};
 }
 
+/** Finds the records that a synced row can match, without a look at every trade for every row. */
+function nearbyRecords(records: ExistingImportRecord[]) {
+	const byMinute = new Map<number, ExistingImportRecord[]>();
+	for (const item of records) {
+		if (item.snapshot.kind !== ImportKind.Trades) continue;
+		for (const minute of minutesNear(item.snapshot.entryDate)) {
+			const group = byMinute.get(minute);
+			if (group) group.push(item);
+			else byMinute.set(minute, [item]);
+		}
+	}
+	return (source: BrokerRecord) =>
+		source.kind === ImportKind.Trades
+			? (byMinute.get(entryMinute(source.entryDate)) ?? [])
+			: records;
+}
+
 /**
  * Decides what each synced row does to the journal. The deal ID identifies a
  * row, so a repeated sync changes nothing. A row that looks like a CSV or
@@ -145,6 +168,7 @@ export function matchBrokerRows(
 	const manual = existing.filter(
 		({ snapshot }) => !isSyncSource(snapshot.brokerSource),
 	);
+	const nearby = nearbyRecords(manual);
 	const openTrades = new Map(
 		existing
 			.filter(isSyncedOpenTrade)
@@ -170,7 +194,7 @@ export function matchBrokerRows(
 				openTrade,
 			);
 
-		const likely = manual.filter(
+		const likely = nearby(record).filter(
 			(item) => !taken.has(item.id) && isLikelySame(record, item.snapshot),
 		);
 		const same = likely.find((item) =>
