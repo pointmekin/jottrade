@@ -112,7 +112,7 @@ The code is in `src/lib/habits.ts` and `src/lib/insights.ts`. Every group counts
 |---|---|---|
 | Price return | signed (exit − entry) ÷ entry × 100 | Stored as `return_percent` for imported and manual trades. Shown in the journal. |
 | Notional return | net P&L ÷ entry notional in account currency × 100 | Not shown. Manual trades stored it before issue #8. |
-| Account return | net P&L ÷ account balance at entry × 100 | Calculated on request by `computeAccountReturn`. Shown on the trade page. |
+| Account return | net P&L ÷ account balance at entry × 100 | Calculated on request by `computeAccountReturn`. The database adds up the balance (`src/db/balance-at-entry.ts`). Shown on the trade page. |
 
 "Signed" means the sign flips for a short, so a profitable short has a positive price return. Price return ignores fees, leverage, swaps and currency conversion.
 

@@ -1,10 +1,4 @@
-import {
-	type CashFlow,
-	type EquityPoint,
-	realizedAt,
-	summarizeTrades,
-	type TradeRecord,
-} from "./analytics";
+import { type EquityPoint, realizedAt, type TradeRecord } from "./analytics";
 import { roundCents } from "./currency";
 import { isWeekdayKey, nextDayKey } from "./date";
 import { TradeStatus } from "./trade";
@@ -134,16 +128,9 @@ export function computeAvgHoldTime(trades: TradeRecord[]): number | null {
 
 /** The balance at entry is every cash flow and closed trade realized before the entry time. */
 export function computeAccountReturn(
-	trade: TradeRecord,
-	records: TradeRecord[],
-	cashFlows: CashFlow[],
+	trade: Pick<TradeRecord, "status" | "netPnl">,
+	balanceAtEntry: number,
 ): AccountReturn {
-	const beforeEntry = {
-		from: null,
-		to: new Date(trade.entryDate.getTime() - 1),
-	};
-	const balanceAtEntry = summarizeTrades(records, cashFlows, beforeEntry).stats
-		.totalBalance;
 	const isAvailable = trade.status === TradeStatus.Closed && balanceAtEntry > 0;
 	return {
 		percent: isAvailable ? (trade.netPnl / balanceAtEntry) * 100 : null,

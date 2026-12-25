@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { loadAccountHistory } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
+import { loadBalanceAtEntry } from "@/db/balance-at-entry";
 import { readFloatingResults } from "@/db/position-prices";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
 import { listOf, tradeOrder } from "@/db/trade-filter";
@@ -186,33 +186,30 @@ export const getTradeById = createServerFn({ method: "GET" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const { portfolioId } = data;
-		const isGroup = isAccountGroup(portfolioId);
-		const [[trade], known] = await Promise.all([
+		const [[trade], tagsByTrade, balanceAtEntry] = await Promise.all([
 			db
 				.select()
 				.from(trades)
 				.where(
 					and(
 						eq(trades.id, data.id),
-						isGroup ? undefined : eq(trades.portfolioId, portfolioId),
+						isAccountGroup(portfolioId)
+							? undefined
+							: eq(trades.portfolioId, portfolioId),
 						eq(trades.userId, userId),
 					),
 				),
-			isGroup ? undefined : loadAccountHistory(userId, portfolioId),
+			loadTagsByTrade(userId, [data.id]),
+			loadBalanceAtEntry(userId, data.id),
 		]);
 		if (!trade) return null;
-		const [history, tagsByTrade] = await Promise.all([
-			known ?? loadAccountHistory(userId, trade.portfolioId),
-			loadTagsByTrade(userId, [trade.id]),
-		]);
 
 		return {
 			...trade,
 			tags: tagsByTrade.get(trade.id) ?? [],
 			accountReturn: computeAccountReturn(
 				{ ...trade, netPnl: Number(trade.netPnl ?? 0) },
-				history.trades,
-				history.cashFlows,
+				balanceAtEntry,
 			),
 		};
 	});
