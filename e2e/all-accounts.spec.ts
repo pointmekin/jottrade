@@ -221,11 +221,13 @@ test.describe("on a phone of 320 px", () => {
 		await open(page, "/trades?period=all");
 		await accountButton(page, /^Account: |^Averylong/).click();
 		await page.getByRole("menuitem", { name: /^All accounts/ }).click();
-		const result = page.getByText("-$30.00").first();
-		await expect(result).toBeInViewport({ ratio: 1 });
+		const row = tradeRow(page, "NYC");
+		await expect(row.getByText("-$30.00")).toBeInViewport({ ratio: 1 });
 		await expect(
-			page.getByText("A challenge account with a very long name 2026").last(),
-		).toBeVisible();
+			row
+				.getByText("A challenge account with a very long name 2026")
+				.filter({ visible: true }),
+		).toBeInViewport({ ratio: 1 });
 		for (const path of ["/home", "/trades", "/calendar", "/insights"]) {
 			await open(page, `${path}?period=all`);
 			await expect(counted(page)).toBeVisible();
