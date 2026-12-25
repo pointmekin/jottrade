@@ -315,6 +315,25 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		});
 	});
 
+	it("keeps the old candles when Exness has no quotes for a moment", async () => {
+		const { trades, connectionId } = await connect();
+		const open = trades[2];
+		const first = await readChart(open.id);
+		await setRow(open.id, { expiresAt: ago(1) });
+		await endRest(connectionId);
+		account.candleFailure = { status: 503, name: "MARKET_NO_QUOTES" };
+		const old = { readAt: first.readAt, candles: first.candles };
+		expect(await readChart(open.id)).toMatchObject(old);
+		const stored = await row(open.id);
+		expect(stored.candles).toEqual(first.candles);
+		expect(stored.claimedAt).toBeNull();
+		expect(stored.expiresAt?.getTime()).toBeGreaterThan(Date.now());
+		const sent = requests().length;
+		await endRest(connectionId);
+		expect(await readChart(open.id)).toMatchObject(old);
+		expect(requests()).toHaveLength(sent);
+	});
+
 	it("reads the candles again when they belong to other values of the trade", async () => {
 		const { trades, connectionId } = await connect();
 		const first = await readChart(trades[0].id);
