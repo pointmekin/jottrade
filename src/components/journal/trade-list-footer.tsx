@@ -4,14 +4,22 @@ import type { TradeListData } from "@/hooks/use-trade-list";
 import { formatMoney } from "@/lib/currency";
 import { plural } from "@/lib/risk-rule-format";
 
+type PagesProps = Pick<TradeListData, "total" | "page" | "pageSize"> & {
+	/** The page of the address. It is not `page` while its rows load. */
+	askedPage: number;
+	onPageChange: (page: number) => void;
+	/** The pointer or the focus is on the button of this page. */
+	onPageIntent: (page: number) => void;
+};
+
 export function ListPages({
 	total,
 	page,
 	pageSize,
+	askedPage,
 	onPageChange,
-}: Pick<TradeListData, "total" | "page" | "pageSize"> & {
-	onPageChange: (page: number) => void;
-}) {
+	onPageIntent,
+}: PagesProps) {
 	const lastPage = Math.ceil(total / pageSize);
 	if (lastPage <= 1) return null;
 	return (
@@ -20,8 +28,8 @@ export function ListPages({
 				variant="ghost"
 				size="icon"
 				aria-label="Previous page"
-				disabled={page <= 1}
-				onClick={() => onPageChange(page - 1)}
+				disabled={askedPage <= 1}
+				onClick={() => onPageChange(askedPage - 1)}
 			>
 				<ChevronLeft strokeWidth={1.5} />
 			</Button>
@@ -32,8 +40,10 @@ export function ListPages({
 				variant="ghost"
 				size="icon"
 				aria-label="Next page"
-				disabled={page >= lastPage}
-				onClick={() => onPageChange(page + 1)}
+				disabled={askedPage >= lastPage}
+				onPointerEnter={() => onPageIntent(askedPage + 1)}
+				onFocus={() => onPageIntent(askedPage + 1)}
+				onClick={() => onPageChange(askedPage + 1)}
 			>
 				<ChevronRight strokeWidth={1.5} />
 			</Button>
@@ -43,23 +53,23 @@ export function ListPages({
 
 /** The totals of the whole list, and its pages. */
 export function TradeListFooter({
-	list: { total, closedSummary, page, pageSize },
+	summary,
 	currency,
-	onPageChange,
+	pages,
 }: {
-	list: Pick<TradeListData, "total" | "closedSummary" | "page" | "pageSize">;
+	summary: TradeListData["closedSummary"];
 	currency: string;
-	onPageChange: (page: number) => void;
+	pages: PagesProps;
 }) {
 	return (
 		<div className="flex min-h-12 flex-wrap items-center gap-x-4 text-sm">
 			<p className="text-muted-foreground">
-				{plural(total, "trade")}, {closedSummary.count} closed
+				{plural(pages.total, "trade")}, {summary.count} closed
 			</p>
-			<ListPages {...{ total, page, pageSize, onPageChange }} />
+			<ListPages {...pages} />
 			<p className="ml-auto font-medium tabular-nums">
 				<span className="sr-only">Result of the closed trades: </span>
-				{formatMoney(closedSummary.netPnl, currency, { signed: true })}
+				{formatMoney(summary.netPnl, currency, { signed: true })}
 			</p>
 		</div>
 	);

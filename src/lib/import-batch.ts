@@ -131,6 +131,8 @@ export type ImportReceipt = {
 	/** The connection whose sync made this batch. A CSV import has none. */
 	brokerConnectionId?: number | null;
 };
+/** A receipt without its records. `getImportBatch` returns the records. */
+export type ImportReceiptHead = Omit<ImportReceipt, "rows" | "outcomes">;
 export type ImportParsedValue = ImportedTrade | ImportedAdjustment;
 export type ImportCommitPlan = ImportOutcome & {
 	expectedRevision: number | null;

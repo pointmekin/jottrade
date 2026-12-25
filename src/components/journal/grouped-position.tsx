@@ -68,9 +68,9 @@ function UngroupButton({
 	const [isOpen, setIsOpen] = useState(false);
 	const ungroup = useMutation({
 		mutationFn: () => ungroupPosition({ data: { tradeId } }),
-		onSuccess: async () => {
+		onSuccess: () => {
 			setIsOpen(false);
-			await invalidateTradeQueries(queryClient);
+			void invalidateTradeQueries(queryClient);
 			onUngrouped();
 		},
 	});
