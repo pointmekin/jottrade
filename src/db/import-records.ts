@@ -173,10 +173,10 @@ export async function loadImportMatches(
 	kind: ImportKind,
 	rows: ImportPreviewRow[],
 ): Promise<ImportPreviewRow[]> {
-	const [existing, identities] = await Promise.all([
-		loadExisting(userId, portfolioId, kind),
-		loadIdentities(userId, portfolioId, kind),
-	]);
+	const existing = await loadExisting(userId, portfolioId, kind);
+	// Identities last, so a commit between the two reads shows as recorded.
+	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+	const identities = await loadIdentities(userId, portfolioId, kind);
 	return matchImportRows(rows, existing, identities);
 }
 
@@ -221,25 +221,28 @@ export async function loadBrokerMatches(
 	kind: ImportKind,
 	rows: ImportPreviewRow[],
 ): Promise<ImportPreviewRow[]> {
-	const fingerprints = rows.flatMap((row) => row.fingerprint ?? []);
-	const identities = await loadIdentities(
-		userId,
-		portfolioId,
-		kind,
-		sql`${importIdentities.fingerprint} in ${itemsOf(fingerprints)}`,
-	);
-	const known = new Set(identities.map((item) => item.fingerprint));
+	const loadIdentitiesOf = (items: ImportPreviewRow[]) =>
+		loadIdentities(
+			userId,
+			portfolioId,
+			kind,
+			sql`${importIdentities.fingerprint} in ${itemsOf(items.flatMap((row) => row.fingerprint ?? []))}`,
+		);
+	const recorded = await loadIdentitiesOf(rows);
+	const known = new Set(recorded.map((item) => item.fingerprint));
 	const unknown = rows.filter(
 		(row) => row.record && row.fingerprint && !known.has(row.fingerprint),
 	);
 	// An open position without a change is a known row, so most syncs stop here.
-	const existing = unknown.length
-		? await loadExisting(
-				userId,
-				portfolioId,
-				kind,
-				comparableRecords(kind, unknown),
-			)
-		: [];
-	return matchBrokerRows(rows, existing, identities);
+	if (!unknown.length) return matchBrokerRows(rows, [], recorded);
+	const existing = await loadExisting(
+		userId,
+		portfolioId,
+		kind,
+		comparableRecords(kind, unknown),
+	);
+	// Again after the trades, so a commit between the reads shows as recorded.
+	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+	const recordedSince = await loadIdentitiesOf(unknown);
+	return matchBrokerRows(rows, existing, [...recorded, ...recordedSince]);
 }

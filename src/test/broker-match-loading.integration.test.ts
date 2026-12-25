@@ -265,6 +265,6 @@ describe.skipIf(!verifyUrl)("records that a broker sync loads", () => {
 			records.loadBrokerMatches(userId, portfolioId, ImportKind.Trades, rows);
 
 		expect(await countRows(load([row("known")]))).toEqual([1]);
-		expect(await countRows(load([row("fresh")]))).toEqual([0, 1]);
+		expect(await countRows(load([row("fresh")]))).toEqual([0, 1, 0]);
 	});
 });
