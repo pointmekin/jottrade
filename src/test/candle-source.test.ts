@@ -74,6 +74,26 @@ describe("Exness candles", () => {
 	});
 });
 
+describe("Exness answers with status 503", () => {
+	it.each([
+		["MARKET_NO_QUOTES", BrokerErrorCause.NoData],
+		["SYSTEM_TEMPORARY_UNAVAILABLE", null],
+	])("reads %s as the cause %s", async (name, reason) => {
+		const account = sampleAccount();
+		account.candleFailure = { status: 503, name };
+		const exness = await startFakeExness(account);
+		vi.stubEnv("EXNESS_API_URL", exness.url);
+		await expect(
+			createExnessClient(KEY, account.id).candles(
+				"EURUSD",
+				{ timeframe: "M1", price: "bid" },
+				range,
+			),
+		).rejects.toMatchObject({ reason });
+		exness.stop();
+	});
+});
+
 describe("Binance candles", () => {
 	let account: FakeBinance;
 	let binance: Awaited<ReturnType<typeof startFakeBinance>>;
