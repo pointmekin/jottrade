@@ -1,9 +1,9 @@
 import { type DateRange, realizedAt } from "./analytics";
 import { roundCents } from "./currency";
+import { dayStartBalances } from "./day-start-balances";
 import {
 	cooldown,
 	dailyLoss,
-	dayStartBalance,
 	RiskRuleKind,
 	type RuleContext,
 	type RuleEntry,
@@ -378,10 +378,12 @@ function checkDailyLoss(
 	closed: ComplianceTrade[],
 ) {
 	const isSet = (version: RuleVersion) => Boolean(version.rules.dailyLoss);
+	let balanceAt: ReturnType<typeof dayStartBalances> | undefined;
 	for (const group of dayGroups(history, range, closed, realizedAt, isSet)) {
 		const { version, dayKey, trades } = group;
 		const isPercent =
 			version.rules.dailyLoss?.unit === DailyLossUnit.BalancePercent;
+		if (isPercent) balanceAt ??= dayStartBalances(history);
 		const context = {
 			...emptyContext(history, version),
 			dayKey,
@@ -389,12 +391,10 @@ function checkDailyLoss(
 				trades.reduce((total, trade) => total + (trade.netPnl ?? 0), 0),
 			),
 			missingPnlCount: trades.filter((trade) => trade.netPnl === null).length,
-			dayStartBalance: isPercent
-				? dayStartBalance(
-						history,
-						tradingDayStart(dayKey, accountClock(version)),
-					)
-				: null,
+			dayStartBalance:
+				isPercent && balanceAt
+					? balanceAt(tradingDayStart(dayKey, accountClock(version)))
+					: null,
 		};
 		const result = dailyLoss(version.rules, context, {
 			entryDate: group.at,

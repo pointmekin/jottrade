@@ -24,6 +24,10 @@ export const SERVER_ONLY_MARKERS: Record<string, string> = {
 	"storage.googleapis.com": "Google Cloud Storage client (src/lib/gcp.ts)",
 };
 
+// vite.config.ts prerenders these pages. Each one must be the same for every
+// visitor, because the CDN gives the file to all of them.
+export const PRERENDERED_PAGES = ["index.html"];
+
 const CONNECTION_STRING = /postgres(?:ql)?:\/\/[^\s"'`]+@/;
 // Shorter values are too likely to match by chance.
 const MIN_SECRET_LENGTH = 8;
@@ -71,4 +75,19 @@ export function missingServerMarkers(files: BundleFile[]): string[] {
 	return Object.keys(SERVER_ONLY_MARKERS).filter(
 		(marker) => !files.some(({ content }) => content.includes(marker)),
 	);
+}
+
+/** Prerendered pages that are missing, and HTML files that no one listed. */
+export function findPrerenderProblems(files: BundleFile[]): string[] {
+	const pages = files
+		.map(({ path }) => path)
+		.filter((path) => path.endsWith(".html"));
+	return [
+		...PRERENDERED_PAGES.filter((page) => !pages.includes(page)).map(
+			(page) => `${page}: the build did not prerender this page`,
+		),
+		...pages
+			.filter((page) => !PRERENDERED_PAGES.includes(page))
+			.map((page) => `${page}: not in PRERENDERED_PAGES`),
+	];
 }

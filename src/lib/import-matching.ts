@@ -1,10 +1,12 @@
 import { legacyEconomicFactsMatch } from "./import-adoption";
 import {
+	type BrokerRecord,
 	ImportAction,
 	type ImportCandidate,
+	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
-import { candidateMatches } from "./import-record";
+import { isSamePosition, storedTicket } from "./import-record";
 
 export type ImportIdentity = {
 	fingerprint: string;
@@ -16,68 +18,127 @@ export type ExistingImportRecord = ImportCandidate & {
 	importHash: string | null;
 	notes: string | null;
 };
-function matchRow(
-	row: ImportPreviewRow,
+type Entry = { item: ExistingImportRecord; order: number };
+type MatchIndex = ReturnType<typeof indexRecords>;
+
+function addTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
+	const values = map.get(key);
+	if (values) values.push(value);
+	else map.set(key, [value]);
+}
+function indexAliases(identities: ImportIdentity[]) {
+	const aliases = new Map<string, Map<number, ImportIdentity>>();
+	for (const alias of identities) {
+		const versions = aliases.get(alias.fingerprint) ?? new Map();
+		if (!versions.has(alias.occurrence)) versions.set(alias.occurrence, alias);
+		aliases.set(alias.fingerprint, versions);
+	}
+	return aliases;
+}
+/** One pass over the account, so that a source row does not read each record again. */
+function indexRecords(
 	existing: ExistingImportRecord[],
 	identities: ImportIdentity[],
+) {
+	const byId = new Map<number | null, ExistingImportRecord>();
+	const byHash = new Map<string | null, Entry[]>();
+	const byTicket = new Map<string, Entry[]>();
+	const bySymbol = new Map<string, Entry[]>();
+	const adjustments: Entry[] = [];
+	for (const [order, item] of existing.entries()) {
+		const entry = { item, order };
+		const { snapshot } = item;
+		if (!byId.has(item.id)) byId.set(item.id, item);
+		addTo(byHash, item.importHash, entry);
+		if (!item.importHash) continue;
+		if (snapshot.kind === ImportKind.Trades) {
+			const ticket = storedTicket(snapshot, item.notes);
+			if (ticket) addTo(byTicket, ticket, entry);
+			else addTo(bySymbol, snapshot.symbol, entry);
+		} else adjustments.push(entry);
+	}
+	return {
+		byId,
+		byHash,
+		byTicket,
+		bySymbol,
+		adjustments,
+		aliases: indexAliases(identities),
+	};
+}
+function findCandidates(
+	record: BrokerRecord,
+	legacyHash: string | null,
+	index: MatchIndex,
+): ExistingImportRecord[] {
+	const related =
+		record.kind === ImportKind.Trades
+			? [
+					...(index.byTicket.get(record.brokerTicket ?? "") ?? []),
+					...(index.bySymbol.get(record.symbol) ?? []),
+				]
+			: index.adjustments.filter(({ item }) =>
+					isSamePosition(record, item.snapshot, item.notes),
+				);
+	const sameHash = legacyHash ? (index.byHash.get(legacyHash) ?? []) : [];
+	return [...new Set([...sameHash, ...related])]
+		.sort((a, b) => a.order - b.order)
+		.map(({ item }) => item);
+}
+function recordedRow(
+	row: ImportPreviewRow,
+	alias: ImportIdentity,
+	candidate: ExistingImportRecord | undefined,
+): ImportPreviewRow {
+	let action: ImportPreviewRow["action"] = ImportAction.Duplicate;
+	let reason =
+		"An identical broker version is already recorded in this account.";
+	if (alias.state === "superseded") {
+		action = ImportAction.Superseded;
+		reason =
+			"This older export version has been superseded. It will not roll the record back.";
+	}
+	if (alias.state === "undone" || alias.recordId === null) {
+		action = ImportAction.Ambiguous;
+		reason =
+			"This version was removed. Choose reimport explicitly to restore it.";
+	}
+	return {
+		...row,
+		action,
+		reason,
+		occurrence: alias.occurrence,
+		targetId: alias.recordId,
+		expectedRevision: candidate?.revision ?? null,
+		candidates: candidate ? [candidate] : [],
+	};
+}
+function matchRow(
+	row: ImportPreviewRow,
+	index: MatchIndex,
 	occurrence: number,
 ): ImportPreviewRow {
 	if (!row.record || !row.fingerprint) return row;
-	const exact = identities.filter(
-		(alias) => alias.fingerprint === row.fingerprint,
-	);
-	const alias = exact.find((item) => item.occurrence === occurrence);
-	if (alias) {
-		let action: ImportPreviewRow["action"] = ImportAction.Duplicate;
-		let reason =
-			"An identical broker version is already recorded in this account.";
-		if (alias.state === "superseded") {
-			action = ImportAction.Superseded;
-			reason =
-				"This older export version has been superseded. It will not roll the record back.";
-		}
-		if (alias.state === "undone" || alias.recordId === null) {
-			action = ImportAction.Ambiguous;
-			reason =
-				"This version was removed. Choose reimport explicitly to restore it.";
-		}
-		const candidate = existing.find((item) => item.id === alias.recordId);
-		return {
-			...row,
-			action,
-			reason,
-			occurrence,
-			targetId: alias.recordId,
-			expectedRevision: candidate?.revision ?? null,
-			candidates: candidate ? [candidate] : [],
-		};
-	}
-	const legacy = existing.filter((item) => item.importHash === row.legacyHash);
+	const versions = index.aliases.get(row.fingerprint);
+	const alias = versions?.get(occurrence);
+	if (alias) return recordedRow(row, alias, index.byId.get(alias.recordId));
+	const legacy = index.byHash.get(row.legacyHash) ?? [];
 	if (
 		legacy.length === 1 &&
-		legacyEconomicFactsMatch(row.record, legacy[0].snapshot)
+		legacyEconomicFactsMatch(row.record, legacy[0].item.snapshot)
 	) {
 		return {
 			...row,
 			action: ImportAction.Adopt,
 			reason:
 				"An identical legacy import belongs to this account. Its ID, money and journal fields will be preserved.",
-			targetId: legacy[0].id,
-			expectedRevision: legacy[0].revision,
-			candidates: legacy,
+			targetId: legacy[0].item.id,
+			expectedRevision: legacy[0].item.revision,
+			candidates: [legacy[0].item],
 		};
 	}
-	const candidates = existing.filter(
-		(item) =>
-			item.importHash &&
-			(item.importHash === row.legacyHash ||
-				candidateMatches(
-					row.record as NonNullable<typeof row.record>,
-					item.snapshot,
-					item.notes,
-				)),
-	);
-	if (candidates.length || exact.length)
+	const candidates = findCandidates(row.record, row.legacyHash, index);
+	if (candidates.length || versions)
 		return {
 			...row,
 			action: ImportAction.Ambiguous,
@@ -97,18 +158,16 @@ export function matchImportRows(
 	for (const row of rows)
 		if (row.fingerprint)
 			counts.set(row.fingerprint, (counts.get(row.fingerprint) ?? 0) + 1);
+	const index = indexRecords(existing, identities);
 	const occurrences = new Map<string, number>();
 	return rows.map((row) => {
 		const fingerprint = row.fingerprint ?? "";
 		const occurrence = occurrences.get(fingerprint) ?? 0;
 		occurrences.set(fingerprint, occurrence + 1);
-		const matched = matchRow(row, existing, identities, occurrence);
+		const matched = matchRow(row, index, occurrence);
 		if (
 			(counts.get(fingerprint) ?? 0) > 1 &&
-			!identities.some(
-				(item) =>
-					item.fingerprint === fingerprint && item.occurrence === occurrence,
-			)
+			!index.aliases.get(fingerprint)?.has(occurrence)
 		) {
 			return {
 				...matched,
