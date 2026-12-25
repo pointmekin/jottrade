@@ -1,11 +1,12 @@
 import { format } from "date-fns";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { EmptyField } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
+import { DeleteEntryDialog } from "./delete-entry-dialog";
 
 const SKELETON_KEYS = ["entry-1", "entry-2", "entry-3", "entry-4"];
 
@@ -44,20 +45,20 @@ function AccountEntryItem({
 	onEdit: () => void;
 	onDelete: () => void;
 }) {
+	const amount = formatMoney(entry.amount, currency, { signed: true });
+	const occurredAt = format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm");
 	return (
 		<li className="flex items-center justify-between gap-4 py-3">
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-center gap-2">
-					<p className="text-sm">
-						{formatMoney(entry.amount, currency, { signed: true })}
-					</p>
+					<p className="text-sm">{amount}</p>
 					<Badge variant="secondary">{KIND_LABELS[entry.kind]}</Badge>
 				</div>
 				<p className="mt-1 flex gap-3 text-xs text-muted-foreground">
-					<span className="shrink-0">
-						{format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm")}
-					</span>
-					{entry.note && <span className="truncate">{entry.note}</span>}
+					<span className="shrink-0">{occurredAt}</span>
+					{entry.note && (
+						<span className="truncate text-pen">{entry.note}</span>
+					)}
 				</p>
 			</div>
 			<div className="flex shrink-0">
@@ -69,15 +70,13 @@ function AccountEntryItem({
 				>
 					<Pencil className="size-4" />
 				</Button>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label="Delete entry"
-					disabled={isDeleting}
-					onClick={onDelete}
-				>
-					<Trash2 className="size-4" />
-				</Button>
+				<DeleteEntryDialog
+					title={`Delete this ${KIND_LABELS[entry.kind].toLowerCase()}?`}
+					amount={amount}
+					day={occurredAt}
+					isDeleting={isDeleting}
+					onDelete={onDelete}
+				/>
 			</div>
 		</li>
 	);

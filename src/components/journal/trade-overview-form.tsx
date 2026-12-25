@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getStrategies } from "@/server/strategyActions";
 import { updateTrade } from "@/server/tradeActions";
+import { UnsavedFactsDialog } from "./unsaved-facts-dialog";
 
 const INPUT_CLASS = "border-input bg-background text-sm";
 
@@ -125,7 +126,13 @@ export function TradeOverviewForm({
 		queryKey: [QueryKey.Strategies],
 		queryFn: () => getStrategies(),
 	});
-	const { register, handleSubmit, setValue, watch } = useForm<OverviewValues>({
+	const {
+		register,
+		handleSubmit,
+		setValue,
+		watch,
+		formState: { isDirty },
+	} = useForm<OverviewValues>({
 		resolver: zodResolver(overviewSchema),
 		values: valuesOf(trade),
 	});
@@ -154,6 +161,7 @@ export function TradeOverviewForm({
 			aria-label="Edit facts"
 			className="space-y-4"
 		>
+			<UnsavedFactsDialog isUnsaved={isDirty} />
 			<div className="grid grid-cols-2 gap-3">
 				<FieldGroup label="Strategy">
 					<OptionSelect

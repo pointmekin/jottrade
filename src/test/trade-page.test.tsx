@@ -29,7 +29,10 @@ import { saveTradeMistake } from "@/server/tradeReviewActions";
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const position = vi.hoisted(() => ({ data: null as unknown }));
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => navigate,
+	useBlocker: () => ({ status: "idle" }),
+}));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ accounts: [{ id: 7, currency: "USD" }] }),

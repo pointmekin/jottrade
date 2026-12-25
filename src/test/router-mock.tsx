@@ -12,6 +12,8 @@ export const setSearch = (search: Record<string, unknown>) => {
 };
 
 export const useNavigate = () => navigate;
+/** No navigation is on hold. */
+export const useBlocker = () => ({ status: "idle" });
 export const useSearch = () => current.search;
 
 export function Link({
