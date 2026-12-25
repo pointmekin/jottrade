@@ -3,7 +3,6 @@
 @import "@fontsource-variable/instrument-sans/index.css";
 @import "@fontsource/ibm-plex-sans-thai/400.css";
 @import "@fontsource/ibm-plex-sans-thai/500.css";
-/* @import "shadcn/tailwind.css"; */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -24,17 +23,11 @@
 --color-accent: var(--accent);
 --color-accent-foreground: var(--accent-foreground);
 --color-destructive: var(--destructive);
---color-destructive-foreground: var(--destructive-foreground);
 --color-success: var(--success);
---color-success-foreground: var(--success-foreground);
 --color-warning: var(--warning);
---color-warning-foreground: var(--warning-foreground);
 --color-border: var(--border);
 --color-input: var(--input);
 --color-ring: var(--ring);
---color-chart-1: var(--chart-1);
---color-chart-2: var(--chart-2);
---color-chart-3: var(--chart-3);
 --color-sidebar: var(--sidebar);
 --color-sidebar-foreground: var(--sidebar-foreground);
 --color-sidebar-accent: var(--sidebar-accent);
@@ -87,17 +80,11 @@
   --accent: #f3f3f3;
   --accent-foreground: #1a1a1a;
   --destructive: #ad4430;
-  --destructive-foreground: #ffffff;
   --success: #1c7452;
-  --success-foreground: #ffffff;
   --warning: #7f5a12;
-  --warning-foreground: #ffffff;
   --border: #efefef;
   --input: #878787;
   --ring: #4054c4;
-  --chart-1: var(--foreground);
-  --chart-2: var(--success);
-  --chart-3: var(--destructive);
   --sidebar: #fafafa;
   --sidebar-foreground: #5c5c5c;
   --sidebar-accent: #f3f3f3;
@@ -134,11 +121,8 @@
   --accent: #1d1d1d;
   --accent-foreground: #e4e4e4;
   --destructive: #dd8b78;
-  --destructive-foreground: #101010;
   --success: #64bd97;
-  --success-foreground: #101010;
   --warning: #d3ad66;
-  --warning-foreground: #101010;
   --border: #202020;
   --input: #747474;
   --ring: #9aa8ec;
@@ -214,15 +198,18 @@ a {
     @apply text-lg font-medium text-foreground;
   }
 
-  .toolbar {
-    @apply flex flex-wrap items-center gap-2;
-  }
-
-  .page-section {
-    @apply mt-8 border-t border-border pt-6 sm:mt-10;
-  }
-
   .metric-row {
     @apply grid gap-x-5 gap-y-4;
+  }
+}
+
+/* With reduced motion, a change is instant. A spinner still turns, because it says that something runs. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

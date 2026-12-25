@@ -11,7 +11,7 @@ import type { TradeStats } from "@/lib/analytics";
 import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
-import { MetricVariant, UNAVAILABLE } from "@/lib/metric";
+import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 import { heldText } from "@/lib/trade-story";
@@ -35,7 +35,6 @@ function ResultFigures({
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Net P&L"
 				value={formatMoney(stats.totalPnL, currency, { signed: true })}
 				sub={`Across ${plural(stats.totalTrades, "trade")}`}
@@ -48,7 +47,6 @@ function ResultFigures({
 				}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Win rate"
 				value={winRate === null ? UNAVAILABLE : `${winRate.toFixed(1)}%`}
 				sub={`${winningTrades}W / ${losingTrades}L / ${breakevenTrades} scratch · PF ${stats.profitFactor?.toFixed(2) ?? UNAVAILABLE}`}
@@ -60,7 +58,6 @@ function ResultFigures({
 				}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Longest streaks"
 				value={`${streaks.wins}W / ${streaks.losses}L`}
 				sub="In a row, by close"
@@ -72,7 +69,6 @@ function ResultFigures({
 				}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Time held"
 				value={hoursText(held.winners)}
 				sub={`Winners. Losers ${hoursText(held.losers)}`}
