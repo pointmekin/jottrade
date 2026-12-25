@@ -425,4 +425,35 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		const [, init] = fetchSpy.mock.calls[0];
 		expect(new Headers(init?.headers).has("X-MBX-APIKEY")).toBe(false);
 	});
+
+	it("shows no candles for a Binance position whose first fills are missing", async () => {
+		const { trades, connectionId } = await connect(Broker.Binance);
+		const [first, ...others] = await db
+			.select()
+			.from(schema.brokerDeals)
+			.where(
+				orm.and(
+					orm.eq(schema.brokerDeals.connectionId, connectionId),
+					orm.eq(schema.brokerDeals.positionId, "BTCUSDT"),
+				),
+			)
+			.orderBy(schema.brokerDeals.id)
+			.then((rows) =>
+				rows.filter((one) => (one.deal as { type: string }).type === "fill"),
+			);
+		expect(others).toHaveLength(3);
+		await db
+			.update(schema.brokerDeals)
+			.set({ deal: { ...first.deal, price: null, type: "start" } as never })
+			.where(orm.eq(schema.brokerDeals.id, first.id));
+		await db
+			.update(schema.trades)
+			.set({ brokerTicket: first.dealId })
+			.where(orm.eq(schema.trades.id, trades[0].id));
+		expect(await read(trades[0].id)).toEqual({
+			status: CandleStatus.None,
+			fix: null,
+		});
+		expect(requests()).toEqual([]);
+	});
 });

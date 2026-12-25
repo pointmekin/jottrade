@@ -83,6 +83,14 @@ function readWindow(trade: PlanTrade, chart: TradeCandles) {
 		exits: fills
 			.filter((fill) => fill.kind === ExecutionKind.Exit)
 			.map((fill) => direction * Number(fill.price)),
+		lastExit: Math.min(
+			...fills
+				.filter(
+					(fill) =>
+						fill.kind === ExecutionKind.Exit && Date.parse(fill.at) === end,
+				)
+				.map((fill) => direction * Number(fill.price)),
+		),
 		during: scored.filter((one) => one.end > start && one.start <= end),
 		// The first and the last candle also hold prices from outside the trade. A time on the
 		// edge of a candle can have lost its seconds, so that candle is not inside either.
@@ -101,6 +109,23 @@ function isExitInCandle(candle: Candle, price: number) {
 	return price <= high + height && price >= low - height;
 }
 
+/** An average lies between its fills. Outside them, the trader edited the price in the journal. */
+function isAverageOf(
+	price: number | undefined,
+	fills: TradeCandles["fills"],
+	kind: ExecutionKind,
+) {
+	const prices = fills.flatMap((fill) =>
+		fill.kind === kind ? [Number(fill.price)] : [],
+	);
+	if (price === undefined || !prices.length) return true;
+	const rounding = price * 1e-6;
+	return (
+		price >= Math.min(...prices) - rounding &&
+		price <= Math.max(...prices) + rounding
+	);
+}
+
 /** False when the candles do not agree with the fills, so nothing may be said about the trade. */
 function canTrust(trade: PlanTrade, chart: TradeCandles, gaps: Gap[]) {
 	const { candles, size, fills, broker } = chart;
@@ -110,6 +135,9 @@ function canTrust(trade: PlanTrade, chart: TradeCandles, gaps: Gap[]) {
 	if (isClosed && !kinds.has(ExecutionKind.Exit)) return false;
 	// The Binance futures market never closes, so a gap there is missing data.
 	if (broker === Broker.Binance && gaps.length > 0) return false;
+	const { entry, exit } = knownPrices(trade);
+	if (!isAverageOf(entry?.price, fills, ExecutionKind.Entry)) return false;
+	if (!isAverageOf(exit?.price, fills, ExecutionKind.Exit)) return false;
 	return fills.every((fill) => {
 		const candle = candles.find((one) =>
 			coversTime(one, size, Date.parse(fill.at)),
@@ -166,19 +194,19 @@ const percentOf = (part: number, whole: number) =>
 
 /** Null also when the stop was reached before the target: staying in would not have reached it. */
 function targetAfterExit(trade: PlanTrade, window: Window) {
-	const { target, stop, movedStop, exit } = knownPrices(trade);
+	const { target, stop, movedStop } = knownPrices(trade);
 	const { toTarget } = planDistances(trade);
-	if (!target || !toTarget || !exit) return null;
+	if (!target || !toTarget) return null;
 	const { direction, end } = window;
 	const goal = direction * target.price;
 	const isReached = (score: number) => score >= goal;
 	if (window.exits.some(isReached)) return null;
 	if (window.inside.some((one) => isReached(one.best))) return null;
 	const stops = [stop, movedStop].flatMap((level) =>
-		level && direction * level.price <= direction * exit.price
-			? [direction * level.price]
-			: [],
+		level ? [direction * level.price] : [],
 	);
+	// A stop often fills at a worse price than its own. The trader did not leave early then.
+	if (stops.some((level) => window.lastExit <= level)) return null;
 	for (const one of window.scored) {
 		if (one.end <= end) continue;
 		if (stops.some((level) => one.worst <= level)) return null;

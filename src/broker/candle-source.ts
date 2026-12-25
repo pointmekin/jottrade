@@ -85,6 +85,11 @@ async function binanceFills(
 					deal.type === BinanceDealType.Start),
 		) satisfies StoredDeal<BinanceDeal>[];
 	const effects = [...replaySymbol(deals).fills.values()];
+	// The ledger does not have the first fills of a position that is older than itself.
+	const isIncomplete = effects.some(({ closes, opens }) =>
+		[closes, opens].some((one) => one?.ticket === ticket && one.isFromStart),
+	);
+	if (isIncomplete) return [];
 	return effects.flatMap(({ fill, closes, opens }) => {
 		const isExit = closes?.ticket === ticket;
 		if (!fill.price || (!isExit && opens?.ticket !== ticket)) return [];

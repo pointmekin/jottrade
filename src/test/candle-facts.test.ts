@@ -310,6 +310,42 @@ describe("the target after the exit", () => {
 		).toBeNull();
 	});
 
+	it("is null when the trade left at a stop, also at a worse price", () => {
+		const later = withLater([
+			[100, 101],
+			[104, 111],
+		]);
+		for (const price of [99, 98.95]) {
+			const stopped = {
+				...long,
+				exitPrice: String(price),
+				managementStopPrice: "99",
+			};
+			const list = later.map(
+				([start, open, high, low, close]): Candle =>
+					start < at(4)
+						? [start, open, high, 98.9, close]
+						: [start, open, high, low, close],
+			);
+			const fills = [entry(0, 100), exit(3, price)];
+			expect(within(stopped, list, fills)).toBeNull();
+			expect(
+				within(
+					{
+						...short,
+						exitPrice: String(200 - price),
+						managementStopPrice: "101",
+					},
+					mirrored(list),
+					[entry(0, 100), exit(3, 200 - price)],
+				),
+			).toBeNull();
+			expect(
+				within({ ...stopped, managementStopPrice: null }, list, fills),
+			).not.toBeNull();
+		}
+	});
+
 	it("is null when a part of the trade left at the target", () => {
 		const list = [...toTarget];
 		list[2] = [at(2), 105, 111, 105, 107];
@@ -329,6 +365,14 @@ describe("what the candles cannot prove", () => {
 	it("says nothing when a fill has no candle", () => {
 		const facts = factsOf(long, STEADY.slice(1));
 		expect(facts).toMatchObject({ best: null, kept: null });
+	});
+
+	it("says nothing when the journal has another average than the fills", () => {
+		expect(candleSentences(long, factsOf(long, STEADY))).not.toEqual([]);
+		for (const change of [{ entryPrice: "101" }, { exitPrice: "105" }]) {
+			const edited = { ...long, ...change };
+			expect(candleSentences(edited, factsOf(edited, STEADY))).toEqual([]);
+		}
 	});
 
 	it("says nothing when the exit is far outside its candle", () => {
