@@ -1,5 +1,11 @@
 import { type SQLWrapper, sql } from "drizzle-orm";
-import { type DayClock, dayStartHour } from "@/lib/trading-day";
+import { trades } from "@/db/schema";
+import {
+	clockOf,
+	type DayClock,
+	dayStartHour,
+	isSameClock,
+} from "@/lib/trading-day";
 
 /** The columns are UTC timestamps without a zone. */
 const wallTime = (column: SQLWrapper, timeZone: string) =>
@@ -16,6 +22,22 @@ function dayTime(column: SQLWrapper, { timeZone, dayEndsAt }: DayClock) {
 /** The trading day of a timestamp, the same as `tradingDay` in src/lib/trading-day.ts. */
 export const zonedDay = (column: SQLWrapper, clock: DayClock) =>
 	sql<string>`to_char(${dayTime(column, clock)}, 'YYYY-MM-DD')`;
+
+/** The trading day of a row of `trades`, each on the clock of its own account. Every clock must be in the list. */
+export function accountDay(
+	column: SQLWrapper,
+	accounts: (Partial<DayClock> & { portfolioId: number })[],
+) {
+	const clocks = accounts.map(clockOf);
+	const [first = clockOf({})] = clocks;
+	if (clocks.every((clock) => isSameClock(clock, first)))
+		return zonedDay(column, first);
+	const cases = accounts.map(
+		({ portfolioId }, index) =>
+			sql`when ${portfolioId}::int then ${zonedDay(column, clocks[index])}`,
+	);
+	return sql<string>`case ${trades}.${sql.identifier("portfolio_id")} ${sql.join(cases, sql` `)} end`;
+}
 
 /** 0 is Sunday, the same as `tradingWeekday`. */
 export const zonedWeekday = (column: SQLWrapper, clock: DayClock) =>

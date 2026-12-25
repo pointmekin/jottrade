@@ -131,6 +131,7 @@ describe("StrategyPerformance", () => {
 			latest: [
 				{
 					id: 9,
+					portfolioId: 1,
 					symbol: "AAPL",
 					side: TradeSide.Long,
 					closedAt: new Date("2026-03-02T10:00:00Z"),

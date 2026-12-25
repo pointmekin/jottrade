@@ -4,8 +4,8 @@ import { loadComplianceHistory } from "@/db/risk-rule-compliance";
 import { loadRuleContext } from "@/db/risk-rule-context";
 import { appendRiskRuleVersion, loadRiskRules } from "@/db/risk-rules";
 import {
-	analysisScopeSchema,
 	isTradeAttributeFiltered,
+	oneAccountScopeSchema,
 	toDateRange,
 } from "@/lib/analysis-scope";
 import { evaluateCompliance } from "@/lib/risk-rule-compliance";
@@ -51,7 +51,7 @@ export const getRuleToday = createServerFn({ method: "GET" })
 /** Rules read only the account and the period of the scope. */
 export const getRuleCompliance = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.validator(analysisScopeSchema)
+	.validator(oneAccountScopeSchema)
 	.handler(async ({ data, context }) => {
 		const history = await loadComplianceHistory(
 			context.userId,
@@ -67,7 +67,7 @@ export const getRuleCompliance = createServerFn({ method: "GET" })
 /** The Rules page of Insights: the checks of the period, and the limits set now. */
 export const getRuleInsights = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.validator(analysisScopeSchema)
+	.validator(oneAccountScopeSchema)
 	.handler(async ({ data, context }) => {
 		const [history, { current }] = await Promise.all([
 			loadComplianceHistory(context.userId, data.portfolioId),

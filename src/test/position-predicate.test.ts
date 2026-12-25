@@ -6,7 +6,7 @@ type SourceFile = { path: string; source: string };
 
 const TRADE_READ = /\.from\(\s*trades\s*\)/g;
 const GUARD =
-	/positionRow|(?:trade|list)Conditions\(|(?:eq|inArray)\(trades\.(?:id|clientDraftId),/;
+	/positionRow|(?:trade|list)Conditions\(|listOf\(|inAccounts\(|isInCalendar\(|(?:eq|inArray)\(trades\.(?:id|clientDraftId),/;
 const DECLARATION = /\n(?:export |async |function |const )/g;
 
 const ALLOWED_FILES: Record<string, string> = {

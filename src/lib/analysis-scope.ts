@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountScopeSchema } from "./account-scope";
 import type { DateRange } from "./analytics";
 import { isValidTimeZone } from "./date";
 import { HabitGroup, TradingSession } from "./insights";
@@ -24,12 +25,17 @@ export const dayClockSchema = z.object({
 	dayEndsAt: dayEndsAtSchema,
 });
 
+/** An instant, or a trading day. A day starts and ends on the clock of each account. */
+export const periodBoundSchema = z.union([z.iso.datetime(), z.iso.date()]);
+
 /**
  * The client resolves a period preset, then sends absolute bounds with the day
  * that it used. That keeps "this month" the same in the client and the server.
+ * For several accounts the bounds are days, because their days can end at
+ * different moments.
  */
 export const tradeFilterSchema = z.object({
-	portfolioId: z.number().int().positive(),
+	portfolioId: accountScopeSchema,
 	symbol: z.string().optional(),
 	symbolMatch: z.enum(SymbolMatch).optional(),
 	side: z.enum(TradeSide).optional(),
@@ -48,13 +54,18 @@ export const tradeFilterSchema = z.object({
 	session: z.enum(TradingSession).optional(),
 	/** A trade must be in each group. */
 	habits: z.array(z.enum(HabitGroup)).optional(),
-	dateFrom: z.iso.datetime().optional(),
-	dateTo: z.iso.datetime().optional(),
+	dateFrom: periodBoundSchema.optional(),
+	dateTo: periodBoundSchema.optional(),
 	timeZone: timeZoneSchema.optional(),
 	dayEndsAt: dayEndsAtSchema.optional(),
 });
 
 export type TradeFilter = z.infer<typeof tradeFilterSchema>;
+
+/** The filter on one account, with instants as bounds. Only `resolveAccounts` makes one from a request. */
+export type AccountFilter = Omit<TradeFilter, "portfolioId"> & {
+	portfolioId: number;
+};
 
 export const analysisScopeSchema = tradeFilterSchema.extend({
 	timeZone: timeZoneSchema.default("UTC"),
@@ -64,8 +75,19 @@ export const analysisScopeSchema = tradeFilterSchema.extend({
 
 export type AnalysisScope = z.infer<typeof analysisScopeSchema>;
 
+/** For the rules, which belong to one account. */
+export const oneAccountScopeSchema = analysisScopeSchema.extend({
+	portfolioId: z.number().int().positive(),
+	dateFrom: z.iso.datetime().optional(),
+	dateTo: z.iso.datetime().optional(),
+});
+
+export type AccountAnalysisScope = Omit<AnalysisScope, "portfolioId"> & {
+	portfolioId: number;
+};
+
 /** Cash flows have no trade attributes, so only the account and the period scope them. */
-export function isTradeAttributeFiltered(filter: TradeFilter) {
+export function isTradeAttributeFiltered(filter: Partial<TradeFilter>) {
 	return Boolean(
 		filter.symbol ||
 			filter.side ||

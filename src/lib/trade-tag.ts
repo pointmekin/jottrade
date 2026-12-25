@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountScopeSchema } from "./account-scope";
 import { TradeConfidence } from "./trade";
 
 export const TagColor = {
@@ -101,7 +102,8 @@ export const bulkTradeChangeSchema = z.discriminatedUnion("action", [
 export type BulkTradeChange = z.infer<typeof bulkTradeChangeSchema>;
 
 export const bulkEditSchema = z.object({
-	portfolioId: idSchema,
+	/** For several accounts, the trades can be in any of them. */
+	portfolioId: accountScopeSchema,
 	tradeIds: tradeIdsSchema,
 	change: bulkTradeChangeSchema,
 });

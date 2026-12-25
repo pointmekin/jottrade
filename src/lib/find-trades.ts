@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountScopeSchema } from "./account-scope";
 import type { Trade } from "./trade";
 
 /** Longer text is not a search, for example a dictated paragraph. */
@@ -11,7 +12,7 @@ const EXCERPT_LENGTH = 160;
 const EXCERPT_LEAD = 12;
 
 export const findTradesSchema = z.object({
-	portfolioId: z.number().int().positive(),
+	portfolioId: accountScopeSchema,
 	text: z.string().trim().min(1).max(FIND_TEXT_LIMIT),
 });
 
@@ -22,6 +23,7 @@ export type FoundTrade = Pick<
 	Trade,
 	"id" | "symbol" | "side" | "status" | "entryDate" | "exitDate" | "netPnl"
 > & {
+	portfolioId: number;
 	realizedR: number | null;
 	context: FindContext | null;
 	/** The last price of an open trade, when the broker gives one. */

@@ -115,10 +115,11 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	])(
 		"gives the same trades as the groups in $timeZone with a day end at $dayEndsAt",
 		async (clock) => {
-			const { history, closed } = await scopes.loadClosedScope(ALICE, {
+			const { accounts, closed } = await scopes.loadClosedScope(ALICE, {
 				portfolioId,
 				...clock,
 			});
+			const [{ history }] = accounts;
 			expect(closed.length).toBeGreaterThan(150);
 			const groupings = [
 				sequenceGroups(history.trades),

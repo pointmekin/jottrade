@@ -9,13 +9,18 @@ import {
 	like,
 	lte,
 	or,
+	type SQL,
 	type SQLWrapper,
 	sql,
 } from "drizzle-orm";
 import { trades } from "@/db/schema";
 import { habitCondition, sessionCondition } from "@/db/trade-habit";
 import { tagCondition } from "@/db/trade-tags";
-import { SymbolMatch, type TradeFilter } from "@/lib/analysis-scope";
+import {
+	type AccountFilter,
+	SymbolMatch,
+	type TradeFilter,
+} from "@/lib/analysis-scope";
 import { PlanAdherence } from "@/lib/playbook-check";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { TradeStatus } from "@/lib/trade";
@@ -25,7 +30,7 @@ import {
 	TradeSortField,
 } from "@/lib/trade-sort";
 import { clockOf } from "@/lib/trading-day";
-import { zonedHour, zonedWeekday } from "./trading-day-sql";
+import { accountDay, zonedHour, zonedWeekday } from "./trading-day-sql";
 
 /** The scope date of every screen: closed trades by exit, other trades by entry, as in `groupTradesByDay`. */
 export const tradeScopeDate = sql`case when ${trades.status} = ${TradeStatus.Closed} then coalesce(${trades.exitDate}, ${trades.entryDate}) else ${trades.entryDate} end`;
@@ -53,7 +58,7 @@ function setupCondition(setupId: TradeFilter["setupId"]) {
 export const containsPattern = (text: string) =>
 	`%${text.replaceAll(/[\\%_]/g, "\\$&")}%`;
 
-function symbolCondition({ symbol, symbolMatch }: TradeFilter) {
+function symbolCondition({ symbol, symbolMatch }: AccountFilter) {
 	if (!symbol) return undefined;
 	if (symbolMatch === SymbolMatch.Exact) return eq(trades.symbol, symbol);
 	return like(trades.symbol, containsPattern(symbol));
@@ -62,7 +67,7 @@ function symbolCondition({ symbol, symbolMatch }: TradeFilter) {
 /** A leg is a broker row grouped into a position. Only by-id reads return it. */
 export const positionRow = isNull(trades.groupedIntoId);
 
-export function tradeConditions(userId: string, filter: TradeFilter) {
+export function tradeConditions(userId: string, filter: AccountFilter) {
 	return and(
 		positionRow,
 		eq(trades.userId, userId),
@@ -110,7 +115,7 @@ export const isUnclosed = inArray(trades.status, [
  */
 export const listConditions = (
 	userId: string,
-	{ dateFrom, ...filter }: TradeFilter,
+	{ dateFrom, ...filter }: AccountFilter,
 ) =>
 	and(
 		tradeConditions(userId, filter),
@@ -118,6 +123,16 @@ export const listConditions = (
 			? or(isUnclosed, gte(tradeScopeDate, scopeDateBound(dateFrom)))
 			: undefined,
 	);
+
+/** Without an account there is no trade. An empty `or` would be every trade. */
+export const inAnyAccount = <T>(
+	accounts: T[],
+	conditionOf: (account: T) => SQL | undefined,
+): SQL => or(...accounts.map(conditionOf)) ?? sql`false`;
+
+/** The Trades list of several accounts, each with its own day and bounds. */
+export const listOf = (userId: string, accounts: AccountFilter[]) =>
+	inAnyAccount(accounts, (account) => listConditions(userId, account));
 
 const listGroup = sql`case ${trades.status} when ${TradeStatus.Open} then 0 when ${TradeStatus.Pending} then 1 else 2 end`;
 
@@ -130,17 +145,29 @@ const SORT_COLUMN = {
 	[TradeSortField.ReturnPercent]: trades.returnPercent,
 } satisfies Record<TradeSortField, SQLWrapper>;
 
-/** The id breaks ties, so a page boundary never repeats or skips a row. */
-export function tradeOrder({ sort, dir }: TradeSort) {
-	const groups = sort === TradeSortField.Day ? [asc(listGroup)] : [];
+/**
+ * The id breaks ties, so a page boundary never repeats or skips a row. The days
+ * of several accounts can end at different moments, so the day comes before the
+ * time. Else a day could have two headings.
+ */
+export function tradeOrder(
+	{ sort, dir }: TradeSort,
+	accounts: AccountFilter[] = [],
+) {
+	const isDay = sort === TradeSortField.Day;
+	const groups = isDay ? [asc(listGroup)] : [];
+	const days =
+		isDay && accounts.length > 1 ? [accountDay(tradeScopeDate, accounts)] : [];
 	if (dir === SortDirection.Asc)
 		return [
 			...groups,
+			...days.map((day) => asc(day)),
 			sql`${SORT_COLUMN[sort]} asc nulls last`,
 			asc(trades.id),
 		];
 	return [
 		...groups,
+		...days.map((day) => desc(day)),
 		sql`${SORT_COLUMN[sort]} desc nulls last`,
 		desc(trades.id),
 	];

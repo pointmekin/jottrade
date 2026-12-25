@@ -11,13 +11,16 @@ import {
 	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
+import { resolveAccounts } from "@/db/account-scope";
 import { readOpenPosition } from "@/db/position-prices";
 import { portfolios, strategies, trades } from "@/db/schema";
 import {
 	containsPattern,
+	inAnyAccount,
 	tradeConditions,
 	tradeScopeDate,
 } from "@/db/trade-filter";
+import type { AccountFilter } from "@/lib/analysis-scope";
 import {
 	FIND_ROW_LIMIT,
 	FIND_SYMBOL_LIMIT,
@@ -42,14 +45,18 @@ const symbolHas = (text: string) =>
 		),
 	);
 
+const inAccounts = (userId: string, accounts: AccountFilter[]) =>
+	inAnyAccount(accounts, (account) => tradeConditions(userId, account));
+
 function matchRows(
 	userId: string,
-	portfolioId: number,
+	accounts: AccountFilter[],
 	matches: SQL | undefined,
 ) {
 	return db
 		.select({
 			id: trades.id,
+			portfolioId: trades.portfolioId,
 			symbol: trades.symbol,
 			side: trades.side,
 			status: trades.status,
@@ -69,18 +76,20 @@ function matchRows(
 			strategies,
 			and(eq(strategies.id, trades.setupId), eq(strategies.userId, userId)),
 		)
-		.where(and(tradeConditions(userId, { portfolioId }), matches))
+		.where(and(inAccounts(userId, accounts), matches))
 		.orderBy(desc(tradeScopeDate), desc(trades.id))
 		.limit(FIND_ROW_LIMIT + 1);
 }
 
-/** Trades on one account where each word is in the symbol, the strategy or the note. */
+/** Trades of the account, or of the accounts together, where each word is in the symbol, the strategy or the note. */
 export const findTrades = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(findTradesSchema)
 	.handler(async ({ data, context }): Promise<FoundTrades> => {
 		const { userId } = context;
-		const { portfolioId } = data;
+		const accounts = await resolveAccounts(userId, {
+			portfolioId: data.portfolioId,
+		});
 		const words = findWords(data.text);
 		const matches = and(
 			...words.map((word) =>
@@ -93,14 +102,12 @@ export const findTrades = createServerFn({ method: "GET" })
 		);
 		const total = count();
 		const [open, others, symbols] = await Promise.all([
-			matchRows(userId, portfolioId, and(matches, isOpen)),
-			matchRows(userId, portfolioId, and(matches, isNotOpen)),
+			matchRows(userId, accounts, and(matches, isOpen)),
+			matchRows(userId, accounts, and(matches, isNotOpen)),
 			db
 				.select({ symbol: trades.symbol, count: total })
 				.from(trades)
-				.where(
-					and(tradeConditions(userId, { portfolioId }), symbolHas(data.text)),
-				)
+				.where(and(inAccounts(userId, accounts), symbolHas(data.text)))
 				.groupBy(trades.symbol)
 				.orderBy(
 					ne(sql`lower(${trades.symbol})`, data.text.toLowerCase()),
@@ -116,7 +123,7 @@ export const findTrades = createServerFn({ method: "GET" })
 		const prices = await Promise.all(
 			rows.map((row) =>
 				row.status === TradeStatus.Open && row.brokerSource
-					? readOpenPosition(userId, portfolioId, row.id)
+					? readOpenPosition(userId, row.portfolioId, row.id)
 					: null,
 			),
 		);
@@ -125,6 +132,7 @@ export const findTrades = createServerFn({ method: "GET" })
 				const price = prices[index];
 				return {
 					id: row.id,
+					portfolioId: row.portfolioId,
 					symbol: row.symbol,
 					side: row.side,
 					status: row.status,

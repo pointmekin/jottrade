@@ -123,10 +123,26 @@ type AccountDay = { reviewTimezone: string | null; dayEndsAt: number };
  * is the day of the device, as before the setting existed. With another hour it
  * is the day of the account, on every device.
  */
-export const screenClock = (account: AccountDay | undefined): DayClock =>
+export const screenClock = (
+	account: AccountDay | undefined,
+	device: DayClock = deviceClock(),
+): DayClock =>
 	account?.reviewTimezone && account.dayEndsAt
 		? { timeZone: account.reviewTimezone, dayEndsAt: account.dayEndsAt }
-		: deviceClock();
+		: device;
+
+/** Each trade of several accounts has the clock of its own account. */
+export type WithClock = { clock: DayClock };
+
+const isInstant = (bound: string) => bound.includes("T");
+
+/** The first instant of a bound that is an instant or a day. */
+export const boundStart = (bound: string, clock: DayClock) =>
+	isInstant(bound) ? bound : tradingDayStart(bound, clock).toISOString();
+
+/** The last instant of a bound that is an instant or a day. */
+export const boundEnd = (bound: string, clock: DayClock) =>
+	isInstant(bound) ? bound : tradingDayEnd(bound, clock).toISOString();
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

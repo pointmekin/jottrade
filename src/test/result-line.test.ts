@@ -74,8 +74,7 @@ describe("the result line", () => {
 					notes: " A ",
 				},
 				{ ...insightTrade(3, "2026-01-07T23:45:00Z", 5), notes: " " },
-			],
-			UTC_DAY,
+			].map((row) => ({ ...row, clock: UTC_DAY })),
 		);
 		expect(days).toEqual([
 			{ day: "2026-01-05", r: 3, noteCount: 2, firstNote: "A" },

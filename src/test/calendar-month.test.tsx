@@ -60,6 +60,7 @@ const range = {
 };
 const row = (overrides: Partial<CalendarTradeRow>): CalendarTradeRow => ({
 	id: 1,
+	portfolioId: 1,
 	symbol: "XAUUSD",
 	side: TradeSide.Long,
 	status: TradeStatus.Closed,
@@ -94,6 +95,7 @@ const ruleBreaks: RuleBreaks = {
 			limit: 1,
 			actual: 2,
 			tradeId: null,
+			portfolioId: 1,
 		},
 		{
 			version: 1,
@@ -102,6 +104,7 @@ const ruleBreaks: RuleBreaks = {
 			limit: 30,
 			actual: 1,
 			tradeId: 2,
+			portfolioId: 1,
 		},
 	],
 };

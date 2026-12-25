@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedScope } from "@/db/closed-scope";
 import { loadOpenPositions } from "@/db/open-positions";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { readOpenPrices } from "@/db/position-prices";
 import { loadReviewFocus } from "@/db/review-focus";
 import { loadRuleHistory } from "@/db/risk-rule-compliance";
+import { accountGroupSchema, accountScopeSchema } from "@/lib/account-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { evaluateHomeToday } from "@/lib/home-today";
 import {
@@ -21,35 +23,73 @@ const LATEST_SIZE = 5;
 
 const accountSchema = z.object({ portfolioId: z.number().int().positive() });
 
+async function readToday(
+	userId: string,
+	portfolioId: number,
+	timeZone: string,
+) {
+	const [account, history, prices] = await Promise.all([
+		requireOwnedPortfolio(userId, portfolioId),
+		loadRuleHistory(userId, portfolioId),
+		readOpenPrices(userId, portfolioId),
+	]);
+	return evaluateHomeToday(history, [...prices.values()], {
+		clock: accountClock({
+			timezone: account.reviewTimezone ?? timeZone,
+			dayEndsAt: account.dayEndsAt,
+		}),
+		now: new Date(),
+		limits: account,
+	});
+}
+
 /** Live, for the whole account. `timeZone` decides the day of an account without rules and without a review timezone. */
 export const getHomeToday = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(
 		accountSchema.extend(analysisScopeSchema.pick({ timeZone: true }).shape),
 	)
+	.handler(({ data, context }) =>
+		readToday(context.userId, data.portfolioId, data.timeZone),
+	);
+
+/** Today of each account of a group. Each has its own day and its own limits, so the page adds only the results. */
+export const getHomeTodays = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(
+		z
+			.object({ portfolioId: accountGroupSchema })
+			.extend(analysisScopeSchema.pick({ timeZone: true }).shape),
+	)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const [account, history, prices] = await Promise.all([
-			requireOwnedPortfolio(userId, data.portfolioId),
-			loadRuleHistory(userId, data.portfolioId),
-			readOpenPrices(userId, data.portfolioId),
-		]);
-		return evaluateHomeToday(history, [...prices.values()], {
-			clock: accountClock({
-				timezone: account.reviewTimezone ?? data.timeZone,
-				dayEndsAt: account.dayEndsAt,
-			}),
-			now: new Date(),
-			limits: account,
-		});
+		const accounts = await resolveAccounts(userId, data);
+		return Promise.all(
+			accounts.map(async ({ portfolioId }) => ({
+				portfolioId,
+				today: await readToday(userId, portfolioId, data.timeZone),
+			})),
+		);
 	});
 
 export const getOpenPositions = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.validator(accountSchema)
-	.handler(({ data, context }) =>
-		loadOpenPositions(context.userId, data.portfolioId),
-	);
+	.validator(z.object({ portfolioId: accountScopeSchema }))
+	.handler(async ({ data, context }) => {
+		const { userId } = context;
+		const accounts = await resolveAccounts(userId, data);
+		const positions = await Promise.all(
+			accounts.map(({ portfolioId }) => loadOpenPositions(userId, portfolioId)),
+		);
+		if (positions.length === 1) return positions[0];
+		// The order of the "Open" group in Trades.
+		return positions
+			.flat()
+			.sort(
+				(a, b) =>
+					Date.parse(b.entryDate) - Date.parse(a.entryDate) || b.id - a.id,
+			);
+	});
 
 export const getReviewFocus = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
@@ -70,7 +110,7 @@ export const getHomeTrades = createServerFn({ method: "GET" })
 			avgPnl,
 			avgR,
 			withR: closed.filter((trade) => trade.r !== null).length,
-			days: journalDays(closed, data),
+			days: journalDays(closed),
 			latest: latestTrades(closed, LATEST_SIZE).map(toListedTrade),
 		};
 	});

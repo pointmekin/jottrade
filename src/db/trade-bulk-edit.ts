@@ -1,6 +1,6 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { lockPortfolio } from "@/db/portfolios";
+import { lockPortfolios } from "@/db/portfolios";
 import { tags, trades } from "@/db/schema";
 import { activeStrategySql, requireOwnedStrategy } from "@/db/strategies";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
@@ -17,23 +17,23 @@ export const BULK_EDIT_STALE_MESSAGE =
 const idSet = (ids: number[]) =>
 	sql`(SELECT value::int FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`;
 
-type Scope = { userId: string; portfolioId: number; tradeIds: number[] };
+type Scope = { userId: string; portfolioIds: number[]; tradeIds: number[] };
 
-async function requireOwnedTrades({ userId, portfolioId, tradeIds }: Scope) {
+async function requireOwnedTrades({ userId, portfolioIds, tradeIds }: Scope) {
 	const rows = await db
 		.select()
 		.from(trades)
 		.where(
 			and(
 				eq(trades.userId, userId),
-				eq(trades.portfolioId, portfolioId),
+				inArray(trades.portfolioId, portfolioIds),
 				inArray(trades.id, tradeIds),
 			),
 		);
 	const missing = tradeIds.length - rows.length;
 	if (missing > 0)
 		throw new Error(
-			`${missing} of ${tradeIds.length} selected trades were deleted or are not in this account. Nothing was changed. Clear the selection and select the trades again.`,
+			`${missing} of ${tradeIds.length} selected trades were deleted or are not in ${portfolioIds.length === 1 ? "this account" : "these accounts"}. Nothing was changed. Clear the selection and select the trades again.`,
 		);
 	return rows;
 }
@@ -52,8 +52,8 @@ async function requireOwnedTags(userId: string, tagIds: number[]) {
  * user still owns every one. When a check fails, the statement changes nothing.
  */
 function guardedSql(scope: Scope, extraGuard: SQL, change: SQL) {
-	const { userId, portfolioId, tradeIds } = scope;
-	return sql`WITH owned AS MATERIALIZED (SELECT id, edit_revision FROM trades WHERE user_id=${userId} AND portfolio_id=${portfolioId} AND id IN ${idSet(tradeIds)} ORDER BY id FOR UPDATE),
+	const { userId, portfolioIds, tradeIds } = scope;
+	return sql`WITH owned AS MATERIALIZED (SELECT id, edit_revision FROM trades WHERE user_id=${userId} AND portfolio_id IN ${idSet(portfolioIds)} AND id IN ${idSet(tradeIds)} ORDER BY id FOR UPDATE),
  allowed AS MATERIALIZED (SELECT (SELECT count(*) FROM owned)=${tradeIds.length} AND ${extraGuard} AS ok),
  ${change}
  SELECT (SELECT ok FROM allowed) AS ok, (SELECT count(*)::int FROM changed) AS changed`;
@@ -127,9 +127,13 @@ async function markReviewedSql(
 	);
 }
 
+type BulkEdit = Omit<BulkEditInput, "portfolioId"> & {
+	portfolioIds: number[];
+};
+
 export async function bulkEditTrades(
 	userId: string,
-	input: BulkEditInput,
+	input: BulkEdit,
 	now = new Date(),
 ): Promise<BulkEditResult> {
 	const scope = { userId, ...input };
@@ -149,7 +153,7 @@ export async function bulkEditTrades(
 	// The account lock is its own statement, so the guarded statement takes its
 	// snapshot after it waits; deleteStrategy takes the same lock first.
 	const [, result] = await db.batch([
-		lockPortfolio(userId, input.portfolioId),
+		lockPortfolios(userId, input.portfolioIds),
 		db.execute<{ ok: boolean; changed: number }>(statement),
 	]);
 	const [outcome] = result.rows;

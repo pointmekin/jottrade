@@ -3,7 +3,7 @@ import { groupBy } from "./group-by";
 import { type GroupSummary, summarizeGroup } from "./group-summary";
 import { SESSION_WINDOWS, sessionOf, type TradingSession } from "./insights";
 import type { TradeSide } from "./trade";
-import { type DayClock, tradingWeekday } from "./trading-day";
+import { tradingWeekday, type WithClock } from "./trading-day";
 
 /** `r` is the realized R, or null without an original risk in the account currency. */
 export type InsightTrade = TradeRecord & { id: number; r: number | null };
@@ -58,11 +58,10 @@ export type HeatCell = {
 
 /** Only the cells with trades. The session comes from the entry, the weekday from the close. */
 export function sessionWeekdayCells(
-	trades: InsightTrade[],
-	clock: DayClock,
+	trades: (InsightTrade & WithClock)[],
 ): HeatCell[] {
 	const weekdays = groupBy(trades, (trade) =>
-		tradingWeekday(realizedAt(trade), clock),
+		tradingWeekday(realizedAt(trade), trade.clock),
 	);
 	return Array.from(weekdays).flatMap(([weekday, onDay]) =>
 		SESSION_WINDOWS.flatMap(({ session }) => {
@@ -131,6 +130,7 @@ export const worstTrades = <T extends InsightTrade>(
 
 export type ListedTrade = {
 	id: number;
+	portfolioId: number;
 	symbol: string;
 	side: TradeSide;
 	closedAt: Date;
@@ -140,9 +140,11 @@ export type ListedTrade = {
 };
 
 export const toListedTrade = (
-	trade: InsightTrade & Pick<ListedTrade, "symbol" | "side" | "notes">,
+	trade: InsightTrade &
+		Pick<ListedTrade, "portfolioId" | "symbol" | "side" | "notes">,
 ): ListedTrade => ({
 	id: trade.id,
+	portfolioId: trade.portfolioId,
 	symbol: trade.symbol,
 	side: trade.side,
 	closedAt: realizedAt(trade),

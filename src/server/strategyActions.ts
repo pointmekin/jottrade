@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadTradeChecks } from "@/db/account-history";
+import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedStrategyScope } from "@/db/closed-scope";
 import { strategies } from "@/db/schema";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
@@ -39,9 +40,10 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 	)
 	.handler(async ({ data: { strategyId, ...scope }, context }) => {
 		const { userId } = context;
+		const resolved = await resolveAccounts(userId, scope);
 		const [closed, checks, [strategy]] = await Promise.all([
 			loadClosedStrategyScope(userId, scope, strategyId),
-			loadTradeChecks(userId, scope.portfolioId),
+			loadTradeChecks(userId, resolved),
 			db
 				.select({ criteria: strategies.criteria })
 				.from(strategies)

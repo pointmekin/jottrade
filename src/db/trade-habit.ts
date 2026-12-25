@@ -1,7 +1,7 @@
 import { and, type SQL, sql } from "drizzle-orm";
 import { trades } from "@/db/schema";
 import { zonedDay } from "@/db/trading-day-sql";
-import type { TradeFilter } from "@/lib/analysis-scope";
+import type { AccountFilter } from "@/lib/analysis-scope";
 import {
 	DAY_ORDER_GROUPS,
 	HabitGroup,
@@ -28,7 +28,7 @@ const exitTime = sql`coalesce(exit_date, entry_date)`;
  */
 export function habitCondition(
 	userId: string,
-	{ habits, ...filter }: TradeFilter,
+	{ habits, ...filter }: AccountFilter,
 ): SQL | undefined {
 	return and(
 		...(habits ?? []).map((habit) => isInGroup(userId, habit, filter)),
@@ -38,7 +38,7 @@ export function habitCondition(
 function isInGroup(
 	userId: string,
 	habit: HabitGroup,
-	{ portfolioId, ...filter }: TradeFilter,
+	{ portfolioId, ...filter }: AccountFilter,
 ): SQL {
 	const account = sql`user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null`;
 	const entries = sql`select id, entry_date, lag(entry_date) over (order by entry_date, id) as previous_entry from trades where ${account} and status is distinct from ${TradeStatus.Pending}`;

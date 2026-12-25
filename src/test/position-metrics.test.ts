@@ -119,6 +119,7 @@ describe("groupTradesByDay with partial exits", () => {
 	};
 	const base = {
 		id: 7,
+		portfolioId: 1,
 		symbol: "EURUSD",
 		side: TradeSide.Long,
 	};

@@ -14,6 +14,7 @@ export const NOTHING_FOUND: FoundTrades = {
 
 export const foundTrade = (extra: Partial<FoundTrade> = {}): FoundTrade => ({
 	id: 1,
+	portfolioId: 1,
 	symbol: "XAUUSD",
 	side: TradeSide.Long,
 	status: TradeStatus.Closed,
