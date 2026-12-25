@@ -228,6 +228,15 @@ describe.skipIf(!verifyUrl)("the balance at the entry of a trade", () => {
 		await expectSameAsHistory(account);
 	});
 
+	it("rounds half a cent up for imported results with three decimals", async () => {
+		const account = await addAccount();
+		const id = await addTrade(account, { entry: 20, exit: 30, netPnl: "10" });
+		for (const netPnl of ["0.10", "0.10", "0.085"])
+			await addTrade(account, { entry: 1, exit: 2, netPnl });
+		await expect(balanceAtEntry(account, id)).resolves.toBe(0.29);
+		await expectSameAsHistory(account);
+	});
+
 	it("gives the same balance as the whole history for random accounts", async () => {
 		const random = randomSource(20261225);
 		const money = () => ((random(200_000) - 100_000) / 100).toFixed(2);
