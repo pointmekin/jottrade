@@ -11,10 +11,11 @@ import {
 } from "@/db/trade-candles";
 import { Broker } from "@/lib/broker";
 import { BrokerConnectionStatus } from "@/lib/broker-connection";
-import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { recordingBroker } from "@/lib/import-record";
 import { ExecutionKind } from "@/lib/position";
 import { TradeStatus } from "@/lib/trade";
 import {
+	agreesWithFills,
 	type Candle,
 	type CandleAnswer,
 	type CandleFill,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/trade-candles";
 import { BrokerError, BrokerErrorCause } from "./broker-error";
 import {
+	candleConnection,
 	candlePriceOf,
 	findCandleSource,
 	hasHistory,
@@ -42,9 +44,9 @@ const REST_AFTER_LIMIT_MS = 60_000;
 const REST_AFTER_FAILURE_MS = 10_000;
 /** A longer rest than this is a problem at the source, not the turn of another chart. */
 const MAX_TURN_MS = 5000;
-/** What a new connection can read back. A day less than the broker keeps. */
+/** How old a trade can be for a new connection. Binance needs the fills, and this is a day less than it keeps them. */
 const RECONNECT_DAYS: Record<Broker, number> = {
-	[Broker.Exness]: 29,
+	[Broker.Exness]: Number.POSITIVE_INFINITY,
 	[Broker.Binance]: 87,
 };
 
@@ -58,11 +60,10 @@ const keyAnswer = (broker: Broker): CandleAnswer => ({
 });
 
 /** Without a connection, a new one helps only for a trade that it can still read. */
-function answerWithoutSource({ trade, connection }: LoadedTrade): CandleAnswer {
-	const broker = Object.values(Broker).find(
-		(one) => BROKER_SYNC_SOURCES[one] === trade.brokerSource,
-	);
-	if (connection || !broker) return NO_CANDLES;
+function answerWithoutSource(loaded: LoadedTrade): CandleAnswer {
+	const { trade } = loaded;
+	const broker = recordingBroker(trade.brokerSource);
+	if (candleConnection(loaded) || !broker) return NO_CANDLES;
 	const age = Date.now() - trade.entryDate.getTime();
 	return age < RECONNECT_DAYS[broker] * CandleSize.OneDay
 		? {
@@ -88,6 +89,7 @@ type Plan = {
 	connection: BrokerConnection;
 	symbol: string;
 	isOpen: boolean;
+	isConfirmed: boolean;
 	chart: Pick<
 		TradeCandles,
 		"broker" | "size" | "price" | "fills" | "from" | "to"
@@ -101,11 +103,13 @@ async function planChart(
 	const { trade } = loaded;
 	const source = await findCandleSource(loaded);
 	const times = source && tradeTimes(loaded, source.fills, now);
-	const range = times && candleRange(times.start, times.end);
-	if (!source || !range) return null;
-	const { connection, fills } = source;
+	if (!source || !times) return null;
+	const { connection, fills, isConfirmed } = source;
 	const { broker } = connection;
-	if (!hasHistory(broker, range.size, range.from, now)) return null;
+	const range = candleRange(times.start, times.end, (size, from) =>
+		hasHistory(broker, size, from, now),
+	);
+	if (!range) return null;
 	const isOpen = trade.status === TradeStatus.Open;
 	const price = candlePriceOf(broker, trade.side);
 	return {
@@ -124,6 +128,7 @@ async function planChart(
 		connection,
 		symbol: trade.symbol,
 		isOpen,
+		isConfirmed,
 		chart: { broker, price, fills, ...range },
 	};
 }
@@ -144,9 +149,14 @@ function expiryOf(
 	return isComplete ? null : new Date(readAt + EMPTY_FRESH_MS);
 }
 
-function toAnswer({ chart }: Plan, stored: StoredCandles): CandleAnswer {
-	const { candles } = stored;
+function toAnswer(
+	{ chart, isConfirmed }: Plan,
+	{ candles, ...stored }: StoredCandles,
+): CandleAnswer {
 	if (!candles.length) return NO_CANDLES;
+	// Another instrument or a wrong time must not look like the prices of this trade.
+	if (!isConfirmed && !agreesWithFills({ ...chart, candles }))
+		return NO_CANDLES;
 	const readAt = stored.readAt.getTime();
 	return {
 		status: CandleStatus.Ready,

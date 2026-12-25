@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readBinanceCandles } from "@/broker/binance-client";
 import { BrokerErrorCause } from "@/broker/broker-error";
-import { createExnessClient } from "@/broker/exness-client";
+import { createExnessClient, findInstrument } from "@/broker/exness-client";
 import {
 	type FakeBinance,
 	sampleBinance,
@@ -30,6 +30,19 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.useRealTimers();
+});
+
+describe("the name of an instrument at Exness", () => {
+	it.each([
+		["EURUSDM", ["EURUSD", "EURUSDm"], "EURUSDm"],
+		["EURUSDM", ["XAUUSD", "EURUSD"], "EURUSD"],
+		["EURUSD", ["EURUSDm"], "EURUSDm"],
+		["XAUUSD", ["XAUUSD247", "XAUUSD"], "XAUUSD"],
+		["IBM", ["IBMm"], "IBMm"],
+		["DXYM", ["EURUSD"], undefined],
+	])("%s in %j is %s", (symbol, names, name) => {
+		expect(findInstrument(names, symbol)).toBe(name);
+	});
 });
 
 describe("Exness candles", () => {

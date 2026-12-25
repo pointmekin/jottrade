@@ -1,6 +1,8 @@
 import {
 	BROKER_NAME_COLUMN,
 	BROKER_RECORD_COLUMN,
+	LAST_STOP_COLUMN,
+	LAST_TARGET_COLUMN,
 	OPENING_STOP_COLUMN,
 	OPENING_TARGET_COLUMN,
 } from "./broker-ledger";
@@ -54,6 +56,8 @@ const COLUMN_ALIASES = {
 	closeReason: ["close_reason"],
 	brokerRecordId: [BROKER_RECORD_COLUMN],
 	brokerName: [BROKER_NAME_COLUMN],
+	lastStop: [LAST_STOP_COLUMN],
+	lastTarget: [LAST_TARGET_COLUMN],
 	openingStop: [OPENING_STOP_COLUMN],
 	openingTarget: [OPENING_TARGET_COLUMN],
 } as const;

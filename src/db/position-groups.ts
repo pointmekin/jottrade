@@ -92,6 +92,8 @@ export async function groupBrokerRows(
 			brokerSource: trades.brokerSource,
 			notes: trades.notes,
 			setupId: trades.setupId,
+			managementStopPrice: trades.managementStopPrice,
+			targetPrice: trades.targetPrice,
 			playbookCheck: trades.playbookCheck,
 		})
 		.from(trades)
@@ -144,6 +146,10 @@ export async function groupBrokerRows(
 			brokerSource: first.brokerSource,
 			executionCount: replay.steps.length,
 			notes: groupedNotes(legs),
+			managementStopPrice: sameOrNull(
+				legs.map((leg) => leg.managementStopPrice),
+			),
+			targetPrice: sameOrNull(legs.map((leg) => leg.targetPrice)),
 			setupId: sameOrNull(legs.map((leg) => leg.setupId)),
 			playbookCheck: sameOrNull(legs.map((leg) => leg.playbookCheck)),
 		}),

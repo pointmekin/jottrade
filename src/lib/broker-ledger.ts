@@ -28,5 +28,8 @@ export type KnownEntry = { time: string; price: string };
 export const BROKER_RECORD_COLUMN = "broker_record_id";
 /** Names the broker of a synced row. A row without it is from Exness. */
 export const BROKER_NAME_COLUMN = "broker_name";
+/** The stop and the target when the position closed. An Exness file has them. */
+export const LAST_STOP_COLUMN = "stop_loss";
+export const LAST_TARGET_COLUMN = "take_profit";
 export const OPENING_STOP_COLUMN = "opening_stop_loss";
 export const OPENING_TARGET_COLUMN = "opening_take_profit";

@@ -9,7 +9,9 @@ import {
 	type ImportReceiptHead,
 	type ImportSummary,
 } from "@/lib/import-batch";
+import { importedLevels } from "@/lib/import-levels";
 import { summarizeImport } from "@/lib/import-reconciliation";
+import { groupedLevelsSql, importLevelsSql } from "./import-levels-sql";
 import { importParentLockSql, importScopeLockSql } from "./import-locks";
 import { importUndoSql, undoClassificationSql } from "./import-undo-sql";
 import { importCommitSql } from "./import-write-sql";
@@ -102,6 +104,14 @@ export async function applyImportPlan(
 	plan: ImportCommitPlan[],
 	summary: ImportSummary,
 ) {
+	const { portfolioId } = batch;
+	const levels = importedLevels(plan);
+	const levelWrites = levels.length
+		? [
+				db.execute(importLevelsSql(userId, portfolioId, batch.id, levels)),
+				db.execute(groupedLevelsSql(userId, portfolioId, batch.id)),
+			]
+		: [];
 	const results = await db.batch([
 		db.execute(importScopeLockSql(userId, batch.portfolioId)),
 		db.execute(importParentLockSql(userId, batch.portfolioId, "trades")),
@@ -117,6 +127,7 @@ export async function applyImportPlan(
 				summary,
 			),
 		),
+		...levelWrites,
 	]);
 	if (!results[3].rows.length) {
 		const latest = await requireImportHead(userId, batch.id);

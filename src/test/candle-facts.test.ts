@@ -4,6 +4,7 @@ import { candleFacts, candleRows, candleSentences } from "@/lib/candle-facts";
 import { ExecutionKind } from "@/lib/position";
 import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
 import {
+	agreesWithFills,
 	type Candle,
 	CandlePrice,
 	CandleSize,
@@ -122,6 +123,30 @@ describe("the size of a candle", () => {
 			expect(range.to).toBeGreaterThan(at(minutes));
 		}
 		expect(candleRange(T0, at(60 * 24 * 7 * 161))).toBeNull();
+	});
+
+	it("uses the smallest candles that the broker still has", () => {
+		const hasFiveMinutes = (size: CandleSize) => size >= CandleSize.FiveMinutes;
+		expect(candleRange(T0, at(10), hasFiveMinutes)?.size).toBe(
+			CandleSize.FiveMinutes,
+		);
+	});
+
+	it.each([
+		["in the candle", 101, 0, true],
+		["outside by less than the height", 103.5, 0, true],
+		["far away", 110, 0, false],
+		["at a time without candles", 101, 10, false],
+	])("agrees with a fill %s: %s", (_name, price, minutes, isSame) => {
+		const candles: Candle[] = [[T0, 100, 102, 100, 101]];
+		const fill = {
+			kind: ExecutionKind.Entry,
+			at: new Date(at(Number(minutes))).toISOString(),
+			price: String(price),
+		};
+		expect(
+			agreesWithFills({ candles, size: CandleSize.OneMinute, fills: [fill] }),
+		).toBe(isSame);
 	});
 });
 

@@ -7,6 +7,7 @@ import {
 	tradeCandles,
 	trades,
 } from "@/db/schema";
+import { Broker } from "@/lib/broker";
 import type { Candle } from "@/lib/trade-candles";
 
 /** Longer than a read can take, so a crashed read does not block the chart. */
@@ -14,21 +15,25 @@ const LEASE_MS = 15_000;
 /** A running sync needs the rate limit more than a chart does. */
 const SLOT = sql`CASE WHEN ${brokerConnections.syncStartedAt} > now() - interval '6 minutes' THEN interval '3 seconds' ELSE interval '500 milliseconds' END`;
 
-/** The trade, its fills and the connection of its account. It throws when the trade is not of this user. */
+/** The trade, its fills and the connections of this user that can have its prices. It throws when the trade is not of this user. */
 export async function loadCandleTrade(userId: string, tradeId: number) {
 	const { trade, fills } = await loadPosition(userId, tradeId);
-	const [[connection], legs] = await Promise.all([
+	const [connections, legs] = await Promise.all([
 		db
 			.select()
 			.from(brokerConnections)
 			.where(
 				and(
-					eq(brokerConnections.portfolioId, trade.portfolioId),
 					eq(brokerConnections.userId, userId),
+					or(
+						eq(brokerConnections.portfolioId, trade.portfolioId),
+						eq(brokerConnections.broker, Broker.Exness),
+					),
 				),
-			),
+			)
+			.orderBy(asc(brokerConnections.id)),
 		// A grouped position has no ticket. The rows that it was made from have one each.
-		trade.brokerTicket
+		trade.brokerTicket || !trade.executionCount
 			? [trade]
 			: db
 					.select({
@@ -41,7 +46,7 @@ export async function loadCandleTrade(userId: string, tradeId: number) {
 						and(eq(trades.groupedIntoId, tradeId), eq(trades.userId, userId)),
 					),
 	]);
-	return { trade, fills, connection, legs };
+	return { trade, fills, connections, legs };
 }
 
 /** The deals of these positions in the ledger of one connection. */

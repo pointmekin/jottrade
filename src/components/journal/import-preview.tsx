@@ -9,6 +9,7 @@ import {
 	type ImportPreviewRow,
 	type ImportReceipt,
 } from "@/lib/import-batch";
+import { levelsOf } from "@/lib/import-levels";
 import { buildImportPlan } from "@/lib/import-plan";
 import { summarizeImport } from "@/lib/import-reconciliation";
 import { recordNet } from "@/lib/import-record";
@@ -171,6 +172,9 @@ export function ImportPreview({
 		error =
 			cause instanceof Error ? cause.message : "Resolve every source record.";
 	}
+	const hasLevels =
+		batch.kind === ImportKind.Trades &&
+		batch.rows.some((row) => levelsOf(row.source));
 	const rows = batch.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 	return (
 		<div className="space-y-3">
@@ -210,6 +214,12 @@ export function ImportPreview({
 					</p>
 				)}
 			</div>
+			{hasLevels && (
+				<p className="text-xs text-muted-foreground">
+					Trades without a stop or a target get the prices in this file, also
+					the trades that are already recorded. An undo keeps these prices.
+				</p>
+			)}
 			{summary.openRows > 0 && (
 				<p className="text-xs text-muted-foreground">
 					{summary.openRows} open records · reported net {summary.openNet}. Open

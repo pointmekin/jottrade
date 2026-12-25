@@ -263,6 +263,8 @@ function answer(account: FakeAccount, url: URL) {
 	switch (url.pathname) {
 		case `${config}/account`:
 			return accountInfo(account);
+		case `${config}/instruments`:
+			return { instruments: Object.keys(account.paths) };
 		case `${config}/limits`:
 			return { limits: { rest: { methods: [] } } };
 		case `/v1/trading/accounts/${account.id}/snapshot`:

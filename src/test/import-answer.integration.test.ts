@@ -162,6 +162,88 @@ describe.skipIf(!verifyUrl)("the answer of an import and its undo", () => {
 		expect(await tradeCount()).toBe(0);
 	});
 
+	it("fills in the stop and the target, also of trades that are already recorded", async () => {
+		await newUser();
+		const [portfolio] = await db
+			.insert(schema.portfolios)
+			.values({ userId: session.userId, name: "Import", currency: "USD" })
+			.returning();
+		const importFile = async (stop: string, target: string) => {
+			const batch = await imports.stageImport({
+				data: {
+					portfolioId: portfolio.id,
+					kind: ImportKind.Trades,
+					fileName: "levels.csv",
+					sourceCurrency: "USD",
+					csv: [
+						`${tradeHeaders},stop_loss,take_profit`,
+						`77,EURUSD,buy,0.10,2026-09-01 08:00:00,2026-09-01 10:00:00,1.1000,1.1050,50.00,0,0,${stop},${target}`,
+						`77,EURUSD,buy,0.10,2026-09-01 08:00:00,2026-09-01 11:00:00,1.1000,1.1060,60.00,0,0,${stop},${target}`,
+					].join("\n"),
+				},
+			});
+			await commit(batch);
+			return batch;
+		};
+		const levels = async () =>
+			(
+				await db
+					.select()
+					.from(schema.trades)
+					.where(orm.eq(schema.trades.userId, session.userId))
+					.orderBy(schema.trades.id)
+			).map((trade) => [
+				Number(trade.managementStopPrice),
+				Number(trade.targetPrice),
+			]);
+		await importFile("", "");
+		expect(await levels()).toEqual([
+			[0, 0],
+			[0, 0],
+		]);
+		const legs = await db
+			.select({ id: schema.trades.id })
+			.from(schema.trades)
+			.where(orm.eq(schema.trades.userId, session.userId));
+		const { groupBrokerRows } = await import("@/db/position-groups");
+		await groupBrokerRows(
+			session.userId,
+			portfolio.id,
+			legs.map((leg) => leg.id),
+		);
+		await importFile("1.0950", "1.1100");
+		const filled = [
+			[1.095, 1.11],
+			[1.095, 1.11],
+			[1.095, 1.11],
+		];
+		expect(await levels()).toEqual(filled);
+		// The prices that a trade has stay.
+		await importFile("1.0900", "1.1200");
+		expect(await levels()).toEqual(filled);
+	});
+
+	it("can undo an import that had stops and targets", async () => {
+		await newUser();
+		const [portfolio] = await db
+			.insert(schema.portfolios)
+			.values({ userId: session.userId, name: "Import", currency: "USD" })
+			.returning();
+		const batch = await imports.stageImport({
+			data: {
+				portfolioId: portfolio.id,
+				kind: ImportKind.Trades,
+				fileName: "levels.csv",
+				sourceCurrency: "USD",
+				csv: `${tradeHeaders},stop_loss,take_profit\n77,EURUSD,buy,0.10,2026-09-01 08:00:00,2026-09-01 10:00:00,1.1000,1.1050,50.00,0,0,1.0950,1.1100`,
+			},
+		});
+		await commit(batch);
+		expect(await tradeCount()).toBe(1);
+		await undo(batch);
+		expect(await tradeCount()).toBe(0);
+	});
+
 	it("applies once when two commits run together", async () => {
 		await newUser();
 		const staged = await stage(FEW_ROWS);

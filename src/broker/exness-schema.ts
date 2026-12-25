@@ -23,6 +23,8 @@ export const accountSchema = z.object({
 });
 export type ExnessAccount = z.infer<typeof accountSchema>;
 
+export const instrumentsSchema = z.object({ instruments: z.array(z.string()) });
+
 export const limitsSchema = z.object({
 	limits: z.object({
 		rest: z.object({

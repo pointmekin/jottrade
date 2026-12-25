@@ -4,9 +4,10 @@ import { loadPositionDeals } from "@/db/trade-candles";
 import { type BinanceDeal, BinanceDealType } from "@/lib/binance-ledger";
 import { replaySymbol } from "@/lib/binance-positions";
 import { Broker } from "@/lib/broker";
+import { BrokerConnectionStatus } from "@/lib/broker-connection";
 import type { LedgerDeal, StoredDeal } from "@/lib/broker-ledger";
 import { ExnessDealType } from "@/lib/exness-rows";
-import { BROKER_SYNC_SOURCES, isSyncSource } from "@/lib/import-record";
+import { BROKER_SYNC_SOURCES, recordingBroker } from "@/lib/import-record";
 import { ExecutionKind } from "@/lib/position";
 import { TradeSide } from "@/lib/trade";
 import {
@@ -129,59 +130,101 @@ function confirmedFill(
 	return nearest ? [{ kind, at: nearest.time, price }] : [];
 }
 
+type FoundFills = {
+	fills: CandleFill[];
+	/** False when no ledger has the trade. Then the candles must agree with the fills. */
+	isConfirmed: boolean;
+};
+
 /**
- * The fills as the ledger of this Exness account has them. Empty when it does not have
- * each position under the same instrument and each fill: the trader can edit a trade in
+ * The fills as the ledger of this Exness account has them. A ledger starts 30 days before its
+ * connection and has one account, so it often does not have the trade: then the journal has the
+ * fills. Null when the ledger has the trade with other values: the trader can edit a trade in
  * the journal, and edited values would make false sentences.
  */
 async function exnessFills(
 	connectionId: number,
 	{ legs, fills }: Pick<CandleTrade, "legs" | "fills">,
-): Promise<CandleFill[]> {
+): Promise<FoundFills | null> {
 	const tickets = legs.flatMap((leg) => leg.brokerTicket ?? []);
 	const rows = await loadPositionDeals(connectionId, tickets);
-	const hasLegs = legs.every((leg) =>
-		rows.some(
-			(row) =>
-				row.positionId === leg.brokerTicket && row.deal.symbol === leg.symbol,
-		),
+	const hasOtherSymbol = rows.some(
+		({ deal, positionId }) =>
+			deal.symbol &&
+			legs.some(
+				(leg) =>
+					leg.brokerTicket === positionId &&
+					// The journal has the name in capitals: EURUSDm is EURUSDM.
+					leg.symbol !== deal.symbol?.toUpperCase(),
+			),
 	);
+	if (hasOtherSymbol) return null;
 	const deals = rows.map((row) => row.deal);
-	const confirmed = fills.flatMap((fill) => confirmedFill(fill, deals));
-	return hasLegs && confirmed.length === fills.length ? confirmed : [];
+	const found = fills.map((fill) => {
+		const isKnown = deals.some(
+			(deal) => EXNESS_DEAL_KIND[deal.type] === fill.kind,
+		);
+		return {
+			isKnown,
+			fills: isKnown
+				? confirmedFill(fill, deals)
+				: [
+						{
+							kind: fill.kind,
+							at: new Date(fill.executedAt).toISOString(),
+							price: fill.price,
+						},
+					],
+		};
+	});
+	if (found.some((one) => !one.fills.length)) return null;
+	return {
+		fills: found.flatMap((one) => one.fills),
+		isConfirmed: found.every((one) => one.isKnown),
+	};
 }
 
 /**
- * The connection that made this trade and its fills. Null when the ledger of the
- * connection does not have the trade: then nothing proves which prices belong to it.
+ * The connection that can have the prices of a trade. Every Exness account has the same market,
+ * so an Exness trade can use the key of another account of this trader.
  */
-export async function findCandleSource({
-	trade,
-	fills,
-	connection,
-	legs,
-}: CandleTrade): Promise<{
-	connection: BrokerConnection;
-	fills: CandleFill[];
-} | null> {
+export function candleConnection({ trade, connections }: CandleTrade) {
+	const own = connections.find((one) => one.portfolioId === trade.portfolioId);
+	if (recordingBroker(trade.brokerSource) !== Broker.Exness) return own;
+	const exness = connections.filter((one) => one.broker === Broker.Exness);
+	return (
+		exness.find((one) => one === own) ??
+		exness.find((one) => one.status === BrokerConnectionStatus.Active) ??
+		exness.at(0)
+	);
+}
+
+/** The connection for the prices of this trade, and its fills. Null when nothing proves which prices belong to it. */
+export async function findCandleSource(
+	loaded: CandleTrade,
+): Promise<({ connection: BrokerConnection } & FoundFills) | null> {
+	const { trade, fills, legs } = loaded;
+	const connection = candleConnection(loaded);
 	if (!connection || !legs.length) return null;
-	const source = BROKER_SYNC_SOURCES[connection.broker];
 	const isOfBroker = legs.every(
 		(leg) =>
-			leg.brokerTicket &&
 			leg.symbol === trade.symbol &&
-			// An Exness file has the tickets of Exness, so the ledger can confirm them.
-			(leg.brokerSource === source ||
-				(connection.broker === Broker.Exness &&
-					!isSyncSource(leg.brokerSource))),
+			recordingBroker(leg.brokerSource) === connection.broker,
 	);
 	if (!isOfBroker) return null;
-	let own: CandleFill[] = [];
-	if (connection.broker === Broker.Exness)
-		own = await exnessFills(connection.id, { legs, fills });
-	else if (trade.brokerTicket)
-		own = await binanceFills(connection.id, trade.symbol, trade.brokerTicket);
-	return own.length ? { connection, fills: own } : null;
+	if (connection.broker === Broker.Exness) {
+		const found = await exnessFills(connection.id, { legs, fills });
+		return found?.fills.length ? { connection, ...found } : null;
+	}
+	const isSynced =
+		trade.brokerSource === BROKER_SYNC_SOURCES[connection.broker];
+	if (!isSynced || !trade.brokerTicket) return null;
+	const own = await binanceFills(
+		connection.id,
+		trade.symbol,
+		trade.brokerTicket,
+	);
+	return own.length ? { connection, fills: own, isConfirmed: true } : null;
 }
 
 type CandleRequest = {

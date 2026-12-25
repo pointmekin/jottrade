@@ -12,11 +12,17 @@ import {
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
-const EXNESS_CSV_SOURCE = "exness";
+/** A trade from an Exness file. */
+export const EXNESS_CSV_SOURCE = "exness";
 export const BROKER_SYNC_SOURCES: Record<Broker, string> = {
 	[Broker.Exness]: "exness_api",
 	[Broker.Binance]: "binance_api",
 };
+/** The broker that recorded a trade, by a sync or in its file. Undefined for a trade logged by hand. */
+export const recordingBroker = (source: string | null) =>
+	source === EXNESS_CSV_SOURCE
+		? Broker.Exness
+		: Object.values(Broker).find((one) => BROKER_SYNC_SOURCES[one] === source);
 /** True for a record that a sync made, not a CSV file or the user. */
 export const isSyncSource = (source: string | null) =>
 	source !== null && Object.values(BROKER_SYNC_SOURCES).includes(source);
