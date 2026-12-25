@@ -322,10 +322,13 @@ describe.skipIf(!verifyUrl)("all accounts together", () => {
 		});
 	});
 
-	it("gives no return on the balance for several accounts", async () => {
-		const { riskMetrics } = await server.getAdvancedAnalytics({
-			data: ofGroup(),
-		});
+	it("gives no figure that the mix of large and small accounts would decide", async () => {
+		const [{ riskMetrics, findings }, { usualRisk }] = await Promise.all([
+			server.getAdvancedAnalytics({ data: ofGroup() }),
+			server.getHabitInsights({ data: ofGroup() }),
+		]);
+		expect(findings.sizing).toBeNull();
+		expect(usualRisk).toBeNull();
 		expect(riskMetrics.sharpe.value).toBeNull();
 		expect(riskMetrics.maxDrawdown.percent).toBeNull();
 		expect(riskMetrics.maxDrawdown.dollars).toBeGreaterThan(0);

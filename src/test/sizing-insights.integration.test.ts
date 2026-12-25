@@ -105,7 +105,7 @@ describe.skipIf(!verifyUrl)(
 				},
 				change: null,
 			});
-			expect(findings.sizing.other.tradeIds).toHaveLength(3);
+			expect(findings.sizing?.other.tradeIds).toHaveLength(3);
 		});
 
 		it("gives another user none of the user's trades", async () => {
@@ -114,8 +114,8 @@ describe.skipIf(!verifyUrl)(
 				data: { portfolioId, timeZone: "UTC" },
 			});
 			const seen = [
-				...findings.sizing.afterLoss.tradeIds,
-				...findings.sizing.other.tradeIds,
+				...(findings.sizing?.afterLoss.tradeIds ?? []),
+				...(findings.sizing?.other.tradeIds ?? []),
 			];
 			expect(seen).not.toContain(ids.loss);
 			expect(seen).not.toContain(ids.afterLoss);

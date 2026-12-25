@@ -22,7 +22,7 @@ Find or ask (Command K) and Log trade (N) open over any page.
 
 Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. Calendar is the one exception: its month applies on that page only.
 
-"All accounts" adds them up and labels each trade with its account. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall."
+"All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall."
 
 ## Where today's content moves
 

@@ -132,7 +132,9 @@ test("accounts that do not load can be retried from the menu", async ({
 	isDown = false;
 	await page.keyboard.press("Enter");
 	await expect(menu.getByRole("menuitem", { name: /^Bob Main/ })).toBeVisible();
-	await expect(menu.getByRole("menuitem", { name: /^Bob Main/ })).toBeFocused();
+	await expect(
+		menu.getByRole("menuitem", { name: /^All accounts/ }),
+	).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: /^Bob Main/ })).toBeFocused();
 });

@@ -63,7 +63,16 @@ function Findings({ data }: { data: Advanced }) {
 	const { findings, insightCoverage, riskMetrics } = data;
 	return (
 		<>
-			<SizingFinding sizing={findings.sizing} />
+			{findings.sizing ? (
+				<SizingFinding sizing={findings.sizing} />
+			) : (
+				<div>
+					<p className="text-sm font-medium">Sizing after a loss</p>
+					<p className="mt-1 text-xs text-muted-foreground">
+						Choose one account to see it. Each account has its own size.
+					</p>
+				</div>
+			)}
 			<SessionFindings scope={findings.scope} sessions={findings.sessions} />
 			{data.byTag.length > 0 && (
 				<InsightSection

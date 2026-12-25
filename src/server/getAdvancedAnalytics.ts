@@ -19,12 +19,7 @@ import {
 	summarizeGroups,
 	summarizeTagGroups,
 } from "@/lib/group-summary";
-import {
-	compareSizing,
-	sessionFindings,
-	tagFindings,
-	tradesAfterLoss,
-} from "@/lib/insights";
+import { sessionFindings, sizingAfterLoss, tagFindings } from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
 import { PLAN_ADHERENCE_LABEL, PlanAdherence } from "@/lib/playbook-check";
 import {
@@ -96,10 +91,11 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 				loadTradeChecks(userId, resolved),
 			]);
 		const pnlOf = (trade: (typeof closed)[number]) => trade.netPnl;
+		const isGroup = isAccountGroup(data.portfolioId);
 
 		const riskMetrics = {
 			closedTrades: closed.length,
-			...balanceRisk(accounts, isAccountGroup(data.portfolioId)),
+			...balanceRisk(accounts, isGroup),
 			payoff: computePayoffRatio(closed),
 			avgHoldTimeHours: computeAvgHoldTime(closed),
 		};
@@ -187,15 +183,10 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 		const findings = {
 			scope: { count: scopeSummary.count, avgPnl: scopeSummary.avgPnl },
 			tags: tagFindings(byTag, scopeSummary),
-			sizing: compareSizing(
-				new Set(
-					accounts.flatMap(({ history }) => [
-						...tradesAfterLoss(history.trades),
-					]),
-				),
-				closed,
-				currency,
-			),
+			// Accounts of different sizes risk different amounts, so their mix would decide the medians.
+			sizing: isGroup
+				? null
+				: sizingAfterLoss(accounts[0].history.trades, closed, currency),
 			sessions: sessionFindings(closed, scopeSummary),
 		};
 

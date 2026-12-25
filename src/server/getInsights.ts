@@ -7,6 +7,7 @@ import {
 	loadClosedScope,
 	loadStrategyNames,
 } from "@/db/closed-scope";
+import { isAccountGroup } from "@/lib/account-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
@@ -163,7 +164,10 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 		return {
 			closedTrades: closed.length,
 			withMistake: countWithMistake(trades),
-			usualRisk: medianRisk(closed, currency),
+			// The usual risk of a large and a small account together fits neither of them.
+			usualRisk: isAccountGroup(data.portfolioId)
+				? null
+				: medianRisk(closed, currency),
 			habits: habitGroups(trades),
 			trades: trades.map((trade) => ({
 				day: tradingDay(realizedAt(trade), trade.clock),

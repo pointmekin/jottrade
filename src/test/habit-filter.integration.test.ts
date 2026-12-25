@@ -239,6 +239,6 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 		expect(performance.closedTrades).toBe(home.riskMetrics.closedTrades);
 		expect(
 			habits.sequence.find(({ key }) => key === HabitGroup.AfterLoss)?.count,
-		).toBe(home.findings.sizing.afterLoss.tradeIds.length);
+		).toBe(home.findings.sizing?.afterLoss.tradeIds.length);
 	});
 });
