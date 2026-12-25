@@ -24,7 +24,7 @@ export type TodayText = {
 
 const money = (value: number, currency: string) => formatMoney(value, currency);
 
-function warningsOf({ rules, overall }: HomeToday, now: number) {
+export function warningsOf({ rules, overall }: HomeToday, now: number) {
 	const warnings: string[] = [];
 	if (overall && overallRoom(overall).kind === "reached")
 		warnings.push(OVERALL_REACHED);
@@ -92,7 +92,10 @@ export const hasLossRoom = ({ rules, overall }: HomeToday) =>
 	Boolean(rules?.dailyLoss || overall?.lossLimit);
 
 /** The part of today that the figure leaves out. Null when it counts everything. */
-export function leftOutText({ closed, open }: HomeToday): string | null {
+export function leftOutText({
+	closed,
+	open,
+}: Pick<HomeToday, "closed" | "open">): string | null {
 	const parts: string[] = [];
 	const unpriced = open.count - open.pricedCount;
 	if (unpriced > 0)

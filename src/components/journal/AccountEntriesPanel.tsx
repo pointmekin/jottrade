@@ -47,7 +47,9 @@ export function AccountEntriesPanel({
 	return account ? (
 		entriesOf(account)
 	) : (
-		<AccountRequired>{entriesOf}</AccountRequired>
+		<AccountRequired reason="Deposits, withdrawals and adjustments belong to one account.">
+			{entriesOf}
+		</AccountRequired>
 	);
 }
 

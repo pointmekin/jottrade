@@ -45,7 +45,9 @@ vi.mock("@/lib/auth-client", () => ({
 }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
+		accounts: [mocks.account].filter(Boolean),
 		activeAccount: mocks.account,
+		scopeId: (mocks.account as { id: number } | undefined)?.id,
 		isLoading: mocks.isLoading,
 	}),
 }));

@@ -73,19 +73,22 @@ export const tradeDate = (trade: DatedTrade) =>
 export const tradeDay = (trade: DatedTrade, clock: DayClock) =>
 	tradingDay(tradeDate(trade), clock);
 
-function groupOf(trade: Trade, clock: DayClock) {
+/** Each trade counts on the day of its own account. */
+export type ClockOf = (trade: Pick<Trade, "portfolioId">) => DayClock;
+
+function groupOf(trade: Trade, clockOf: ClockOf) {
 	if (trade.status === TradeStatus.Open)
 		return { kind: TradeGroupKind.Open, key: TradeGroupKind.Open };
 	if (trade.status === TradeStatus.Pending)
 		return { kind: TradeGroupKind.Pending, key: TradeGroupKind.Pending };
-	return { kind: TradeGroupKind.Day, key: tradeDay(trade, clock) };
+	return { kind: TradeGroupKind.Day, key: tradeDay(trade, clockOf(trade)) };
 }
 
 /** The rows of one page under their headings, in the order of the server. */
-export function groupTrades(trades: Trade[], clock: DayClock): TradeGroup[] {
+export function groupTrades(trades: Trade[], clockOf: ClockOf): TradeGroup[] {
 	const groups: TradeGroup[] = [];
 	for (const trade of trades) {
-		const group = groupOf(trade, clock);
+		const group = groupOf(trade, clockOf);
 		const last = groups.at(-1);
 		if (last?.key === group.key) last.trades.push(trade);
 		else groups.push({ ...group, trades: [trade] });

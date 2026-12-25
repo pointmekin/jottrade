@@ -11,14 +11,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { groupBalance } from "@/lib/account-group";
 import { formatBalance } from "@/lib/account-menu";
 import { cn } from "@/lib/utils";
 
 /** The account and its balance at the top of the sidebar. */
 export function AccountSwitcher() {
-	const { accounts, activeAccount, isLoading } = useAccounts();
+	const { accounts, activeAccount, group, isLoading } = useAccounts();
 	const isCollapsed = useSidebar().state === "collapsed";
 	const isDemo = activeAccount?.kind === AccountKind.Demo;
+	const name = group?.label ?? activeAccount?.name;
+	const shown = group
+		? { balance: groupBalance(group), currency: group.currency }
+		: activeAccount;
 
 	return (
 		<SidebarMenu>
@@ -27,12 +32,12 @@ export function AccountSwitcher() {
 					side={isCollapsed ? "right" : "bottom"}
 					trigger={
 						<SidebarMenuButton
-							tooltip={activeAccount?.name ?? "Accounts"}
+							tooltip={name ?? "Accounts"}
 							className="h-auto min-h-[30px] text-sidebar-accent-foreground pointer-coarse:min-h-11"
 						>
 							{isCollapsed ? (
 								<span className="relative mx-auto text-xs font-medium">
-									{(activeAccount?.name.charAt(0) || "A").toUpperCase()}
+									{(name?.charAt(0) || "A").toUpperCase()}
 									<AttentionDot className="absolute -top-0.5 -right-2" />
 								</span>
 							) : (
@@ -43,9 +48,9 @@ export function AccountSwitcher() {
 										<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
 									</span>
 									{isLoading && <Skeleton className="mt-1 h-3.5 w-20" />}
-									{activeAccount && (
+									{shown && (
 										<span className="block truncate text-muted-foreground">
-											{formatBalance(activeAccount, accounts)}
+											{formatBalance(shown, accounts)}
 											{isDemo && ` ${ACCOUNT_KIND_LABELS[AccountKind.Demo]}`}
 										</span>
 									)}
@@ -78,11 +83,9 @@ export function PhoneAccountSwitcher() {
 }
 
 function AccountName({ className }: { className?: string }) {
-	const { activeAccount, isLoading, isError } = useAccounts();
-	if (activeAccount)
-		return (
-			<span className={cn("truncate", className)}>{activeAccount.name}</span>
-		);
+	const { activeAccount, group, isLoading, isError } = useAccounts();
+	const name = group?.label ?? activeAccount?.name;
+	if (name) return <span className={cn("truncate", className)}>{name}</span>;
 	if (isError)
 		return (
 			<span className={cn("truncate text-warning", className)}>

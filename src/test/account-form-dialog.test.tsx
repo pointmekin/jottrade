@@ -61,6 +61,7 @@ describe("prop challenge limits", () => {
 		isDefault: false,
 		reviewTimezone: null,
 		dayEndsAt: 0,
+		weekStartsOn: 1,
 		tradeCount: 0,
 		balance: 0,
 		startingBalance: null,

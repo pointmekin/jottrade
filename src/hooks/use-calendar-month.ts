@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useReviewPreferences } from "@/components/reviews/review-preferences";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { groupWeekStart } from "@/lib/account-group";
+import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
 import { isTradeAttributeFiltered } from "@/lib/analysis-scope";
 import {
 	type CalendarDay,
@@ -13,9 +15,9 @@ import {
 	type RuleBreaks,
 } from "@/lib/calendar-days";
 import { nextDayKey } from "@/lib/date";
-import { type ScopeSearch, toTradeQuery } from "@/lib/journal-search";
+import { type ScopeSearch, toFilterQuery } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
-import { type DayClock, tradingDayStart } from "@/lib/trading-day";
+import { clockOf, type DayClock, tradingDayStart } from "@/lib/trading-day";
 import {
 	getCalendarData,
 	getCalendarRuleBreaks,
@@ -27,32 +29,41 @@ const NO_BREAKS: RuleBreaks = {};
 const MONDAY = 1;
 
 /** From the first trading day of the month to the first of the next. The end is not in it. */
-const monthInstants = (days: string[], clock: DayClock) => ({
-	from: tradingDayStart(days[0], clock).toISOString(),
-	to: tradingDayStart(nextDayKey(days[days.length - 1]), clock).toISOString(),
-});
+const monthBounds = (
+	days: string[],
+	clock: DayClock,
+	portfolioId: AccountScope | undefined,
+) => {
+	const [from] = days;
+	const to = nextDayKey(days[days.length - 1]);
+	return isAccountGroup(portfolioId)
+		? { from, to }
+		: {
+				from: tradingDayStart(from, clock).toISOString(),
+				to: tradingDayStart(to, clock).toISOString(),
+			};
+};
 
-/** One month of the active account: the weeks, the days with trades and the broken rules. */
+/** One month of the active account, or of all accounts: the weeks, the days with trades and the broken rules. */
 export function useCalendarMonth(
 	search: ScopeSearch,
 	year: number,
 	month: number,
 ) {
-	const { activeAccount } = useAccounts();
+	const { scopeId: portfolioId, group } = useAccounts();
 	const preferences = useReviewPreferences();
-	const portfolioId = activeAccount?.id;
 	const clock = useDayClock();
 	const dates = monthDays(year, month);
 	const input = {
 		// The month decides the days here, so the period of the other pages does not cut it.
-		...toTradeQuery(search, { from: null, to: null }, clock),
+		...toFilterQuery(search, clock, portfolioId),
 		year,
 		month,
-		...clock,
-		...monthInstants(dates, clock),
-		portfolioId: portfolioId as number,
+		...monthBounds(dates, clock, portfolioId),
+		portfolioId: portfolioId as AccountScope,
 	};
 	const enabled = portfolioId !== undefined;
+	const weekendClock = clockOf(input);
 	const days = useQuery({
 		queryKey: [QueryKey.Calendar, input],
 		queryFn: () => getCalendarData({ data: input }),
@@ -64,10 +75,10 @@ export function useCalendarMonth(
 		enabled,
 	});
 	const weekend = useQuery({
-		queryKey: [QueryKey.CalendarWeekend, portfolioId, clock],
+		queryKey: [QueryKey.CalendarWeekend, input.portfolioId, weekendClock],
 		queryFn: () =>
 			getHasWeekendTrades({
-				data: { portfolioId: portfolioId as number, ...clock },
+				data: { portfolioId: input.portfolioId, ...weekendClock },
 			}),
 		enabled,
 	});
@@ -80,7 +91,9 @@ export function useCalendarMonth(
 		[...Object.keys(data), ...Object.keys(ruleBreaks)].some((day) =>
 			isWeekend(dayOfWeek(day)),
 		);
-	const weekStartsOn = preferences.data?.weekStartsOn ?? MONDAY;
+	const weekStartsOn = group
+		? groupWeekStart(group.accounts)
+		: (preferences.data?.weekStartsOn ?? MONDAY);
 	const columns = monthColumns(weekStartsOn, hasWeekend);
 	return {
 		clock,
@@ -92,7 +105,7 @@ export function useCalendarMonth(
 		isFiltered: isTradeAttributeFiltered(input),
 		isLoading:
 			days.isPending ||
-			(enabled && (weekend.isPending || preferences.isPending)),
+			(enabled && (weekend.isPending || (!group && preferences.isPending))),
 		isError: days.isError,
 		retry: () => days.refetch(),
 		isRulesError: breaks.isError,

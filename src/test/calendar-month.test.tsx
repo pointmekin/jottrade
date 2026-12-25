@@ -36,6 +36,9 @@ type MockLinkProps = Omit<ComponentProps<"a">, "href"> & {
 	search?: Record<string, unknown>;
 };
 
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ accounts: [], activeAccount: { id: 1 }, scopeId: 1 }),
+}));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, params, to, search, ...props }: MockLinkProps) => {

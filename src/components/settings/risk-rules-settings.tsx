@@ -50,7 +50,7 @@ export function RiskRulesSettings({
 }) {
 	return (
 		<SettingsSection title="Trading rules">
-			<AccountRequired>
+			<AccountRequired reason="Trading rules belong to one account.">
 				{(account) => (
 					<AccountRules account={account} suggestion={suggestion} />
 				)}

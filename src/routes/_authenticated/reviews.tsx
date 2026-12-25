@@ -3,6 +3,7 @@ import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
 import { NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
+import { AccountRequired } from "@/components/account/account-required";
 import { AppPageHeader } from "@/components/app-page-header";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
 import { PeriodStrip } from "@/components/period/period-strip";
@@ -341,6 +342,18 @@ function ReviewSheets({
 function ReviewsPage() {
 	const state = useReviewsPage();
 	const [panel, setPanel] = useState<Panel>();
+	const { group } = useAccounts();
+	if (group)
+		return (
+			<div className="app-page">
+				<AppPageHeader title="Reviews" />
+				<main className="page-frame pt-2">
+					<AccountRequired reason="A review belongs to one account.">
+						{() => null}
+					</AccountRequired>
+				</main>
+			</div>
+		);
 	return (
 		<div className="app-page">
 			<AppPageHeader title="Reviews" />

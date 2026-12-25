@@ -18,10 +18,11 @@ const accountOf = (portfolioId: number | undefined) => ({
 });
 
 export function useOpenPositions() {
-	const portfolioId = useAccounts().activeAccount?.id;
+	const { scopeId: portfolioId } = useAccounts();
 	return useQuery({
 		queryKey: [QueryKey.OpenPosition, portfolioId],
-		queryFn: () => getOpenPositions({ data: accountOf(portfolioId) }),
+		queryFn: () =>
+			getOpenPositions({ data: { portfolioId: portfolioId ?? 0 } }),
 		enabled: portfolioId !== undefined,
 		// The same as Today, so both show the same prices.
 		refetchInterval: BROKER_SYNC_STALE_MS,

@@ -11,6 +11,7 @@ import type { ScopeSearch } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { ReviewKind } from "@/lib/review";
 import { addReviewNextAction } from "@/server/reviewActions";
+import { ReviewAccountMenu } from "./review-account-menu";
 
 export function AddToReviewButton({
 	text,
@@ -28,7 +29,7 @@ export function AddToReviewButton({
 	const scope = useScopeSearch();
 	const navigate = useNavigate();
 	const client = useQueryClient();
-	const { activeAccount } = useAccounts();
+	const { activeAccount, group } = useAccounts();
 	const portfolioId = activeAccount?.id;
 	const add = useMutation({
 		mutationFn: (accountId: number) => {
@@ -37,7 +38,14 @@ export function AddToReviewButton({
 				search: { ...scope, ...search },
 			});
 			return addReviewNextAction({
-				data: { portfolioId: accountId, line: insightReviewLine(text, href) },
+				data: {
+					portfolioId: accountId,
+					// The numbers are of all accounts, and the review shows one.
+					line: insightReviewLine(
+						group ? `${text} ${group.label}.` : text,
+						href,
+					),
+				},
 			});
 		},
 		onSuccess: async ({ start, added }, accountId) => {
@@ -66,17 +74,24 @@ export function AddToReviewButton({
 			toast.error(`Could not add to the review. ${error.message}`),
 	});
 
-	return (
+	const isAsking = group !== undefined;
+	const button = (
 		<Button
 			variant={isQuiet ? "ghost" : "outline"}
 			size="sm"
 			className={className}
 			aria-label={`Add to next review: ${text}`}
-			disabled={portfolioId === undefined || add.isPending}
-			onClick={() => portfolioId !== undefined && add.mutate(portfolioId)}
+			disabled={(portfolioId === undefined && !isAsking) || add.isPending}
+			onClick={
+				portfolioId === undefined ? undefined : () => add.mutate(portfolioId)
+			}
 		>
 			{!isQuiet && <NotebookPen aria-hidden="true" />}
 			{add.isPending ? "Adding..." : "Add to next review"}
 		</Button>
+	);
+	if (!group) return button;
+	return (
+		<ReviewAccountMenu group={group} trigger={button} onChoose={add.mutate} />
 	);
 }

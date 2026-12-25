@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import type { HomeSummary, useHomeScope } from "@/hooks/use-home";
 import { AccountEntriesView } from "@/lib/account-entry";
@@ -35,12 +36,15 @@ function Switch({
 }
 
 function BalanceNote({ summary }: { summary: HomeSummary }) {
+	const { group } = useAccounts();
 	const { stats, scope } = summary;
 	const isFunded = stats.openingBalance !== 0 || stats.netDeposits !== 0;
 	return (
 		<p className="text-sm text-muted-foreground">
 			Trades plus deposits and withdrawals
-			{scope.isFiltered && ", for the whole account"}.
+			{scope.isFiltered &&
+				(group ? ", for all counted accounts" : ", for the whole account")}
+			.
 			{!isFunded && (
 				<>
 					{" No deposits recorded, so it starts at zero. "}

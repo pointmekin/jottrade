@@ -13,7 +13,7 @@ const getDailyResults = vi.hoisted(() =>
 );
 vi.mock("@/server/calendarActions", () => ({ getDailyResults }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ activeAccount: { id: 7 } }),
+	useAccounts: () => ({ scopeId: 7 }),
 }));
 
 const REQUEST = { from: "2026-06-28", to: "2026-12-24" };

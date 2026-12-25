@@ -6,6 +6,7 @@ import {
 	useSearch,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { BrokerSyncNotice } from "@/components/broker/broker-sync-notice";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
@@ -15,6 +16,7 @@ import { ListMenu } from "@/components/journal/list-menu";
 import { TradeList } from "@/components/journal/trade-list";
 import { TradePanel } from "@/components/journal/trade-panel";
 import { PeriodStrip } from "@/components/period/period-strip";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useHasSidePanel } from "@/hooks/use-has-side-panel";
 import { useHeldHeight } from "@/hooks/use-held-height";
 import { useTradeList } from "@/hooks/use-trade-list";
@@ -100,7 +102,7 @@ function TradesPage() {
 	);
 	const setFilters = (filters: JournalFilters) =>
 		navigate({ search: { ...search, ...filters, page: 1 } });
-	const portfolioId = list.account?.id;
+	const { scopeId } = useAccounts();
 	// The address asks for the panel once, so the same link can open it again.
 	const forgetLogTrade = () => {
 		if (search.intent === undefined) return;
@@ -135,6 +137,7 @@ function TradesPage() {
 			/>
 			<div className="flex items-start">
 				<main className="page-frame min-w-0 flex-1 pb-0">
+					<CountedAccounts />
 					<BrokerSyncNotice />
 					<FilterBar filters={search} onFiltersChange={setFilters} hasCounts>
 						<ListMenu
@@ -156,10 +159,10 @@ function TradesPage() {
 						/>
 					</div>
 				</main>
-				{panel.openId !== undefined && portfolioId !== undefined && (
+				{panel.openId !== undefined && scopeId !== undefined && (
 					<TradePanel
 						tradeId={panel.openId}
-						portfolioId={portfolioId}
+						scopeId={scopeId}
 						search={search}
 						listedTrade={list.data?.trades.find(
 							({ id }) => id === panel.openId,

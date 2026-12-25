@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import type { Ref } from "react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useClockOf } from "@/hooks/use-day-clock";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import {
 	type CalendarDay,
 	type CalendarTrade,
@@ -18,7 +20,7 @@ import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { ruleLineOf } from "@/lib/rule-check-text";
 import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
 import { timeText, toTradeListSearch } from "@/lib/trade-list";
-import { type DayClock, tradingDay } from "@/lib/trading-day";
+import { type DayClock, isSameClock, tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { formatResult } from "./calendar-money";
 import { DayCurve } from "./day-curve";
@@ -65,15 +67,15 @@ function TradeAmount({ trade }: { trade: CalendarTrade }) {
 /** The trades of one day, in the order in which they count. */
 export function DayTrades({
 	trades,
-	clock,
 	date,
 	search,
 }: {
 	trades: CalendarTrade[];
-	clock: DayClock;
 	date: string;
 	search: ScopeSearch;
 }) {
+	const clockOf = useClockOf();
+	const accountOf = useTradeAccount();
 	return (
 		<ul className="-mx-2">
 			{trades.map((trade) => (
@@ -83,7 +85,7 @@ export function DayTrades({
 						className="flex min-h-[35px] items-center gap-3 rounded-sm px-2 py-1 text-sm hover:bg-hover pointer-coarse:min-h-10"
 					>
 						<span className="w-10 shrink-0 text-faint tabular-nums">
-							{timeText(trade.at, clock)}
+							{timeText(trade.at, clockOf(trade))}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap gap-x-1.5">
 							<span className="truncate">{trade.symbol}</span>
@@ -92,6 +94,11 @@ export function DayTrades({
 							</span>
 							{exitMark(trade) && (
 								<span className="text-faint">{exitMark(trade)}</span>
+							)}
+							{accountOf && (
+								<span className="basis-full truncate text-xs text-muted-foreground">
+									{accountOf(trade)}
+								</span>
 							)}
 						</span>
 						<span className="shrink-0 tabular-nums">
@@ -107,15 +114,15 @@ export function DayTrades({
 /** What the trader wrote about the trades of one day. */
 export function DayNotes({
 	trades,
-	clock,
 	date,
 	search,
 }: {
 	trades: CalendarTrade[];
-	clock: DayClock;
 	date: string;
 	search: ScopeSearch;
 }) {
+	const clockOf = useClockOf();
+	const accountOf = useTradeAccount();
 	// A position can have two rows on one day: its entry and a partial exit.
 	const noted = trades.filter(
 		(trade, index) =>
@@ -136,7 +143,13 @@ export function DayNotes({
 						{trade.notes?.trim()}
 					</span>
 					<span className="text-xs text-faint">
-						{`${trade.symbol}, ${timeText(trade.at, clock)}`}
+						{[
+							trade.symbol,
+							timeText(trade.at, clockOf(trade)),
+							accountOf?.(trade),
+						]
+							.filter(Boolean)
+							.join(", ")}
 					</span>
 				</Link>
 			))}
@@ -164,14 +177,17 @@ function breakText({ kind, limit, actual }: RuleBreak, currency: string) {
 /** The rules that the day broke. Nothing when it broke none. */
 export function DayRuleBreaks({ breaks }: { breaks: RuleBreak[] }) {
 	const currency = useCurrency();
+	const accountOf = useTradeAccount();
 	if (!breaks.length) return null;
+	const textOf = (item: RuleBreak) =>
+		[accountOf?.(item), breakText(item, currency)].filter(Boolean).join(": ");
 	return (
 		<section aria-label="Rules broken" className="mt-4">
 			<h3 className="text-sm font-medium">Rules broken</h3>
 			<ul className="mt-1 space-y-1 text-sm text-muted-foreground">
 				{breaks.map((item) => (
 					<li
-						key={`${item.kind}-v${item.version}-${item.dayKey}-${item.tradeId}`}
+						key={`${item.portfolioId}-${item.kind}-v${item.version}-${item.dayKey}-${item.tradeId}`}
 					>
 						{item.tradeId ? (
 							<Link
@@ -179,10 +195,10 @@ export function DayRuleBreaks({ breaks }: { breaks: RuleBreak[] }) {
 								params={{ tradeId: String(item.tradeId) }}
 								className={TEXT_LINK}
 							>
-								{breakText(item, currency)}
+								{textOf(item)}
 							</Link>
 						) : (
-							breakText(item, currency)
+							textOf(item)
 						)}
 					</li>
 				))}
@@ -216,9 +232,15 @@ export function DayPanel({
 	summaryRef,
 }: DayPanelProps) {
 	const currency = useCurrency();
+	const clockOf = useClockOf();
 	const trades = [...(day?.trades ?? [])].sort(
 		(a, b) => a.at.getTime() - b.at.getTime(),
 	);
+	// The line goes through one day. Accounts whose days end at different moments have no common one.
+	const clocks = trades.map(clockOf);
+	const curveClock = clocks.every((other) => isSameClock(other, clocks[0]))
+		? clocks[0]
+		: undefined;
 	const isThisYear =
 		date.slice(0, 4) === tradingDay(new Date(), clock).slice(0, 4);
 	return (
@@ -254,15 +276,12 @@ export function DayPanel({
 					{!day && (isFiltered ? "No trades match the filters" : "No trades")}
 				</p>
 			</div>
-			{day && <DayCurve day={day} clock={clock} isToday={isToday} />}
+			{day && curveClock && (
+				<DayCurve day={day} clock={curveClock} isToday={isToday} />
+			)}
 			{day && (
 				<div className="mt-3">
-					<DayTrades
-						trades={trades}
-						clock={clock}
-						date={date}
-						search={search}
-					/>
+					<DayTrades trades={trades} date={date} search={search} />
 					{day.tradeCount > 0 && (
 						<Link
 							to="/trades"
@@ -275,7 +294,7 @@ export function DayPanel({
 				</div>
 			)}
 			<DayRuleBreaks breaks={breaks} />
-			<DayNotes trades={trades} clock={clock} date={date} search={search} />
+			<DayNotes trades={trades} date={date} search={search} />
 		</section>
 	);
 }

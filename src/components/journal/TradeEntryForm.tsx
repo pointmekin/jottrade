@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
+import { AccountChoices } from "@/components/account/account-choices";
 import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -41,7 +42,8 @@ type TradeEntryFormProps = LogTradePanelParts & {
 };
 
 export function TradeEntryForm(props: TradeEntryFormProps) {
-	const { activeAccount } = useAccounts();
+	const { data: session } = authClient.useSession();
+	const { activeAccount, group } = useAccounts();
 	// The form keeps its account when the active account of the app changes.
 	const [start, setStart] = useState<StartDraft | undefined>(
 		props.initialDraft,
@@ -51,7 +53,20 @@ export function TradeEntryForm(props: TradeEntryFormProps) {
 		return (
 			<>
 				<LogTradeHeader title={props.title} close={props.close} />
-				<p className="px-5 text-sm">Loading your account…</p>
+				{group ? (
+					<div className="min-h-0 overflow-y-auto px-5 pb-5">
+						<p className="mb-2 text-sm">Which account is this trade in?</p>
+						<AccountChoices
+							label="Accounts"
+							onChoose={({ id }) => setStart({ portfolioId: id })}
+							noteOf={({ id }) =>
+								hasStoredTradeDraft(session?.user.id, id) ? "Draft" : undefined
+							}
+						/>
+					</div>
+				) : (
+					<p className="px-5 text-sm">Loading your account…</p>
+				)}
 			</>
 		);
 	}

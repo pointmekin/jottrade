@@ -1,4 +1,5 @@
 import { MetricCard } from "@/components/metric-card";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
 import { UNAVAILABLE } from "@/lib/metric";
@@ -44,8 +45,10 @@ export function RiskMetrics({
 	isAccountWide?: boolean;
 }) {
 	const currency = useCurrency();
+	const isGroup = useAccounts().group !== undefined;
+	const wide = isGroup ? "All counted accounts" : "Account-wide";
 	const accountWide = (sub: string) =>
-		isAccountWide ? `Account-wide · ${sub}` : sub;
+		isAccountWide ? `${wide} · ${sub}` : sub;
 	const { sharpe, maxDrawdown, payoff, avgHoldTimeHours, closedTrades } =
 		metrics;
 	const money = (value: number) =>
@@ -56,7 +59,11 @@ export function RiskMetrics({
 			<MetricCard
 				label="Sharpe (realized)"
 				value={sharpe.value?.toFixed(2) ?? UNAVAILABLE}
-				sub={accountWide(sharpeSub(sharpe))}
+				sub={
+					isGroup
+						? "Choose one account to see it"
+						: accountWide(sharpeSub(sharpe))
+				}
 				definition={
 					<>
 						<p>
@@ -73,7 +80,11 @@ export function RiskMetrics({
 			<MetricCard
 				label="Max drawdown"
 				value={money(-maxDrawdown.dollars || 0)}
-				sub={accountWide(drawdownSub(maxDrawdown))}
+				sub={accountWide(
+					isGroup && maxDrawdown.dollars > 0
+						? "The accounts together"
+						: drawdownSub(maxDrawdown),
+				)}
 				definition={
 					<>
 						<p>
@@ -81,6 +92,12 @@ export function RiskMetrics({
 								"Largest fall in trading P&L from an earlier high in this period."
 							}
 						</p>
+						{isGroup && (
+							<p>
+								It is the fall of all counted accounts together, not the sum of
+								their own falls. A percent of the balance needs one account.
+							</p>
+						)}
 						<p>
 							Deposits and withdrawals move the high with the balance, so they
 							never count as a drawdown. The percent divides by the balance at

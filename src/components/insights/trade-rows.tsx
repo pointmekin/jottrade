@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useCurrency } from "@/hooks/use-currency";
-import { useDayClock } from "@/hooks/use-day-clock";
+import { useClockOf } from "@/hooks/use-day-clock";
 import { useScopeSearch } from "@/hooks/use-scope-search";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { averageRText, dayText } from "@/lib/insight-text";
@@ -23,7 +24,8 @@ export function TradeRows({
 	withNotes?: boolean;
 }) {
 	const currency = useCurrency();
-	const clock = useDayClock();
+	const clockOf = useClockOf();
+	const accountOf = useTradeAccount();
 	const scope = useScopeSearch();
 	return (
 		<ul aria-label={label}>
@@ -36,7 +38,7 @@ export function TradeRows({
 						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
 					>
 						<span className="min-w-14 shrink-0 text-faint">
-							{dayText(trade.closedAt, clock)}
+							{dayText(trade.closedAt, clockOf(trade))}
 						</span>
 						<span className="shrink-0">
 							{trade.symbol}{" "}
@@ -44,6 +46,11 @@ export function TradeRows({
 								{TRADE_SIDE_LABEL[trade.side]}
 							</span>
 						</span>
+						{accountOf && (
+							<span className="max-w-44 min-w-0 truncate text-xs text-muted-foreground max-md:order-last max-md:max-w-none max-md:basis-full">
+								{accountOf(trade)}
+							</span>
+						)}
 						{withNotes && trade.notes && (
 							<span className="min-w-0 flex-1 truncate text-pen max-md:order-last max-md:basis-full">
 								{trade.notes}

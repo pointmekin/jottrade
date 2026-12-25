@@ -5,6 +5,7 @@ import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
 import { TradeRows } from "@/components/insights/trade-rows";
 import { MetricCard } from "@/components/metric-card";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
 import { useDayClock } from "@/hooks/use-day-clock";
@@ -16,6 +17,7 @@ import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 import { heldText } from "@/lib/trade-story";
+import { screenClock } from "@/lib/trading-day";
 import type { PerformanceInsights } from "@/server/getInsights";
 
 const HOUR_MS = 3_600_000;
@@ -109,6 +111,10 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 	const search = useSearch({ from: "/_authenticated/insights" });
 	const { summary, advanced } = useDashboardAnalytics(search);
 	const { timeZone } = useDayClock();
+	const { group } = useAccounts();
+	const zones = new Set(
+		group?.accounts.map((account) => screenClock(account).timeZone),
+	);
 	return (
 		<>
 			<InsightSection title="Risk and result">
@@ -142,7 +148,11 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 			</div>
 			<InsightSection
 				title="By entry hour"
-				detail={`Clock hours in ${timeZone}`}
+				detail={
+					zones.size > 1
+						? "Clock hours in the time zone of each account"
+						: `Clock hours in ${timeZone}`
+				}
 			>
 				<BarTable
 					label="Result by entry hour"

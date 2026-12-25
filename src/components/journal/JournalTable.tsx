@@ -6,16 +6,19 @@ import { TableHead } from "@/components/ui/table";
 import type { TradeSelection } from "@/hooks/use-trade-selection";
 import type { Trade } from "@/lib/trade";
 import { useTradeColumnsStore } from "@/lib/trade-columns-store";
-import { groupTrades } from "@/lib/trade-list";
+import { type ClockOf, groupTrades } from "@/lib/trade-list";
 import {
 	isDaySort,
 	SortDirection,
 	type TradeSort,
 	type TradeSortField,
 } from "@/lib/trade-sort";
-import type { DayClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
-import { type TradeColumn, tradeColumns } from "./journal-columns";
+import {
+	type AccountOf,
+	type TradeColumn,
+	tradeColumns,
+} from "./journal-columns";
 import {
 	type GroupSummary,
 	type ReviewLink,
@@ -118,7 +121,9 @@ export interface JournalTableProps {
 	trades: Trade[];
 	summary: GroupSummary;
 	currency: string;
-	clock: DayClock;
+	clockOf: ClockOf;
+	/** Only for a list of several accounts. */
+	accountOf?: AccountOf;
 	sort: TradeSort;
 	onSortChange: (field: TradeSortField) => void;
 	selection: TradeSelection;
@@ -132,7 +137,8 @@ export function JournalTable({
 	trades,
 	summary,
 	currency,
-	clock,
+	clockOf,
+	accountOf,
 	sort,
 	onSortChange,
 	selection,
@@ -142,7 +148,7 @@ export function JournalTable({
 }: JournalTableProps) {
 	const hasMoreColumns = useTradeColumnsStore((state) => state.hasMoreColumns);
 	const [lastFocusId, onFocusRow] = useState<number>();
-	const columns = tradeColumns(hasMoreColumns);
+	const columns = tradeColumns(hasMoreColumns, Boolean(accountOf));
 	const isOnPage = (id?: number) => trades.some((trade) => trade.id === id);
 	const actions: RowActions = {
 		openId,
@@ -156,7 +162,7 @@ export function JournalTable({
 				key={trade.id}
 				trade={trade}
 				columns={columns}
-				context={{ currency, sort, clock }}
+				context={{ currency, sort, clock: clockOf(trade), accountOf }}
 				selection={selection}
 				actions={actions}
 			/>
@@ -181,7 +187,7 @@ export function JournalTable({
 						</tr>
 					</thead>
 					{isDaySort(sort) ? (
-						groupTrades(trades, clock).map((group) => (
+						groupTrades(trades, clockOf).map((group) => (
 							<tbody key={group.key}>
 								<TradeGroupHeading
 									group={group}
