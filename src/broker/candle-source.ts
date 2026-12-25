@@ -116,7 +116,7 @@ const TIME_ROUNDING_MS = CandleSize.OneMinute;
 function confirmedFill(
 	{ kind, executedAt, price }: CandleTrade["fills"][number],
 	deals: LedgerDeal[],
-): CandleFill[] {
+): CandleFill | null {
 	const distance = (deal: LedgerDeal) =>
 		Math.abs(Date.parse(deal.time) - new Date(executedAt).getTime());
 	const [nearest] = deals
@@ -127,7 +127,7 @@ function confirmedFill(
 				distance(deal) < TIME_ROUNDING_MS,
 		)
 		.sort((a, b) => distance(a) - distance(b));
-	return nearest ? [{ kind, at: nearest.time, price }] : [];
+	return nearest ? { kind, at: nearest.time, price } : null;
 }
 
 type FoundFills = {
@@ -159,28 +159,29 @@ async function exnessFills(
 			),
 	);
 	if (hasOtherSymbol) return null;
-	const deals = rows.map((row) => row.deal);
 	const found = fills.map((fill) => {
-		const isKnown = deals.some(
-			(deal) => EXNESS_DEAL_KIND[deal.type] === fill.kind,
-		);
+		// The ledger can have only some legs of a grouped position.
+		const leg = legs.find((one) => one.id === fill.sourceTradeId);
+		const deals = rows
+			.filter((row) => !leg || row.positionId === leg.brokerTicket)
+			.map((row) => row.deal);
 		return {
-			isKnown,
-			fills: isKnown
-				? confirmedFill(fill, deals)
-				: [
-						{
-							kind: fill.kind,
-							at: new Date(fill.executedAt).toISOString(),
-							price: fill.price,
-						},
-					],
+			fill,
+			isKnown: deals.some((deal) => EXNESS_DEAL_KIND[deal.type] === fill.kind),
+			confirmed: confirmedFill(fill, deals),
 		};
 	});
-	if (found.some((one) => !one.fills.length)) return null;
+	if (found.some((one) => one.isKnown && !one.confirmed)) return null;
 	return {
-		fills: found.flatMap((one) => one.fills),
-		isConfirmed: found.every((one) => one.isKnown),
+		fills: found.map(
+			({ fill, confirmed }) =>
+				confirmed ?? {
+					kind: fill.kind,
+					at: new Date(fill.executedAt).toISOString(),
+					price: fill.price,
+				},
+		),
+		isConfirmed: found.every((one) => one.confirmed),
 	};
 }
 
@@ -191,9 +192,10 @@ async function exnessFills(
 export function candleConnection({ trade, connections }: CandleTrade) {
 	const own = connections.find((one) => one.portfolioId === trade.portfolioId);
 	if (recordingBroker(trade.brokerSource) !== Broker.Exness) return own;
-	const exness = connections.filter((one) => one.broker === Broker.Exness);
+	const exness = connections
+		.filter((one) => one.broker === Broker.Exness)
+		.sort((a, b) => Number(b === own) - Number(a === own));
 	return (
-		exness.find((one) => one === own) ??
 		exness.find((one) => one.status === BrokerConnectionStatus.Active) ??
 		exness.at(0)
 	);
