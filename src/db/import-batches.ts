@@ -6,7 +6,7 @@ import {
 	ImportKind,
 	type ImportOutcome,
 	type ImportPreviewRow,
-	type ImportReceipt,
+	type ImportReceiptHead,
 	type ImportSummary,
 } from "@/lib/import-batch";
 import { summarizeImport } from "@/lib/import-reconciliation";
@@ -14,9 +14,29 @@ import { importParentLockSql, importScopeLockSql } from "./import-locks";
 import { importUndoSql, undoClassificationSql } from "./import-undo-sql";
 import { importCommitSql } from "./import-write-sql";
 
-export function importReceipt(
-	row: typeof importBatches.$inferSelect,
-): ImportReceipt {
+/** Every column except `rows` and `outcomes`, which grow with the file to megabytes. */
+const importHeadColumns = {
+	id: importBatches.id,
+	userId: importBatches.userId,
+	portfolioId: importBatches.portfolioId,
+	revision: importBatches.revision,
+	kind: importBatches.kind,
+	state: importBatches.state,
+	fileName: importBatches.fileName,
+	fileHash: importBatches.fileHash,
+	sourceCurrency: importBatches.sourceCurrency,
+	parserVersion: importBatches.parserVersion,
+	summary: importBatches.summary,
+	createdAt: importBatches.createdAt,
+	expiresAt: importBatches.expiresAt,
+	committedAt: importBatches.committedAt,
+	undoneAt: importBatches.undoneAt,
+	brokerConnectionId: importBatches.brokerConnectionId,
+};
+
+export function importReceipt<Row extends { kind: string }>(
+	row: Row,
+): Omit<Row, "kind"> & { kind: ImportKind } {
 	return {
 		...row,
 		kind:
@@ -44,23 +64,38 @@ export async function createImportBatch(
 		.returning();
 	return created;
 }
+
+const readableBatch = (userId: string, batchId: string) =>
+	and(
+		eq(importBatches.id, batchId),
+		eq(importBatches.userId, userId),
+		or(
+			ne(importBatches.state, "staged"),
+			sql`${importBatches.expiresAt}>NOW()`,
+		),
+	);
+
 export async function requireImportBatch(userId: string, batchId: string) {
 	const [batch] = await db
 		.select()
 		.from(importBatches)
-		.where(
-			and(
-				eq(importBatches.id, batchId),
-				eq(importBatches.userId, userId),
-				or(
-					ne(importBatches.state, "staged"),
-					sql`${importBatches.expiresAt}>NOW()`,
-				),
-			),
-		);
+		.where(readableBatch(userId, batchId));
 	if (!batch) throw Error("Import batch not found.");
 	return batch;
 }
+
+export async function requireImportHead(
+	userId: string,
+	batchId: string,
+): Promise<ImportReceiptHead> {
+	const [batch] = await db
+		.select(importHeadColumns)
+		.from(importBatches)
+		.where(readableBatch(userId, batchId));
+	if (!batch) throw Error("Import batch not found.");
+	return importReceipt(batch);
+}
+
 export async function applyImportPlan(
 	userId: string,
 	batch: typeof importBatches.$inferSelect,
@@ -84,13 +119,12 @@ export async function applyImportPlan(
 		),
 	]);
 	if (!results[3].rows.length) {
-		const latest = await requireImportBatch(userId, batch.id);
-		if (latest.state !== "staged") return importReceipt(latest);
-		throw Error(
-			"The import preview changed or expired. Refresh it before applying.",
-		);
+		const latest = await requireImportHead(userId, batch.id);
+		if (latest.state === "staged")
+			throw Error(
+				"The import preview changed or expired. Refresh it before applying.",
+			);
 	}
-	return importReceipt(await requireImportBatch(userId, batch.id));
 }
 export async function previewImportUndo(userId: string, batchId: string) {
 	const batch = await requireImportBatch(userId, batchId);
@@ -103,8 +137,8 @@ export async function previewImportUndo(userId: string, batchId: string) {
 	}));
 }
 export async function undoImport(userId: string, batchId: string) {
-	const batch = await requireImportBatch(userId, batchId);
-	if (batch.state === "undone") return importReceipt(batch);
+	const batch = await requireImportHead(userId, batchId);
+	if (batch.state === "undone") return batch;
 	const results = await db.batch([
 		db.execute(importScopeLockSql(userId, batch.portfolioId)),
 		db.execute(importParentLockSql(userId, batch.portfolioId, "trades")),
@@ -115,7 +149,7 @@ export async function undoImport(userId: string, batchId: string) {
 	]);
 	if (!results[3].rows.length)
 		throw Error("This batch has not been applied or changed during undo.");
-	return importReceipt(await requireImportBatch(userId, batchId));
+	return requireImportHead(userId, batchId);
 }
 export async function accountImportHistory(
 	userId: string,
@@ -123,24 +157,7 @@ export async function accountImportHistory(
 	cursor?: { createdAt: string; id: string },
 ) {
 	const rows = await db
-		.select({
-			id: importBatches.id,
-			userId: importBatches.userId,
-			portfolioId: importBatches.portfolioId,
-			revision: importBatches.revision,
-			kind: importBatches.kind,
-			state: importBatches.state,
-			fileName: importBatches.fileName,
-			fileHash: importBatches.fileHash,
-			sourceCurrency: importBatches.sourceCurrency,
-			parserVersion: importBatches.parserVersion,
-			summary: importBatches.summary,
-			createdAt: importBatches.createdAt,
-			expiresAt: importBatches.expiresAt,
-			committedAt: importBatches.committedAt,
-			undoneAt: importBatches.undoneAt,
-			brokerConnectionId: importBatches.brokerConnectionId,
-		})
+		.select(importHeadColumns)
 		.from(importBatches)
 		.where(
 			and(

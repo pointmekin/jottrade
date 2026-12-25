@@ -38,6 +38,7 @@ const DATABASE_TESTS = [
 	"src/test/prop-limits.integration.test.ts",
 	"src/test/positions.integration.test.ts",
 	"src/test/position-grouping.integration.test.ts",
+	"src/test/import-answer.integration.test.ts",
 	"src/test/daily-results.integration.test.ts",
 	"src/test/trading-day-screens.integration.test.ts",
 	"src/test/trading-day-change.integration.test.ts",

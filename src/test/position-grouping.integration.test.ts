@@ -217,8 +217,11 @@ describe.skipIf(!verifyUrl)(
 			const applied = await imports.commitImport({
 				data: { batchId: batch.id, revision: batch.revision, decisions: [] },
 			});
+			const { outcomes } = await imports.getImportBatch({
+				data: { batchId: batch.id },
+			});
 			created.push(
-				...applied.outcomes
+				...outcomes
 					.filter((row) => row.action === ImportAction.Insert)
 					.map((row) => row.recordId as number),
 			);
