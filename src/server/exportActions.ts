@@ -20,12 +20,14 @@ export const exportTradesCsv = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const accounts = await resolveAccounts(userId, data);
-		const [owned, rows, strategyRows] = await Promise.all([
-			Promise.all(
-				accounts.map(({ portfolioId }) =>
-					requireOwnedPortfolio(userId, portfolioId),
-				),
+		const owned = await Promise.all(
+			accounts.map(({ portfolioId }) =>
+				requireOwnedPortfolio(userId, portfolioId),
 			),
+		);
+		// The trades are read only after the check that each account is the user's.
+		// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+		const [rows, strategyRows] = await Promise.all([
 			db
 				.select()
 				.from(trades)

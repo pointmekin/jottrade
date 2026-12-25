@@ -38,7 +38,9 @@ export function AppPageHeader({
 				</Button>
 			)}
 			<div className="min-w-0 flex-1 md:flex-none">
-				<h1 className="page-title truncate">{title}</h1>
+				<h1 tabIndex={-1} className="page-title truncate outline-none">
+					{title}
+				</h1>
 				<div className="md:hidden">
 					<PhoneAccountSwitcher />
 				</div>
