@@ -14,6 +14,7 @@ import {
 	toListedTrade,
 } from "@/lib/insight-groups";
 import { journalDays } from "@/lib/result-line";
+import { accountClock } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 const LATEST_SIZE = 5;
@@ -34,7 +35,10 @@ export const getHomeToday = createServerFn({ method: "GET" })
 			readOpenPrices(userId, data.portfolioId),
 		]);
 		return evaluateHomeToday(history, [...prices.values()], {
-			timezone: account.reviewTimezone ?? data.timeZone,
+			clock: accountClock({
+				timezone: account.reviewTimezone ?? data.timeZone,
+				dayEndsAt: account.dayEndsAt,
+			}),
 			now: new Date(),
 			limits: account,
 		});
@@ -66,7 +70,7 @@ export const getHomeTrades = createServerFn({ method: "GET" })
 			avgPnl,
 			avgR,
 			withR: closed.filter((trade) => trade.r !== null).length,
-			days: journalDays(closed, data.timeZone),
+			days: journalDays(closed, data),
 			latest: latestTrades(closed, LATEST_SIZE).map(toListedTrade),
 		};
 	});

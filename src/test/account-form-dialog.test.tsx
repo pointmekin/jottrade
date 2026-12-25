@@ -59,6 +59,8 @@ describe("prop challenge limits", () => {
 		kind: AccountKind.Real,
 		currency: "USD",
 		isDefault: false,
+		reviewTimezone: null,
+		dayEndsAt: 0,
 		tradeCount: 0,
 		balance: 0,
 		startingBalance: null,

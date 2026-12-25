@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
 import { HabitGroup, TradingSession } from "./insights";
-import { DEFAULT_PERIOD, PeriodPreset, type PeriodSelection } from "./period";
+import {
+	DEFAULT_PERIOD,
+	PeriodPreset,
+	type PeriodSelection,
+	resolvePeriod,
+} from "./period";
 import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import { SortDirection, TradeSortField } from "./trade-sort";
 import { parseTagIds, TagMatch } from "./trade-tag";
+import type { DayClock } from "./trading-day";
 
 export const JournalView = {
 	All: "all",
@@ -125,6 +131,7 @@ function toSetupFilter(setupId?: string) {
 export function toTradeQuery(
 	search: ScopeSearch & Pick<Partial<JournalSearch>, "page" | "sort" | "dir">,
 	range: { from: Date | null; to: Date | null },
+	{ timeZone, dayEndsAt }: DayClock,
 ) {
 	const confidence = splitList(search.confidence)?.filter(
 		(value): value is TradeConfidence => CONFIDENCE_LEVELS.has(value),
@@ -147,12 +154,19 @@ export function toTradeQuery(
 		habits: toHabitGroups(search.habit),
 		dateFrom: range.from?.toISOString(),
 		dateTo: range.to?.toISOString(),
-		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		timeZone,
+		dayEndsAt,
 		page: search.page,
 		sort: search.sort,
 		dir: search.dir,
 	};
 }
+
+/** The filters and the period of an address, for the server. */
+export const toScopeQuery = (
+	search: Parameters<typeof toTradeQuery>[0],
+	clock: DayClock,
+) => toTradeQuery(search, resolvePeriod(toSelection(search), clock), clock);
 
 export const ChartGroup = {
 	Strategy: "strategy",

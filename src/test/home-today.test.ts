@@ -9,6 +9,7 @@ import type {
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
 import { leftOutText, todayText } from "@/lib/today-text";
 import { TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const NOW = new Date("2026-03-03T03:00:00Z");
 const JUST_NOW = "2026-03-03T02:59:00Z";
@@ -49,6 +50,7 @@ const history = (
 					version: 1,
 					rules: { v: 1, ...rules },
 					timezone,
+					dayEndsAt: 0,
 					effectiveFrom: new Date("2026-01-01T00:00:00Z"),
 				},
 			]
@@ -66,7 +68,7 @@ const evaluate = (
 	limits: Partial<PropLimits> = {},
 ) =>
 	evaluateHomeToday(facts, prices, {
-		timezone: "UTC",
+		clock: UTC_DAY,
 		now: NOW,
 		limits: { ...NO_LIMITS, ...limits },
 	});

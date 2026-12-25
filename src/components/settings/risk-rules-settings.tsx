@@ -25,6 +25,7 @@ import {
 	type RuleSuggestion,
 	stricterThanSaved,
 } from "@/lib/rule-suggestion";
+import { accountClock, dayEndText, isSameClock } from "@/lib/trading-day";
 import type { AccountRecord } from "@/server/portfolioActions";
 import {
 	clearRiskRules,
@@ -141,7 +142,7 @@ function RulesBody({
 }
 
 function RulesEditor({
-	state: { current },
+	state: { current, dayEndsAt },
 	reviewTimezone,
 	portfolioId,
 	currency,
@@ -208,12 +209,17 @@ function RulesEditor({
 					Set the limits you want to check. Each one is optional.
 				</p>
 			)}
-			{current && current.timezone !== reviewTimezone && (
-				<p className="text-sm">
-					Rules use {current.timezone}. Your review timezone is now{" "}
-					{reviewTimezone}. Save the rules to use it.
-				</p>
-			)}
+			{current &&
+				!isSameClock(
+					accountClock(current),
+					accountClock({ timezone: reviewTimezone, dayEndsAt }),
+				) && (
+					<p className="text-sm">
+						Rules use days that end at {dayEndText(current.dayEndsAt)}{" "}
+						{current.timezone}. Your day now ends at {dayEndText(dayEndsAt)}{" "}
+						{reviewTimezone}. Save the rules to use it.
+					</p>
+				)}
 			<div className="grid gap-4 sm:grid-cols-2">
 				<RuleGroup title="Risk per trade">
 					<NumberField
@@ -254,8 +260,8 @@ function RulesEditor({
 			{current && (
 				<p className="text-xs text-muted-foreground">
 					Version {current.version} · since{" "}
-					{formatSince(current.effectiveFrom, current.timezone)} · days end at
-					midnight {current.timezone}
+					{formatSince(current.effectiveFrom, current.timezone)} · days end at{" "}
+					{dayEndText(current.dayEndsAt)} {current.timezone}
 				</p>
 			)}
 			<div className="flex flex-wrap items-center gap-2">

@@ -15,6 +15,7 @@ import {
 } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
+import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -99,7 +100,7 @@ describe.skipIf(!verifyUrl)("check insights on the seeded database", () => {
 
 	const groupTotals = async (group: ChartGroup, key: string) => {
 		const search = journalSearchSchema.parse(drillDownSearch(group, key));
-		const query = toTradeQuery(search, toDateRange({}));
+		const query = toTradeQuery(search, toDateRange({}), UTC_DAY);
 		const { closedSummary } = await tradeList.getTrades({
 			data: { ...scope(), ...query },
 		});

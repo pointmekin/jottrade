@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
+import { reviewClock } from "@/lib/review";
 import { TradeStatus } from "@/lib/trade";
 import type { readReview } from "./reviews";
+import { zonedDay } from "./trading-day-sql";
 
 type LoadedReview = Awaited<ReturnType<typeof readReview>>;
 export function reviewSignatureCheck(
@@ -9,11 +11,15 @@ export function reviewSignatureCheck(
 	review: LoadedReview,
 ) {
 	const { window, sources } = review;
-	const tradeDay = sql`((case when trades.status = ${TradeStatus.Closed} then coalesce(trades.exit_date,trades.entry_date) else trades.entry_date end) at time zone 'UTC' at time zone ${window.timezoneSnapshot})::date`;
-	const fillDay = sql`(trade_executions.executed_at at time zone 'UTC' at time zone ${window.timezoneSnapshot})::date`;
-	const flowDay = sql`(cash_flows.occurred_at at time zone 'UTC' at time zone ${window.timezoneSnapshot})::date`;
+	const clock = reviewClock(window);
+	const tradeDay = zonedDay(
+		sql`(case when trades.status = ${TradeStatus.Closed} then coalesce(trades.exit_date,trades.entry_date) else trades.entry_date end)`,
+		clock,
+	);
+	const fillDay = zonedDay(sql`trade_executions.executed_at`, clock);
+	const flowDay = zonedDay(sql`cash_flows.occurred_at`, clock);
 	const inWindow = (day: SQL) =>
-		sql`${day} >= ${window.periodStart}::date and ${day} < ${window.periodEndExclusive}::date`;
+		sql`${day} >= ${window.periodStart} and ${day} < ${window.periodEndExclusive}`;
 	const tradeInWindow = sql`case when trades.execution_count > 0 then exists(select 1 from trade_executions where trade_executions.trade_id = trades.id and trade_executions.user_id = ${userId} and ${inWindow(fillDay)}) else ${inWindow(tradeDay)} end`;
 	return sql`coalesce((select jsonb_agg(jsonb_build_array(id,md5(to_jsonb(trades)::text)) order by id) from trades where user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null and ${tradeInWindow}),'[]'::jsonb) = ${JSON.stringify(sources.tradeSignatures)}::jsonb
  and coalesce((select jsonb_agg(jsonb_build_array(id,md5(to_jsonb(cash_flows)::text)) order by id) from cash_flows where user_id = ${userId} and portfolio_id = ${portfolioId} and ${inWindow(flowDay)}),'[]'::jsonb) = ${JSON.stringify(sources.flowSignatures)}::jsonb`;

@@ -13,6 +13,7 @@ import { TradeStatus } from "./trade";
 export type RuleToday = {
 	version: number;
 	timezone: string;
+	dayEndsAt: number;
 	dayKey: string;
 	dailyLoss: RuleResult | null;
 	trades: { limit: number; entered: number } | null;
@@ -31,6 +32,7 @@ export function evaluateToday(
 	return {
 		version: version.version,
 		timezone: version.timezone,
+		dayEndsAt: version.dayEndsAt,
 		dayKey,
 		dailyLoss: rules.dailyLoss ? dailyLoss(rules, context, entry) : null,
 		trades: rules.maxTradesPerDay

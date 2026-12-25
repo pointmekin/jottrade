@@ -281,21 +281,26 @@ export function candleSentences(trade: PlanTrade, facts: CandleFacts) {
 
 const MAX_LISTED_FILLS = 6;
 
-function fillsText(trade: PlanTrade, chart: TradeCandles, kind: ExecutionKind) {
+function fillsText(
+	trade: PlanTrade,
+	chart: TradeCandles,
+	kind: ExecutionKind,
+	timeZone: string,
+) {
 	const fills = chart.fills.filter((fill) => fill.kind === kind);
 	const listed = fills
 		.slice(0, MAX_LISTED_FILLS)
 		.map(
 			(fill) =>
-				`${formatInstrumentPrice(fill.price, trade.symbol)} on ${axisTimeText(new Date(fill.at), false)}`,
+				`${formatInstrumentPrice(fill.price, trade.symbol)} on ${axisTimeText(new Date(fill.at), false, timeZone)}`,
 		);
 	const rest = fills.length - listed.length;
 	return [...listed, ...(rest > 0 ? [`and ${rest} more`] : [])].join("; ");
 }
 
-function gapsText([longest, ...others]: Gap[]) {
+function gapsText([longest, ...others]: Gap[], timeZone: string) {
 	if (!longest) return null;
-	const time = (at: number) => axisTimeText(new Date(at), false);
+	const time = (at: number) => axisTimeText(new Date(at), false, timeZone);
 	const more = others.length ? `, and ${others.length} shorter` : "";
 	return `${time(longest.from)} to ${time(longest.to)}${more}`;
 }
@@ -307,12 +312,13 @@ export function candleRows(
 	trade: PlanTrade,
 	chart: TradeCandles,
 	facts: CandleFacts,
+	timeZone: string,
 ): CandleRow[] {
 	const price = (value: string | number | null | undefined) =>
 		value === null || value === undefined
 			? null
 			: formatInstrumentPrice(value, trade.symbol);
-	const time = (at: number) => axisTimeText(new Date(at), false);
+	const time = (at: number) => axisTimeText(new Date(at), false, timeZone);
 	const { stop, movedStop, target } = knownPrices(trade);
 	const soFar =
 		trade.status === TradeStatus.Open ? ` until ${time(chart.readAt)}` : "";
@@ -325,9 +331,9 @@ export function candleRows(
 			"Price in that time",
 			`${price(Math.min(...lows))} to ${price(Math.max(...highs))}`,
 		],
-		["No prices", gapsText(facts.gaps)],
-		["Entry", fillsText(trade, chart, ExecutionKind.Entry)],
-		["Exit", fillsText(trade, chart, ExecutionKind.Exit) || null],
+		["No prices", gapsText(facts.gaps, timeZone)],
+		["Entry", fillsText(trade, chart, ExecutionKind.Entry, timeZone)],
+		["Exit", fillsText(trade, chart, ExecutionKind.Exit, timeZone) || null],
 		["Stop", price(stop?.text)],
 		["Moved stop", price(movedStop?.text)],
 		["Target", price(target?.text)],

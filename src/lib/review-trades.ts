@@ -1,9 +1,9 @@
 import { realizedAt } from "./analytics";
 import { roundCents } from "./currency";
-import { toDayKey } from "./date";
 import { ExecutionKind } from "./position";
 import type { ReviewTradeSnapshot } from "./review";
 import { TradeStatus } from "./trade";
+import { type DayClock, tradingDay, UTC_DAY } from "./trading-day";
 
 type SnapshotLink = {
 	includedInSnapshot: boolean;
@@ -11,29 +11,29 @@ type SnapshotLink = {
 };
 
 /** What a trade brought in on each day of the review. */
-function resultsByDay(trade: ReviewTradeSnapshot, timeZone: string) {
+function resultsByDay(trade: ReviewTradeSnapshot, clock: DayClock) {
 	if (trade.fills)
 		return trade.fills.flatMap((fill) =>
 			fill.kind === ExecutionKind.Exit && fill.realizedPnl !== null
 				? [
 						{
-							day: toDayKey(new Date(fill.executedAt), timeZone),
+							day: tradingDay(new Date(fill.executedAt), clock),
 							amount: Number(fill.realizedPnl),
 						},
 					]
 				: [],
 		);
 	if (trade.status !== TradeStatus.Closed || trade.netPnl === null) return [];
-	return [{ day: closeDay(trade, timeZone), amount: Number(trade.netPnl) }];
+	return [{ day: closeDay(trade, clock), amount: Number(trade.netPnl) }];
 }
 
-const closeDay = (trade: ReviewTradeSnapshot, timeZone: string) =>
-	toDayKey(
+const closeDay = (trade: ReviewTradeSnapshot, clock: DayClock) =>
+	tradingDay(
 		realizedAt({
 			entryDate: new Date(trade.entryDate),
 			exitDate: trade.exitDate ? new Date(trade.exitDate) : null,
 		}),
-		timeZone,
+		clock,
 	);
 
 /** The position closed in this review. A position that closed later does not count here. */
@@ -44,7 +44,7 @@ export const closedInReview = (trade: ReviewTradeSnapshot) =>
 
 /** The result of a trade inside the review, or null when nothing closed in it. */
 export function resultInReview(trade: ReviewTradeSnapshot) {
-	const results = resultsByDay(trade, "UTC");
+	const results = resultsByDay(trade, UTC_DAY);
 	if (results.length === 0) return null;
 	return roundCents(results.reduce((sum, { amount }) => sum + amount, 0));
 }
@@ -54,10 +54,10 @@ export const wonInReview = (trades: ReviewTradeSnapshot[]) =>
 		.length;
 
 /** The days of a week with a result, the first day first. */
-export function reviewDays(trades: ReviewTradeSnapshot[], timeZone: string) {
+export function reviewDays(trades: ReviewTradeSnapshot[], clock: DayClock) {
 	const days = new Map<string, { netPnl: number; trades: Set<number> }>();
 	for (const trade of trades)
-		for (const { day, amount } of resultsByDay(trade, timeZone)) {
+		for (const { day, amount } of resultsByDay(trade, clock)) {
 			const known = days.get(day) ?? { netPnl: 0, trades: new Set<number>() };
 			known.netPnl += amount;
 			known.trades.add(trade.id);

@@ -14,6 +14,7 @@ import {
 	spreadLabels,
 } from "@/lib/trade-story";
 import { tradeTimeText } from "@/lib/trade-time";
+import { deviceClock } from "@/lib/trading-day";
 
 const long: Trade = {
 	id: 1,
@@ -155,15 +156,26 @@ describe("figures", () => {
 	});
 
 	it("names the time of each state", () => {
-		expect(tradeTimeText(long)).toMatch(/^Tue Sep 1.*, 08:00 to 09:30$/);
-		expect(tradeTimeText({ ...long, status: TradeStatus.Open })).toMatch(
-			/^Open since Tue Sep 1/,
-		);
-		expect(tradeTimeText({ ...long, status: TradeStatus.Pending })).toMatch(
-			/^Pending since Tue Sep 1/,
+		expect(tradeTimeText(long, deviceClock().timeZone)).toMatch(
+			/^Tue Sep 1.*, 08:00 to 09:30$/,
 		);
 		expect(
-			tradeTimeText({ ...long, exitDate: new Date(2026, 8, 3, 9, 30) }),
+			tradeTimeText(
+				{ ...long, status: TradeStatus.Open },
+				deviceClock().timeZone,
+			),
+		).toMatch(/^Open since Tue Sep 1/);
+		expect(
+			tradeTimeText(
+				{ ...long, status: TradeStatus.Pending },
+				deviceClock().timeZone,
+			),
+		).toMatch(/^Pending since Tue Sep 1/);
+		expect(
+			tradeTimeText(
+				{ ...long, exitDate: new Date(2026, 8, 3, 9, 30) },
+				deviceClock().timeZone,
+			),
 		).toMatch(/to Thu Sep 3.*, 09:30$/);
 	});
 });

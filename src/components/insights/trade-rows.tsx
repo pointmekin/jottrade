@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
@@ -22,6 +23,7 @@ export function TradeRows({
 	withNotes?: boolean;
 }) {
 	const currency = useCurrency();
+	const clock = useDayClock();
 	const scope = useScopeSearch();
 	return (
 		<ul aria-label={label}>
@@ -34,7 +36,7 @@ export function TradeRows({
 						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
 					>
 						<span className="min-w-14 shrink-0 text-faint">
-							{dayText(trade.closedAt)}
+							{dayText(trade.closedAt, clock)}
 						</span>
 						<span className="shrink-0">
 							{trade.symbol}{" "}

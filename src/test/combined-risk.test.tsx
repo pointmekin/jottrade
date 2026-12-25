@@ -54,7 +54,12 @@ const held: OpenRisk = {
 function mockRules(rules: Partial<RiskRules>, enteredCount = 0) {
 	vi.mocked(getRuleContext).mockResolvedValue({
 		currency: "USD",
-		version: { version: 3, timezone: "UTC", rules: { v: 1, ...rules } },
+		version: {
+			version: 3,
+			timezone: "UTC",
+			dayEndsAt: 0,
+			rules: { v: 1, ...rules },
+		},
 		dayKey: "2026-10-09",
 		realizedPnl: 0,
 		missingPnlCount: 0,

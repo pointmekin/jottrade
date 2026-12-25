@@ -2,7 +2,6 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 import { AccountEntryKind } from "./account-entry";
 import { realizedAt } from "./analytics";
-import { toDayKey } from "./date";
 import { winRateOf } from "./group-summary";
 import { ExecutionKind } from "./position";
 import type {
@@ -10,6 +9,12 @@ import type {
 	ReviewSemanticValues,
 } from "./review-execution-fingerprint";
 import { TradeStatus } from "./trade";
+import {
+	type DayClock,
+	isSameClock,
+	MIDNIGHT,
+	tradingDay,
+} from "./trading-day";
 
 export const ReviewKind = { Daily: "DAILY", Weekly: "WEEKLY" } as const;
 export type ReviewKind = (typeof ReviewKind)[keyof typeof ReviewKind];
@@ -44,7 +49,65 @@ export type ReviewWindow = {
 	periodStart: string;
 	periodEndExclusive: string;
 	timezoneSnapshot: string;
+	dayEndsAtSnapshot: number;
 };
+/** The day that a review was made with. */
+export const reviewClock = ({
+	timezoneSnapshot,
+	dayEndsAtSnapshot,
+}: Pick<ReviewWindow, "timezoneSnapshot" | "dayEndsAtSnapshot">): DayClock => ({
+	timeZone: timezoneSnapshot,
+	dayEndsAt: dayEndsAtSnapshot,
+});
+
+type StoredReview = ReviewWindow & {
+	status: ReviewStatus;
+	resultSnapshot: ReviewResultSnapshot | null;
+};
+
+/**
+ * The review counts other days than the account does now. When both days end at
+ * midnight, a review keeps its own time zone, as before the setting existed.
+ */
+export function hasOtherDay(
+	review: Pick<ReviewWindow, "timezoneSnapshot" | "dayEndsAtSnapshot">,
+	account: DayClock,
+) {
+	const own = reviewClock(review);
+	return (
+		!isSameClock(own, account) &&
+		(own.dayEndsAt !== MIDNIGHT || account.dayEndsAt !== MIDNIGHT)
+	);
+}
+
+/** A review that was finished once has facts of its day, also after it is opened again. */
+const wasFinished = ({
+	status,
+	resultSnapshot,
+}: Pick<StoredReview, "status" | "resultSnapshot">) =>
+	status === ReviewStatus.Complete || resultSnapshot !== null;
+
+/** A draft follows the day of the account. A review that was finished keeps the day that it was made with. */
+export const followsAccountDay = (
+	review: Omit<StoredReview, "periodStart" | "periodEndExclusive">,
+	account: DayClock,
+) => !wasFinished(review) && hasOtherDay(review, account);
+
+export function windowOf(
+	review: StoredReview,
+	account: DayClock,
+): ReviewWindow {
+	const { periodStart, periodEndExclusive } = review;
+	const { timeZone, dayEndsAt } = followsAccountDay(review, account)
+		? account
+		: reviewClock(review);
+	return {
+		periodStart,
+		periodEndExclusive,
+		timezoneSnapshot: timeZone,
+		dayEndsAtSnapshot: dayEndsAt,
+	};
+}
 export type ReviewTradeSnapshot = {
 	id: number;
 	symbol: string;
@@ -117,7 +180,7 @@ export function reviewFills(
 		.reduce((sum, f) => sum.plus(f.realizedPnl ?? 0), new Decimal(0));
 	return fills
 		.filter((f) =>
-			isReviewDay(toDayKey(f.executedAt, window.timezoneSnapshot), window),
+			isReviewDay(tradingDay(f.executedAt, reviewClock(window)), window),
 		)
 		.map((f) => ({
 			kind: f.kind,
@@ -141,7 +204,7 @@ export function tradeInReview(
 	if (fills) return fills.length > 0;
 	const at =
 		trade.status === TradeStatus.Closed ? realizedAt(trade) : trade.entryDate;
-	return isReviewDay(toDayKey(at, window.timezoneSnapshot), window);
+	return isReviewDay(tradingDay(at, reviewClock(window)), window);
 }
 export function summarizeReview(
 	trades: ReviewTradeSnapshot[],

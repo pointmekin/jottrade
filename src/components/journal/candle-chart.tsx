@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
 import { useOpenPosition } from "@/hooks/use-broker";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { type CandleFacts, candleRows } from "@/lib/candle-facts";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { ExecutionKind } from "@/lib/position";
@@ -16,7 +17,7 @@ import {
 	type TradeCandles,
 } from "@/lib/trade-candles";
 import { PriceLevelKind, priceLevels } from "@/lib/trade-story";
-import { axisTimeText } from "@/lib/trade-time";
+import { axisTimeText, isSameDate } from "@/lib/trade-time";
 import { PriceFrame } from "./price-frame";
 
 type OwnedTrade = Trade & { portfolioId: number };
@@ -94,13 +95,17 @@ function Candles({ chart, xOf, yOf }: Scale & { chart: TradeCandles }) {
 	);
 }
 
-function candleText([start, ...prices]: Candle, symbol: string) {
+function candleText(
+	[start, ...prices]: Candle,
+	symbol: string,
+	timeZone: string,
+) {
 	const [open, high, low, close] = prices.map(
 		// The axis already says which currency the prices are in.
 		(price) => formatInstrumentPrice(price, symbol).split(" ")[0],
 	);
 	return {
-		time: axisTimeText(new Date(start), false),
+		time: axisTimeText(new Date(start), false, timeZone),
 		prices: [
 			["Open", open],
 			["High", high],
@@ -114,13 +119,18 @@ function candleText([start, ...prices]: Candle, symbol: string) {
 function CandleReader({
 	chart,
 	symbol,
+	timeZone,
 	xOf,
-}: Pick<Scale, "xOf"> & { chart: TradeCandles; symbol: string }) {
+}: Pick<Scale, "xOf"> & {
+	chart: TradeCandles;
+	symbol: string;
+	timeZone: string;
+}) {
 	const { candles, size } = chart;
 	const [chosen, setChosen] = useState<number | null>(null);
 	const last = candles.length - 1;
 	const index = Math.min(chosen ?? last, last);
-	const text = candleText(candles[index], symbol);
+	const text = candleText(candles[index], symbol, timeZone);
 
 	const choose = (event: PointerEvent<HTMLElement>) => {
 		const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -196,12 +206,20 @@ const HALF_LABEL = { oneDay: 18, moreDays: 40 };
 function TradeTimes({
 	start,
 	end,
+	timeZone,
 	xOf,
-}: Pick<Scale, "xOf"> & { start: number; end: number | null }) {
-	const days = [start, end ?? start].map((at) => new Date(at).toDateString());
-	const isOneDay = days[0] === days[1];
+}: Pick<Scale, "xOf"> & {
+	start: number;
+	end: number | null;
+	timeZone: string;
+}) {
+	const isOneDay = isSameDate(
+		new Date(start),
+		new Date(end ?? start),
+		timeZone,
+	);
 	const room = isOneDay ? "oneDay" : "moreDays";
-	const text = (at: number) => axisTimeText(new Date(at), isOneDay);
+	const text = (at: number) => axisTimeText(new Date(at), isOneDay, timeZone);
 	const isJoined = end !== null && xOf(end) - xOf(start) < JOIN[room];
 	const labels = isJoined
 		? [
@@ -248,6 +266,7 @@ export function CandleChart({
 	facts: CandleFacts;
 	size: ChartSize;
 }) {
+	const { timeZone } = useDayClock(trade.portfolioId);
 	const isFull = size === ChartSize.Full;
 	const isOpen = trade.status === TradeStatus.Open;
 	const position = useOpenPosition(
@@ -300,7 +319,7 @@ export function CandleChart({
 		return (
 			<div
 				role="img"
-				aria-label={candleRows(trade, chart, facts)
+				aria-label={candleRows(trade, chart, facts, timeZone)
 					.map(({ label, value }) => `${label}: ${value}`)
 					.join(". ")}
 			>
@@ -321,11 +340,12 @@ export function CandleChart({
 						key={chart.from}
 						chart={chart}
 						symbol={trade.symbol}
+						timeZone={timeZone}
 						xOf={xOf}
 					/>
 				</div>
 			</div>
-			<TradeTimes start={entryAt} end={exitAt} xOf={xOf} />
+			<TradeTimes start={entryAt} end={exitAt} timeZone={timeZone} xOf={xOf} />
 		</section>
 	);
 }

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { formatMoney } from "@/lib/currency";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
@@ -112,6 +113,7 @@ function SimilarRow({
 	currency: string;
 	search: TradeListSearch;
 }) {
+	const { timeZone } = useDayClock();
 	const result = toNumber(trade.netPnl);
 	const realizedR = calculateRealizedR(trade, currency);
 	return (
@@ -123,7 +125,7 @@ function SimilarRow({
 				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-10"
 			>
 				<span className="text-muted-foreground">
-					{formatEntryDate(trade.entryDate)}
+					{formatEntryDate(trade.entryDate, timeZone)}
 				</span>
 				<span className="text-muted-foreground">
 					{realizedR === null ? "" : rText(realizedR)}

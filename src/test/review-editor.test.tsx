@@ -124,8 +124,13 @@ it("shows completed saved text while retaining a conflicting local draft for rec
 			periodStart: "2026-10-02",
 			periodEndExclusive: "2026-10-03",
 			timezoneSnapshot: "UTC",
+			dayEndsAtSnapshot: 0,
 		},
+		accountDay: { timeZone: "UTC", dayEndsAt: 0 },
+		movedDays: [],
 		period: {
+			timezoneSnapshot: "UTC",
+			dayEndsAtSnapshot: 0,
 			status: ReviewStatus.Complete,
 			id: 1,
 			resultSnapshot: summarizeReview([], []),
@@ -162,7 +167,13 @@ const openReview = (window: {
 		importChanges: [],
 		promise: null,
 		commitmentKept: null,
-		window: { ...window, timezoneSnapshot: "America/New_York" },
+		window: {
+			...window,
+			timezoneSnapshot: "America/New_York",
+			dayEndsAtSnapshot: 0,
+		},
+		accountDay: { timeZone: "America/New_York", dayEndsAt: 0 },
+		movedDays: [],
 		period: null,
 		sources: {
 			trades: [],
@@ -184,6 +195,7 @@ const violation = (patch: Partial<RuleViolation>): RuleViolation => ({
 	tradeId: null,
 	version: 1,
 	timezone: "America/New_York",
+	dayEndsAt: 0,
 	limit: 3,
 	actual: 4,
 	sourceTradeIds: [41],
@@ -222,6 +234,7 @@ const compliance = (
 	],
 	versions: [1],
 	timezones: ["America/New_York"],
+	clocks: [{ timeZone: "America/New_York", dayEndsAt: 0 }],
 	scopeIgnored: false,
 	...patch,
 });
@@ -247,6 +260,7 @@ describe("rule violations in the review", () => {
 			data: {
 				portfolioId: 1,
 				timeZone: "America/New_York",
+				dayEndsAt: 0,
 				dateFrom: "2026-10-09T04:00:00.000Z",
 				dateTo: "2026-10-10T03:59:59.999Z",
 			},

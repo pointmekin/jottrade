@@ -9,6 +9,7 @@ import {
 } from "@/lib/insights";
 import { habitGroupSearch, toHabitGroups } from "@/lib/journal-search";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as session-insights.integration.test.ts.
@@ -41,10 +42,10 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	let orm: typeof import("drizzle-orm");
 	let portfolioId = 0;
 
-	const idsFor = async (filter: object, timeZone = "UTC") => {
+	const idsFor = async (filter: object, clock = UTC_DAY) => {
 		const { closed } = await scopes.loadClosedScope(ALICE, {
 			portfolioId,
-			timeZone,
+			...clock,
 			...filter,
 		});
 		return closed.map(({ id }) => id).sort(byId);
@@ -105,17 +106,23 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			.where(orm.eq(schema.portfolios.id, portfolioId));
 	});
 
-	it.each(["UTC", "Asia/Bangkok", "America/New_York"])(
-		"gives the same trades as the groups in %s",
-		async (timeZone) => {
+	it.each([
+		UTC_DAY,
+		{ timeZone: "Asia/Bangkok", dayEndsAt: 0 },
+		{ timeZone: "America/New_York", dayEndsAt: 0 },
+		{ timeZone: "Asia/Bangkok", dayEndsAt: 5 },
+		{ timeZone: "America/New_York", dayEndsAt: 17 },
+	])(
+		"gives the same trades as the groups in $timeZone with a day end at $dayEndsAt",
+		async (clock) => {
 			const { history, closed } = await scopes.loadClosedScope(ALICE, {
 				portfolioId,
-				timeZone,
+				...clock,
 			});
 			expect(closed.length).toBeGreaterThan(150);
 			const groupings = [
 				sequenceGroups(history.trades),
-				dayOrderGroups(history.trades, timeZone),
+				dayOrderGroups(history.trades, clock),
 				waitGroups(history.trades),
 			];
 			for (const habit of Object.values(HabitGroup)) {
@@ -124,7 +131,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 					.filter((id) => groupings.some((groupOf) => groupOf(id) === habit))
 					.sort(byId);
 				expect(expected.length, habit).toBeGreaterThan(0);
-				expect(await idsFor({ habits: [habit] }, timeZone), habit).toEqual(
+				expect(await idsFor({ habits: [habit] }, clock), habit).toEqual(
 					expected,
 				);
 			}
@@ -134,7 +141,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	it("gives the same trades as each session", async () => {
 		const { closed } = await scopes.loadClosedScope(ALICE, {
 			portfolioId,
-			timeZone: "UTC",
+			...UTC_DAY,
 		});
 		for (const each of Object.values(TradingSession)) {
 			const expected = closed

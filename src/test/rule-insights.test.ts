@@ -27,6 +27,7 @@ const versions = [
 	{
 		version: 1,
 		timezone: "UTC",
+		dayEndsAt: 0,
 		effectiveFrom: new Date("2026-01-01T00:00:00Z"),
 		rules: { v: 1 as const, maxTradeRiskAmount: "100", maxTradesPerDay: 1 },
 	},

@@ -39,6 +39,8 @@ export const reviewPeriods = pgTable(
 		periodStart: date("period_start").notNull(),
 		periodEndExclusive: date("period_end_exclusive").notNull(),
 		timezoneSnapshot: text("timezone_snapshot").notNull(),
+		/** The hour at which the trading day ended when the review began, or when it was finished. */
+		dayEndsAtSnapshot: integer("day_ends_at_snapshot").default(0).notNull(),
 		weekStartsOnSnapshot: integer("week_starts_on_snapshot").notNull(),
 		currencySnapshot: text("currency_snapshot").notNull(),
 		templateVersion: integer("template_version").default(1).notNull(),

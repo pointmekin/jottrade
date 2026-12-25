@@ -17,15 +17,14 @@ import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { ruleLineOf } from "@/lib/rule-check-text";
 import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
-import { toTradeListSearch } from "@/lib/trade-list";
+import { timeText, toTradeListSearch } from "@/lib/trade-list";
+import { type DayClock, tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { formatResult } from "./calendar-money";
 import { DayCurve } from "./day-curve";
 
 const TEXT_LINK =
 	"rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2.5";
-
-const timeOf = (trade: CalendarTrade) => format(trade.at, "HH:mm");
 
 const keyOf = (trade: CalendarTrade) =>
 	`${trade.id}-${trade.isPartialExit ? "partial" : "trade"}`;
@@ -66,10 +65,12 @@ function TradeAmount({ trade }: { trade: CalendarTrade }) {
 /** The trades of one day, in the order in which they count. */
 export function DayTrades({
 	trades,
+	clock,
 	date,
 	search,
 }: {
 	trades: CalendarTrade[];
+	clock: DayClock;
 	date: string;
 	search: ScopeSearch;
 }) {
@@ -82,7 +83,7 @@ export function DayTrades({
 						className="flex min-h-[35px] items-center gap-3 rounded-sm px-2 py-1 text-sm hover:bg-hover pointer-coarse:min-h-10"
 					>
 						<span className="w-10 shrink-0 text-faint tabular-nums">
-							{timeOf(trade)}
+							{timeText(trade.at, clock)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap gap-x-1.5">
 							<span className="truncate">{trade.symbol}</span>
@@ -106,10 +107,12 @@ export function DayTrades({
 /** What the trader wrote about the trades of one day. */
 export function DayNotes({
 	trades,
+	clock,
 	date,
 	search,
 }: {
 	trades: CalendarTrade[];
+	clock: DayClock;
 	date: string;
 	search: ScopeSearch;
 }) {
@@ -133,7 +136,7 @@ export function DayNotes({
 						{trade.notes?.trim()}
 					</span>
 					<span className="text-xs text-faint">
-						{`${trade.symbol}, ${timeOf(trade)}`}
+						{`${trade.symbol}, ${timeText(trade.at, clock)}`}
 					</span>
 				</Link>
 			))}
@@ -190,6 +193,7 @@ interface DayPanelProps {
 	/** YYYY-MM-DD */
 	date: string;
 	day: CalendarDay | undefined;
+	clock: DayClock;
 	breaks: RuleBreak[];
 	isToday: boolean;
 	/** The filters of the page. The links to Trades keep them. */
@@ -202,6 +206,7 @@ interface DayPanelProps {
 export function DayPanel({
 	date,
 	day,
+	clock,
 	breaks,
 	isToday,
 	search,
@@ -212,7 +217,8 @@ export function DayPanel({
 	const trades = [...(day?.trades ?? [])].sort(
 		(a, b) => a.at.getTime() - b.at.getTime(),
 	);
-	const isThisYear = date.slice(0, 4) === String(new Date().getFullYear());
+	const isThisYear =
+		date.slice(0, 4) === tradingDay(new Date(), clock).slice(0, 4);
 	return (
 		<section aria-label="Chosen day">
 			<div ref={summaryRef} aria-live="polite" className="scroll-mb-24">
@@ -246,10 +252,15 @@ export function DayPanel({
 					{!day && (isFiltered ? "No trades match the filters" : "No trades")}
 				</p>
 			</div>
-			{day && <DayCurve day={day} isToday={isToday} />}
+			{day && <DayCurve day={day} clock={clock} isToday={isToday} />}
 			{day && (
 				<div className="mt-3">
-					<DayTrades trades={trades} date={date} search={search} />
+					<DayTrades
+						trades={trades}
+						clock={clock}
+						date={date}
+						search={search}
+					/>
 					{day.tradeCount > 0 && (
 						<Link
 							to="/trades"
@@ -262,7 +273,7 @@ export function DayPanel({
 				</div>
 			)}
 			<DayRuleBreaks breaks={breaks} />
-			<DayNotes trades={trades} date={date} search={search} />
+			<DayNotes trades={trades} clock={clock} date={date} search={search} />
 		</section>
 	);
 }

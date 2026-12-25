@@ -1,6 +1,5 @@
 import { type DateRange, realizedAt } from "./analytics";
 import { roundCents } from "./currency";
-import { toDayKey, zonedDayStart } from "./date";
 import {
 	cooldown,
 	dailyLoss,
@@ -19,6 +18,13 @@ import {
 } from "./risk-rule-evaluation";
 import { DailyLossUnit } from "./risk-rules";
 import { TradeStatus } from "./trade";
+import {
+	accountClock,
+	clockKey,
+	type DayClock,
+	tradingDay,
+	tradingDayStart,
+} from "./trading-day";
 
 export const ComplianceUnit = { Day: "day", Trade: "trade" } as const;
 export type ComplianceUnit =
@@ -52,6 +58,7 @@ export type RuleViolation = {
 	tradeId: number | null;
 	version: number;
 	timezone: string;
+	dayEndsAt: number;
 	limit: number | null;
 	actual: number | null;
 	sourceTradeIds: number[];
@@ -62,7 +69,9 @@ export type RuleCompliance = {
 	tallies: RuleTally[];
 	violations: RuleViolation[];
 	versions: number[];
+	/** A page from before the setting reads only the time zones. */
 	timezones: string[];
+	clocks: DayClock[];
 };
 
 /** A day with one or more checks, with the worst result of its checks. */
@@ -108,20 +117,21 @@ class Tally {
 	private readonly dayOutcomes = new Map<string, RuleDay["outcome"]>();
 	readonly violations: RuleViolation[] = [];
 	readonly versions = new Set<number>();
-	readonly timezones = new Set<string>();
+	readonly clocks = new Map<string, DayClock>();
 
 	add(
 		result: RuleResult,
 		version: RuleVersion,
 		fields: Omit<
 			RuleViolation,
-			"kind" | "version" | "timezone" | "limit" | "actual"
+			"kind" | "version" | "timezone" | "dayEndsAt" | "limit" | "actual"
 		>,
 	) {
 		if (result.outcome === RuleOutcome.NotSet) return;
 		this.addDay(fields.dayKey, result.outcome);
 		this.versions.add(version.version);
-		this.timezones.add(version.timezone);
+		const clock = accountClock(version);
+		this.clocks.set(clockKey(clock), clock);
 		const tally = this.counts.get(result.kind) ?? {
 			kind: result.kind,
 			unit: UNIT[result.kind],
@@ -137,6 +147,7 @@ class Tally {
 				kind: result.kind,
 				version: version.version,
 				timezone: version.timezone,
+				dayEndsAt: version.dayEndsAt,
 				limit: result.limit,
 				actual: result.actual,
 				...fields,
@@ -160,6 +171,9 @@ class Tally {
 	}
 
 	result(): RuleCompliance {
+		const clocks = [...this.clocks.values()].sort((a, b) =>
+			clockKey(a).localeCompare(clockKey(b)),
+		);
 		return {
 			tallies: Object.values(RiskRuleKind).flatMap((kind) => {
 				const tally = this.counts.get(kind);
@@ -170,7 +184,8 @@ class Tally {
 					b.at.localeCompare(a.at) || (b.tradeId ?? 0) - (a.tradeId ?? 0),
 			),
 			versions: [...this.versions].sort((a, b) => a - b),
-			timezones: [...this.timezones].sort(),
+			timezones: [...new Set(clocks.map(({ timeZone }) => timeZone))],
+			clocks,
 		};
 	}
 }
@@ -209,7 +224,7 @@ function checkTrades(
 		};
 		const fields = {
 			at: trade.entryDate.toISOString(),
-			dayKey: toDayKey(trade.entryDate, version.timezone),
+			dayKey: tradingDay(trade.entryDate, accountClock(version)),
 			tradeId: trade.id,
 			sourceTradeIds: [trade.id],
 			imported: trade.imported,
@@ -238,13 +253,13 @@ type DayGroup = {
 /** The trades must be sorted by event time, so each day lists them in order. */
 function indexByDay(
 	trades: ComplianceTrade[],
-	timeZone: string,
+	clock: DayClock,
 	eventAt: (trade: ComplianceTrade) => Date,
 ): DayIndex {
 	const keyOf = new Map<ComplianceTrade, string>();
 	const days = new Map<string, ComplianceTrade[]>();
 	for (const trade of trades) {
-		const key = toDayKey(eventAt(trade), timeZone);
+		const key = tradingDay(eventAt(trade), clock);
 		keyOf.set(trade, key);
 		const day = days.get(key) ?? [];
 		day.push(trade);
@@ -253,7 +268,7 @@ function indexByDay(
 	return { keyOf, days };
 }
 
-/** One group per version timezone and day; the latest event of the day picks the version. */
+/** One group per day and per clock of the versions; the latest event of the day picks the version. */
 function dayGroups(
 	history: ComplianceHistory,
 	range: DateRange,
@@ -268,12 +283,12 @@ function dayGroups(
 		if (!inRange(at, range)) continue;
 		const version = versionInEffect(history.versions, at);
 		if (!version || !isSet(version)) continue;
-		const { timezone } = version;
-		const index =
-			indexes.get(timezone) ?? indexByDay(trades, timezone, eventAt);
-		indexes.set(timezone, index);
+		const clock = accountClock(version);
+		const clockId = clockKey(clock);
+		const index = indexes.get(clockId) ?? indexByDay(trades, clock, eventAt);
+		indexes.set(clockId, index);
 		const dayKey = index.keyOf.get(trade) ?? "";
-		groups.set(`${timezone}|${dayKey}`, {
+		groups.set(`${clockId}|${dayKey}`, {
 			version,
 			dayKey,
 			at,
@@ -350,7 +365,10 @@ function checkDailyLoss(
 			),
 			missingPnlCount: trades.filter((trade) => trade.netPnl === null).length,
 			dayStartBalance: isPercent
-				? dayStartBalance(history, zonedDayStart(dayKey, version.timezone))
+				? dayStartBalance(
+						history,
+						tradingDayStart(dayKey, accountClock(version)),
+					)
 				: null,
 		};
 		const result = dailyLoss(version.rules, context, {

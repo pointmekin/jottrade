@@ -13,6 +13,7 @@ import { formatRuleDay } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { keptRulesText, ruleSentenceOf } from "@/lib/rule-check-text";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
+import { zoneText } from "@/lib/trading-day";
 
 export function RuleCheckPreview({
 	values,
@@ -98,7 +99,7 @@ export function RuleCheckPreview({
 					About this check
 				</summary>
 				<p className="mt-1">
-					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${timezone}, rules v${check.version}. The saved check reads this trade alone.`}
+					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${zoneText(timezone, query.data.version?.dayEndsAt)}, rules v${check.version}. The saved check reads this trade alone.`}
 				</p>
 				<p role="note" className="mt-1">
 					{RULES_DISCLAIMER}

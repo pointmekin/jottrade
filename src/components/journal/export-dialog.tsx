@@ -10,10 +10,15 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useExportDownload } from "@/hooks/use-export-download";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { type JournalSearch, toTradeQuery } from "@/lib/journal-search";
-import { describePeriod, resolvePeriod } from "@/lib/period";
+import {
+	type JournalSearch,
+	toScopeQuery,
+	toSelection,
+} from "@/lib/journal-search";
+import { describePeriod } from "@/lib/period";
 import { exportTradesCsv } from "@/server/exportActions";
 
 interface ExportDialogProps {
@@ -30,15 +35,9 @@ export function ExportDialog({
 	returnFocus,
 }: ExportDialogProps) {
 	const { activeAccount } = useAccounts();
+	const clock = useDayClock();
 	const download = useExportDownload(async (portfolioId: number) => {
-		const filter = toTradeQuery(
-			search,
-			resolvePeriod({
-				preset: search.period,
-				from: search.dateFrom,
-				to: search.dateTo,
-			}),
-		);
+		const filter = toScopeQuery(search, clock);
 		const result = await exportTradesCsv({
 			data: { ...filter, portfolioId },
 		});
@@ -52,11 +51,7 @@ export function ExportDialog({
 	const tradeNoun = total === 1 ? "trade" : "trades";
 	const downloadLabel =
 		total === 0 ? "No trades to export" : `Download ${total} ${tradeNoun}`;
-	const periodLabel = describePeriod({
-		preset: search.period,
-		from: search.dateFrom,
-		to: search.dateTo,
-	});
+	const periodLabel = describePeriod(toSelection(search), clock);
 
 	return (
 		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>

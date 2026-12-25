@@ -48,7 +48,7 @@ const account = {
 
 const TEMP_SCHEMA = `
 create temp table "user"(id text primary key);
-create temp table portfolios(id serial primary key,user_id text not null references "user" on delete cascade,name text not null,description text,review_timezone text,review_week_starts_on integer default 1 not null,kind text default 'REAL' not null,currency text default 'USD',is_default boolean default false,created_at timestamp default now());
+create temp table portfolios(id serial primary key,user_id text not null references "user" on delete cascade,name text not null,description text,review_timezone text,review_week_starts_on integer default 1 not null,day_ends_at integer default 0 not null,kind text default 'REAL' not null,currency text default 'USD',is_default boolean default false,created_at timestamp default now());
 create unique index on portfolios(user_id) where is_default;
 create temp table trades(id serial primary key,user_id text not null);
 create temp table cash_flows(id serial primary key,user_id text not null,kind text not null);

@@ -17,6 +17,12 @@ const mocks = vi.hoisted(() => ({
 	list: {} as Record<string, unknown>,
 }));
 
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({
+		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		dayEndsAt: 0,
+	}),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
 	redirect: vi.fn(),

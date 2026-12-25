@@ -10,6 +10,7 @@ import {
 	pointAt,
 } from "@/lib/result-line";
 import { computeMaxDrawdown } from "@/lib/risk-metrics";
+import { UTC_DAY } from "@/lib/trading-day";
 import { insightTrade } from "./insight-trade-fixture";
 import { closedTrade } from "./trade-fixtures";
 
@@ -31,7 +32,7 @@ const summarize = (matching?: typeof TRADES) =>
 		{ trades: TRADES, cashFlows: [DEPOSIT] },
 		matching,
 		undefined,
-		"UTC",
+		UTC_DAY,
 	);
 
 describe("the result line", () => {
@@ -74,7 +75,7 @@ describe("the result line", () => {
 				},
 				{ ...insightTrade(3, "2026-01-07T23:45:00Z", 5), notes: " " },
 			],
-			"UTC",
+			UTC_DAY,
 		);
 		expect(days).toEqual([
 			{ day: "2026-01-05", r: 3, noteCount: 2, firstNote: "A" },
@@ -106,7 +107,7 @@ describe("the result line", () => {
 				},
 				undefined,
 				undefined,
-				"UTC",
+				UTC_DAY,
 			).resultCurve,
 			[],
 			LineUnit.Money,

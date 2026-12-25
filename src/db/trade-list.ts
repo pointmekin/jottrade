@@ -16,13 +16,14 @@ import {
 	listConditions,
 	scopeDateBound,
 	tradeScopeDate,
-	zonedDay,
 } from "@/db/trade-filter";
+import { zonedDay } from "@/db/trading-day-sql";
 import type { TradeFilter } from "@/lib/analysis-scope";
 import { ExecutionKind } from "@/lib/position";
 import { ReviewKind, ReviewStatus } from "@/lib/review";
 import { TradeStatus } from "@/lib/trade";
 import type { ListDay } from "@/lib/trade-list";
+import { clockOf, type DayClock } from "@/lib/trading-day";
 
 const countWhere = (condition: SQL | undefined) =>
 	sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
@@ -60,7 +61,7 @@ export async function loadListTotals(userId: string, filter: TradeFilter) {
 }
 
 /** The part of a position that closed on a day before its last exit. Calendar counts it on that day. */
-const earlierExits = (timeZone?: string) =>
+const earlierExits = (clock: DayClock) =>
 	db
 		.select({ sum: sum(tradeExecutions.realizedPnl) })
 		.from(tradeExecutions)
@@ -69,23 +70,23 @@ const earlierExits = (timeZone?: string) =>
 				eq(tradeExecutions.tradeId, trades.id),
 				eq(tradeExecutions.kind, ExecutionKind.Exit),
 				lt(
-					zonedDay(tradeExecutions.executedAt, timeZone),
-					zonedDay(tradeScopeDate, timeZone),
+					zonedDay(tradeExecutions.executedAt, clock),
+					zonedDay(tradeScopeDate, clock),
 				),
 			),
 		);
 
 /** The total of each day over every page, because a day can cross a page. */
 export async function loadListDays(userId: string, filter: TradeFilter) {
-	const { timeZone } = filter;
+	const clock = clockOf(filter);
 	const rows = db
 		.select({
-			day: zonedDay(tradeScopeDate, timeZone).as("day"),
+			day: zonedDay(tradeScopeDate, clock).as("day"),
 			netPnl:
 				sql<string>`case when ${trades.status} = ${TradeStatus.Closed} then ${trades.netPnl} end`.as(
 					"day_net_pnl",
 				),
-			earlier: sql<string | null>`(${earlierExits(timeZone)})`.as("earlier"),
+			earlier: sql<string | null>`(${earlierExits(clock)})`.as("earlier"),
 		})
 		.from(trades)
 		.where(

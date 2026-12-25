@@ -10,6 +10,7 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import {
 	useGroupBrokerRows,
 	useGroupSuggestions,
@@ -85,6 +86,7 @@ function SuggestionCard({
 	onSkip: () => void;
 }) {
 	const currency = useCurrency();
+	const { timeZone } = useDayClock();
 	const group = useGroupBrokerRows();
 	const [first] = suggestion.legs;
 	const unit = resolveInstrumentSpec(first.symbol).quantityUnit.toLowerCase();
@@ -92,7 +94,7 @@ function SuggestionCard({
 		(sum, leg) => sum + Number(leg.netPnl),
 		0,
 	);
-	const title = `${first.symbol} ${first.side} opened ${formatEntryDate(first.entryDate)} at ${first.entryPrice}`;
+	const title = `${first.symbol} ${first.side} opened ${formatEntryDate(first.entryDate, timeZone)} at ${first.entryPrice}`;
 	return (
 		<li
 			aria-label={title}
@@ -111,7 +113,7 @@ function SuggestionCard({
 							{formatQuantity(Number(leg.quantity))} {unit}
 						</span>
 						<span className="text-muted-foreground">
-							Closed {formatEntryDate(leg.exitDate)}
+							Closed {formatEntryDate(leg.exitDate, timeZone)}
 						</span>
 						<span>
 							{formatMoney(Number(leg.netPnl), currency, { signed: true })}

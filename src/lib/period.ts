@@ -1,14 +1,9 @@
 import {
-	endOfDay,
-	endOfMonth,
-	endOfYear,
-	startOfDay,
-	startOfMonth,
-	startOfYear,
-	subDays,
-	subMonths,
-	subYears,
-} from "date-fns";
+	type DayClock,
+	tradingDay,
+	tradingDayEnd,
+	tradingDayStart,
+} from "./trading-day";
 
 export const PeriodPreset = {
 	All: "all",
@@ -54,72 +49,113 @@ export type PeriodSelection = {
 	to?: string;
 };
 
-/** A link can send an exact instant, for example a day in the rules timezone. */
+/** A link can send an exact instant, for example a day that an old rule version ended at another hour. */
 const isInstant = (value: string | undefined) => value?.includes("T");
 
-function parseDay(value: string | undefined): Date | null {
+/** Null for a text that is not a date. A day past the end of its month counts on, as `Date` does. */
+function dayOf(value: string | undefined) {
 	if (!value) return null;
-	const parsed = new Date(isInstant(value) ? value : `${value}T00:00:00`);
-	return Number.isNaN(parsed.getTime()) ? null : parsed;
+	const parsed = new Date(`${value}T00:00:00`);
+	if (Number.isNaN(parsed.getTime())) return null;
+	return utcDay(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
-export function resolvePeriod(
-	selection: PeriodSelection | undefined,
-	now: Date = new Date(),
-): PeriodRange {
-	const preset = selection?.preset ?? PeriodPreset.All;
+function utcDay(year: number, monthIndex: number, day: number) {
+	const date = new Date(0);
+	date.setUTCFullYear(year, monthIndex, day);
+	return date.toISOString().slice(0, 10);
+}
 
+const daysBefore = (day: string, count: number) =>
+	utcDay(
+		Number(day.slice(0, 4)),
+		Number(day.slice(5, 7)) - 1,
+		Number(day.slice(8)) - count,
+	);
+
+/** The first and the last trading day of a preset. */
+function presetDays(preset: PeriodPreset, today: string) {
+	const year = Number(today.slice(0, 4));
+	const monthIndex = Number(today.slice(5, 7)) - 1;
 	switch (preset) {
 		case PeriodPreset.Last7Days:
-			return { from: startOfDay(subDays(now, 6)), to: endOfDay(now) };
+			return { from: daysBefore(today, 6), to: today };
 		case PeriodPreset.Last30Days:
-			return { from: startOfDay(subDays(now, 29)), to: endOfDay(now) };
+			return { from: daysBefore(today, 29), to: today };
 		case PeriodPreset.Last90Days:
-			return { from: startOfDay(subDays(now, 89)), to: endOfDay(now) };
+			return { from: daysBefore(today, 89), to: today };
 		case PeriodPreset.Last180Days:
-			return {
-				from: startOfDay(subDays(now, STRIP_PRESET_DAYS - 1)),
-				to: endOfDay(now),
-			};
+			return { from: daysBefore(today, STRIP_PRESET_DAYS - 1), to: today };
 		case PeriodPreset.ThisMonth:
-			return { from: startOfMonth(now), to: endOfDay(now) };
-		case PeriodPreset.LastMonth: {
-			const previous = subMonths(now, 1);
-			return { from: startOfMonth(previous), to: endOfMonth(previous) };
-		}
+			return { from: utcDay(year, monthIndex, 1), to: today };
+		case PeriodPreset.LastMonth:
+			return {
+				from: utcDay(year, monthIndex - 1, 1),
+				to: utcDay(year, monthIndex, 0),
+			};
 		case PeriodPreset.YearToDate:
-			return { from: startOfYear(now), to: endOfDay(now) };
-		case PeriodPreset.LastYear: {
-			const previous = subYears(now, 1);
-			return { from: startOfYear(previous), to: endOfYear(previous) };
-		}
-		case PeriodPreset.Custom: {
-			const from = parseDay(selection?.from);
-			const to = parseDay(selection?.to);
-			if (!to || isInstant(selection?.to)) return { from, to };
-			return { from, to: endOfDay(to) };
-		}
+			return { from: utcDay(year, 0, 1), to: today };
+		case PeriodPreset.LastYear:
+			return { from: utcDay(year - 1, 0, 1), to: utcDay(year - 1, 11, 31) };
 		default:
-			return { from: null, to: null };
+			return null;
 	}
 }
 
+function customRange(
+	{ from, to }: PeriodSelection,
+	clock: DayClock,
+): PeriodRange {
+	const bound = (
+		value: string | undefined,
+		dayBound: (day: string, clock: DayClock) => Date,
+	) => {
+		if (value && isInstant(value)) {
+			const at = new Date(value);
+			return Number.isNaN(at.getTime()) ? null : at;
+		}
+		const day = dayOf(value);
+		return day ? dayBound(day, clock) : null;
+	};
+	return { from: bound(from, tradingDayStart), to: bound(to, tradingDayEnd) };
+}
+
+/** The instants of a period. Its days, weeks and months are trading days of the clock. */
+export function resolvePeriod(
+	selection: PeriodSelection | undefined,
+	clock: DayClock,
+	now: Date = new Date(),
+): PeriodRange {
+	const preset = selection?.preset ?? PeriodPreset.All;
+	if (selection && preset === PeriodPreset.Custom)
+		return customRange(selection, clock);
+	const days = presetDays(preset, tradingDay(now, clock));
+	if (!days) return { from: null, to: null };
+	return {
+		from: tradingDayStart(days.from, clock),
+		to: tradingDayEnd(days.to, clock),
+	};
+}
+
+const DAY_NAME = new Intl.DateTimeFormat("en-US", {
+	timeZone: "UTC",
+	month: "short",
+	day: "numeric",
+	year: "numeric",
+});
+
 export function describePeriod(
 	selection: PeriodSelection | undefined,
-	now: Date = new Date(),
+	clock: DayClock,
 ): string {
 	const preset = selection?.preset ?? PeriodPreset.All;
 	if (preset !== PeriodPreset.Custom) return PERIOD_PRESET_LABELS[preset];
 
-	const { from, to } = resolvePeriod(selection, now);
+	const { from, to } = resolvePeriod(selection, clock);
 	if (!from && !to) return "Custom range";
 
 	const format = (date: Date) =>
-		date.toLocaleDateString("en-US", {
-			month: "short",
-			day: "numeric",
-			year: "numeric",
-		});
+		DAY_NAME.format(new Date(`${tradingDay(date, clock)}T00:00:00Z`));
 
 	if (from && to) return `${format(from)} – ${format(to)}`;
 	if (from) return `From ${format(from)}`;

@@ -7,9 +7,15 @@ import {
 	monthWeeks,
 	totalOfDays,
 } from "@/lib/calendar-days";
-import { nextDayKey, zonedDayBounds, zonedDayStart } from "@/lib/date";
+import { nextDayKey } from "@/lib/date";
 import { ExecutionKind } from "@/lib/position";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import {
+	type DayClock,
+	tradingDayBounds,
+	tradingDayStart,
+	UTC_DAY,
+} from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -32,7 +38,13 @@ const ALICE_ACCOUNT = 1;
 const BOB_ACCOUNT = 4;
 const ERIN_ACCOUNT = 6;
 const SYMBOL = "GBPUSD";
-const ZONES = ["UTC", "Asia/Bangkok", "America/New_York"];
+const CLOCKS: DayClock[] = [
+	UTC_DAY,
+	{ timeZone: "Asia/Bangkok", dayEndsAt: 0 },
+	{ timeZone: "America/New_York", dayEndsAt: 0 },
+	{ timeZone: "Asia/Bangkok", dayEndsAt: 5 },
+	{ timeZone: "America/New_York", dayEndsAt: 17 },
+];
 const PERIODS = [
 	["2026-01-01", "2026-01-31"],
 	["2026-01-15", "2026-02-20"],
@@ -108,13 +120,13 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 				.where(orm.inArray(schema.trades.id, created));
 	});
 
-	const read = (timeZone = "UTC", from?: string, to = "2026-12-31") =>
+	const read = (clock = UTC_DAY, from?: string, to = "2026-12-31") =>
 		calendar.getDailyResults({
 			data: {
 				portfolioId: ALICE_ACCOUNT,
-				timeZone,
-				from: from && zonedDayStart(from, timeZone).toISOString(),
-				to: zonedDayStart(nextDayKey(to), timeZone).toISOString(),
+				...clock,
+				from: from && tradingDayStart(from, clock).toISOString(),
+				to: tradingDayStart(nextDayKey(to), clock).toISOString(),
 			},
 		});
 	const sum = (days: DailyResults) => ({
@@ -143,17 +155,17 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 	});
 
 	it.each(
-		ZONES.flatMap((zone) => PERIODS.map(([from, to]) => [zone, from, to])),
+		CLOCKS.flatMap((zone) => PERIODS.map(([from, to]) => ({ zone, from, to }))),
 	)(
-		"in %s, %s to %s, the bars equal Net P&L and the trade count",
-		async (zone, from, to) => {
+		"in $zone.timeZone with a day end at $zone.dayEndsAt, $from to $to, the bars equal Net P&L and the trade count",
+		async ({ zone, from, to }) => {
 			session.userId = ALICE;
 			const scope = {
 				portfolioId: ALICE_ACCOUNT,
-				timeZone: zone,
-				dateFrom: zonedDayStart(from, zone).toISOString(),
+				...zone,
+				dateFrom: tradingDayStart(from, zone).toISOString(),
 				dateTo: new Date(
-					zonedDayStart(nextDayKey(to), zone).getTime() - 1,
+					tradingDayStart(nextDayKey(to), zone).getTime() - 1,
 				).toISOString(),
 			};
 			const [{ days }, { stats }, list, flows] = await Promise.all([
@@ -204,7 +216,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 
 	it("gives the same days as the calendar months", async () => {
 		session.userId = ALICE;
-		const { days } = await read("UTC", "2026-01-01", "2026-12-31");
+		const { days } = await read(UTC_DAY, "2026-01-01", "2026-12-31");
 		const months = await Promise.all(
 			Array.from({ length: 12 }, (_, index) =>
 				calendar.getCalendarData({
@@ -227,29 +239,29 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 		}
 	});
 
-	const monthOf = (month: number, timeZone: string, symbol?: string) => ({
+	const monthOf = (month: number, clock: DayClock, symbol?: string) => ({
 		portfolioId: ALICE_ACCOUNT,
-		timeZone,
+		...clock,
 		symbol,
 		year: 2026,
 		month,
-		from: zonedDayStart(monthDays(2026, month)[0], timeZone).toISOString(),
-		to: zonedDayStart(
+		from: tradingDayStart(monthDays(2026, month)[0], clock).toISOString(),
+		to: tradingDayStart(
 			nextDayKey(monthDays(2026, month).at(-1) as string),
-			timeZone,
+			clock,
 		).toISOString(),
 	});
 
 	// August has the position with exits on two days, which Trades counts once.
 	it.each(
-		ZONES.flatMap((zone) =>
+		CLOCKS.flatMap((zone) =>
 			[1, 2, 3].flatMap((month) =>
-				[undefined, "AAPL"].map((symbol) => [zone, month, symbol] as const),
+				[undefined, "AAPL"].map((symbol) => ({ zone, month, symbol })),
 			),
 		),
 	)(
-		"in %s, month %i, symbol %s: each day, week and month equals Trades",
-		async (zone, month, symbol) => {
+		"in $zone.timeZone with a day end at $zone.dayEndsAt, month $month, symbol $symbol: each day, week and month equals Trades",
+		async ({ zone, month, symbol }) => {
 			session.userId = ALICE;
 			const data = await calendar.getCalendarData({
 				data: monthOf(month, zone, symbol),
@@ -267,9 +279,9 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 				const list = await reads.getTrades({
 					data: {
 						portfolioId: ALICE_ACCOUNT,
-						timeZone: zone,
+						...zone,
 						symbol,
-						...zonedDayBounds(
+						...tradingDayBounds(
 							group[0],
 							nextDayKey(group.at(-1) as string),
 							zone,
@@ -291,7 +303,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 
 	it("reads the notes for the calendar", async () => {
 		session.userId = ALICE;
-		const data = await calendar.getCalendarData({ data: monthOf(3, "UTC") });
+		const data = await calendar.getCalendarData({ data: monthOf(3, UTC_DAY) });
 		expect(data["2026-03-02"].trades[0].notes).toBe(
 			"Breakeven: zero P&L, zero fees.",
 		);
@@ -338,7 +350,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 			.returning({ id: schema.riskRuleVersions.id });
 		try {
 			const read = (symbol?: string) =>
-				calendar.getCalendarRuleBreaks({ data: monthOf(8, "UTC", symbol) });
+				calendar.getCalendarRuleBreaks({ data: monthOf(8, UTC_DAY, symbol) });
 			const breaks = [
 				{ kind: "daily_loss", limit: 100, actual: 120, tradeId: null },
 			];
@@ -366,7 +378,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 
 	it("tells an account with no trades from days with no trades", async () => {
 		session.userId = ALICE;
-		expect(await read("UTC", "2019-01-01", "2019-01-31")).toEqual({
+		expect(await read(UTC_DAY, "2019-01-01", "2019-01-31")).toEqual({
 			days: {},
 			hasTrades: true,
 		});

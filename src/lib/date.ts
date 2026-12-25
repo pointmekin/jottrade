@@ -8,6 +8,52 @@ function partValue(parts: Intl.DateTimeFormatPart[], type: string): string {
 	return parts.find((part) => part.type === type)?.value ?? "";
 }
 
+const ZONE_LIMIT = 500;
+
+/** A formatter is slow to make, and one history asks for a day thousands of times. */
+function partsOf(options: Intl.DateTimeFormatOptions) {
+	const formatters = new Map<string, Intl.DateTimeFormat>();
+	return (date: Date, timeZone: string) => {
+		let formatter = formatters.get(timeZone);
+		if (!formatter) {
+			formatter = new Intl.DateTimeFormat(DATE_LOCALE, {
+				...options,
+				timeZone,
+			});
+			// A name can come from a request in any case, so the store must not grow without end.
+			if (formatters.size >= ZONE_LIMIT) formatters.clear();
+			formatters.set(timeZone, formatter);
+		}
+		return formatter.formatToParts(date);
+	};
+}
+
+const dayParts = partsOf({
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+});
+
+const timeParts = partsOf({
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+	hour: "2-digit",
+	minute: "2-digit",
+	second: "2-digit",
+	hourCycle: "h23",
+});
+
+const textParts = partsOf({
+	weekday: "short",
+	year: "numeric",
+	month: "short",
+	day: "numeric",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+});
+
 export function isValidTimeZone(timeZone: string): boolean {
 	try {
 		new Intl.DateTimeFormat(DATE_LOCALE, { timeZone });
@@ -17,61 +63,30 @@ export function isValidTimeZone(timeZone: string): boolean {
 	}
 }
 
-/** Returns the civil YYYY-MM-DD containing an instant in an IANA timezone. */
+/** The civil YYYY-MM-DD of an instant. A screen asks `tradingDay` instead, which knows when the day ends. */
 export function toDayKey(date: Date, timeZone = "UTC"): string {
-	const parts = new Intl.DateTimeFormat(DATE_LOCALE, {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).formatToParts(date);
+	const parts = dayParts(date, timeZone);
 	// `Intl` does not pad the year, and day keys sort and parse only with four digits.
 	const year = partValue(parts, "year").padStart(4, "0");
 	return `${year}-${partValue(parts, "month")}-${partValue(parts, "day")}`;
 }
 
-function zoneOffsetMs(date: Date, timeZone: string): number {
-	const parts = new Intl.DateTimeFormat(DATE_LOCALE, {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		hour: "2-digit",
-		minute: "2-digit",
-		second: "2-digit",
-		hourCycle: "h23",
-	}).formatToParts(date);
-	const wallTime = Date.UTC(
+/** The wall time of a zone minus UTC at an instant. */
+export function zoneOffsetMs(date: Date, timeZone: string): number {
+	const parts = timeParts(date, timeZone);
+	const wallTime = new Date(0);
+	// `Date.UTC` reads a year below 100 as 19xx, and a mistyped address can have one.
+	wallTime.setUTCFullYear(
 		Number(partValue(parts, "year")),
 		Number(partValue(parts, "month")) - 1,
 		Number(partValue(parts, "day")),
+	);
+	wallTime.setUTCHours(
 		Number(partValue(parts, "hour")),
 		Number(partValue(parts, "minute")),
 		Number(partValue(parts, "second")),
 	);
-	return wallTime - Math.floor(date.getTime() / 1000) * 1000;
-}
-
-/** Returns the instant of midnight at the start of a civil day in an IANA timezone. */
-export function zonedDayStart(day: string, timeZone: string): Date {
-	const midnightUtc = Date.parse(`${day}T00:00:00Z`);
-	let start = midnightUtc - zoneOffsetMs(new Date(midnightUtc), timeZone);
-	start = midnightUtc - zoneOffsetMs(new Date(start), timeZone);
-	return new Date(start);
-}
-
-/** The first and the last instant of civil days, as ISO strings for a period link or a scope. */
-export function zonedDayBounds(
-	fromDay: string,
-	toDayExclusive: string,
-	timeZone: string,
-) {
-	return {
-		dateFrom: zonedDayStart(fromDay, timeZone).toISOString(),
-		dateTo: new Date(
-			zonedDayStart(toDayExclusive, timeZone).getTime() - 1,
-		).toISOString(),
-	};
+	return wallTime.getTime() - Math.floor(date.getTime() / 1000) * 1000;
 }
 
 export function previousDayKey(day: string): string {
@@ -105,17 +120,20 @@ export const WEEKDAY_NAMES = [
 export const hourLabel = (hour: number) =>
 	`${String(hour).padStart(2, "0")}:00`;
 
-export function zonedDayOfWeek(date: Date, timeZone: string): number {
-	return new Date(`${toDayKey(date, timeZone)}T00:00:00Z`).getUTCDay();
-}
+/** The hour on the clock, which the end of the trading day does not move. */
+export const zonedHour = (date: Date, timeZone: string) =>
+	Number(partValue(timeParts(date, timeZone), "hour"));
 
-export function zonedHour(date: Date, timeZone: string): number {
-	const parts = new Intl.DateTimeFormat(DATE_LOCALE, {
-		timeZone,
-		hour: "2-digit",
-		hourCycle: "h23",
-	}).formatToParts(date);
-	return Number(partValue(parts, "hour"));
+/** What the clock and the calendar of a zone show at an instant, for text. */
+export function wallClock(date: Date, timeZone: string) {
+	const parts = textParts(date, timeZone);
+	return {
+		weekday: partValue(parts, "weekday"),
+		month: partValue(parts, "month"),
+		day: partValue(parts, "day"),
+		year: partValue(parts, "year"),
+		time: `${partValue(parts, "hour")}:${partValue(parts, "minute")}`,
+	};
 }
 
 /** Formats an instant for a datetime-local input without changing its wall time. */

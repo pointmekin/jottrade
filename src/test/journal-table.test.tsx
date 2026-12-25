@@ -11,6 +11,7 @@ import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
 import { useTradeColumnsStore } from "@/lib/trade-columns-store";
 import { SortDirection, TradeSortField } from "@/lib/trade-sort";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const followed = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
@@ -82,7 +83,7 @@ function show(
 			pending: { count: 0, earlier: 0 },
 		},
 		currency: "USD",
-		timeZone: "UTC",
+		clock: UTC_DAY,
 		sort: byDay,
 		onSortChange,
 		onPeek,

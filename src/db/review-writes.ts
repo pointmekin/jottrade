@@ -1,14 +1,15 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { toDayKey } from "@/lib/date";
 import { appendReviewLine } from "@/lib/insight-review";
 import {
 	type ReviewFields,
 	ReviewKind,
 	ReviewStatus,
+	reviewClock,
 	reviewFieldsSchema,
 } from "@/lib/review";
 import { reviewPeriod } from "@/lib/review-period";
+import { type DayClock, isSameClock, tradingDay } from "@/lib/trading-day";
 import { reviewSignatureCheck, reviewSourceWrites } from "./review-write-sql";
 import { readReview, reviewAccount } from "./reviews";
 
@@ -23,6 +24,8 @@ type ReviewInput = {
 	expectedRevision: number;
 	fields: ReviewFields;
 	complete: boolean;
+	/** The day that the page showed. An older page does not send it. */
+	day?: DayClock;
 };
 
 export async function saveReview(
@@ -37,6 +40,12 @@ export async function saveReview(
 		throw new Error(
 			"The account currency differs from this saved review. Restore its original currency before completing it.",
 		);
+	if (
+		data.complete &&
+		data.day &&
+		!isSameClock(data.day, reviewClock(review.window))
+	)
+		throw new Error(CHANGED);
 	const saved = await writeReview(userId, data, review);
 	if (saved) return { revision: saved.revision, fields: data.fields };
 	// The notes and mistakes of the trades save from the same page. A draft that lost
@@ -53,14 +62,14 @@ async function writeReview(
 	data: ReviewInput,
 	review: Awaited<ReturnType<typeof readReview>>,
 ) {
-	const { window, sources, promise } = review;
+	const { window, sources, promise, accountDay } = review;
 	const value = data.fields;
 	const status = data.complete ? ReviewStatus.Complete : ReviewStatus.Draft;
 	const statement = sql`with saved as (
- insert into review_periods(user_id,portfolio_id,kind,status,period_start,period_end_exclusive,timezone_snapshot,week_starts_on_snapshot,currency_snapshot,intent,execution,lesson,next_action,notes,commitment_reflection,previous_review_id,previous_commitment_snapshot,revision,result_snapshot,completed_at)
- select ${userId},${data.portfolioId},${data.kind},${status},${window.periodStart}::date,${window.periodEndExclusive}::date,${window.timezoneSnapshot},${review.weekStartsOn},${review.currency},${value.intent},${value.execution},${value.lesson},${value.nextAction},${value.notes},${value.commitmentReflection},${promise?.reviewId ?? null},${promise?.text ?? null},1,${data.complete ? JSON.stringify(sources.results) : null}::jsonb,case when ${data.complete} then now() else null end
- where ${data.expectedRevision === 0 || Boolean(review.period)} and exists(select 1 from portfolios where id=${data.portfolioId} and user_id=${userId} and coalesce(currency,'USD')=${review.liveCurrency}) and ${reviewSignatureCheck(userId, data.portfolioId, review)}
- on conflict(portfolio_id,kind,period_start) do update set intent=excluded.intent,execution=excluded.execution,lesson=excluded.lesson,next_action=excluded.next_action,notes=excluded.notes,commitment_reflection=excluded.commitment_reflection,previous_review_id=case when review_periods.commitment_kept is null then excluded.previous_review_id else review_periods.previous_review_id end,previous_commitment_snapshot=case when review_periods.commitment_kept is null then excluded.previous_commitment_snapshot else review_periods.previous_commitment_snapshot end,status=excluded.status,revision=review_periods.revision+1,updated_at=now(),result_snapshot=coalesce(excluded.result_snapshot,review_periods.result_snapshot),completed_at=excluded.completed_at
+ insert into review_periods(user_id,portfolio_id,kind,status,period_start,period_end_exclusive,timezone_snapshot,day_ends_at_snapshot,week_starts_on_snapshot,currency_snapshot,intent,execution,lesson,next_action,notes,commitment_reflection,previous_review_id,previous_commitment_snapshot,revision,result_snapshot,completed_at)
+ select ${userId},${data.portfolioId},${data.kind},${status},${window.periodStart}::date,${window.periodEndExclusive}::date,${window.timezoneSnapshot},${window.dayEndsAtSnapshot},${review.weekStartsOn},${review.currency},${value.intent},${value.execution},${value.lesson},${value.nextAction},${value.notes},${value.commitmentReflection},${promise?.reviewId ?? null},${promise?.text ?? null},1,${data.complete ? JSON.stringify(sources.results) : null}::jsonb,case when ${data.complete} then now() else null end
+ where ${data.expectedRevision === 0 || Boolean(review.period)} and exists(select 1 from portfolios where id=${data.portfolioId} and user_id=${userId} and coalesce(currency,'USD')=${review.liveCurrency} and review_timezone=${accountDay.timeZone} and day_ends_at=${accountDay.dayEndsAt}) and ${reviewSignatureCheck(userId, data.portfolioId, review)}
+ on conflict(portfolio_id,kind,period_start) do update set intent=excluded.intent,execution=excluded.execution,lesson=excluded.lesson,next_action=excluded.next_action,notes=excluded.notes,commitment_reflection=excluded.commitment_reflection,previous_review_id=case when review_periods.commitment_kept is null then excluded.previous_review_id else review_periods.previous_review_id end,previous_commitment_snapshot=case when review_periods.commitment_kept is null then excluded.previous_commitment_snapshot else review_periods.previous_commitment_snapshot end,status=excluded.status,revision=review_periods.revision+1,updated_at=now(),result_snapshot=coalesce(excluded.result_snapshot,review_periods.result_snapshot),completed_at=excluded.completed_at,timezone_snapshot=case when ${data.complete} then excluded.timezone_snapshot else review_periods.timezone_snapshot end,day_ends_at_snapshot=case when ${data.complete} then excluded.day_ends_at_snapshot else review_periods.day_ends_at_snapshot end
  where review_periods.user_id=${userId} and review_periods.revision=${data.expectedRevision} and review_periods.status=${ReviewStatus.Draft}
  returning id,revision
  ), ${reviewSourceWrites(review, data.complete)} select revision from saved`;
@@ -102,7 +111,7 @@ export async function appendNextAction(
 	line: string,
 ) {
 	const account = await reviewAccount(userId, portfolioId);
-	const today = toDayKey(new Date(), account.reviewTimezone ?? undefined);
+	const today = tradingDay(new Date(), account.clock);
 	const scope = {
 		portfolioId,
 		kind: ReviewKind.Weekly,

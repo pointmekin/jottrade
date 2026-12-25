@@ -1,14 +1,16 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { toDayKey } from "@/lib/date";
 import {
 	EMPTY_REVIEW_FIELDS,
+	followsAccountDay,
 	isReviewDay,
 	type ReviewKind,
 	type ReviewWindow,
+	reviewClock,
 	reviewFills,
 	summarizeReview,
 	tradeInReview,
+	windowOf,
 } from "@/lib/review";
 import {
 	currentCashFlowFingerprint,
@@ -17,6 +19,8 @@ import {
 	reviewExecutionFacts,
 } from "@/lib/review-execution-fingerprint";
 import { reviewPeriod } from "@/lib/review-period";
+import { tradeDay } from "@/lib/trade-list";
+import { type DayClock, tradingDay } from "@/lib/trading-day";
 import { reviewImportHistory } from "./review-import-history";
 import { promiseOf } from "./review-promise";
 import {
@@ -57,7 +61,10 @@ export async function reviewAccount(userId: string, portfolioId: number) {
 	if (!account) throw new Error("Account not found.");
 	if (!account.reviewTimezone)
 		throw new Error("Choose your review timezone first.");
-	return { ...account, reviewTimezone: account.reviewTimezone };
+	return {
+		...account,
+		clock: { timeZone: account.reviewTimezone, dayEndsAt: account.dayEndsAt },
+	};
 }
 /** The fields of a trade that the review can change, with the revision they need. */
 const toRecord = (trade: typeof trades.$inferSelect) => ({
@@ -128,7 +135,7 @@ export async function loadReviewSources(
 			: [];
 	});
 	const selectedFlows = flowRows.filter((flow) =>
-		isReviewDay(toDayKey(flow.occurredAt, window.timezoneSnapshot), window),
+		isReviewDay(tradingDay(flow.occurredAt, reviewClock(window)), window),
 	);
 	const tradeSnapshotsPromise = Promise.all(
 		selectedTrades.map(async (trade) => ({
@@ -173,6 +180,25 @@ export async function loadReviewSources(
 		results: summarizeReview(tradeSnapshots, flowSnapshots),
 	};
 }
+async function daysOfTrades(userId: string, ids: number[], clock: DayClock) {
+	if (!ids.length) return [];
+	const rows = await db
+		.select({
+			status: trades.status,
+			entryDate: trades.entryDate,
+			exitDate: trades.exitDate,
+		})
+		.from(trades)
+		.where(and(eq(trades.userId, userId), inArray(trades.id, ids)));
+	const days = new Map<string, number>();
+	for (const row of rows) {
+		const day = tradeDay(row, clock);
+		days.set(day, (days.get(day) ?? 0) + 1);
+	}
+	return [...days]
+		.map(([day, count]) => ({ day, trades: count }))
+		.sort((a, b) => a.day.localeCompare(b.day));
+}
 type ReviewScope = { portfolioId: number; kind: ReviewKind; start: string };
 export async function findReview(userId: string, scope: ReviewScope) {
 	const [review] = await db
@@ -193,10 +219,13 @@ export async function readReview(userId: string, scope: ReviewScope) {
 		reviewAccount(userId, scope.portfolioId),
 		findReview(userId, scope),
 	]);
-	const window = existing ?? {
-		...reviewPeriod(scope.start, scope.kind, account.reviewWeekStartsOn),
-		timezoneSnapshot: account.reviewTimezone,
-	};
+	const window: ReviewWindow = existing
+		? windowOf(existing, account.clock)
+		: {
+				...reviewPeriod(scope.start, scope.kind, account.reviewWeekStartsOn),
+				timezoneSnapshot: account.clock.timeZone,
+				dayEndsAtSnapshot: account.clock.dayEndsAt,
+			};
 	const sourcesRead = loadReviewSources(userId, scope.portfolioId, window);
 	const promiseRead = promiseOf(userId, scope, window.periodStart, existing);
 	const linksRead = existing
@@ -216,6 +245,17 @@ export async function readReview(userId: string, scope: ReviewScope) {
 		promiseRead,
 		linksRead,
 	]);
+	const sourceIds = new Set(sources.trades.map(({ id }) => id));
+	const movedDays =
+		existing && followsAccountDay(existing, account.clock)
+			? await daysOfTrades(
+					userId,
+					tradeLinks
+						.map((link) => link.tradeId)
+						.filter((id) => !sourceIds.has(id)),
+					account.clock,
+				)
+			: [];
 	const importChanges = await reviewImportHistory(
 		userId,
 		scope.portfolioId,
@@ -236,6 +276,10 @@ export async function readReview(userId: string, scope: ReviewScope) {
 		importChanges,
 		period: existing,
 		window,
+		/** The day of the account now. The review can have another one. */
+		accountDay: account.clock,
+		/** Where the other trades of a draft count, after the day of the account changed. */
+		movedDays,
 		fields: existing ?? EMPTY_REVIEW_FIELDS,
 		revision: existing?.revision ?? 0,
 		currency: existing?.currencySnapshot ?? account.currency ?? "USD",

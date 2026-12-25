@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -14,6 +13,8 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useDayClock } from "@/hooks/use-day-clock";
+import { wallClock } from "@/lib/date";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
 import { deleteTrade } from "@/server/tradeActions";
@@ -28,6 +29,11 @@ export function DeleteTradeDialog({
 	onDeleted,
 }: DeleteTradeDialogProps) {
 	const queryClient = useQueryClient();
+	const { timeZone } = useDayClock();
+	const { month, day, year, time } = wallClock(
+		new Date(trade.entryDate),
+		timeZone,
+	);
 	const [open, setOpen] = useState(false);
 	const deleteMutation = useMutation({
 		mutationFn: () => deleteTrade({ data: { id: trade.id } }),
@@ -62,8 +68,7 @@ export function DeleteTradeDialog({
 					<AlertDialogTitle>Delete trade?</AlertDialogTitle>
 					<AlertDialogDescription>
 						This will permanently delete the {trade.symbol} {trade.side} trade
-						from {format(new Date(trade.entryDate), "MMM d, yyyy 'at' h:mm a")}.
-						This cannot be undone.
+						from {`${month} ${day}, ${year} at ${time}`}. This cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{deleteMutation.isError && (

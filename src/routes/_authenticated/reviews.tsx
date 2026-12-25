@@ -32,7 +32,6 @@ import { reviewPeriodKey } from "@/hooks/use-review-editor";
 import { useReviewList } from "@/hooks/use-review-list";
 import { useReviewRouteAccount } from "@/hooks/use-review-route-account";
 import { authClient } from "@/lib/auth-client";
-import { toDayKey } from "@/lib/date";
 import { scopeSearchSchema, toPeriodSearch } from "@/lib/journal-search";
 import { pageTitle } from "@/lib/page-title";
 import { ReviewKind } from "@/lib/review";
@@ -43,6 +42,7 @@ import {
 	reviewPeriod,
 	shiftReviewDay,
 } from "@/lib/review-period";
+import { accountClock, tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { getReviewPeriod } from "@/server/reviewActions";
 
@@ -79,7 +79,13 @@ function useReviewsPage() {
 	const navigate = Route.useNavigate();
 	const isAccountReady = useReviewRouteAccount(search.account);
 	const timezone = preferences.data?.timezone;
-	const today = toDayKey(new Date(), timezone ?? "UTC");
+	const today = tradingDay(
+		new Date(),
+		accountClock({
+			timezone: timezone ?? "UTC",
+			dayEndsAt: preferences.data?.dayEndsAt,
+		}),
+	);
 	const selectedDay = search.day ?? search.start ?? today;
 	const period = reviewPeriod(
 		search.start ?? selectedDay,

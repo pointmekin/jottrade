@@ -10,6 +10,7 @@ import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import type { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL, versionsText } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import { dayEndsText } from "@/lib/trading-day";
 import type { RuleInsightsResult } from "@/server/riskRuleActions";
 
 function EntryChecks() {
@@ -64,7 +65,7 @@ export function RulesMore({
 			>
 				<ViolationList key={kind} violations={violations} />
 				<p className="text-xs text-muted-foreground">
-					{`Days end at midnight ${data.timezones.join(", ") || "in your review timezone"}. Rules ${versionsText(data.versions)}.`}
+					{`Days end ${dayEndsText(data.clocks) || "at midnight in your review timezone"}. Rules ${versionsText(data.versions)}.`}
 				</p>
 			</InsightSection>
 			<EntryChecks />

@@ -7,6 +7,7 @@ import {
 	waitGroups,
 } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 import { insightTrade as trade } from "./insight-trade-fixture";
 
 const DAY = "2026-03-02";
@@ -65,7 +66,7 @@ describe("dayOrderGroups", () => {
 				trade(6, at("12:00"), 5),
 				trade(7, at("13:00"), 5),
 			],
-			"UTC",
+			UTC_DAY,
 		);
 		expect(group(2)).toBeUndefined();
 		expect([1, 3, 4, 5, 6, 7].map(group)).toEqual([
@@ -83,8 +84,10 @@ describe("dayOrderGroups", () => {
 			trade(1, "2026-03-02T16:00:00Z", 5),
 			trade(2, "2026-03-02T18:00:00Z", 5),
 		];
-		expect(dayOrderGroups(trades, "UTC")(2)).toBe(HabitGroup.DaySecond);
-		expect(dayOrderGroups(trades, "Asia/Bangkok")(2)).toBe(HabitGroup.DayFirst);
+		expect(dayOrderGroups(trades, UTC_DAY)(2)).toBe(HabitGroup.DaySecond);
+		expect(
+			dayOrderGroups(trades, { timeZone: "Asia/Bangkok", dayEndsAt: 0 })(2),
+		).toBe(HabitGroup.DayFirst);
 	});
 });
 

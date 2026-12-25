@@ -25,6 +25,7 @@ const version = (
 	version: number,
 	rules: { v: 1 as const, ...rules },
 	timezone,
+	dayEndsAt: 0,
 	effectiveFrom,
 });
 
@@ -88,6 +89,7 @@ describe("evaluateCompliance", () => {
 			violations: [],
 			versions: [],
 			timezones: [],
+			clocks: [],
 		});
 	});
 

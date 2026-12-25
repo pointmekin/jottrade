@@ -12,6 +12,12 @@ const query = vi.hoisted(() => ({
 	current: {} as Record<string, unknown>,
 	requests: [] as unknown[],
 }));
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({
+		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		dayEndsAt: 0,
+	}),
+}));
 vi.mock("@/hooks/use-daily-results", () => ({
 	useDailyResults: (_search: unknown, request: unknown) => {
 		query.requests.push(request);

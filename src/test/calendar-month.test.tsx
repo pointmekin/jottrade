@@ -28,6 +28,7 @@ import {
 import { scopeSearchSchema } from "@/lib/journal-search";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 
 type MockLinkProps = Omit<ComponentProps<"a">, "href"> & {
 	to: string;
@@ -82,7 +83,7 @@ const data = groupTradesByDay(
 		}),
 	],
 	range,
-	"UTC",
+	UTC_DAY,
 );
 const ruleBreaks: RuleBreaks = {
 	"2026-09-10": [
@@ -94,7 +95,7 @@ const ruleBreaks: RuleBreaks = {
 function renderGrid(hasWeekend = false) {
 	const columns = monthColumns(1, hasWeekend);
 	const month = {
-		timeZone: "UTC",
+		clock: UTC_DAY,
 		data,
 		ruleBreaks,
 		columns,
@@ -122,6 +123,7 @@ function renderPanel(
 		<DayPanel
 			date={date}
 			day={day}
+			clock={UTC_DAY}
 			breaks={ruleBreaks[date] ?? []}
 			isToday={false}
 			search={search}
@@ -233,7 +235,7 @@ describe("DayPanel", () => {
 				}),
 			],
 			range,
-			"UTC",
+			UTC_DAY,
 		);
 		renderPanel("2026-09-15", partial["2026-09-15"]);
 		expect(screen.getByText("1 partial exit")).toBeTruthy();

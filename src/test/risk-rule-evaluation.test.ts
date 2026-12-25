@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
-import { zonedDayStart } from "@/lib/date";
 import {
 	buildRuleContext,
 	evaluateEntry,
@@ -13,6 +12,7 @@ import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { RiskUnavailableReason } from "@/lib/trade-risk-schema";
+import { tradingDayStart } from "@/lib/trading-day";
 
 const SINCE = new Date("2026-01-01T00:00:00Z");
 
@@ -25,6 +25,7 @@ const version = (
 	version: number,
 	rules: { v: 1 as const, ...rules },
 	timezone,
+	dayEndsAt: 0,
 	effectiveFrom,
 });
 
@@ -370,18 +371,30 @@ describe("trades per day", () => {
 
 describe("day boundaries", () => {
 	it("finds midnight in New York on DST change days", () => {
-		expect(zonedDayStart("2026-03-08", "America/New_York").toISOString()).toBe(
-			"2026-03-08T05:00:00.000Z",
-		);
-		expect(zonedDayStart("2026-03-09", "America/New_York").toISOString()).toBe(
-			"2026-03-09T04:00:00.000Z",
-		);
-		expect(zonedDayStart("2026-11-01", "America/New_York").toISOString()).toBe(
-			"2026-11-01T04:00:00.000Z",
-		);
-		expect(zonedDayStart("2026-10-10", "Asia/Bangkok").toISOString()).toBe(
-			"2026-10-09T17:00:00.000Z",
-		);
+		expect(
+			tradingDayStart("2026-03-08", {
+				timeZone: "America/New_York",
+				dayEndsAt: 0,
+			}).toISOString(),
+		).toBe("2026-03-08T05:00:00.000Z");
+		expect(
+			tradingDayStart("2026-03-09", {
+				timeZone: "America/New_York",
+				dayEndsAt: 0,
+			}).toISOString(),
+		).toBe("2026-03-09T04:00:00.000Z");
+		expect(
+			tradingDayStart("2026-11-01", {
+				timeZone: "America/New_York",
+				dayEndsAt: 0,
+			}).toISOString(),
+		).toBe("2026-11-01T04:00:00.000Z");
+		expect(
+			tradingDayStart("2026-10-10", {
+				timeZone: "Asia/Bangkok",
+				dayEndsAt: 0,
+			}).toISOString(),
+		).toBe("2026-10-09T17:00:00.000Z");
 	});
 
 	it("ends the day at midnight in New York on the DST start day", () => {

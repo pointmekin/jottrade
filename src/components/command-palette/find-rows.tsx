@@ -1,13 +1,17 @@
 import { Command } from "cmdk";
-import { format, isSameDay, isSameYear } from "date-fns";
 import { List } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { formatMoney } from "@/lib/currency";
 import type { FoundSymbol, FoundTrade } from "@/lib/find-trades";
+import { dayText } from "@/lib/insight-text";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
+import { compactDate, timeText } from "@/lib/trade-list";
+import { isSameDate } from "@/lib/trade-time";
+import type { DayClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 
 const LEAD_CLASS = "shrink-0 tabular-nums sm:w-20";
@@ -28,13 +32,12 @@ export function FindRow({
 	);
 }
 
-const dayOf = (date: Date) =>
-	format(date, isSameYear(date, new Date()) ? "MMM d" : "MMM d, yyyy");
-
-function openSince({ entryDate, symbol, open }: FoundTrade) {
+function openSince({ entryDate, symbol, open }: FoundTrade, clock: DayClock) {
 	const date = new Date(entryDate);
-	const time = format(date, "HH:mm");
-	const since = isSameDay(date, new Date()) ? time : `${dayOf(date)}, ${time}`;
+	const time = timeText(date, clock);
+	const since = isSameDate(date, new Date(), clock.timeZone)
+		? time
+		: `${compactDate(date, clock)}, ${time}`;
 	const price = open?.price
 		? `, now ${formatInstrumentPrice(open.price, symbol)}`
 		: "";
@@ -42,6 +45,7 @@ function openSince({ entryDate, symbol, open }: FoundTrade) {
 }
 
 function TradeLead({ trade }: { trade: FoundTrade }) {
+	const clock = useDayClock();
 	if (trade.status === TradeStatus.Open)
 		return (
 			<span className={cn(LEAD_CLASS, "flex items-center gap-1.5")}>
@@ -51,13 +55,14 @@ function TradeLead({ trade }: { trade: FoundTrade }) {
 		);
 	return (
 		<span className={cn(LEAD_CLASS, "text-faint")}>
-			{dayOf(new Date(trade.exitDate ?? trade.entryDate))}
+			{dayText(new Date(trade.exitDate ?? trade.entryDate), clock)}
 		</span>
 	);
 }
 
 /** The trader's own words are pen; what JotTrade says is ink. */
 function TradeContext({ trade }: { trade: FoundTrade }) {
+	const clock = useDayClock();
 	const { context } = trade;
 	const isOpen = trade.status === TradeStatus.Open;
 	const className =
@@ -65,7 +70,7 @@ function TradeContext({ trade }: { trade: FoundTrade }) {
 	if (isOpen && !context?.isMatch)
 		return (
 			<span className={cn(className, "text-muted-foreground")}>
-				{openSince(trade)}
+				{openSince(trade, clock)}
 			</span>
 		);
 	return (

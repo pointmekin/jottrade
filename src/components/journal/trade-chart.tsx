@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { canHaveCandles, useTradeCandles } from "@/hooks/use-trade-candles";
 import { useTradeMistake } from "@/hooks/use-trade-mistake";
 import { useWasSeen } from "@/hooks/use-was-seen";
@@ -71,17 +72,18 @@ function ChartInWords({
 	facts,
 	id,
 }: {
-	trade: Trade;
+	trade: OwnedTrade;
 	chart: TradeCandles;
 	facts: CandleFacts;
 	id: string;
 }) {
+	const { timeZone } = useDayClock(trade.portfolioId);
 	return (
 		<dl
 			id={id}
 			className="mt-2 grid max-w-xl grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm"
 		>
-			{candleRows(trade, chart, facts).map(({ label, value }) => (
+			{candleRows(trade, chart, facts, timeZone).map(({ label, value }) => (
 				<div key={label} className="contents">
 					<dt className="text-muted-foreground">{label}</dt>
 					<dd>{value}</dd>
@@ -102,12 +104,13 @@ function CandleCaption({
 	facts: CandleFacts;
 	size: ChartSize;
 }) {
+	const { timeZone } = useDayClock(trade.portfolioId);
 	const [isInWords, setIsInWords] = useState(false);
 	const wordsId = useId();
 	const sentences = candleSentences(trade, facts).join(" ");
 	const until =
 		trade.status === TradeStatus.Open
-			? `, until ${axisTimeText(new Date(chart.readAt), false)}`
+			? `, until ${axisTimeText(new Date(chart.readAt), false, timeZone)}`
 			: "";
 	const source = `${candleSourceText(chart)}${until}`;
 	if (size === ChartSize.Small)

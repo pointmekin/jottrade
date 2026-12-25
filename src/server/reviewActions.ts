@@ -4,6 +4,7 @@ import { answerPromise } from "@/db/review-answer";
 import { loadReviewList } from "@/db/review-list";
 import { appendNextAction, reopenReview, saveReview } from "@/db/review-writes";
 import { readReview } from "@/db/reviews";
+import { dayClockSchema } from "@/lib/analysis-scope";
 import { reviewFieldsSchema } from "@/lib/review";
 import { reviewDaySchema, reviewScopeSchema } from "@/lib/review-period";
 import { authMiddleware } from "./auth-middleware";
@@ -28,6 +29,7 @@ export const saveReviewPeriod = createServerFn({ method: "POST" })
 			expectedRevision: z.number().int().nonnegative(),
 			fields: reviewFieldsSchema,
 			complete: z.boolean().default(false),
+			day: dayClockSchema.optional(),
 		}),
 	)
 	.handler(async ({ data, context }) => saveReview(context.userId, data));

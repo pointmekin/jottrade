@@ -9,9 +9,14 @@ import { compactDate, openedText, timeText, tradeDate } from "@/lib/trade-list";
 import { calculateRealizedR } from "@/lib/trade-risk";
 import { isDaySort, type TradeSort, TradeSortField } from "@/lib/trade-sort";
 import { heldText, rText } from "@/lib/trade-story";
+import type { DayClock } from "@/lib/trading-day";
 import { NoteLine, Price, ResultCell } from "./journal-cells";
 
-export type ListContext = { currency: string; sort: TradeSort };
+export type ListContext = {
+	currency: string;
+	sort: TradeSort;
+	clock: DayClock;
+};
 
 export type TradeColumn = {
 	id: string;
@@ -30,18 +35,28 @@ const WIDE_ONLY = "hidden @2xl:table-cell";
 const NUMBER = "text-right tabular-nums";
 const EXTRA = `${WIDE_ONLY} ${NUMBER}`;
 
-function TimeCell({ trade, sort }: { trade: Trade; sort: TradeSort }) {
+function TimeCell({
+	trade,
+	sort,
+	clock,
+}: {
+	trade: Trade;
+	sort: TradeSort;
+	clock: DayClock;
+}) {
 	const isClosed = trade.status === TradeStatus.Closed;
 	if (isDaySort(sort))
-		return isClosed ? timeText(tradeDate(trade)) : openedText(trade.entryDate);
+		return isClosed
+			? timeText(tradeDate(trade), clock)
+			: openedText(trade.entryDate, clock);
 	const date =
 		sort.sort === TradeSortField.EntryDate
 			? new Date(trade.entryDate)
 			: tradeDate(trade);
 	return (
 		<>
-			{compactDate(date)}
-			<span className="hidden @2xl:inline">, {timeText(date)}</span>
+			{compactDate(date, clock)}
+			<span className="hidden @2xl:inline">, {timeText(date, clock)}</span>
 		</>
 	);
 }
@@ -66,7 +81,9 @@ const COLUMNS: TradeColumn[] = [
 		id: TIME_COLUMN,
 		header: "Time",
 		className: "text-muted-foreground tabular-nums",
-		cell: (trade, { sort }) => <TimeCell trade={trade} sort={sort} />,
+		cell: (trade, { sort, clock }) => (
+			<TimeCell trade={trade} sort={sort} clock={clock} />
+		),
 	},
 	{
 		id: SYMBOL_COLUMN,

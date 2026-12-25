@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isValidTimeZone, nextDayKey, previousDayKey } from "./date";
 import { ReviewKind } from "./review";
+import { dayEndsAtSchema } from "./trading-day";
 export const reviewDaySchema = z
 	.string()
 	.regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -20,7 +21,10 @@ export const reviewPreferencesSchema = z.object({
 	portfolioId: z.number().int().positive(),
 	timezone: z.string().refine(isValidTimeZone, "Invalid IANA timezone"),
 	weekStartsOn: z.union([z.literal(0), z.literal(1)]),
+	/** A page from before the setting does not send it, and that must not clear it. */
+	dayEndsAt: dayEndsAtSchema.optional(),
 });
+export type ReviewPreferencesInput = z.infer<typeof reviewPreferencesSchema>;
 export function reviewPeriod(
 	day: string,
 	kind: ReviewKind,

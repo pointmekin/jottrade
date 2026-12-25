@@ -58,6 +58,7 @@ const loss = {
 const rules: RuleToday = {
 	version: 3,
 	timezone: "America/New_York",
+	dayEndsAt: 0,
 	dayKey: "2026-10-09",
 	dailyLoss: loss,
 	trades: { limit: 3, entered: 2 },
@@ -67,6 +68,7 @@ const rules: RuleToday = {
 const today = (patch: Partial<HomeToday> = {}): HomeToday => ({
 	dayKey: "2026-10-09",
 	timezone: "America/New_York",
+	dayEndsAt: 0,
 	closed: { result: -320, missingCount: 0 },
 	open: { result: 80, count: 1, pricedCount: 1, readAt: null },
 	rules,
@@ -82,6 +84,7 @@ const violation = (patch: Partial<RuleViolation>): RuleViolation => ({
 	tradeId: null,
 	version: 2,
 	timezone: "America/New_York",
+	dayEndsAt: 0,
 	limit: 3,
 	actual: 4,
 	sourceTradeIds: [41],

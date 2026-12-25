@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useDailyResults } from "@/hooks/use-daily-results";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useStripDraft } from "@/hooks/use-strip-draft";
-import { toDayKey } from "@/lib/date";
 import { type ScopeSearch, toSelection } from "@/lib/journal-search";
 import { PeriodPreset, type PeriodSelection } from "@/lib/period";
 import {
@@ -18,6 +18,7 @@ import {
 	summarizeDays,
 	toPeriodSelection,
 } from "@/lib/period-strip";
+import { tradingDay } from "@/lib/trading-day";
 import { emptyStripText } from "./empty-strip-text";
 import { PeriodMenu } from "./period-menu";
 import { StripLayout, StripStatus } from "./strip-layout";
@@ -44,12 +45,12 @@ export function PeriodStrip({
 	onChange: PeriodChange;
 }) {
 	const [held, setHeld] = useState<StripRequest>();
-	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	const today = toDayKey(new Date(), timeZone);
+	const clock = useDayClock();
+	const today = tradingDay(new Date(), clock);
 	const selection = toSelection(search);
-	const chosen = selectedDays(selection, today, timeZone);
+	const chosen = selectedDays(selection, today, clock);
 	const request = heldRequest(held, chosen, today);
-	const query = useDailyResults(search, request, timeZone);
+	const query = useDailyResults(search, request, clock);
 	const days = stripDays(request, query.results, chosen.from);
 	const isAllTime = search.period === PeriodPreset.All;
 	const selected = clampRange(
@@ -71,7 +72,7 @@ export function PeriodStrip({
 
 	const dates = rangeLabel(draft.shown, today);
 	const label = isAllTime && !isChanging ? "All time" : dates;
-	const hasCount = isChanging || hasWholeDays(selection, timeZone);
+	const hasCount = isChanging || hasWholeDays(selection, clock);
 	const { trades } = summarizeDays(query.results, draft.shown);
 	return (
 		<StripLayout

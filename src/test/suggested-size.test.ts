@@ -26,7 +26,12 @@ const contextOf = (
 	facts: Partial<RuleContext> = {},
 ): RuleContext => ({
 	currency: "USD",
-	version: { version: 1, timezone: "UTC", rules: { v: 1, ...rules } },
+	version: {
+		version: 1,
+		timezone: "UTC",
+		dayEndsAt: 0,
+		rules: { v: 1, ...rules },
+	},
 	dayKey: "2026-12-24",
 	realizedPnl: 0,
 	missingPnlCount: 0,

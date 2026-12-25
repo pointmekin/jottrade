@@ -18,16 +18,18 @@ import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-
 import { MonthStrip } from "@/components/period/month-strip";
 import { Button } from "@/components/ui/button";
 import { useCalendarMonth } from "@/hooks/use-calendar-month";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { defaultDay } from "@/lib/calendar-days";
-import { toDayKey } from "@/lib/date";
 import { SCOPE_SEARCH_KEYS, scopeSearchSchema } from "@/lib/journal-search";
 import { pageTitle } from "@/lib/page-title";
 import { reviewDaySchema } from "@/lib/review-period";
+import { tradingDay } from "@/lib/trading-day";
 
 const calendarSearchSchema = scopeSearchSchema.extend({
-	year: z.number().default(() => new Date().getFullYear()),
-	month: z.number().default(() => new Date().getMonth() + 1),
+	/** Without them, the page shows the month of today. The account decides which day that is. */
+	year: z.number().optional(),
+	month: z.number().optional(),
 	/** The chosen day. Without it, or when it is in another month, the page chooses one. */
 	day: reviewDaySchema.optional().catch(undefined),
 });
@@ -39,10 +41,20 @@ export const Route = createFileRoute("/_authenticated/calendar")({
 	component: CalendarPage,
 });
 
+type CalendarSearch = z.infer<typeof calendarSearchSchema>;
+
+function useShownMonth(search: Pick<CalendarSearch, "year" | "month">) {
+	const today = tradingDay(new Date(), useDayClock());
+	return {
+		year: search.year ?? Number(today.slice(0, 4)),
+		month: search.month ?? Number(today.slice(5, 7)),
+	};
+}
+
 function CalendarPage() {
 	const navigate = useNavigate({ from: "/calendar" });
 	const search = useSearch({ from: "/_authenticated/calendar" });
-	const { year, month } = search;
+	const { year, month } = useShownMonth(search);
 	const { hasTrades } = useOnboarding();
 
 	const goTo = (y: number, m: number, options?: { replace: boolean }) => {
@@ -96,6 +108,8 @@ function CalendarPage() {
 				{hasTrades !== false && (
 					<MonthAndDay
 						search={search}
+						year={year}
+						month={month}
 						onMonthChange={goTo}
 						onDayChange={chooseDay}
 					/>
@@ -107,18 +121,21 @@ function CalendarPage() {
 
 function MonthAndDay({
 	search,
+	year,
+	month,
 	onMonthChange,
 	onDayChange,
 }: {
-	search: z.infer<typeof calendarSearchSchema>;
+	search: CalendarSearch;
+	year: number;
+	month: number;
 	onMonthChange: (year: number, month: number) => void;
 	onDayChange: (day: string) => void;
 }) {
-	const { year, month } = search;
 	const calendar = useCalendarMonth(search, year, month);
 	const summary = useRef<HTMLDivElement>(null);
 	const { data, days } = calendar;
-	const today = toDayKey(new Date(), calendar.timeZone);
+	const today = tradingDay(new Date(), calendar.clock);
 	const day =
 		search.day && days.includes(search.day)
 			? search.day
@@ -164,6 +181,7 @@ function MonthAndDay({
 					<DayPanel
 						date={day}
 						day={data[day]}
+						clock={calendar.clock}
 						breaks={calendar.ruleBreaks[day] ?? []}
 						isToday={day === today}
 						search={search}

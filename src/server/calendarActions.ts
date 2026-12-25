@@ -66,14 +66,20 @@ export const getCalendarRuleBreaks = createServerFn({ method: "GET" })
 					violation.sourceTradeIds.some((id) => shownIds.has(id)),
 				)
 			: violations;
-		return ruleBreaksByDay(shown, data.timeZone);
+		return ruleBreaksByDay(shown, data);
 	});
 
 export const getHasWeekendTrades = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.validator(analysisScopeSchema.pick({ portfolioId: true, timeZone: true }))
+	.validator(
+		analysisScopeSchema.pick({
+			portfolioId: true,
+			timeZone: true,
+			dayEndsAt: true,
+		}),
+	)
 	.handler(({ data, context }) =>
-		hasWeekendTrade(context.userId, data.portfolioId, data.timeZone),
+		hasWeekendTrade(context.userId, data.portfolioId, data),
 	);
 
 /** The bars of the period strip: trades and result per day, in one read. */

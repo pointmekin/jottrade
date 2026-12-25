@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
 import type { JournalSearch } from "@/lib/journal-search";
 import { ChartSize } from "@/lib/price-chart";
@@ -43,11 +44,14 @@ function PanelContent({
 	trade: Trade & { portfolioId: number };
 	search: JournalSearch;
 }) {
+	const { timeZone } = useDayClock(trade.portfolioId);
 	return (
 		<div className="space-y-6">
 			<div>
 				<TradeResult trade={trade} />
-				<p className="text-sm text-muted-foreground">{tradeTimeText(trade)}</p>
+				<p className="text-sm text-muted-foreground">
+					{tradeTimeText(trade, timeZone)}
+				</p>
 			</div>
 			<TradeChart trade={trade} size={ChartSize.Panel} />
 			<TradeReviewAnnotation tradeId={trade.id} />

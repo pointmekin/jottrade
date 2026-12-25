@@ -22,6 +22,9 @@ export type AccountRecord = {
 	kind: AccountKind;
 	currency: string;
 	isDefault: boolean;
+	reviewTimezone: string | null;
+	/** The hour at which a trading day ends, in `reviewTimezone`. */
+	dayEndsAt: number;
 	tradeCount: number;
 	/** Deposits minus withdrawals, plus trading P&L and broker adjustments. */
 	balance: number;
@@ -37,6 +40,8 @@ type AccountFields = Pick<
 	| "kind"
 	| "currency"
 	| "isDefault"
+	| "reviewTimezone"
+	| "dayEndsAt"
 	| keyof PropLimits
 >;
 
@@ -48,6 +53,8 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		kind: row.kind === AccountKind.Demo ? AccountKind.Demo : AccountKind.Real,
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
+		reviewTimezone: row.reviewTimezone,
+		dayEndsAt: row.dayEndsAt,
 		startingBalance: row.startingBalance,
 		overallLossLimit: row.overallLossLimit,
 		profitTarget: row.profitTarget,
@@ -64,6 +71,8 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				kind: portfolios.kind,
 				currency: portfolios.currency,
 				isDefault: portfolios.isDefault,
+				reviewTimezone: portfolios.reviewTimezone,
+				dayEndsAt: portfolios.dayEndsAt,
 				startingBalance: portfolios.startingBalance,
 				overallLossLimit: portfolios.overallLossLimit,
 				profitTarget: portfolios.profitTarget,

@@ -25,6 +25,8 @@ export const riskRuleVersions = pgTable(
 		version: integer("version").notNull(),
 		rules: jsonb("rules").$type<RiskRules>().notNull(),
 		timezone: text("timezone").notNull(),
+		/** The hour at which the day of this version ends. */
+		dayEndsAt: integer("day_ends_at").default(0).notNull(),
 		effectiveFrom: timestamp("effective_from", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
