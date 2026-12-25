@@ -39,6 +39,8 @@ const KEY_MESSAGES: Record<string, string> = {
 };
 const NO_DATA_ERRORS = new Set([
 	"MARKET_INSTRUMENT_NOT_FOUND",
+	// Exness sends this one with status 503.
+	"MARKET_NO_QUOTES",
 	"REQUEST_INVALID_TIME_RANGE",
 ]);
 const UNAVAILABLE = "Exness did not answer. Try again in a few minutes.";
@@ -57,7 +59,8 @@ function toError(status: number, body: unknown): BrokerError {
 			false,
 			BrokerErrorCause.RateLimit,
 		);
-	if (status >= 500) return new BrokerError(UNAVAILABLE);
+	if (status >= 500 && !NO_DATA_ERRORS.has(name))
+		return new BrokerError(UNAVAILABLE);
 	const reason = name || `HTTP ${status}`;
 	return new BrokerError(
 		`Exness refused the request (${reason}).`,
