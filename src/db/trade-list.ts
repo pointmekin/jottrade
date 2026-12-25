@@ -2,6 +2,7 @@ import {
 	and,
 	count,
 	eq,
+	gte,
 	inArray,
 	lt,
 	not,
@@ -86,11 +87,32 @@ const earlierExits = (accounts: AccountFilter[]) =>
 			),
 		);
 
-/** The total of each day over every page, because a day can cross a page. */
-export async function loadListDays(userId: string, accounts: AccountFilter[]) {
+const TWO_DAYS_MS = 2 * 86_400_000;
+
+/**
+ * True for each trade of these days, and for some trades near them. To read the
+ * trading day of every trade is slow in a large account. A trading day starts and
+ * ends less than 48 hours from its UTC date, so this check needs no time zone.
+ */
+function isNearDays(days: string[]) {
+	const times = days.map((day) => Date.parse(day));
+	const bound = (time: number) => scopeDateBound(new Date(time).toISOString());
+	return and(
+		gte(tradeScopeDate, bound(Math.min(...times) - TWO_DAYS_MS)),
+		lt(tradeScopeDate, bound(Math.max(...times) + TWO_DAYS_MS)),
+	);
+}
+
+/** The totals of some days over every page, because a day can cross a page. */
+async function loadDayTotals(
+	userId: string,
+	accounts: AccountFilter[],
+	days: string[],
+) {
+	const day = accountDay(tradeScopeDate, accounts);
 	const rows = db
 		.select({
-			day: accountDay(tradeScopeDate, accounts).as("day"),
+			day: day.as("day"),
 			netPnl:
 				sql<string>`case when ${trades.status} = ${TradeStatus.Closed} then ${trades.netPnl} end`.as(
 					"day_net_pnl",
@@ -99,7 +121,12 @@ export async function loadListDays(userId: string, accounts: AccountFilter[]) {
 		})
 		.from(trades)
 		.where(
-			and(listOf(userId, accounts), not(sql`coalesce(${isUnclosed}, false)`)),
+			and(
+				listOf(userId, accounts),
+				not(sql`coalesce(${isUnclosed}, false)`),
+				isNearDays(days),
+				inArray(day, days),
+			),
 		)
 		.as("rows");
 	return db
@@ -113,33 +140,42 @@ export async function loadListDays(userId: string, accounts: AccountFilter[]) {
 		.groupBy(rows.day);
 }
 
-/** The days on one page, with the reviews that are complete. A review belongs to one account, so several accounts have none. */
-export async function withReviews(
+/** The days with a complete review. A review belongs to one account, so several accounts have none. */
+async function loadReviewedDays(
 	userId: string,
 	portfolioId: AccountScope,
-	days: Awaited<ReturnType<typeof loadListDays>>,
+	days: string[],
+) {
+	if (isAccountGroup(portfolioId)) return new Set<string>();
+	const reviews = await db
+		.select({ day: reviewPeriods.periodStart })
+		.from(reviewPeriods)
+		.where(
+			and(
+				eq(reviewPeriods.userId, userId),
+				eq(reviewPeriods.portfolioId, portfolioId),
+				eq(reviewPeriods.kind, ReviewKind.Daily),
+				eq(reviewPeriods.status, ReviewStatus.Complete),
+				inArray(reviewPeriods.periodStart, days),
+			),
+		);
+	return new Set(reviews.map(({ day }) => day));
+}
+
+/** The days on one page. */
+export async function loadListDays(
+	userId: string,
+	portfolioId: AccountScope,
+	accounts: AccountFilter[],
+	days: string[],
 ): Promise<Record<string, ListDay>> {
 	if (!days.length) return {};
-	const reviews = isAccountGroup(portfolioId)
-		? []
-		: await db
-				.select({ day: reviewPeriods.periodStart })
-				.from(reviewPeriods)
-				.where(
-					and(
-						eq(reviewPeriods.userId, userId),
-						eq(reviewPeriods.portfolioId, portfolioId),
-						eq(reviewPeriods.kind, ReviewKind.Daily),
-						eq(reviewPeriods.status, ReviewStatus.Complete),
-						inArray(
-							reviewPeriods.periodStart,
-							days.map(({ day }) => day),
-						),
-					),
-				);
-	const reviewed = new Set(reviews.map(({ day }) => day));
+	const [totals, reviewed] = await Promise.all([
+		loadDayTotals(userId, accounts, days),
+		loadReviewedDays(userId, portfolioId, days),
+	]);
 	return Object.fromEntries(
-		days.map((row) => [
+		totals.map((row) => [
 			row.day,
 			{
 				count: row.count,

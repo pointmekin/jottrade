@@ -1,11 +1,13 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { lockPortfolio } from "@/db/portfolios";
 import { strategies, trades } from "@/db/schema";
+import { positionRow } from "@/db/trade-filter";
 import {
 	buildPlaybookCheck,
 	type CriterionResult,
 	isPlaybookCheckStale,
+	type PlaybookCheck,
 	playbookCheckSchema,
 } from "@/lib/playbook-check";
 
@@ -56,6 +58,28 @@ export async function loadPlaybookCheck(
 			? isPlaybookCheckStale(check, row.setupId, row.strategy)
 			: false,
 	};
+}
+
+/** The checks of the trades that use one strategy, by trade. */
+export async function loadStrategyChecks(
+	userId: string,
+	portfolioIds: number[],
+	strategyId: number,
+) {
+	if (portfolioIds.length === 0) return new Map<number, PlaybookCheck>();
+	const rows = await db
+		.select({ id: trades.id, playbookCheck: trades.playbookCheck })
+		.from(trades)
+		.where(
+			and(
+				positionRow,
+				eq(trades.userId, userId),
+				inArray(trades.portfolioId, portfolioIds),
+				eq(trades.setupId, strategyId),
+				isNotNull(trades.playbookCheck),
+			),
+		);
+	return new Map(rows.map((row) => [row.id, row.playbookCheck]));
 }
 
 export async function writePlaybookCheck(

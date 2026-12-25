@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { loadPeriodNotes } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
-import { loadClosedScope } from "@/db/closed-scope";
+import { loadClosedAccounts } from "@/db/closed-scope";
 import { loadOpenPositions } from "@/db/open-positions";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { readOpenPrices } from "@/db/position-prices";
@@ -103,7 +104,16 @@ export const getHomeTrades = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(analysisScopeSchema)
 	.handler(async ({ data, context }) => {
-		const { closed } = await loadClosedScope(context.userId, data);
+		const { userId } = context;
+		const resolved = await resolveAccounts(userId, data);
+		const [scope, notes] = await Promise.all([
+			loadClosedAccounts(userId, data.portfolioId, resolved),
+			loadPeriodNotes(userId, resolved),
+		]);
+		const closed = scope.closed.map((trade) => ({
+			...trade,
+			notes: notes.get(trade.id) ?? null,
+		}));
 		const { count, avgPnl, avgR } = summarizeInsight("all", "All", closed);
 		return {
 			count,

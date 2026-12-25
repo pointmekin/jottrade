@@ -173,8 +173,15 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1798181762758,
-      "tag": "0024_review_edit_revision",
+      "when": 1798183413597,
+      "tag": "0024_foreign_key_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798195195304,
+      "tag": "0025_review_edit_revision",
       "breakpoints": true
     }
   ]

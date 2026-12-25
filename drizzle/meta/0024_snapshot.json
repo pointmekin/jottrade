@@ -1,5 +1,5 @@
 {
-  "id": "fe754a5d-c334-4a6b-b70a-9e43ab95ac9a",
+  "id": "7d7756d1-5353-4e04-b373-18b71ed4d248",
   "prevId": "fc5a6094-e462-42a8-972c-b9b778b3724e",
   "version": "7",
   "dialect": "postgresql",
@@ -762,6 +762,68 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_import_identities_trade": {
+          "name": "idx_import_identities_trade",
+          "columns": [
+            {
+              "expression": "trade_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"import_identities\".\"trade_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_import_identities_cash_flow": {
+          "name": "idx_import_identities_cash_flow",
+          "columns": [
+            {
+              "expression": "cash_flow_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"import_identities\".\"cash_flow_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_import_identities_batch": {
+          "name": "idx_import_identities_batch",
+          "columns": [
+            {
+              "expression": "batch_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_import_identities_recorded": {
+          "name": "idx_import_identities_recorded",
+          "columns": [
+            {
+              "expression": "recorded_record_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -973,6 +1035,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_trade_executions_source_trade": {
+          "name": "idx_trade_executions_source_trade",
+          "columns": [
+            {
+              "expression": "source_trade_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"trade_executions\".\"source_trade_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2740,12 +2818,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "reviewed_edit_revision": {
-          "name": "reviewed_edit_revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "broker_source": {
           "name": "broker_source",
           "type": "text",
@@ -2905,6 +2977,22 @@
           ],
           "isUnique": true,
           "where": "\"trades\".\"client_draft_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_trades_grouped_into": {
+          "name": "idx_trades_grouped_into",
+          "columns": [
+            {
+              "expression": "grouped_into_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"trades\".\"grouped_into_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}

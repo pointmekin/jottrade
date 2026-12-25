@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { AccountEntryKind } from "@/lib/account-entry";
 import type { EquityPoint } from "@/lib/analytics";
 import {
 	computeAccountReturn,
@@ -228,59 +227,27 @@ describe("computeAvgHoldTime", () => {
 });
 
 describe("computeAccountReturn", () => {
-	const deposit = {
-		occurredAt: new Date("2025-01-01T00:00:00Z"),
-		amount: 10000,
-	};
-	const trade = closedTrade(
-		"2025-01-10T09:00:00Z",
-		"2025-01-10T15:00:00Z",
-		210,
-	);
+	const trade = { status: TradeStatus.Closed, netPnl: 210 };
 
 	it("divides net P&L by the balance just before entry", () => {
-		const earlier = closedTrade(
-			"2025-01-02T09:00:00Z",
-			"2025-01-03T09:00:00Z",
-			500,
-		);
-		expect(computeAccountReturn(trade, [earlier, trade], [deposit])).toEqual({
+		expect(computeAccountReturn(trade, 10500)).toEqual({
 			percent: 2,
 			balanceAtEntry: 10500,
 		});
 	});
 
-	it("counts adjustments before entry and ignores later flows and exits", () => {
-		const overlapping = closedTrade(
-			"2025-01-09T09:00:00Z",
-			"2025-01-10T12:00:00Z",
-			-400,
-		);
-		const result = computeAccountReturn(
-			trade,
-			[overlapping, trade],
-			[
-				deposit,
-				{
-					occurredAt: new Date("2025-01-05T00:00:00Z"),
-					amount: 500,
-					kind: AccountEntryKind.Adjustment,
-				},
-				{ occurredAt: new Date("2025-01-11T00:00:00Z"), amount: 5000 },
-			],
-		);
-		expect(result.balanceAtEntry).toBe(10500);
-	});
-
-	it("is unavailable, not zero, without a positive balance at entry", () => {
-		expect(computeAccountReturn(trade, [trade], [])).toEqual({
-			percent: null,
-			balanceAtEntry: 0,
-		});
-	});
+	it.each([0, -25])(
+		"is unavailable, not zero, with a balance of %d at entry",
+		(balanceAtEntry) => {
+			expect(computeAccountReturn(trade, balanceAtEntry)).toEqual({
+				percent: null,
+				balanceAtEntry,
+			});
+		},
+	);
 
 	it("is unavailable for a trade that is not closed", () => {
-		const open = { ...trade, status: TradeStatus.Open, exitDate: null };
-		expect(computeAccountReturn(open, [open], [deposit]).percent).toBeNull();
+		const open = { ...trade, status: TradeStatus.Open };
+		expect(computeAccountReturn(open, 10500).percent).toBeNull();
 	});
 });

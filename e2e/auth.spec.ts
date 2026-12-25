@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import {
 	expect,
@@ -52,6 +53,116 @@ test("sign-in returns to the page that the visitor asked for", async ({
 
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
 	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
+});
+
+/** Holds the matching requests until the returned function runs. */
+async function hold(page: Page, url: string) {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(url, async (route) => {
+		await released;
+		await route.continue();
+	});
+	return release;
+}
+
+test("sign-in keeps the text and the return address of a visitor who is faster than the scripts", async ({
+	page,
+}) => {
+	const problems: string[] = [];
+	page.on("console", (message) => {
+		if (message.type() === "error") problems.push(message.text());
+	});
+	page.on("pageerror", (error) => problems.push(error.message));
+	const requests: string[] = [];
+	page.on("request", (request) => requests.push(request.url()));
+	const release = await hold(page, "**/assets/*.js");
+	const address = "/sign-in?next=%2Ftrades%3Fsymbol%3DAAPL";
+	await page.goto(address, { waitUntil: "commit" });
+
+	await page.getByLabel("Email").fill(SeedUser.Alice);
+	const password = page.getByLabel("Password", { exact: true });
+	await password.fill(SEED_PASSWORD);
+	await password.press("Enter");
+	const submit = page.getByRole("button", { name: "Sign in", exact: true });
+	await expect(submit).toBeDisabled();
+	expect(page.url()).toContain(address);
+
+	release();
+	await expect(submit).toBeEnabled();
+	await expect(page.getByLabel("Email")).toHaveValue(SeedUser.Alice);
+	await expect(password).toHaveValue(SEED_PASSWORD);
+	await submit.click();
+
+	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	expect(requests.filter((url) => url.includes(SEED_PASSWORD))).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+for (const { path, submit } of [
+	{ path: "/sign-in", submit: "Sign in" },
+	{ path: "/sign-up", submit: "Create account" },
+])
+	test(`${path} locks its buttons for a signed-in visitor during a slow session check`, async ({
+		page,
+	}) => {
+		await signIn(page, SeedUser.Alice);
+		const release = await hold(page, "**/api/auth/get-session");
+		const check = page.waitForRequest("**/api/auth/get-session");
+		await open(page, path);
+		// The scripts are ready when the page asks for the session.
+		await check;
+
+		await page.getByLabel("Email").fill(SeedUser.Bob);
+		await expect(
+			page.getByRole("button", { name: submit, exact: true }),
+		).toBeDisabled();
+		await expect(
+			page.getByRole("button", { name: /with Google$/ }),
+		).toBeDisabled();
+
+		release();
+		await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+	});
+
+test("a failed session check does not lock a visitor out", async ({ page }) => {
+	await page.route(
+		"**/api/auth/get-session",
+		(route) => route.fulfill({ status: 500 }),
+		{ times: 1 },
+	);
+	await open(page, "/sign-in?next=%2Ftrades");
+	await signInWithForm(page);
+
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+});
+
+test("a visitor creates an account with the form and starts on Home", async ({
+	page,
+}) => {
+	const email = `sign-up-${randomUUID()}@jottrade.test`;
+	await open(page, "/sign-up");
+	await page.getByLabel("Name").fill("New Trader");
+	await page.getByLabel("Email").fill(email);
+	await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+	await page.getByRole("button", { name: "Create account" }).click();
+
+	await expect(page).toHaveURL(/\/home/);
+	await page.reload();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+
+test("the sign-in page sends a signed-in visitor to the app", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await open(page, "/sign-in?next=%2Ftrades");
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await open(page, "/sign-up");
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
 const OUTSIDE = [

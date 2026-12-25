@@ -286,6 +286,9 @@ export const trades = pgTable(
 		uniqueIndex("trades_user_client_draft_unique")
 			.on(t.userId, t.clientDraftId)
 			.where(sql`${t.clientDraftId} IS NOT NULL`),
+		index("idx_trades_grouped_into")
+			.on(t.groupedIntoId)
+			.where(sql`${t.groupedIntoId} IS NOT NULL`),
 	],
 );
 

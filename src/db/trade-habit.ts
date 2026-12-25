@@ -35,16 +35,26 @@ export function habitCondition(
 	);
 }
 
+/**
+ * `is true` keeps PostgreSQL from a join with the ids. It expects one row from
+ * that join, and then compares each trade of the list with each partial exit.
+ */
+const isIn = (ids: SQL) => sql`(${trades.id} in (${ids})) is true`;
+
 function isInGroup(
 	userId: string,
 	habit: HabitGroup,
 	{ portfolioId, ...filter }: AccountFilter,
 ): SQL {
 	const account = sql`user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null`;
-	const entries = sql`select id, entry_date, lag(entry_date) over (order by entry_date, id) as previous_entry from trades where ${account} and status is distinct from ${TradeStatus.Pending}`;
-	/** The latest matching exit between the entry before and this entry. */
+	/**
+	 * Entries and matching exits in one list by time. An entry is the first one
+	 * after an exit when the row before it is an exit, and that exit is the latest.
+	 * An entry comes before an exit of the same moment, because an entry follows
+	 * only an earlier exit. A join of entries and exits compares each pair.
+	 */
 	const firstAfter = (result: SQL) =>
-		sql`select entry.id, entry.entry_date, max(closed.at) as exit_at from (${entries}) entry join (select ${exitTime} as at from trades where ${account} and status = ${TradeStatus.Closed} and ${result}) closed on closed.at < entry.entry_date and (entry.previous_entry is null or closed.at >= entry.previous_entry) group by entry.id, entry.entry_date`;
+		sql`select id, entry_date, exit_at from (select id, at as entry_date, is_exit, lag(at) over by_time as exit_at, lag(is_exit) over by_time as follows_exit from (select id, entry_date as at, false as is_exit from trades where ${account} and status is distinct from ${TradeStatus.Pending} union all select id, ${exitTime}, true from trades where ${account} and status = ${TradeStatus.Closed} and ${result}) events window by_time as (order by at, is_exit, id)) seen where not is_exit and follows_exit`;
 	const afterLoss = firstAfter(sql`net_pnl < 0`);
 	const afterWin = firstAfter(sql`net_pnl > 0`);
 
@@ -55,7 +65,9 @@ function isInGroup(
 			place === DAY_ORDER_GROUPS.length
 				? sql`place >= ${place}`
 				: sql`place = ${place}`;
-		return sql`${trades.id} in (select id from (select id, row_number() over (partition by ${day} order by entry_date, id) as place from trades where ${account} and status is distinct from ${TradeStatus.Pending}) placed where ${isPlace})`;
+		return isIn(
+			sql`select id from (select id, row_number() over (partition by ${day} order by entry_date, id) as place from trades where ${account} and status is distinct from ${TradeStatus.Pending}) placed where ${isPlace}`,
+		);
 	}
 	const wait = WAIT_WINDOWS.find(({ group }) => group === habit);
 	if (wait) {
@@ -64,10 +76,12 @@ function isInGroup(
 			wait.toMinutes === null
 				? undefined
 				: sql` and ${minutes} < ${wait.toMinutes}`;
-		return sql`${trades.id} in (select id from (${afterLoss}) waited where ${minutes} >= ${wait.fromMinutes}${isBelow})`;
+		return isIn(
+			sql`select id from (${afterLoss}) waited where ${minutes} >= ${wait.fromMinutes}${isBelow}`,
+		);
 	}
-	const isAfterLoss = sql`${trades.id} in (select id from (${afterLoss}) after_loss)`;
-	const isAfterWin = sql`${trades.id} in (select id from (${afterWin}) after_win)`;
+	const isAfterLoss = isIn(sql`select id from (${afterLoss}) after_loss`);
+	const isAfterWin = isIn(sql`select id from (${afterWin}) after_win`);
 	if (habit === HabitGroup.AfterLoss) return isAfterLoss;
 	if (habit === HabitGroup.AfterWin)
 		return sql`${isAfterWin} and not ${isAfterLoss}`;

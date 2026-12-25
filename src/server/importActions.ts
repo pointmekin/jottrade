@@ -11,6 +11,7 @@ import {
 	importReceipt,
 	previewImportUndo,
 	requireImportBatch,
+	requireImportHead,
 	undoImport,
 } from "@/db/import-batches";
 import { loadBrokerMatches, loadImportMatches } from "@/db/import-records";
@@ -172,7 +173,7 @@ export const commitImport = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const batch = await requireImportBatch(userId, data.batchId);
-		if (batch.state !== "staged") return importReceipt(batch);
+		if (batch.state !== "staged") return requireImportHead(userId, batch.id);
 		if (batch.revision !== data.revision)
 			throw Error("The staged source changed. Refresh before applying.");
 		const plan = buildImportPlan(batch.rows, data.decisions);
@@ -180,15 +181,10 @@ export const commitImport = createServerFn({ method: "POST" })
 			...row,
 			action: plan[index].action,
 		}));
-		const receipt = await applyImportPlan(
-			userId,
-			batch,
-			plan,
-			summarizeImport(resolved, plan),
-		);
+		await applyImportPlan(userId, batch, plan, summarizeImport(resolved, plan));
 		if (batch.brokerConnectionId)
 			await recordReviewDecisions(batch, batch.brokerConnectionId, plan);
-		return receipt;
+		return requireImportHead(userId, batch.id);
 	});
 export const getImportHistory = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])

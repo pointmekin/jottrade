@@ -19,22 +19,32 @@ const idSet = (ids: number[]) =>
 
 type Scope = { userId: string; portfolioIds: number[]; tradeIds: number[] };
 
-async function requireOwnedTrades({ userId, portfolioIds, tradeIds }: Scope) {
-	const rows = await db
-		.select()
-		.from(trades)
-		.where(
-			and(
-				eq(trades.userId, userId),
-				inArray(trades.portfolioId, portfolioIds),
-				inArray(trades.id, tradeIds),
-			),
-		);
-	const missing = tradeIds.length - rows.length;
+const inOwnedAccounts = ({ userId, portfolioIds }: Scope) =>
+	and(eq(trades.userId, userId), inArray(trades.portfolioId, portfolioIds));
+
+function requireEveryTrade({ portfolioIds, tradeIds }: Scope, found: number) {
+	const missing = tradeIds.length - found;
 	if (missing > 0)
 		throw new Error(
 			`${missing} of ${tradeIds.length} selected trades were deleted or are not in ${portfolioIds.length === 1 ? "this account" : "these accounts"}. Nothing was changed. Clear the selection and select the trades again.`,
 		);
+}
+
+async function requireOwnedTrades(scope: Scope) {
+	const rows = await db
+		.select({ id: trades.id })
+		.from(trades)
+		.where(and(inOwnedAccounts(scope), inArray(trades.id, scope.tradeIds)));
+	requireEveryTrade(scope, rows.length);
+}
+
+/** Whole rows, because the fingerprint reads most of a trade and takes a missing field as null. */
+async function loadOwnedTrades(scope: Scope) {
+	const rows = await db
+		.select()
+		.from(trades)
+		.where(and(inOwnedAccounts(scope), inArray(trades.id, scope.tradeIds)));
+	requireEveryTrade(scope, rows.length);
 	return rows;
 }
 
@@ -73,8 +83,16 @@ type RowChange = Exclude<
 	{ action: typeof BulkTradeAction.MarkReviewed }
 >;
 
-function changeSql(scope: Scope, change: RowChange) {
+async function changeSql(scope: Scope, change: RowChange) {
 	const { userId } = scope;
+	await requireOwnedTrades(scope);
+	if (
+		change.action === BulkTradeAction.AddTags ||
+		change.action === BulkTradeAction.RemoveTags
+	)
+		await requireOwnedTags(userId, change.tagIds);
+	if (change.action === BulkTradeAction.SetStrategy)
+		await requireOwnedStrategy(userId, change.setupId);
 	switch (change.action) {
 		case BulkTradeAction.AddTags:
 			return guardedSql(
@@ -108,11 +126,8 @@ function changeSql(scope: Scope, change: RowChange) {
 }
 
 /** The fingerprint is computed from the loaded row, so the update applies only while each row still has that edit revision. */
-async function markReviewedSql(
-	scope: Scope,
-	rows: (typeof trades.$inferSelect)[],
-	now: Date,
-) {
+async function markReviewedSql(scope: Scope, now: Date) {
+	const rows = await loadOwnedTrades(scope);
 	const expected = await Promise.all(
 		rows.map(async (row) => ({
 			id: row.id,
@@ -137,19 +152,11 @@ export async function bulkEditTrades(
 	now = new Date(),
 ): Promise<BulkEditResult> {
 	const scope = { userId, ...input };
-	const rows = await requireOwnedTrades(scope);
 	const { change } = input;
-	if (
-		change.action === BulkTradeAction.AddTags ||
-		change.action === BulkTradeAction.RemoveTags
-	)
-		await requireOwnedTags(userId, change.tagIds);
-	if (change.action === BulkTradeAction.SetStrategy)
-		await requireOwnedStrategy(userId, change.setupId);
 	const statement =
 		change.action === BulkTradeAction.MarkReviewed
-			? await markReviewedSql(scope, rows, now)
-			: changeSql(scope, change);
+			? await markReviewedSql(scope, now)
+			: await changeSql(scope, change);
 	// The account lock is its own statement, so the guarded statement takes its
 	// snapshot after it waits; deleteStrategy takes the same lock first.
 	const [, result] = await db.batch([

@@ -141,7 +141,7 @@ function TradesPage() {
 					<BrokerSyncNotice />
 					<FilterBar filters={search} onFiltersChange={setFilters} hasCounts>
 						<ListMenu
-							sort={tradeSortSchema.parse(search)}
+							sort={list.data?.sort ?? tradeSortSchema.parse(search)}
 							onSortChange={(sort) =>
 								navigate({ search: { ...search, ...sort, page: 1 } })
 							}

@@ -84,7 +84,7 @@ function openingRisk(
 
 /** Saves the stop of the opening order as the original risk. It never replaces a plan that the user made. */
 export async function saveOpeningRisk(
-	receipt: ImportReceipt,
+	receipt: Pick<ImportReceipt, "outcomes" | "sourceCurrency">,
 	plan: ImportCommitPlan[],
 	contracts: Map<string, Contract>,
 	userId: string,
