@@ -50,6 +50,7 @@ describe("sendPasswordResetEmail", () => {
 			from: "JotTrade <no-reply@jottrade.test>",
 			to: [TO],
 			text: expect.stringContaining(URL),
+			html: expect.stringContaining(`href="${URL}"`),
 		});
 		expect(logged()).not.toContain("secret-token");
 	});

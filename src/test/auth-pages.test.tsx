@@ -16,11 +16,13 @@ const mocks = vi.hoisted(() => ({
 	social: vi.fn(),
 	signInEmail: vi.fn(),
 	navigate: vi.fn(),
+	search: {} as { next?: string },
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
 	redirect: vi.fn(),
+	useSearch: () => mocks.search,
 	useRouter: () => ({ navigate: mocks.navigate }),
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
@@ -56,6 +58,7 @@ function pendingPromise() {
 beforeEach(() => {
 	mocks.session.data = null;
 	mocks.session.isPending = false;
+	mocks.search = {};
 });
 
 afterEach(() => {
@@ -79,7 +82,7 @@ describe("Google button", () => {
 			"Redirecting to Google",
 		);
 		expect(isDisabled(screen.getByLabelText("Email"))).toBe(true);
-		expect(isDisabled(screen.getByRole("button", { name: "Sign In" }))).toBe(
+		expect(isDisabled(screen.getByRole("button", { name: "Sign in" }))).toBe(
 			true,
 		);
 		expect(mocks.social).toHaveBeenCalledWith({
@@ -126,7 +129,7 @@ describe("Google button", () => {
 			target: { value: "password123" },
 		});
 
-		fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+		fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
 		await waitFor(() =>
 			expect(
@@ -156,12 +159,37 @@ describe("Google button", () => {
 	});
 });
 
+describe("return address", () => {
+	it("opens the page that was asked for when there is a session", () => {
+		mocks.session.data = {};
+		mocks.search = { next: "/trades?symbol=GBPUSD" };
+		render(<SignIn />);
+
+		expect(mocks.navigate).toHaveBeenCalledWith({
+			href: "/trades?symbol=GBPUSD",
+		});
+	});
+
+	it("gives Google the full address of that page", async () => {
+		mocks.social.mockReturnValue(pendingPromise());
+		mocks.search = { next: "/calendar" };
+		render(<SignIn />);
+
+		fireEvent.click(screen.getByRole("button", { name: GOOGLE_BUTTON }));
+
+		expect(mocks.social).toHaveBeenCalledWith({
+			provider: "google",
+			callbackURL: `${window.location.origin}/calendar`,
+		});
+	});
+});
+
 describe("session check", () => {
 	it("shows the page frame with placeholders instead of the form", () => {
 		mocks.session.isPending = true;
 		render(<SignIn />);
 
-		expect(screen.getByRole("heading", { name: "Welcome back" })).toBeDefined();
+		expect(screen.getByRole("heading", { name: "Sign in" })).toBeDefined();
 		expect(screen.queryByLabelText("Email")).toBeNull();
 		expect(screen.queryByRole("button", { name: GOOGLE_BUTTON })).toBeNull();
 		expect(screen.getByRole("status").textContent).toBe(

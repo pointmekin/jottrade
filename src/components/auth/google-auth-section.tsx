@@ -1,6 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { SIGNED_IN_HOME } from "@/lib/return-path";
 import { cn } from "@/lib/utils";
 import { type AuthFlow, AuthStatus } from "./use-auth-status";
 
@@ -33,9 +34,12 @@ function GoogleMark() {
 export function GoogleAuthSection({
 	label,
 	flow,
+	next,
 }: {
 	label: string;
 	flow: AuthFlow;
+	/** From `returnPath`. */
+	next?: string;
 }) {
 	const pending = flow.status === AuthStatus.Google;
 
@@ -45,7 +49,8 @@ export function GoogleAuthSection({
 		try {
 			const { error } = await authClient.signIn.social({
 				provider: "google",
-				callbackURL: "/home",
+				// Better Auth refuses some characters in a relative address, and checks the origin of a full one.
+				callbackURL: next ? window.location.origin + next : SIGNED_IN_HOME,
 			});
 			if (error) flow.fail(error.message || GOOGLE_FAILED);
 		} catch {
@@ -71,11 +76,7 @@ export function GoogleAuthSection({
 				{pending ? "Redirecting to Google" : ""}
 			</output>
 
-			<div className="flex items-center gap-3 text-xs text-muted-foreground">
-				<div className="h-px flex-1 bg-border" />
-				<span>or continue with email</span>
-				<div className="h-px flex-1 bg-border" />
-			</div>
+			<p className="text-center text-sm text-muted-foreground">or with email</p>
 		</div>
 	);
 }

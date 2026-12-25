@@ -1,13 +1,12 @@
-import {
-	createFileRoute,
-	Link,
-	redirect,
-	useRouter,
-} from "@tanstack/react-router";
-import { Lock, Mail, User } from "lucide-react";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { AuthSubmitButton, IconField } from "@/components/auth/auth-page-parts";
-import { AuthPageShell } from "@/components/auth/auth-page-shell";
+import {
+	AuthField,
+	AuthFormSkeleton,
+	AuthLink,
+	AuthSubmit,
+} from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
@@ -75,73 +74,57 @@ function SignUp() {
 	};
 
 	return (
-		<AuthPageShell
-			aside={{
-				heading: "Build a record you can learn from.",
-				description:
-					"Capture trades manually or import your broker history, then trace the decisions behind the result.",
-				steps: ["Capture", "Connect", "Improve"],
-			}}
+		<AuthPage
 			title="Create account"
-			description="Start tracking your trades today."
 			error={flow.error}
-			loading={isPending || !!session}
-			fields={3}
 			footer={
 				<>
-					Already have an account?{" "}
-					<Link to="/sign-in" className="font-medium text-foreground underline">
-						Sign in
-					</Link>
+					Have an account? <AuthLink to="/sign-in">Sign in</AuthLink>
 				</>
 			}
 		>
-			<GoogleAuthSection label="Sign up with Google" flow={flow} />
-
-			<form onSubmit={handleSignUp} className="mt-4">
-				<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
-					<IconField
-						id={nameId}
-						label="Full name"
-						icon={User}
-						type="text"
-						autoComplete="name"
-						placeholder="John Doe"
-						value={name}
-						onChange={setName}
-					/>
-
-					<IconField
-						id={emailId}
-						label="Email"
-						icon={Mail}
-						type="email"
-						autoComplete="email"
-						placeholder="you@example.com"
-						value={email}
-						onChange={setEmail}
-					/>
-
-					<IconField
-						id={passwordId}
-						label="Password"
-						icon={Lock}
-						type="password"
-						autoComplete="new-password"
-						placeholder="••••••••"
-						value={password}
-						onChange={setPassword}
-						minLength={PASSWORD_MIN_LENGTH}
-						hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
-					/>
-
-					<AuthSubmitButton
-						pending={flow.status === AuthStatus.Email}
-						label="Create Account"
-						pendingLabel="Creating account…"
-					/>
-				</fieldset>
-			</form>
-		</AuthPageShell>
+			{isPending || session ? (
+				<AuthFormSkeleton fields={3} />
+			) : (
+				<>
+					<GoogleAuthSection label="Sign up with Google" flow={flow} />
+					<form onSubmit={handleSignUp} className="mt-4">
+						<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
+							<AuthField
+								id={nameId}
+								label="Name"
+								type="text"
+								autoComplete="name"
+								value={name}
+								onChange={setName}
+							/>
+							<AuthField
+								id={emailId}
+								label="Email"
+								type="email"
+								autoComplete="email"
+								value={email}
+								onChange={setEmail}
+							/>
+							<AuthField
+								id={passwordId}
+								label="Password"
+								type="password"
+								autoComplete="new-password"
+								value={password}
+								onChange={setPassword}
+								minLength={PASSWORD_MIN_LENGTH}
+								hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
+							/>
+							<AuthSubmit
+								isPending={flow.status === AuthStatus.Email}
+								label="Create account"
+								pendingLabel="Creating account…"
+							/>
+						</fieldset>
+					</form>
+				</>
+			)}
+		</AuthPage>
 	);
 }

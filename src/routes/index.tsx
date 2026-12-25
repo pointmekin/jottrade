@@ -1,140 +1,65 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Crosshair } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { BrandLink } from "@/components/brand-link";
+import { SampleDay } from "@/components/landing/sample-day";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({ component: Landing });
 
-const sampleTrades = [
+/** Only what the app does today. */
+const PARTS = [
 	{
-		time: "09:42",
-		symbol: "XAUUSD",
-		setup: "Range reclaim",
-		result: "+$184.20",
-		positive: true,
+		title: "Your trades come in",
+		text: "Connect Exness or Binance USDⓈ-M Futures with a read-only key, import an MT4 or MT5 CSV file from Exness, or log a trade by hand.",
 	},
 	{
-		time: "11:06",
-		symbol: "EURUSD",
-		setup: "Failed breakout",
-		result: "-$62.40",
-		positive: false,
+		title: "Your rules speak first",
+		text: "Before you log a trade, you see what it does to your own limits: risk, trades in a day, daily loss. It never blocks you. It asks why.",
 	},
 	{
-		time: "14:18",
-		symbol: "NAS100",
-		setup: "Trend pullback",
-		result: "+$246.80",
-		positive: true,
+		title: "Your habits get a price",
+		text: "Mark a chased entry or a moved stop with one press. Insights adds up what each one cost.",
+	},
+	{
+		title: "Your next promise",
+		text: "Close a day or a week with one thing to do better. The next review asks if you kept it.",
 	},
 ];
 
-function Home() {
+function Landing() {
 	return (
-		<main className="min-h-screen p-4 md:p-6 lg:p-8">
-			<div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[96rem] border border-border md:min-h-[calc(100vh-3rem)] lg:grid-cols-[minmax(0,0.85fr)_minmax(34rem,1.15fr)]">
-				<section className="flex flex-col justify-between border-b border-border p-6 lg:border-b-0 lg:border-r lg:p-10">
-					<div className="flex items-center gap-3">
-						<Crosshair className="size-5" />
-						<span className="text-base font-semibold">JotTrade</span>
-					</div>
-					<div className="py-16 lg:py-8">
-						<h1 className="max-w-3xl text-balance text-[clamp(2.5rem,6vw,5rem)] font-medium leading-[0.95] tracking-[-0.035em]">
-							Know why every trade worked.
+		<div className="mx-auto flex min-h-dvh max-w-[68rem] flex-col px-4 md:px-7">
+			<header className="flex items-center justify-between gap-3 pt-2">
+				<BrandLink />
+				<Button asChild variant="ghost">
+					<Link to="/sign-in">Sign in</Link>
+				</Button>
+			</header>
+			<main className="flex-1 pt-[clamp(3rem,10vh,7rem)] pb-14">
+				<div className="grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+					<div>
+						<h1 className="text-balance text-[clamp(2rem,5.2vw,3.25rem)] font-medium leading-[1.08] tracking-[-0.025em]">
+							The numbers are ink.{" "}
+							<span className="text-pen">Your words are pen.</span>
 						</h1>
-						<p className="mt-8 max-w-lg text-base leading-7 text-muted-foreground">
-							Record or import a trade, then connect the setup, execution,
-							outcome, and lesson in one private workspace.
+						<p className="mt-5 max-w-md text-lg/6 text-muted-foreground">
+							JotTrade is a trading journal. It keeps each result next to what
+							you thought when you took the trade.
 						</p>
-						<div className="mt-8 flex flex-wrap gap-2">
-							<Button asChild size="lg">
-								<Link to="/sign-up">
-									Start a journal <ArrowRight className="size-4" />
-								</Link>
-							</Button>
-							<Button asChild size="lg" variant="outline">
-								<Link to="/sign-in">Sign in</Link>
-							</Button>
-						</div>
+						<Button asChild size="lg" className="mt-7">
+							<Link to="/sign-up">Start a journal</Link>
+						</Button>
 					</div>
-					<p className="border-t border-border pt-3 text-xs text-muted-foreground">
-						Private trading journal
-					</p>
-				</section>
-
-				<section
-					className="relative flex min-h-[42rem] flex-col p-4 md:p-8 lg:p-10"
-					aria-label="Synthetic journal example"
-				>
-					<div className="flex items-center justify-between border-b border-border pb-3">
-						<div>
-							<p className="text-sm font-medium">Tuesday</p>
-							<p className="mt-1 text-xs text-muted-foreground">
-								Synthetic example
-							</p>
-						</div>
-						<Badge variant="secondary">Net +$368.60</Badge>
-					</div>
-					<div className="relative flex flex-1 items-center py-10">
-						<div className="absolute inset-y-10 left-[42%] w-px bg-border" />
-						<div className="w-full">
-							<div className="grid grid-cols-[42%_1fr] items-center">
-								<p className="pr-6 text-right text-xs text-muted-foreground">
-									08:00 / OPEN
-								</p>
-								<div className="border-t border-border pl-6">
-									<p className="-mt-3 inline-block bg-card px-2 text-lg font-medium">
-										$10,000.00
-									</p>
-								</div>
-							</div>
-							<div className="my-14 grid grid-cols-[42%_1fr] items-center">
-								<div className="pr-6 text-right">
-									<p className="text-sm font-medium">Range reclaim</p>
-									<p className="text-xs text-muted-foreground">XAUUSD / LONG</p>
-								</div>
-								<div className="relative border-t border-border pl-6">
-									<span className="absolute -left-1.5 -top-1.5 size-3 border-2 border-foreground bg-background" />
-									<p className="-mt-3 inline-block bg-card px-2 text-2xl font-medium text-success">
-										+$184.20
-									</p>
-								</div>
-							</div>
-							<div className="grid grid-cols-[42%_1fr] items-center">
-								<p className="pr-6 text-right text-xs text-muted-foreground">
-									16:00 / CLOSE
-								</p>
-								<div className="border-t border-border pl-6">
-									<p className="-mt-3 inline-block bg-card px-2 text-lg font-medium">
-										$10,368.60
-									</p>
-								</div>
-							</div>
-						</div>
-					</div>
-					<div className="border-t border-border">
-						{sampleTrades.map((trade) => (
-							<div
-								key={trade.time}
-								className="grid grid-cols-[4rem_1fr_auto] items-center gap-3 border-b border-border py-3 text-xs"
-							>
-								<span className="text-muted-foreground">{trade.time}</span>
-								<span>
-									<strong>{trade.symbol}</strong>
-									<span className="ml-2 text-muted-foreground">
-										{trade.setup}
-									</span>
-								</span>
-								<span
-									className={`font-medium ${trade.positive ? "text-success" : "text-destructive"}`}
-								>
-									{trade.result}
-								</span>
-							</div>
-						))}
-					</div>
-				</section>
-			</div>
-		</main>
+					<SampleDay />
+				</div>
+				<div className="mt-20 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+					{PARTS.map(({ title, text }) => (
+						<section key={title}>
+							<h2 className="text-base font-medium">{title}</h2>
+							<p className="mt-1 text-base text-muted-foreground">{text}</p>
+						</section>
+					))}
+				</div>
+			</main>
+		</div>
 	);
 }

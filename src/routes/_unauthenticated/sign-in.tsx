@@ -1,13 +1,19 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { Lock, Mail } from "lucide-react";
+import { createFileRoute, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { AuthSubmitButton, IconField } from "@/components/auth/auth-page-parts";
-import { AuthPageShell } from "@/components/auth/auth-page-shell";
+import {
+	AuthField,
+	AuthFormSkeleton,
+	AuthLink,
+	AuthSubmit,
+} from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
+import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/sign-in")({
+	validateSearch: returnSearchSchema,
 	component: SignIn,
 });
 
@@ -16,6 +22,7 @@ const SIGN_IN_FAILED = "Couldn't sign in. Try again.";
 function SignIn() {
 	const { data: session, isPending } = authClient.useSession();
 	const router = useRouter();
+	const { next } = useSearch({ from: "/_unauthenticated/sign-in" });
 	const emailId = useId();
 	const passwordId = useId();
 	const flow = useAuthStatus();
@@ -25,9 +32,9 @@ function SignIn() {
 
 	useEffect(() => {
 		if (session && !isPending) {
-			router.navigate({ to: "/home" });
+			router.navigate({ href: next ?? SIGNED_IN_HOME });
 		}
-	}, [session, isPending, router]);
+	}, [session, isPending, router, next]);
 
 	const handleSignIn = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -41,9 +48,9 @@ function SignIn() {
 				},
 				{
 					onSuccess: (ctx) => {
-						router.navigate({
-							to: ctx.data?.twoFactorRedirect ? "/two-factor" : "/home",
-						});
+						if (ctx.data?.twoFactorRedirect)
+							router.navigate({ to: "/two-factor", search: { next } });
+						else router.navigate({ href: next ?? SIGNED_IN_HOME });
 					},
 					onError: (ctx) => {
 						flow.fail(ctx.error.message || SIGN_IN_FAILED);
@@ -56,68 +63,54 @@ function SignIn() {
 	};
 
 	return (
-		<AuthPageShell
-			aside={{
-				heading: "Review the decision, not only the result.",
-				description:
-					"Your setups, executions, outcomes, and notes stay aligned in one private trading record.",
-				steps: ["Setup", "Execution", "Review"],
-			}}
-			title="Welcome back"
-			description="Sign in to continue to your journal."
+		<AuthPage
+			title="Sign in"
 			error={flow.error}
-			loading={isPending || !!session}
-			fields={2}
 			footer={
 				<>
-					Don't have an account?{" "}
-					<Link to="/sign-up" className="font-medium text-foreground underline">
-						Sign up
-					</Link>
+					No account yet? <AuthLink to="/sign-up">Create one</AuthLink>
 				</>
 			}
 		>
-			<GoogleAuthSection label="Sign in with Google" flow={flow} />
-
-			<form onSubmit={handleSignIn} className="mt-4">
-				<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
-					<IconField
-						id={emailId}
-						label="Email"
-						icon={Mail}
-						type="email"
-						autoComplete="email"
-						placeholder="you@example.com"
-						value={email}
-						onChange={setEmail}
+			{isPending || session ? (
+				<AuthFormSkeleton fields={2} />
+			) : (
+				<>
+					<GoogleAuthSection
+						label="Sign in with Google"
+						flow={flow}
+						next={next}
 					/>
-
-					<IconField
-						id={passwordId}
-						label="Password"
-						icon={Lock}
-						type="password"
-						autoComplete="current-password"
-						placeholder="••••••••"
-						value={password}
-						onChange={setPassword}
-						labelAction={
-							<Link
-								to="/forgot-password"
-								className="text-xs font-medium text-foreground underline"
-							>
-								Forgot password?
-							</Link>
-						}
-					/>
-
-					<AuthSubmitButton
-						pending={flow.status === AuthStatus.Email}
-						label="Sign In"
-						pendingLabel="Signing in…"
-					/>
-				</fieldset>
-			</form>
-		</AuthPageShell>
+					<form onSubmit={handleSignIn} className="mt-4">
+						<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
+							<AuthField
+								id={emailId}
+								label="Email"
+								type="email"
+								autoComplete="email"
+								value={email}
+								onChange={setEmail}
+							/>
+							<AuthField
+								id={passwordId}
+								label="Password"
+								type="password"
+								autoComplete="current-password"
+								value={password}
+								onChange={setPassword}
+								labelAction={
+									<AuthLink to="/forgot-password">Forgot password?</AuthLink>
+								}
+							/>
+							<AuthSubmit
+								isPending={flow.status === AuthStatus.Email}
+								label="Sign in"
+								pendingLabel="Signing in…"
+							/>
+						</fieldset>
+					</form>
+				</>
+			)}
+		</AuthPage>
 	);
 }

@@ -5,9 +5,7 @@ import { expect, open, SeedUser, signIn, test } from "./support";
 test("startup and navigation baseline", async ({ page }, testInfo) => {
 	const start = performance.now();
 	await open(page, "/sign-in");
-	await expect(
-		page.getByRole("heading", { name: "Welcome back" }),
-	).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 	const signInReady = performance.now() - start;
 	const navigation = await page.evaluate(() => {
 		const [entry] = performance.getEntriesByType(
