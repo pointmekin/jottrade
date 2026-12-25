@@ -193,7 +193,8 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 					eq(trades.portfolioId, mine),
 					eq(trades.status, TradeStatus.Closed),
 				),
-			);
+			)
+			.orderBy(asc(trades.id));
 		expect(await count(mine)).toBe(closed.length);
 		expect((await queue(mine, true)).total).toBe(
 			EDGE_TRADES.length - closed.length,
