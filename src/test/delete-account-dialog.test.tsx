@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
@@ -14,6 +20,11 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/server/portfolioActions", () => ({
 	deleteAccount: vi.fn(),
+}));
+
+// The real client asks a server for the session, and its answer comes after the test ends.
+vi.mock("@/lib/auth-client", () => ({
+	authClient: { useSession: () => ({ data: null }) },
 }));
 
 vi.mock("@/hooks/use-accounts", () => ({
@@ -76,6 +87,7 @@ function typeConfirmation(value: string) {
 }
 
 afterEach(() => {
+	cleanup();
 	vi.clearAllMocks();
 	state.activeAccountId = 1;
 });

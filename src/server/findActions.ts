@@ -25,6 +25,7 @@ import {
 	findContext,
 	findTradesSchema,
 	findWords,
+	symbolTexts,
 } from "@/lib/find-trades";
 import { TradeStatus } from "@/lib/trade";
 import { calculateRealizedR } from "@/lib/trade-risk";
@@ -33,6 +34,13 @@ import { authMiddleware } from "./auth-middleware";
 const isOpen = eq(trades.status, TradeStatus.Open);
 /** Also true for a trade with no status. */
 const isNotOpen = sql`${trades.status} is distinct from ${TradeStatus.Open}`;
+
+const symbolHas = (text: string) =>
+	or(
+		...symbolTexts(text).map((part) =>
+			ilike(trades.symbol, containsPattern(part)),
+		),
+	);
 
 function matchRows(
 	userId: string,
@@ -77,7 +85,7 @@ export const findTrades = createServerFn({ method: "GET" })
 		const matches = and(
 			...words.map((word) =>
 				or(
-					ilike(trades.symbol, containsPattern(word)),
+					symbolHas(word),
 					ilike(strategies.name, containsPattern(word)),
 					ilike(trades.notes, containsPattern(word)),
 				),
@@ -91,10 +99,7 @@ export const findTrades = createServerFn({ method: "GET" })
 				.select({ symbol: trades.symbol, count: total })
 				.from(trades)
 				.where(
-					and(
-						tradeConditions(userId, { portfolioId }),
-						ilike(trades.symbol, containsPattern(data.text)),
-					),
+					and(tradeConditions(userId, { portfolioId }), symbolHas(data.text)),
 				)
 				.groupBy(trades.symbol)
 				.orderBy(
