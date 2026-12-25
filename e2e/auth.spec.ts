@@ -54,13 +54,39 @@ test("sign-in returns to the page that the visitor asked for", async ({
 	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
 });
 
-for (const next of [
+const OUTSIDE = [
 	"https://example.com/",
 	"//example.com",
 	"/\\example.com",
 	"/\t/example.com",
+	"%2F%2Fexample.com",
+	"/%2Fexample.com",
+	"/%5Cexample.com",
 	"javascript:alert(1)",
-])
+];
+
+test("Google gets the asked page, and Home for an address outside the app", async ({
+	page,
+	baseURL,
+}) => {
+	const { origin } = new URL(baseURL ?? "");
+	const asked: string[] = [];
+	await page.route("**/api/auth/sign-in/social", async (route) => {
+		asked.push(route.request().postDataJSON().callbackURL);
+		await route.fulfill({ status: 500, json: { message: "No Google here" } });
+	});
+	for (const next of ["/trades?symbol=AAPL", ...OUTSIDE]) {
+		await open(page, `/sign-in?next=${encodeURIComponent(next)}`);
+		await page.getByRole("button", { name: "Sign in with Google" }).click();
+		await expect(page.getByText("No Google here")).toBeVisible();
+	}
+	expect(asked).toEqual([
+		`${origin}/trades?symbol=AAPL`,
+		...OUTSIDE.map(() => "/home"),
+	]);
+});
+
+for (const next of OUTSIDE)
 	test(`sign-in with next=${JSON.stringify(next)} opens Home`, async ({
 		page,
 		baseURL,

@@ -33,16 +33,25 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 		page.getByText("Two-factor authentication is on."),
 	).toBeVisible();
 
-	await page.context().clearCookies();
-	await open(page, "/sign-in");
-	await page.getByLabel("Email").fill(email);
-	await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-	await page.getByRole("button", { name: "Sign in", exact: true }).click();
-	await expect(page).toHaveURL(/\/two-factor$/);
-	await page.getByRole("button", { name: "Use a recovery code" }).click();
-	await page.getByLabel("Recovery code").fill(codes[0]);
-	await page.getByRole("button", { name: "Verify" }).click();
+	const signInWithCode = async (next: string, code: string) => {
+		await page.context().clearCookies();
+		await open(page, `/sign-in?next=${encodeURIComponent(next)}`);
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+		await page.getByRole("button", { name: "Sign in", exact: true }).click();
+		await expect(
+			page.getByRole("heading", { name: "Two-factor authentication" }),
+		).toBeVisible();
+		// The address of the code step can be changed too.
+		await open(page, `/two-factor?next=${encodeURIComponent(next)}`);
+		await page.getByRole("button", { name: "Use a recovery code" }).click();
+		await page.getByLabel("Recovery code").fill(code);
+		await page.getByRole("button", { name: "Verify" }).click();
+	};
+	await signInWithCode("//example.com", codes[0]);
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+	await signInWithCode("/calendar", codes[1]);
+	await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
 
 	await open(page, "/settings/security");
 	await page.getByLabel("Confirm with your password").fill(PASSWORD);

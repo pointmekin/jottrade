@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { faviconSvg, MARK_COLORS } from "@/lib/brand-mark";
+import { MARK_COLORS, tabIconSvg } from "@/lib/brand-mark";
 
 const css = readFileSync("src/styles.css", "utf8");
 const [light, dark] = [":root {", ".dark {"].map((selector) => {
@@ -20,5 +20,7 @@ it("draws the icons in the colours of the themes", () => {
 });
 
 it("has a tab icon that follows its source (run `npm run icons` after a change)", () => {
-	expect(readFileSync("public/icons/icon.svg", "utf8")).toBe(faviconSvg());
+	expect(readFileSync("public/icons/icon.svg", "utf8")).toBe(
+		`${tabIconSvg()}\n`,
+	);
 });
