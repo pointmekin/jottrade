@@ -4,7 +4,7 @@ This file defines each performance metric in JotTrade. The code is in `src/lib/a
 
 ## Scope
 
-- **Account.** Every metric reads one account (portfolio). Home and Insights use the active account.
+- **Account.** Every metric reads the active account (portfolio), or several accounts together. See "All accounts".
 - **Period.** Home and Insights read the selected period. A trade belongs to the period of its exit time. A closed trade without an exit time uses its entry time.
 - **Scope date.** The journal, the trade CSV, the dashboard and the calendar use one period rule: a `CLOSED` trade by its exit time (its entry time without an exit time), and every other trade by its entry time, also when it has a stale exit time. Under a trade attribute filter, trade metrics read only the matching trades and leave out adjustments; balance metrics stay account-wide.
 - **Period strip.** The bars come from the calendar rules (`groupTradesByDay`), so a partial exit counts on its own day. For the same days, account and filters, the bars add up to Net P&L. One exception: without a trade attribute filter, Net P&L on Home also has the broker adjustments. They are not trades, so the calendar and the strip leave them out. The menu of the strip names the scope date rule.
@@ -25,6 +25,21 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 - **Dates next to a time** ("Mar 11, 01:00") are the date on the calendar. They use the time zone of the page. Forms read a date and a time on the clock of the device, and a hint says so when the page shows another zone. "Edit facts" of a trade is the exception: its fields are in UTC and say so. A date alone, as in a heading, is the trading day.
 - **Daylight saving time.** A trading day can have 23 or 25 hours. When the clock skips the end hour, the day ends at the moment of the skip. When the hour comes twice, the day ends at the first one. No day is dropped or repeated.
 - **Totals.** The setting moves trades between days. The total of all time does not change. The total of a shorter period can change at its first and its last day.
+
+## All accounts
+
+"All accounts" in the account menu adds accounts together (issue #146). Each page names the accounts that count, and the ones that do not.
+
+- **Which accounts count.** The accounts of one currency. JotTrade does not convert money, so it never adds two currencies. Demo accounts count only with "Include demo accounts". An account in another currency is left out and named with its currency.
+- **Sums.** Net P&L, trades, wins, losses, days, deposits, the balance, the floating result, "Today" and the bars of the strip are the sums of the counted accounts, with the same filters.
+- **Trading day.** A trade counts on the trading day of its own account. So each day, week and period is the sum of the same day, week and period of the accounts. The presets ("Last 7 days") end on the latest "today" of the accounts. The week starts on the day that all accounts share, else on Monday.
+- **Rates.** Win rate, profit factor, payoff, average trade, average R and hold time come from all trades together. They are not the average of the accounts.
+- **Lines.** On each day, the line is the sum of what every account has at the end of its own day.
+- **Deepest drop and max drawdown** are the largest fall of the added line, in money. This is not the sum of the drops of the accounts: one account can gain while another one loses. There is no percent.
+- **Not shown.** "Sizing after a loss" and the usual risk compare amounts of money, so the mix of a large and a small account would decide them. Sharpe and the drawdown percent divide by a balance. For accounts with different or missing deposits, that number has no clear meaning. The page says to choose one account.
+- **R** stays the result of a trade ÷ its own original risk, so it is the same with one account and with all.
+- **Habits** ("after a loss", the order in a day, the wait) compare a trade with the trades of its own account.
+- **Limits and rules** belong to one account and are never added. Home names an account that reached a limit, or that has 25% or less of a limit left.
 
 ## Trade outcomes
 

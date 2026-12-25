@@ -124,15 +124,7 @@ export function sizingAfterLoss(
 	closed: SizingTrade[],
 	currency: string,
 ): SizingFinding {
-	return compareSizing(tradesAfterLoss(history), closed, currency);
-}
-
-/** For several accounts, the ids come from each account on its own. */
-export function compareSizing(
-	afterLossIds: Set<number>,
-	closed: SizingTrade[],
-	currency: string,
-): SizingFinding {
+	const afterLossIds = tradesAfterLoss(history);
 	const afterLoss = riskCohort(
 		closed.filter((t) => afterLossIds.has(t.id)),
 		currency,
