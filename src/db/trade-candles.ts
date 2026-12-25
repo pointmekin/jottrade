@@ -125,10 +125,13 @@ export async function takeCandleSlot(connectionId: number) {
 	};
 }
 
+/** A longer rest that another chart set stays. */
 export const restCandleSource = (connectionId: number, ms: number) =>
 	db
 		.update(brokerConnections)
-		.set({ candlesAfter: new Date(Date.now() + ms) })
+		.set({
+			candlesAfter: sql`greatest(${brokerConnections.candlesAfter}, ${new Date(Date.now() + ms).toISOString()}::timestamptz)`,
+		})
 		.where(eq(brokerConnections.id, connectionId));
 
 /** Takes the only read of this trade. Null when another visit reads it, or has just done so. */

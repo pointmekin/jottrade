@@ -166,6 +166,14 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 			.set({ candlesAfter: null })
 			.where(orm.eq(schema.brokerConnections.id, connectionId));
 
+	async function restEnd(connectionId: number) {
+		const [{ candlesAfter }] = await db
+			.select()
+			.from(schema.brokerConnections)
+			.where(orm.eq(schema.brokerConnections.id, connectionId));
+		return candlesAfter?.getTime();
+	}
+
 	it("refuses the trade of another user before it reads a price", async () => {
 		const { trades } = await connect();
 		session.userId = await newUser();
@@ -274,13 +282,21 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		expect((await readChart(short.id)).price).toBe(CandlePrice.Ask);
 	});
 
-	it("lets the source rest after a failure, then reads again", async () => {
+	it("lets the source rest after a failure, and other charts wait for it", async () => {
 		const { trades, connectionId } = await connect();
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
 		account.candleFailure = { status: 503, name: "INTERNAL" };
 		expect(await read(trades[0].id)).toEqual({ status: CandleStatus.Failed });
 		const sent = requests().length;
-		expect((await read(trades[0].id)).status).toBe(CandleStatus.Failed);
+		expect((await read(trades[2].id)).status).toBe(CandleStatus.Waiting);
 		expect(requests()).toHaveLength(sent);
+		expect(log.mock.calls).toEqual([
+			[
+				`Candle read failed: EXNESS connection ${connectionId}, 3-minute candles`,
+				"/v1/market-data/accounts/:id/candles: HTTP 503 INTERNAL",
+			],
+		]);
+		log.mockRestore();
 		account.candleFailure = undefined;
 		await endRest(connectionId);
 		expect((await read(trades[0].id)).status).toBe(CandleStatus.Ready);
@@ -290,16 +306,29 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		const { trades, connectionId } = await connect();
 		account.candleFailure = { status: 429, name: "REQUEST_RATE_LIMIT" };
 		expect((await read(trades[0].id)).status).toBe(CandleStatus.Failed);
-		const [{ candlesAfter }] = await db
-			.select()
-			.from(schema.brokerConnections)
-			.where(orm.eq(schema.brokerConnections.id, connectionId));
-		expect(candlesAfter?.getTime()).toBeGreaterThan(Date.now() + 50_000);
+		expect(await restEnd(connectionId)).toBeGreaterThan(Date.now() + 50_000);
 		account.candleFailure = undefined;
 		expect((await read(trades[0].id)).status).toBe(CandleStatus.Failed);
 		expect(await broker.syncBroker({ data: { connectionId } })).toMatchObject({
 			error: null,
 		});
+	});
+
+	it("keeps the rest after a rate limit when a read that started before it fails", async () => {
+		const { trades, connectionId } = await connect();
+		account.candleFailure = { status: 503, name: "INTERNAL" };
+		account.candleDelayMs = 2000;
+		const slowRead = read(trades[0].id);
+		await vi.waitUntil(
+			() => requests().some((url) => url.pathname.endsWith("/candles")),
+			4000,
+		);
+		account.candleFailure = { status: 429, name: "REQUEST_RATE_LIMIT" };
+		account.candleDelayMs = 0;
+		await endRest(connectionId);
+		await read(trades[2].id);
+		await slowRead;
+		expect(await restEnd(connectionId)).toBeGreaterThan(Date.now() + 50_000);
 	});
 
 	it("shows the old candles when a new read fails", async () => {

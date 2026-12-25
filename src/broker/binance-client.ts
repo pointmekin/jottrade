@@ -10,7 +10,12 @@ import {
 	incomeSchema,
 	positionsSchema,
 } from "./binance-schema";
-import { BrokerError, BrokerErrorCause, wait } from "./broker-error";
+import {
+	BrokerError,
+	BrokerErrorCause,
+	noAnswerReason,
+	wait,
+} from "./broker-error";
 import type { BrokerKey } from "./credentials";
 import type { HistoryRange } from "./exness-client";
 
@@ -232,8 +237,8 @@ export async function readBinanceCandles(
 		headers: { "User-Agent": "JotTrade/1.0" },
 		redirect: "error",
 		signal: AbortSignal.timeout(CANDLE_TIMEOUT_MS),
-	}).catch(() => {
-		throw new BrokerError(UNAVAILABLE);
+	}).catch((error: unknown) => {
+		throw new BrokerError(UNAVAILABLE).withDetail(noAnswerReason(error));
 	});
 	const weight = Number(response.headers.get("x-mbx-used-weight-1m"));
 	const isLimited = response.status === 429 || response.status === 418;
@@ -248,7 +253,9 @@ export async function readBinanceCandles(
 				false,
 				BrokerErrorCause.NoData,
 			);
-		throw toError(response.status, code);
+		throw toError(response.status, code).withDetail(
+			`HTTP ${response.status}, code ${code ?? "none"}`,
+		);
 	}
 	const parsed = candleHistorySchema.safeParse(body);
 	if (!parsed.success)

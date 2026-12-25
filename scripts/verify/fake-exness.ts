@@ -47,6 +47,8 @@ export type FakeAccount = {
 	paths: Record<string, { bid: PricePath; spread: number }>;
 	/** Set to wait this long before each candle answer. */
 	candleDelayMs?: number;
+	/** Set to wait this long before each other answer. */
+	answerDelayMs?: number;
 	/** Set to answer only the candle requests with this Exness error. */
 	candleFailure?: { status: number; name: string };
 	/** Set to answer only the contract requests with this Exness error. */
@@ -287,14 +289,16 @@ function answer(account: FakeAccount, url: URL) {
 /** A local Exness Trader API. It reads `account` on each request, so a test can change it. */
 export async function startFakeExness(account: FakeAccount, port = 0) {
 	const server = createServer((request, response) => {
-		const isSlow = account.candleDelayMs && request.url?.includes("/candles");
+		const delayMs = request.url?.includes("/candles")
+			? account.candleDelayMs
+			: account.answerDelayMs;
 		const send = (status: number, body: object) =>
 			setTimeout(
 				() =>
 					response
 						.writeHead(status, { "content-type": "application/json" })
 						.end(JSON.stringify(body)),
-				isSlow ? account.candleDelayMs : 0,
+				delayMs ?? 0,
 			);
 		try {
 			checkSignature(request);
