@@ -4,7 +4,7 @@ import { z } from "zod";
 export const SIGNED_IN_HOME = "/home";
 
 /** Any origin does: only a path inside the app keeps it. */
-const APP = "http://app.invalid";
+const APP = "https://app.invalid";
 
 /** They would send a signed-in visitor away again, or they are not a page. */
 const NOT_A_RETURN =

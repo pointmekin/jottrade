@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
 	expect,
 	fillOpened,
@@ -35,6 +36,41 @@ test("sign in with email keeps the session after a reload", async ({
 		page.getByRole("menuitem", { name: `Profile ${SeedUser.Alice}` }),
 	).toBeVisible();
 });
+
+async function signInWithForm(page: Page) {
+	await page.getByLabel("Email").fill(SeedUser.Alice);
+	await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+test("sign-in returns to the page that the visitor asked for", async ({
+	page,
+}) => {
+	await open(page, "/trades?period=all&symbol=AAPL");
+	await expect(page).toHaveURL(/\/sign-in\?next=/);
+	await signInWithForm(page);
+
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
+});
+
+for (const next of [
+	"https://example.com/",
+	"//example.com",
+	"/\\example.com",
+	"/\t/example.com",
+	"javascript:alert(1)",
+])
+	test(`sign-in with next=${JSON.stringify(next)} opens Home`, async ({
+		page,
+		baseURL,
+	}) => {
+		await open(page, `/sign-in?next=${encodeURIComponent(next)}`);
+		await signInWithForm(page);
+
+		await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+		expect(new URL(page.url()).origin).toBe(new URL(baseURL ?? "").origin);
+	});
 
 test("a wrong password shows an error and does not sign in", async ({
 	page,

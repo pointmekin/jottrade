@@ -13,7 +13,8 @@ import {
 /** Holds the arrows, and each other way to another page, while the form has changes. */
 export function UnsavedFactsDialog({ isUnsaved }: { isUnsaved: boolean }) {
 	const blocker = useBlocker({
-		shouldBlockFn: () => isUnsaved,
+		// The session is over after a sign-out, so there is nothing left to save.
+		shouldBlockFn: ({ next }) => isUnsaved && next.pathname !== "/sign-in",
 		enableBeforeUnload: isUnsaved,
 		withResolver: true,
 	});

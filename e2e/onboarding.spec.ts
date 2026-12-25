@@ -33,3 +33,20 @@ test("a new user sets up the account from the checklist and keeps the progress",
 	await page.reload();
 	await expect(checklist).toContainText("1 of 4 steps done");
 });
+
+test("a new user opens Log trade from the empty Trades page more than once", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Nora);
+	await open(page, "/trades");
+	const first = page.getByRole("link", { name: "Log a trade" });
+	const panel = page.getByRole("dialog", { name: "Log trade" });
+	const openAndCancel = async () => {
+		await first.click();
+		await expect(panel).toBeVisible();
+		await panel.getByRole("button", { name: "Cancel" }).click();
+		await expect(panel).toBeHidden();
+	};
+	await openAndCancel();
+	await openAndCancel();
+});

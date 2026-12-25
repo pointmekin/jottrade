@@ -61,9 +61,9 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	const facts = page.getByLabel("Trade facts");
 	await expect(facts).toContainText(STRATEGY);
 	await page.getByRole("button", { name: "Edit facts" }).click();
-	await expect(
-		page.getByRole("combobox", { name: "Strategy" }),
-	).toHaveText(STRATEGY);
+	await expect(page.getByRole("combobox", { name: "Strategy" })).toHaveText(
+		STRATEGY,
+	);
 	const exitPrice = page.getByRole("textbox", { name: "Exit price" });
 	await exitPrice.fill("115");
 	await page.getByRole("button", { name: "Save Changes" }).click();
@@ -217,6 +217,30 @@ test("the arrows of a trade walk the filtered, sorted list, and Back returns to 
 	await arrows.getByRole("button", { name: "Previous trade" }).click();
 	await expect(arrows).toContainText("50 of 55");
 	expect(new URL(page.url()).pathname).toBe(new URL(fiftieth).pathname);
+});
+
+test("the arrows ask before they drop unsaved facts", async ({ page }) => {
+	await signIn(page, SeedUser.Sam);
+	await open(page, "/trades?period=all&sort=symbol&dir=asc&page=1");
+	await openTradePage(page, tradeLinks(page).first());
+	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
+	const next = arrows.getByRole("button", { name: "Next trade" });
+	await expect(arrows).toContainText("1 of 55");
+	await page.getByRole("button", { name: "Edit facts" }).click();
+	const fees = page.getByRole("textbox", { name: "Fees" });
+	await fees.fill("12.34");
+
+	const question = page.getByRole("alertdialog", {
+		name: "Leave without saving?",
+	});
+	await next.click();
+	await question.getByRole("button", { name: "Keep editing" }).click();
+	await expect(fees).toHaveValue("12.34");
+	await expect(arrows).toContainText("1 of 55");
+
+	await next.click();
+	await question.getByRole("button", { name: "Leave without saving" }).click();
+	await expect(arrows).toContainText("2 of 55");
 });
 
 test("All time stays All time after an old trade, and the trade page adds no period of its own", async ({
