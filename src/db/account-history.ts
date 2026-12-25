@@ -158,9 +158,14 @@ export async function loadAccounts<T extends AccountFilter>(
 const byId = (rows: { id: number; notes: string | null }[]) =>
 	new Map(rows.map(({ id, notes }) => [id, notes]));
 
+// PostgreSQL keeps microseconds and a `Date` does not. So in SQL, a close in the
+// last millisecond of the period can be after `dateTo`.
+const afterLastMillisecond = (dateTo: string) =>
+	new Date(Date.parse(dateTo) + 1).toISOString();
+
 /**
- * The notes of the accounts from the start of the period on, by trade. It
- * ignores the other filters, so the caller looks up its own trades.
+ * The notes of the accounts in the period, by trade. It ignores the other
+ * filters, so the caller looks up its own trades.
  */
 export async function loadPeriodNotes(
 	userId: string,
@@ -173,8 +178,12 @@ export async function loadPeriodNotes(
 			.where(
 				and(
 					isNotNull(trades.notes),
-					inAnyAccount(accounts, ({ portfolioId, dateFrom }) =>
-						tradeConditions(userId, { portfolioId, dateFrom }),
+					inAnyAccount(accounts, ({ portfolioId, dateFrom, dateTo }) =>
+						tradeConditions(userId, {
+							portfolioId,
+							dateFrom,
+							dateTo: dateTo && afterLastMillisecond(dateTo),
+						}),
 					),
 				),
 			),

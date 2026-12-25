@@ -60,6 +60,19 @@ describe("the trades that the statistics read", () => {
 		expect(tradeReads().map(columnsOf)).toEqual(expected);
 	});
 
+	it("reads only the notes of the period", async () => {
+		await getHomeTrades({
+			data: {
+				portfolioId: 1,
+				dateFrom: "2026-03-01T00:00:00.000Z",
+				dateTo: "2026-03-31T23:59:59.999Z",
+			},
+		});
+		const notes = tradeReads().find((sql) => sql.includes('"notes"'));
+		expect(notes).toContain(" >= $");
+		expect(notes).toContain(" <= $");
+	});
+
 	it("reads the plan checks of one strategy apart from the history", async () => {
 		await getStrategyPerformance({ data: { portfolioId: 1, strategyId: 2 } });
 		const reads = tradeReads().map(columnsOf);

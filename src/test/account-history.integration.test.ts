@@ -124,5 +124,10 @@ describe.skipIf(!verifyUrl)("the narrow history of an account", () => {
 		const dateFrom = rows[8].exitDate?.toISOString();
 		const later = await getHomeTrades({ data: { ...scope(), dateFrom } });
 		expect(later.days).toEqual(home.days.slice(8));
+		const dateTo = rows[20].exitDate?.toISOString();
+		const between = await getHomeTrades({
+			data: { ...scope(), dateFrom, dateTo },
+		});
+		expect(between.days).toEqual(home.days.slice(8, 21));
 	});
 });
