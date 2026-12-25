@@ -77,6 +77,32 @@ test("a note stays after the next trade, the way back and a reload", async ({
 	await expect(table).toContainText("Chased. Waited for the second retest.");
 });
 
+test("a saved note shows on other pages, and the facts still save after it", async ({
+	page,
+}) => {
+	await startWithTrades(page);
+	const panel = tradePanel(page);
+	const note = page.getByRole("textbox", { name: "Your note" });
+	await tradeLinks(page).first().click();
+	await note.fill("Zebra retest.");
+	await expect(panel.getByText("Saved", { exact: true })).toBeVisible();
+
+	await panel.getByRole("link", { name: "Open trade" }).click();
+	await expect(note).toHaveValue("Zebra retest.");
+	await note.fill("Zebra retest, second try.");
+	await note.blur();
+	await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Edit facts" }).click();
+	const facts = page.getByRole("form", { name: "Edit facts" });
+	await facts.getByRole("button", { name: "Save" }).click();
+	await expect(facts).toBeHidden();
+
+	await page.keyboard.press("ControlOrMeta+k");
+	const find = page.getByRole("dialog", { name: "Find or ask" });
+	await find.getByRole("combobox").fill("zebra");
+	await expect(find).toContainText("Zebra retest, second try.");
+});
+
 test("an edit on another device gives the same choice as on the trade page", async ({
 	page,
 	browser,
