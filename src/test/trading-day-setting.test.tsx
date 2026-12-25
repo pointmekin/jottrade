@@ -131,7 +131,7 @@ describe("the setting of the end of the day", () => {
 		expect(note()).toBeNull();
 	});
 
-	it("does not send an hour that the trader did not change", async () => {
+	it("does not send a day that the trader did not change, and sends its two parts together", async () => {
 		renderForm({ dayEndsAt: 5 });
 		fireEvent.change(screen.getByLabelText("Week starts on"), {
 			target: { value: "0" },
@@ -139,11 +139,20 @@ describe("the setting of the end of the day", () => {
 		fireEvent.click(save());
 		await waitFor(() =>
 			expect(mocks.updateReviewPreferences).toHaveBeenCalledWith({
+				data: { portfolioId: 1, weekStartsOn: 0 },
+			}),
+		);
+		fireEvent.change(screen.getByLabelText("IANA timezone"), {
+			target: { value: OTHER_ZONE },
+		});
+		fireEvent.click(save());
+		await waitFor(() =>
+			expect(mocks.updateReviewPreferences).toHaveBeenLastCalledWith({
 				data: {
 					portfolioId: 1,
-					timezone: device,
 					weekStartsOn: 0,
-					dayEndsAt: undefined,
+					timezone: OTHER_ZONE,
+					dayEndsAt: 5,
 				},
 			}),
 		);

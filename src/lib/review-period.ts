@@ -19,7 +19,11 @@ export const reviewScopeSchema = z.object({
 });
 export const reviewPreferencesSchema = z.object({
 	portfolioId: z.number().int().positive(),
-	timezone: z.string().refine(isNamedTimeZone, "Invalid IANA timezone"),
+	/** A page that did not change the day leaves out the time zone and the hour. */
+	timezone: z
+		.string()
+		.refine(isNamedTimeZone, "Invalid IANA timezone")
+		.optional(),
 	weekStartsOn: z.union([z.literal(0), z.literal(1)]),
 	/** A page from before the setting does not send it, and that must not clear it. */
 	dayEndsAt: dayEndsAtSchema.optional(),

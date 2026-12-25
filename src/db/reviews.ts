@@ -180,6 +180,23 @@ export async function loadReviewSources(
 		results: summarizeReview(tradeSnapshots, flowSnapshots),
 	};
 }
+/**
+ * Only the fills that the draft had: a position can have others on other days.
+ * After two changes of the day, a draft can have a fill from the day between
+ * them, which is not stored. Then 12:00 and 11:00, the first and the last end
+ * of a day, find each fill that some end of the day puts in the review.
+ */
+function fillsOfDraft(
+	trade: Parameters<typeof reviewFills>[0],
+	fills: Parameters<typeof reviewFills>[1],
+	before: ReviewWindow,
+) {
+	const own = reviewFills(trade, fills, before);
+	if (own.length) return own;
+	return [12, 11].flatMap((dayEndsAtSnapshot) =>
+		reviewFills(trade, fills, { ...before, dayEndsAtSnapshot }),
+	);
+}
 /** The days on which the trades of a draft count now, when these days are not in the review. */
 async function daysOfTrades(
 	userId: string,
@@ -204,9 +221,8 @@ async function daysOfTrades(
 	const days = new Map<string, number>();
 	for (const row of rows) {
 		const fills = allFills.get(row.id);
-		// Only the fills that the draft had: a position can have others on other days.
 		const own = fills
-			? reviewFills(row, fills, before).map(({ executedAt }) =>
+			? fillsOfDraft(row, fills, before).map(({ executedAt }) =>
 					tradingDay(new Date(executedAt), clock),
 				)
 			: [tradeDay(row, clock)];

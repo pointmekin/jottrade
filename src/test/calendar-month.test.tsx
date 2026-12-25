@@ -89,6 +89,7 @@ const ruleBreaks: RuleBreaks = {
 	"2026-09-10": [
 		{
 			version: 1,
+			dayKey: "2026-09-10",
 			kind: RiskRuleKind.DailyTradeCount,
 			limit: 1,
 			actual: 2,
@@ -96,6 +97,7 @@ const ruleBreaks: RuleBreaks = {
 		},
 		{
 			version: 1,
+			dayKey: "2026-09-10",
 			kind: RiskRuleKind.Cooldown,
 			limit: 30,
 			actual: 1,

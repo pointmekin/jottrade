@@ -357,6 +357,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 					limit: 100,
 					actual: 120,
 					version: 1000,
+					dayKey: "2026-08-05",
 					tradeId: null,
 				},
 			];
