@@ -55,6 +55,7 @@ export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 				Playbook
 			</p>
 		);
+	if (!query.data.strategy && !query.data.check) return null;
 	return (
 		<DisclosureLine label="Playbook" {...playbookLine(query.data)}>
 			<section className="space-y-3" aria-label="Playbook check">

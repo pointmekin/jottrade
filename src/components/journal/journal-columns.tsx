@@ -111,7 +111,7 @@ const COLUMNS: TradeColumn[] = [
 		id: "strategy",
 		header: "Strategy",
 		className: `${WIDE_ONLY} max-w-44 truncate text-muted-foreground`,
-		cell: (trade) => trade.strategyName ?? "No strategy",
+		cell: (trade) => trade.strategyName,
 	},
 	{
 		id: "r",

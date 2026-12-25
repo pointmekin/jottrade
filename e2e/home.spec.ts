@@ -143,9 +143,13 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await open(page, "/home");
 	// The limit of 1000 minus the closed loss of 10.
 	await expect(today(page)).toContainText("$990.00 left overall.");
-	await expect(today(page).getByRole("note")).toContainText(
+	await today(page)
+		.getByRole("button", { name: /^Today/ })
+		.hover();
+	await expect(page.getByRole("tooltip")).toContainText(
 		"They cannot stop orders at your broker or guarantee prop-firm compliance.",
 	);
+	await page.mouse.move(0, 0);
 
 	await page.getByRole("button", { name: "Log trade" }).click();
 	const log = page.getByRole("dialog", { name: "Log trade" });
@@ -169,7 +173,9 @@ test("Home keeps today when the period and the filters change", async ({
 	const figure = today(page).getByRole("button", { name: /^Today/ });
 	const before = await figure.textContent();
 	await open(page, "/home?period=custom&dateFrom=2026-02-01&symbol=AAPL");
-	await expect(page.getByText(/^Filtered: Result, /)).toBeVisible();
+	await expect(
+		page.getByText(/^Today, Open and Balance ignore the filters/),
+	).toBeVisible();
 	await expect(figure).toHaveText(before ?? "");
 });
 

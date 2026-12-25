@@ -28,8 +28,9 @@ export function AppPageHeader({
 	onLogTradeClose,
 }: AppPageHeaderProps) {
 	const openFind = useCommandPaletteStore((state) => state.setIsOpen);
+	// Safari on iOS 26 shows the page above the sticky bar, behind the clock. The band covers it.
 	return (
-		<header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-2 bg-background px-4 md:flex-nowrap md:pr-6 md:pl-7">
+		<header className="sticky top-0 z-20 flex before:absolute before:inset-x-0 before:bottom-full before:h-32 before:bg-background min-h-14 flex-wrap items-center gap-x-2 bg-background px-4 md:flex-nowrap md:pr-6 md:pl-7">
 			{back && (
 				<Button asChild variant="ghost" size="icon" className="-ml-2">
 					<Link to={back.to} search={back.search} aria-label={back.label}>

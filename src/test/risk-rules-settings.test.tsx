@@ -95,9 +95,7 @@ describe("RiskRulesSettings", () => {
 	it("shows the empty state and the disclaimer", async () => {
 		renderRules({ current: null });
 		expect(
-			await screen.findByText(
-				"Set the limits you want to check. Each one is optional.",
-			),
+			await screen.findByText(/^Limits for .+\. Each one is optional\.$/),
 		).toBeTruthy();
 		expect(screen.getByRole("note").textContent).toBe(RULES_DISCLAIMER);
 		expect(screen.queryByText(/^Version/)).toBeNull();

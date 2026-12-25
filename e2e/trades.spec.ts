@@ -335,7 +335,7 @@ test.describe("a trade on a phone", () => {
 				page.getByRole("region", { name: "Result" }),
 				page.getByRole("img", { name: /^Exit|^Entry/ }),
 				page.getByRole("textbox", { name: "Your note" }),
-				page.getByRole("button", { name: /^Playbook/ }),
+				page.getByRole("button", { name: /^Rules/ }),
 				page.getByLabel("Trade facts"),
 				page.getByRole("button", { name: /^Fills, original risk plan/ }),
 			].map(async (part) => {

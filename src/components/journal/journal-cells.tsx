@@ -7,6 +7,7 @@ import { partlyClosedLabel } from "@/lib/position";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { mistakeLabel, mistakeOf, type Trade, TradeStatus } from "@/lib/trade";
+import { traderNote } from "@/lib/trade-note";
 import { knownPrices } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,7 @@ export function NoteLine({ trade }: { trade: Trade }) {
 		partlyClosedLabel(trade),
 		mistake && mistakeLabel(mistake),
 	].filter(Boolean);
-	const note = trade.notes?.trim();
+	const note = traderNote(trade.notes);
 	const plan = planText(trade);
 	if (!facts.length && !note && !plan) return null;
 	return (

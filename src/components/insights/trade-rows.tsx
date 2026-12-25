@@ -9,6 +9,7 @@ import { averageRText, dayText } from "@/lib/insight-text";
 import type { JournalSearch } from "@/lib/journal-search";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_SIDE_LABEL, TradeStatus } from "@/lib/trade";
+import { traderNote } from "@/lib/trade-note";
 import { cn } from "@/lib/utils";
 
 /** A short list of trades. A row opens the trade, inside the list of `search`. */
@@ -51,9 +52,9 @@ export function TradeRows({
 								{accountOf(trade)}
 							</span>
 						)}
-						{withNotes && trade.notes && (
+						{withNotes && traderNote(trade.notes) && (
 							<span className="min-w-0 flex-1 truncate text-pen max-md:order-last max-md:basis-full">
-								{trade.notes}
+								{traderNote(trade.notes)}
 							</span>
 						)}
 						<span className="ml-auto flex shrink-0 gap-3">

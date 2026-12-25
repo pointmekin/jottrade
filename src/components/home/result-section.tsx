@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { HoverDetail } from "@/components/hover-detail";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import type { HomeSummary, useHomeScope } from "@/hooks/use-home";
 import { AccountEntriesView } from "@/lib/account-entry";
@@ -36,27 +36,18 @@ function Switch({
 }
 
 function BalanceNote({ summary }: { summary: HomeSummary }) {
-	const { group } = useAccounts();
-	const { stats, scope } = summary;
-	const isFunded = stats.openingBalance !== 0 || stats.netDeposits !== 0;
+	const { stats } = summary;
+	if (stats.openingBalance !== 0 || stats.netDeposits !== 0) return null;
 	return (
 		<p className="text-sm text-muted-foreground">
-			Trades plus deposits and withdrawals
-			{scope.isFiltered &&
-				(group ? ", for all counted accounts" : ", for the whole account")}
-			.
-			{!isFunded && (
-				<>
-					{" No deposits recorded, so it starts at zero. "}
-					<Link
-						to="/settings/accounts"
-						search={{ entries: AccountEntriesView.Funding }}
-						className="text-foreground underline underline-offset-4"
-					>
-						Add deposits
-					</Link>
-				</>
-			)}
+			No deposits recorded, so it starts at zero.{" "}
+			<Link
+				to="/settings/accounts"
+				search={{ entries: AccountEntriesView.Funding }}
+				className="text-foreground underline underline-offset-4"
+			>
+				Add deposits
+			</Link>
 		</p>
 	);
 }
@@ -70,6 +61,13 @@ function RNote({ trades }: { trades: HomeTrades }) {
 		</p>
 	);
 }
+
+const TRADES_ONLY = "Trades only, without deposits and withdrawals.";
+const RESULT_DETAIL = {
+	[LineUnit.Money]: TRADES_ONLY,
+	[LineUnit.R]: TRADES_ONLY,
+	[LineUnit.Balance]: "Trades plus deposits and withdrawals.",
+};
 
 const HEADING = {
 	[LineUnit.Money]: "Result",
@@ -113,10 +111,14 @@ function Result({
 		setUnit(isOn ? next : LineUnit.Money);
 	return (
 		<>
-			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 				<div>
 					<h2 className="text-sm text-muted-foreground">{HEADING[unit]}</h2>
-					<p className="text-2xl font-medium tracking-[-0.01em]">{figure}</p>
+					<HoverDetail detail={RESULT_DETAIL[unit]}>
+						<span className="text-2xl font-medium tracking-[-0.01em]">
+							{figure}
+						</span>
+					</HoverDetail>
 				</div>
 				<div className="-mr-2 flex">
 					{trades && (
@@ -133,11 +135,6 @@ function Result({
 					/>
 				</div>
 			</div>
-			{unit === LineUnit.Money && (
-				<p className="text-sm text-muted-foreground">
-					Trades only, without deposits and withdrawals.
-				</p>
-			)}
 			{isBalance && <BalanceNote summary={summary} />}
 			{isInR && trades && <RNote trades={trades} />}
 			<div className="mt-3">

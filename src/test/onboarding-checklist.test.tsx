@@ -67,7 +67,7 @@ describe("OnboardingChecklist", () => {
 			"2",
 		);
 		expect(screen.getByRole("link", { name: "Log a trade" })).toBeTruthy();
-		expect(screen.queryByRole("button", { name: "Set up account" })).toBeNull();
+		expect(screen.queryByText("Set up your account")).toBeNull();
 	});
 
 	it("dismisses on request", async () => {

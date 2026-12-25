@@ -20,6 +20,7 @@ import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { ruleLineOf } from "@/lib/rule-check-text";
 import { TRADE_SIDE_LABEL, TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
 import { timeText, toTradeListSearch } from "@/lib/trade-list";
+import { traderNote } from "@/lib/trade-note";
 import { type DayClock, isSameClock, tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { formatResult } from "./calendar-money";
@@ -126,7 +127,7 @@ export function DayNotes({
 	// A position can have two rows on one day: its entry and a partial exit.
 	const noted = trades.filter(
 		(trade, index) =>
-			trade.notes?.trim() &&
+			traderNote(trade.notes) &&
 			trades.findIndex((other) => other.id === trade.id) === index,
 	);
 	if (!noted.length) return null;
@@ -140,7 +141,7 @@ export function DayNotes({
 					className="group mt-2 block rounded-sm text-sm"
 				>
 					<span className="line-clamp-6 whitespace-pre-line text-pen underline-offset-4 group-hover:underline">
-						{trade.notes?.trim()}
+						{traderNote(trade.notes)}
 					</span>
 					<span className="text-xs text-faint">
 						{[

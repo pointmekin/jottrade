@@ -3,6 +3,7 @@ import type { Review } from "@/hooks/use-review-editor";
 import type { ReviewKind } from "@/lib/review";
 import { reviewChanges } from "@/lib/review-discrepancies";
 import { frozenTrades } from "@/lib/review-trades";
+import { traderNote } from "@/lib/trade-note";
 import { ReviewImportChanges } from "./review-import-changes";
 import { ReviewResults } from "./review-results";
 import { ReviewRuleViolations } from "./review-rule-violations";
@@ -115,9 +116,9 @@ function ReviewSources({
 								</pre>
 							</details>
 						)}
-						{trade.notes && (
+						{traderNote(trade.notes) && (
 							<p className="whitespace-pre-wrap text-base text-pen">
-								{trade.notes}
+								{traderNote(trade.notes)}
 							</p>
 						)}
 					</li>

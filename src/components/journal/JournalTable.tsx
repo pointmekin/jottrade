@@ -6,7 +6,7 @@ import { TableHead } from "@/components/ui/table";
 import type { TradeSelection } from "@/hooks/use-trade-selection";
 import type { Trade } from "@/lib/trade";
 import { useTradeColumnsStore } from "@/lib/trade-columns-store";
-import { type ClockOf, groupTrades } from "@/lib/trade-list";
+import { type ClockOf, groupTrades, TradeGroupKind } from "@/lib/trade-list";
 import {
 	isDaySort,
 	SortDirection,
@@ -149,6 +149,12 @@ export function JournalTable({
 	const hasMoreColumns = useTradeColumnsStore((state) => state.hasMoreColumns);
 	const [lastFocusId, onFocusRow] = useState<number>();
 	const columns = tradeColumns(hasMoreColumns, Boolean(accountOf));
+	const groups = isDaySort(sort) ? groupTrades(trades, clockOf) : [];
+	// One link is enough: Reviews lists the other days.
+	const reviewKey = groups.find(({ key, kind }) => {
+		const day = kind === TradeGroupKind.Day && summary.days[key];
+		return day && !day.isReviewed && review?.isPastDay(key);
+	})?.key;
 	const isOnPage = (id?: number) => trades.some((trade) => trade.id === id);
 	const actions: RowActions = {
 		openId,
@@ -187,14 +193,14 @@ export function JournalTable({
 						</tr>
 					</thead>
 					{isDaySort(sort) ? (
-						groupTrades(trades, clockOf).map((group) => (
+						groups.map((group) => (
 							<tbody key={group.key}>
 								<TradeGroupHeading
 									group={group}
 									summary={summary}
 									columns={columns}
 									currency={currency}
-									review={review}
+									review={group.key === reviewKey ? review : undefined}
 								/>
 								{rowsOf(group.trades)}
 							</tbody>

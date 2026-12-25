@@ -1,5 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { PageFailed } from "./components/page-failed";
 import * as TanstackQuery from "./integrations/tanstack-query/root-provider";
 
 import { routeTree } from "./routeTree.gen";
@@ -11,6 +12,7 @@ export const getRouter = () => {
 		routeTree,
 		context: { ...rqContext },
 		defaultPreload: "intent",
+		defaultErrorComponent: PageFailed,
 		Wrap: (props: { children: React.ReactNode }) => {
 			return (
 				<TanstackQuery.Provider {...rqContext}>

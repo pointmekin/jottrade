@@ -87,7 +87,9 @@ describe("StrategyPerformance", () => {
 		renderWith(unchecked([120, -20, 0]), { avgR: 0.4 });
 
 		expect(await screen.findByText("+€100.00")).toBeTruthy();
-		expect(screen.getByText("1W / 1L / 1 scratch. Few trades")).toBeTruthy();
+		expect(
+			screen.getByText("1 win, 1 loss, 1 breakeven. Few trades"),
+		).toBeTruthy();
 		expect(screen.getByText("50.0%")).toBeTruthy();
 		expect(screen.getByText("Average +0.40R")).toBeTruthy();
 	});

@@ -60,9 +60,11 @@ export function WorthALook({
 	const search = useSearch({ from: "/_authenticated/home" });
 	const { data: today } = useHomeToday();
 	const [isAll, setIsAll] = useState(false);
+	if (habits.data && homeFindings(habits.data, search).length === 0)
+		return null;
 	return (
 		<section aria-label="Worth a look" className="min-w-0">
-			<h2 className="mb-1 text-base font-medium">Worth a look</h2>
+			<h2 className="mb-1 text-xl font-medium">Worth a look</h2>
 			<HomeQuery
 				query={habits}
 				name="habits"
@@ -72,12 +74,6 @@ export function WorthALook({
 					const findings = homeFindings(data, search);
 					const shown = isAll ? findings : findings.slice(0, 1);
 					const more = findings.length - shown.length;
-					if (findings.length === 0)
-						return (
-							<p className="text-sm text-muted-foreground">
-								Nothing stands out in these days.
-							</p>
-						);
 					return (
 						<>
 							<ul>

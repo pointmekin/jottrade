@@ -52,6 +52,8 @@ export function StripStatus({
 				</button>
 			</span>
 		);
-	if (query.isLoading) return <span>Loading trades</span>;
-	return trades === undefined ? null : plural(trades, "trade");
+	if (query.isLoading)
+		return <span className="max-md:sr-only">Loading trades</span>;
+	if (trades === undefined) return null;
+	return <span className="max-md:sr-only">{plural(trades, "trade")}</span>;
 }

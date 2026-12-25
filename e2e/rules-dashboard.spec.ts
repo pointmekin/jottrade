@@ -47,11 +47,11 @@ test("Home says that a limit is reached, and Insights links the break to its tra
 	const today = page.getByRole("region", { name: "Today" });
 	await expect(today).toContainText("Trade limit reached.");
 	await expect(today.getByRole("link", { name: "Set rules" })).toBeVisible();
-	await expect(today.getByRole("note")).toHaveText(RULES_DISCLAIMER);
 	await today.getByRole("button", { name: /^Today/ }).hover();
 	const detail = page.getByRole("tooltip");
 	await expect(detail).toContainText("2 of 1 trade opened today.");
 	await expect(detail).toContainText("midnight, UTC. Rules v1.");
+	await expect(detail).toContainText(RULES_DISCLAIMER);
 
 	await open(page, "/insights/rules");
 	await expect(

@@ -9,6 +9,9 @@ import {
 import { DropPlot, LinePlot, NoteTicks, TimeAxis } from "./result-plot";
 import { type Format, PointTooltip } from "./result-tooltip";
 
+/** Two labels closer than this, in percent of the height, touch each other. */
+const MIN_LABEL_GAP = 9;
+
 /** The day under the pointer, or the one that the arrow keys chose. */
 function useActiveDay(points: LinePoint[]) {
 	const [active, setActive] = useState<number | null>(null);
@@ -77,8 +80,9 @@ export function ResultChart({
 	const base = hasZero ? 0 : bottom;
 	const yOf = (value: number) => ((top - value) / (top - bottom || 1)) * 100;
 	const shown = index === null ? undefined : points[index];
-	// Under zero all the time, the two labels are zero and the lowest step.
-	const labels = [...new Set(top === base ? [base, bottom] : [top, base])];
+	// A highest step close to zero would cover the zero label, so the lowest step gets the label.
+	const isTopAtBase = yOf(base) < MIN_LABEL_GAP;
+	const labels = [...new Set(isTopAtBase ? [base, bottom] : [top, base])];
 
 	return (
 		<div className="flex">

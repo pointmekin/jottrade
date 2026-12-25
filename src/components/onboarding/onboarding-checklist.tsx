@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useOnboarding } from "@/hooks/use-onboarding";
@@ -8,7 +8,6 @@ import { AccountEntriesView } from "@/lib/account-entry";
 import { JournalIntent } from "@/lib/journal-search";
 import { OnboardingStep } from "@/lib/onboarding";
 import { QueryKey } from "@/lib/query-keys";
-import { cn } from "@/lib/utils";
 import { setOnboardingDismissed } from "@/server/onboardingActions";
 import { FirstAccountDialog } from "./first-account-dialog";
 
@@ -113,8 +112,7 @@ export function OnboardingChecklist() {
 						Get to your first review
 					</h2>
 					<p className="mt-0.5 text-sm text-muted-foreground">
-						{progress.doneCount} of {progress.totalCount} steps done. Skip any
-						step and come back later.
+						{progress.doneCount} of {progress.totalCount} steps done.
 					</p>
 				</div>
 				<Button
@@ -140,54 +138,27 @@ export function OnboardingChecklist() {
 					style={{ width: `${percent}%` }}
 				/>
 			</div>
-			<ol className="mt-3 divide-y divide-border">
-				{progress.steps.map(({ step, isDone }) => {
-					const copy = STEP_COPY[step];
-					const isNext = step === progress.nextStep;
-					return (
+			<ol className="mt-4 space-y-4 text-sm">
+				{progress.steps
+					.filter(({ isDone }) => !isDone)
+					.map(({ step }) => (
 						<li
 							key={step}
-							className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
+							className="flex flex-wrap items-center gap-x-3 gap-y-2"
 						>
-							<span
-								aria-hidden
-								className={cn(
-									"flex size-5 shrink-0 items-center justify-center rounded-full border",
-									isDone
-										? "border-transparent bg-primary text-primary-foreground"
-										: "border-input",
-								)}
-							>
-								{isDone && (
-									<Check className="size-3 animate-in zoom-in-50 duration-300 motion-reduce:animate-none" />
-								)}
-							</span>
 							<div className="min-w-0 flex-1 basis-56">
-								<p
-									className={cn(
-										"text-sm font-medium",
-										isDone && "text-muted-foreground line-through",
-									)}
-								>
-									{copy.title}
-									{isDone && <span className="sr-only"> (done)</span>}
+								<p className="font-medium">{STEP_COPY[step].title}</p>
+								<p className="text-muted-foreground">
+									{STEP_COPY[step].description}
 								</p>
-								{!isDone && (
-									<p className="text-sm text-muted-foreground">
-										{copy.description}
-									</p>
-								)}
 							</div>
-							{!isDone && (
-								<StepAction
-									step={step}
-									variant={isNext ? "default" : "ghost"}
-									onSetupAccount={() => setIsAccountDialogOpen(true)}
-								/>
-							)}
+							<StepAction
+								step={step}
+								variant={step === progress.nextStep ? "default" : "ghost"}
+								onSetupAccount={() => setIsAccountDialogOpen(true)}
+							/>
 						</li>
-					);
-				})}
+					))}
 			</ol>
 			<FirstAccountDialog
 				open={isAccountDialogOpen}
