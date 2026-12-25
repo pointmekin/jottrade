@@ -1,6 +1,6 @@
 import { type PriceLevel, PriceLevelKind } from "./trade-story";
 
-/** Full: with the names of the levels and the times. The others show only the shape. */
+/** Full: with the names, the prices and the times. Small: with the names. Panel shows only the shape. */
 export const ChartSize = {
 	Full: "full",
 	Panel: "panel",
@@ -11,14 +11,14 @@ export type ChartSize = (typeof ChartSize)[keyof typeof ChartSize];
 export const CHART_HEIGHT: Record<ChartSize, number> = {
 	[ChartSize.Full]: 256,
 	[ChartSize.Panel]: 112,
-	[ChartSize.Small]: 72,
+	[ChartSize.Small]: 104,
 };
 export const CHART_EDGE: Record<ChartSize, number> = {
 	[ChartSize.Full]: 24,
 	[ChartSize.Panel]: 8,
 	[ChartSize.Small]: 6,
 };
-const LEVEL_NAME: Record<PriceLevelKind, string> = {
+export const LEVEL_NAME: Record<PriceLevelKind, string> = {
 	[PriceLevelKind.Stop]: "Stop",
 	[PriceLevelKind.MovedStop]: "Moved stop",
 	[PriceLevelKind.Entry]: "Entry",

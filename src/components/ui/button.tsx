@@ -7,17 +7,23 @@ import { cn } from "@/lib/utils";
 const FILLED =
 	"bg-primary font-medium text-primary-foreground hover:bg-primary/88";
 const SOFT = "bg-secondary text-secondary-foreground hover:bg-pressed";
+// The border keeps it a button on a panel, where the soft fill alone does not show.
+const OUTLINED = `border border-input ${SOFT}`;
 const PLAIN = "text-muted-foreground hover:bg-secondary hover:text-foreground";
 
-// Three looks: filled, soft and plain. The shadcn names stay, so that added components work.
+// Filled, outlined, soft and plain. Red is only for an action that removes something. The shadcn names stay, so that added components work.
 const buttonVariants = cva(
 	"inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm transition-[background-color,color] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 	{
 		variants: {
 			variant: {
 				default: FILLED,
-				destructive: FILLED,
-				outline: SOFT,
+				destructive:
+					"bg-danger font-medium text-white hover:bg-danger/88 focus-visible:ring-destructive",
+				// Opens the question. The filled one answers it.
+				"destructive-outline":
+					"border border-destructive text-destructive hover:bg-destructive-wash",
+				outline: OUTLINED,
 				secondary: SOFT,
 				ghost: PLAIN,
 				// Replaces the filled button when going ahead breaks a rule.

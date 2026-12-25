@@ -4,18 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDayClock } from "@/hooks/use-day-clock";
-import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
+import {
+	ACCOUNT_ENTRY_LABEL,
+	type AccountEntryRecord,
+} from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
 import { wallClock } from "@/lib/date";
 import { DeleteEntryDialog } from "./delete-entry-dialog";
 
 const SKELETON_KEYS = ["entry-1", "entry-2", "entry-3", "entry-4"];
-
-const KIND_LABELS: Record<AccountEntryKind, string> = {
-	[AccountEntryKind.Deposit]: "Deposit",
-	[AccountEntryKind.Withdrawal]: "Withdrawal",
-	[AccountEntryKind.Adjustment]: "Adjustment",
-};
 
 function AccountEntriesSkeleton() {
 	return (
@@ -60,7 +57,7 @@ function AccountEntryItem({
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-center gap-2">
 					<p className="text-sm">{amount}</p>
-					<Badge variant="secondary">{KIND_LABELS[entry.kind]}</Badge>
+					<Badge variant="secondary">{ACCOUNT_ENTRY_LABEL[entry.kind]}</Badge>
 				</div>
 				<p className="mt-1 flex gap-3 text-xs text-muted-foreground">
 					<span className="shrink-0">{occurredAt}</span>
@@ -79,7 +76,7 @@ function AccountEntryItem({
 					<Pencil className="size-4" />
 				</Button>
 				<DeleteEntryDialog
-					title={`Delete this ${KIND_LABELS[entry.kind].toLowerCase()}?`}
+					title={`Delete this ${ACCOUNT_ENTRY_LABEL[entry.kind].toLowerCase()}?`}
 					amount={amount}
 					day={occurredAt}
 					isDeleting={isDeleting}

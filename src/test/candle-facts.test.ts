@@ -196,9 +196,11 @@ describe("how much of the move was kept", () => {
 		candleSentences(trade, factsOf(trade, list, fills)).join(" ");
 
 	it("is exact when the best price is certain, for a long and a short", () => {
-		expect(kept(long, STEADY)).toBe("Kept 75% of the move while in.");
+		expect(kept(long, STEADY)).toBe(
+			"You kept 75% of the best move while the trade was open.",
+		);
 		expect(kept(short, mirrored(STEADY), [entry(0, 100), exit(3, 94)])).toBe(
-			"Kept 75% of the move while in.",
+			"You kept 75% of the best move while the trade was open.",
 		);
 	});
 
@@ -209,7 +211,9 @@ describe("how much of the move was kept", () => {
 			[102, 105],
 			[105, 106.4],
 		]);
-		expect(kept(long, list)).toBe("Kept at least 93% of the move while in.");
+		expect(kept(long, list)).toBe(
+			"You kept at least 93% of the best move while the trade was open.",
+		);
 	});
 
 	it("is not told when the candles leave too much open", () => {
@@ -229,7 +233,9 @@ describe("how much of the move was kept", () => {
 			[102, 105],
 			[104, 106],
 		]);
-		expect(kept(long, list)).toBe("Kept the whole move while in.");
+		expect(kept(long, list)).toBe(
+			"You kept the whole move of the time that the trade was open.",
+		);
 	});
 
 	it("is not told for a trade inside one candle", () => {
@@ -242,12 +248,16 @@ describe("how much of the move was kept", () => {
 		const fills = [entry(0, 100), exit(1, 104), exit(3, 107)];
 		const trade = { ...long, exitPrice: "105.5" };
 		// (105.5 - 100) / (108 - 100)
-		expect(kept(trade, STEADY, fills)).toBe("Kept 68% of the move while in.");
+		expect(kept(trade, STEADY, fills)).toBe(
+			"You kept 68% of the best move while the trade was open.",
+		);
 	});
 
 	it("uses the average entry when the best price came after the last entry", () => {
 		const fills = [entry(0, 99), entry(1, 101), exit(3, 106)];
-		expect(kept(long, STEADY, fills)).toBe("Kept 75% of the move while in.");
+		expect(kept(long, STEADY, fills)).toBe(
+			"You kept 75% of the best move while the trade was open.",
+		);
 	});
 
 	it("is not told when the best price came before the last entry", () => {
@@ -447,12 +457,15 @@ it("tells the same facts in words", () => {
 	expect(candleRows(long, chart, candleFacts(long, chart), ZONE)).toEqual([
 		{ label: "Source", value: "Exness, 1-minute candles, bid price" },
 		{ label: "Time shown", value: "Sep 1, 07:59 to Sep 1, 08:08" },
-		{ label: "Price in that time", value: "99 USD to 108 USD" },
-		{ label: "Entry", value: "100 USD on Sep 1, 08:00" },
-		{ label: "Exit", value: "106 USD on Sep 1, 08:03" },
-		{ label: "Stop", value: "90 USD" },
-		{ label: "Target", value: "110 USD" },
-		{ label: "Best price while in", value: "108 USD" },
-		{ label: "In short", value: "Kept 75% of the move while in." },
+		{ label: "Price in that time", value: "99.0000 USD to 108.0000 USD" },
+		{ label: "Entry", value: "100.0000 USD on Sep 1, 08:00" },
+		{ label: "Exit", value: "106.0000 USD on Sep 1, 08:03" },
+		{ label: "Stop", value: "90.0000 USD" },
+		{ label: "Target", value: "110.0000 USD" },
+		{ label: "Best price while in", value: "108.0000 USD" },
+		{
+			label: "In short",
+			value: "You kept 75% of the best move while the trade was open.",
+		},
 	]);
 });

@@ -2,7 +2,6 @@ import {
 	expect,
 	fillOpened,
 	open,
-	openTradeDetails,
 	openTradePage,
 	SeedUser,
 	signIn,
@@ -58,12 +57,13 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await open(page, `/trades?period=all&symbol=${SYMBOL}`);
 	await openTradePage(page, row);
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();
-	const facts = page.getByLabel("Trade facts");
-	await expect(facts).toContainText(STRATEGY);
+	await expect(
+		page.getByRole("combobox", { name: "Strategy of this trade" }),
+	).toHaveText(STRATEGY);
 	await page.getByRole("button", { name: "Edit facts" }).click();
-	await expect(page.getByRole("combobox", { name: "Strategy" })).toHaveText(
-		STRATEGY,
-	);
+	await expect(
+		page.getByRole("combobox", { name: "Strategy", exact: true }),
+	).toHaveText(STRATEGY);
 	const exitPrice = page.getByRole("textbox", { name: "Exit price" });
 	await exitPrice.fill("115");
 	await page.getByRole("button", { name: "Save Changes" }).click();
@@ -71,7 +71,9 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(result).toContainText("+$30.00");
 
 	await page.reload();
-	await expect(facts).toContainText("115");
+	await expect(page.getByRole("region", { name: "The trade" })).toContainText(
+		"Exit115",
+	);
 	await expect(result).toContainText("+$30.00");
 
 	await page.getByRole("button", { name: "Delete trade" }).click();
@@ -302,14 +304,15 @@ test("similar trades open their own list, and the way back shows no arrows of th
 	await openTradePage(page, tradeLinks(page).first());
 	await expect(page.getByRole("heading", { name: "QQQ" })).toBeVisible();
 	const trade = new URL(page.url()).pathname;
-	await openTradeDetails(page);
 	const similar = page.getByRole("region", { name: "Similar trades" });
+	// They load when the section is almost in view.
+	await similar.scrollIntoViewIfNeeded();
 	await similar.getByRole("link", { name: "See them in Trades" }).click();
 	await expect(page).toHaveURL(/\/trades\?.*symbolMatch=exact/);
 	expect(page.url()).not.toContain("weekday");
 
 	await open(page, trade);
-	await openTradeDetails(page);
+	await similar.scrollIntoViewIfNeeded();
 	await similar.getByRole("listitem").getByRole("link").first().click();
 	const arrows = page.getByRole("navigation", { name: "Trades in this list" });
 	await expect(arrows).toContainText("of 54");
@@ -335,9 +338,9 @@ test.describe("a trade on a phone", () => {
 				page.getByRole("region", { name: "Result" }),
 				page.getByRole("img", { name: /^Exit|^Entry/ }),
 				page.getByRole("textbox", { name: "Your note" }),
-				page.getByRole("button", { name: /^Rules/ }),
+				page.getByRole("region", { name: "Strategy and rules" }),
 				page.getByLabel("Trade facts"),
-				page.getByRole("button", { name: /^Fills, original risk plan/ }),
+				page.getByRole("region", { name: "Fills" }),
 			].map(async (part) => {
 				await expect(part).toBeVisible();
 				return (await part.boundingBox())?.y ?? 0;

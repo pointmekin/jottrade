@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { Panel } from "@/components/panel";
 import type { Review } from "@/hooks/use-review-editor";
 import { formatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
@@ -23,16 +25,14 @@ export function ReviewWeekDays({
 		? frozenTrades(review.tradeLinks)
 		: review.sources.trades;
 	const days = reviewDays(trades, reviewClock(review.window));
+	if (days.length === 0) return null;
 	return (
-		<section aria-label="Day by day">
-			<h3 className="text-sm text-muted-foreground">Day by day</h3>
-			{days.length === 0 && (
-				<p className="mt-2 text-sm">
-					No trades closed in this week. You can still write the plan and finish
-					the review.
-				</p>
-			)}
-			<ul className="mt-1 divide-y divide-border">
+		<Panel
+			heading="h3"
+			title="Day by day"
+			description="Open a day to see its trades and your notes."
+		>
+			<ul className="divide-y divide-edge">
 				{days.map(({ day, netPnl, tradeCount }) => (
 					<li key={day}>
 						<Link
@@ -43,7 +43,7 @@ export function ReviewWeekDays({
 								day,
 								start: undefined,
 							})}
-							className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] items-center gap-4 rounded-md px-2 text-sm hover:bg-hover pointer-coarse:min-h-10"
+							className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem_auto] items-center gap-4 rounded-md px-2 text-sm hover:bg-hover pointer-coarse:min-h-10"
 						>
 							<span>
 								{reviewRowLabel(
@@ -59,10 +59,11 @@ export function ReviewWeekDays({
 							>
 								{formatMoney(netPnl, currency, { signed: true })}
 							</span>
+							<ChevronRight aria-hidden className="size-4 text-faint" />
 						</Link>
 					</li>
 				))}
 			</ul>
-		</section>
+		</Panel>
 	);
 }

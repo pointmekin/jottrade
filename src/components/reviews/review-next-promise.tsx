@@ -31,17 +31,14 @@ function SuggestedPromise({
 	return (
 		<section
 			aria-label="Suggested promise"
-			className="my-2 flex items-center justify-between gap-3 rounded-lg bg-secondary py-2 pr-2 pl-3 text-sm"
+			className="my-2 flex items-center justify-between gap-3 rounded-md border border-edge bg-secondary py-2 pr-2 pl-3 text-sm"
 		>
 			<div className="min-w-0">
+				<p className="text-muted-foreground">Suggestion</p>
 				<p className="font-medium">{suggestion.promise}</p>
-				<p className="text-xs text-muted-foreground">{suggestion.reason}</p>
+				<p className="text-sm text-muted-foreground">{suggestion.reason}</p>
 			</div>
-			<Button
-				variant="ghost"
-				className="text-foreground hover:bg-pressed"
-				onClick={() => onUse(suggestion.promise)}
-			>
+			<Button variant="outline" onClick={() => onUse(suggestion.promise)}>
 				Use this
 			</Button>
 		</section>
@@ -69,7 +66,6 @@ export function NextPromise({
 		<ReviewPrompt
 			label={`One thing to do differently ${isWeek ? "next week" : "tomorrow"}`}
 			placeholder="It will be waiting in your next review."
-			className="min-h-14"
 			{...prompt}
 		>
 			{!prompt.readOnly && !prompt.value && (

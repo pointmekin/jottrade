@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Check, TriangleAlert } from "lucide-react";
 import { ViolationItem } from "@/components/insights/rule-violations";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,18 +7,31 @@ import { useCurrency } from "@/hooks/use-currency";
 import { useReviewRules } from "@/hooks/use-review-rules";
 import { PeriodPreset } from "@/lib/period";
 import { ReviewKind, type ReviewWindow } from "@/lib/review";
-import { RULE_LABEL } from "@/lib/risk-rule-format";
+import { plural, RULE_LABEL } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import type { RuleComplianceResult } from "@/server/riskRuleActions";
+
+function ViolationsTitle({ unit, count }: { unit: string; count: number }) {
+	return (
+		<h4 className="flex items-center gap-1.5 text-sm font-medium">
+			{count > 0 ? (
+				<TriangleAlert aria-hidden className="size-4 text-warning" />
+			) : (
+				<Check aria-hidden className="size-4 text-success" />
+			)}
+			{`Broken rules this ${unit} (${count})`}
+		</h4>
+	);
+}
 
 function DayViolations({ compliance }: { compliance: RuleComplianceResult }) {
 	const currency = useCurrency();
 	const { violations } = compliance;
 	return (
 		<>
-			<h3 className="font-medium">{`Rule violations this day (${violations.length})`}</h3>
+			<ViolationsTitle unit="day" count={violations.length} />
 			{violations.length === 0 ? (
-				<p className="text-sm">No violations.</p>
+				<p className="text-sm">No broken rules.</p>
 			) : (
 				<ul className="space-y-2">
 					{violations.map((violation) => (
@@ -42,15 +56,15 @@ function WeekViolations({
 }) {
 	return (
 		<>
-			<h3 className="font-medium">{`Rule violations this week (${compliance.violations.length})`}</h3>
+			<ViolationsTitle unit="week" count={compliance.violations.length} />
 			{compliance.tallies.length === 0 ? (
-				<p className="text-sm">No violations.</p>
+				<p className="text-sm">No broken rules.</p>
 			) : (
 				<ul className="space-y-1 text-sm">
 					{compliance.tallies.map((tally) => (
 						<li
 							key={tally.kind}
-						>{`${RULE_LABEL[tally.kind]}: ${tally.violated} violated`}</li>
+						>{`${RULE_LABEL[tally.kind]}: broken ${plural(tally.violated, "time")}`}</li>
 					))}
 				</ul>
 			)}
@@ -80,7 +94,7 @@ export function ReviewRuleViolations({
 	if (query.isError)
 		return (
 			<section className="flex flex-wrap items-center gap-2 text-sm">
-				<p role="alert">Could not load rule violations.</p>
+				<p role="alert">The rules did not load.</p>
 				<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 					Retry
 				</Button>
@@ -88,7 +102,10 @@ export function ReviewRuleViolations({
 		);
 	if (!query.data) return null;
 	return (
-		<section aria-label="Rule violations" className="space-y-3">
+		<section
+			aria-label="Broken rules"
+			className="space-y-3 border-t border-edge pt-4"
+		>
 			{kind === ReviewKind.Weekly ? (
 				<WeekViolations compliance={query.data} bounds={bounds} />
 			) : (

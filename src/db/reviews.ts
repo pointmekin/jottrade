@@ -99,6 +99,7 @@ const toRecord = (trade: typeof trades.$inferSelect) => ({
 	netPnl: trade.netPnl,
 	returnPercent: trade.returnPercent,
 	mistake: trade.mistake,
+	reviewedAt: trade.reviewedAt,
 	editRevision: trade.editRevision,
 });
 export async function loadReviewSources(

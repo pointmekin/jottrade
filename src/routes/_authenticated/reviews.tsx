@@ -7,6 +7,7 @@ import { AccountRequired } from "@/components/account/account-required";
 import { AppPageHeader } from "@/components/app-page-header";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
 import { PeriodStrip } from "@/components/period/period-strip";
+import { ReviewDueNotice } from "@/components/reviews/review-due-notice";
 import { ReviewEditor } from "@/components/reviews/review-editor";
 import { ReviewHeading } from "@/components/reviews/review-heading";
 import {
@@ -29,14 +30,14 @@ import {
 } from "@/components/ui/sheet";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useOnboarding } from "@/hooks/use-onboarding";
-import { reviewPeriodKey } from "@/hooks/use-review-editor";
+import { type Review, reviewPeriodKey } from "@/hooks/use-review-editor";
 import { useReviewList } from "@/hooks/use-review-list";
 import { useReviewRouteAccount } from "@/hooks/use-review-route-account";
 import { authClient } from "@/lib/auth-client";
 import { scopeSearchSchema, toPeriodSearch } from "@/lib/journal-search";
 import { pageTitle } from "@/lib/page-title";
-import { ReviewKind } from "@/lib/review";
-import { rowOfReview } from "@/lib/review-list";
+import { ReviewKind, ReviewStatus } from "@/lib/review";
+import { neighbourStart, rowOfReview } from "@/lib/review-list";
 import {
 	reviewDaySchema,
 	reviewHeading,
@@ -156,7 +157,7 @@ function RetryAlert({
 	return (
 		<div
 			role="alert"
-			className="mx-auto flex w-full max-w-[39rem] flex-wrap items-center justify-between gap-3 text-sm"
+			className="mx-auto flex w-full max-w-[54rem] flex-wrap items-center justify-between gap-3 text-sm"
 		>
 			<p>{message}</p>
 			<Button variant="outline" size="sm" onClick={onRetry}>
@@ -164,6 +165,11 @@ function RetryAlert({
 			</Button>
 		</div>
 	);
+}
+
+function reviewedState(review: Review | undefined) {
+	if (review?.period?.status === ReviewStatus.Complete) return true;
+	return review?.sources.trades.length ? false : undefined;
 }
 
 function ReviewColumn({
@@ -183,22 +189,28 @@ function ReviewColumn({
 		handleOpenReview,
 	} = state;
 	const { kind } = state.search;
-	const [isNumbersOpen, setIsNumbersOpen] = useState(false);
 	return (
-		<div
-			className={cn(
-				"grid min-w-0 content-start gap-x-10 gap-y-0.5 xl:grid-rows-[auto_1fr]",
-				isNumbersOpen && "xl:grid-cols-[minmax(0,1fr)_20rem]",
-			)}
-		>
+		<div className="grid min-w-0 content-start gap-y-0.5">
 			<ReviewHeading
 				title={reviewHeading(chosen, today)}
 				unit={kind === ReviewKind.Weekly ? "week" : "day"}
+				isReviewed={reviewedState(query.data)}
 				onOpenList={onOpenList}
 				onStep={(direction) =>
-					handleOpenReview(kind, shiftReviewDay(selectedDay, kind, direction))
+					handleOpenReview(
+						kind,
+						neighbourStart(state.list.data ?? [], chosen.start, direction) ??
+							shiftReviewDay(selectedDay, kind, direction),
+					)
 				}
 			/>
+			{query.data?.sources.trades.length === 0 && !chosen.isDue && (
+				<ReviewDueNotice
+					rows={state.list.data ?? []}
+					kind={kind}
+					today={today}
+				/>
+			)}
 			{query.isError && (
 				<RetryAlert
 					message={query.error.message}
@@ -213,8 +225,6 @@ function ReviewColumn({
 					userId={userId}
 					portfolioId={portfolioId}
 					kind={kind}
-					isNumbersOpen={isNumbersOpen}
-					onNumbersOpenChange={setIsNumbersOpen}
 				/>
 			)}
 		</div>
@@ -241,7 +251,7 @@ function ReviewsBody({
 		return <ReviewsSkeleton />;
 	if (!state.timezone)
 		return (
-			<div className="mx-auto max-w-[39rem] space-y-4">
+			<div className="mx-auto max-w-[54rem] space-y-4">
 				<ReviewPreferences />
 				<ReviewQueueButton onOpen={() => onOpen(Panel.Queue)} />
 			</div>
@@ -315,7 +325,7 @@ function ReviewSheets({
 			<SheetContent className={cn("gap-0", isQueue && "w-full sm:max-w-md")}>
 				<SheetHeader>
 					<SheetTitle>
-						{isQueue ? "Awaiting trade review" : "Choose what to review"}
+						{isQueue ? "Trades to review" : "Choose what to review"}
 					</SheetTitle>
 					<SheetDescription className="sr-only">
 						{isQueue

@@ -4,11 +4,70 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useCurrency } from "@/hooks/use-currency";
 import { useReviewQueue } from "@/hooks/use-review-queue";
+import { formatMoney } from "@/lib/currency";
+import { nextDayKey } from "@/lib/date";
+import { toNumber } from "@/lib/journal-format";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { REVIEW_QUEUE_PAGE_SIZE } from "@/lib/review";
-import { accountClock, tradingDay } from "@/lib/trading-day";
+import { reviewRowLabel } from "@/lib/review-period";
+import { TRADE_SIDE_LABEL } from "@/lib/trade";
+import { accountClock, type DayClock, tradingDay } from "@/lib/trading-day";
+import type { getReviewQueue } from "@/server/reviewQueueActions";
 import { useReviewPreferences } from "./review-preferences";
 import { QueueRowsSkeleton } from "./reviews-skeleton";
+
+type QueuedTrade = Awaited<ReturnType<typeof getReviewQueue>>["trades"][number];
+
+function QueueRow({
+	trade,
+	clock,
+	today,
+}: {
+	trade: QueuedTrade;
+	clock: DayClock;
+	today: string;
+}) {
+	const currency = useCurrency();
+	const day = tradingDay(trade.realizedAt, clock);
+	const result = toNumber(trade.netPnl);
+	return (
+		<li>
+			<Link
+				className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent"
+				to="/trades/$tradeId"
+				params={{ tradeId: String(trade.id) }}
+			>
+				<span className="min-w-0">
+					<span className="flex items-center gap-2">
+						<span className="truncate font-medium">{trade.symbol}</span>
+						{trade.reviewedAt && (
+							<Badge variant="warning">Changed after your review</Badge>
+						)}
+					</span>
+					<span className="block text-muted-foreground">
+						{TRADE_SIDE_LABEL[trade.side]},{" "}
+						{reviewRowLabel(
+							{ start: day, endExclusive: nextDayKey(day) },
+							today,
+						)}
+					</span>
+				</span>
+				<span className="flex shrink-0 items-center gap-1">
+					{result !== null && (
+						<span className={METRIC_TONE_CLASS[toneOf(result)]}>
+							{formatMoney(result, currency, { signed: true })}
+						</span>
+					)}
+					<ChevronRight aria-hidden className="size-4 text-faint" />
+				</span>
+			</Link>
+		</li>
+	);
+}
+
+/** The trades that wait for a review, the oldest first. */
 export function ReviewTradeQueue() {
 	const preferences = useReviewPreferences();
 	const openTradesId = useId();
@@ -19,9 +78,10 @@ export function ReviewTradeQueue() {
 		timezone: preferences.data?.timezone ?? "UTC",
 		dayEndsAt: preferences.data?.dayEndsAt,
 	});
+	const today = tradingDay(new Date(), clock);
 	const total = query.data?.total;
 	return (
-		<section className="space-y-3" aria-label="Awaiting trade review">
+		<section className="space-y-3" aria-label="Trades to review">
 			<div className="flex items-center gap-2 text-sm text-muted-foreground">
 				<Checkbox
 					id={openTradesId}
@@ -51,24 +111,12 @@ export function ReviewTradeQueue() {
 				<>
 					<ul className="divide-y divide-border">
 						{query.data.trades.map((trade) => (
-							<li key={trade.id}>
-								<Link
-									className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 text-sm transition-colors hover:bg-accent focus-visible:bg-accent"
-									to="/trades/$tradeId"
-									params={{ tradeId: String(trade.id) }}
-								>
-									<span className="flex min-w-0 items-center gap-2">
-										<span className="truncate font-medium">{trade.symbol}</span>
-										{trade.reviewedAt && (
-											<Badge variant="warning">Execution changed</Badge>
-										)}
-									</span>
-									<span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-										{tradingDay(trade.realizedAt, clock)}
-										<ChevronRight className="size-4" />
-									</span>
-								</Link>
-							</li>
+							<QueueRow
+								key={trade.id}
+								trade={trade}
+								clock={clock}
+								today={today}
+							/>
 						))}
 					</ul>
 					{total > REVIEW_QUEUE_PAGE_SIZE && (

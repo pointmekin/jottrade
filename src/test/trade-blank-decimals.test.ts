@@ -175,7 +175,7 @@ describe("overview save of an open trade", () => {
 		mocks.where.mockResolvedValueOnce([openTrade()]);
 		await expect(
 			updateTrade({ data: { ...overviewSave, entryPrice: "1.2" } }),
-		).rejects.toThrow("Correct original plan");
+		).rejects.toThrow("Correct stop and target");
 		expect(mocks.set).not.toHaveBeenCalled();
 	});
 });

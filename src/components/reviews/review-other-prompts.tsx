@@ -24,9 +24,9 @@ export function AnotherPrompt({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" className="-ml-2.5 pointer-coarse:-ml-3.5">
+				<Button variant="outline">
 					<Plus strokeWidth={1.5} />
-					Another prompt
+					Add another question
 				</Button>
 			</DropdownMenuTrigger>
 			{/* The new field takes the focus, not the button that opened the menu. */}

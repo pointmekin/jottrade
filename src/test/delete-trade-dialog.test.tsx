@@ -54,7 +54,9 @@ describe("DeleteTradeDialog", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Delete trade" }));
 
-		expect(screen.getByText(/AAPL LONG/)).toBeTruthy();
+		expect(
+			screen.getByText(/AAPL long trade .* You cannot undo this/),
+		).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
 		await waitFor(() => {

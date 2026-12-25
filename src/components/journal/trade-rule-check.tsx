@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useCurrency } from "@/hooks/use-currency";
 import { QueryKey } from "@/lib/query-keys";
 import {
@@ -57,8 +58,7 @@ function StoredOutcomes({
 }
 
 /** The saved check, in one line. It speaks about the moment of entry, because later edits do not change it. */
-function rulesLine(check: StoredRuleCheck | null | undefined) {
-	if (!check) return { value: "No check" };
+function rulesLine(check: StoredRuleCheck) {
 	if (check.reason) return { value: "Not known" };
 	const outcomes = setOutcomes(check.outcomes);
 	const broken = outcomes.filter(
@@ -82,8 +82,10 @@ const readsOneTrade = (check: StoredRuleCheck) =>
 
 export function TradeRules({ trade }: { trade: Trade }) {
 	const accountCurrency = useCurrency();
+	if (!trade.ruleCheck)
+		return <TradeRuleCheck check={null} currency={accountCurrency} />;
 	return (
-		<DisclosureLine label="Rules" {...rulesLine(trade.ruleCheck)}>
+		<DisclosureLine label="Rules" defaultOpen {...rulesLine(trade.ruleCheck)}>
 			<RulesNow
 				trade={trade}
 				currency={trade.initialRiskSnapshot?.accountCurrency ?? accountCurrency}
@@ -124,7 +126,14 @@ export function TradeRuleCheck({
 				<StoredOutcomes check={check} currency={currency} />
 			) : (
 				<p className="text-sm text-muted-foreground">
-					Logged before rules, or imported.
+					Rules not checked. JotTrade checks your rules when you log a trade.
+					This one was imported, or logged before you set rules.{" "}
+					<Link
+						to="/settings/rules"
+						className="underline underline-offset-4 hover:text-foreground"
+					>
+						See your rules
+					</Link>
 				</p>
 			)}
 			{check && readsOneTrade(check) && (

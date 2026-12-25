@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useRef } from "react";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useWasSeen } from "@/hooks/use-was-seen";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { formatMoney } from "@/lib/currency";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
@@ -38,9 +41,12 @@ export function SimilarTrades({
 		side,
 		status: TradeStatus.Closed,
 	};
+	const ref = useRef<HTMLDivElement>(null);
+	const isSeen = useWasSeen(ref);
 	const query = useQuery({
 		queryKey: [QueryKey.SimilarTrades, portfolioId, symbol, side],
 		queryFn: () => getTrades({ data: { ...filter, portfolioId } }),
+		enabled: isSeen,
 	});
 	const name = `${symbol} ${TRADE_SIDE_LABEL[side].toLowerCase()}`;
 	const others = (query.data?.trades ?? []).filter(
@@ -58,66 +64,94 @@ export function SimilarTrades({
 		period: PeriodPreset.All,
 		view: JournalView.Trades,
 	};
+	const shown = others.slice(0, SHOWN);
+	const won = shown.filter((item) => (toNumber(item.netPnl) ?? 0) > 0).length;
+	const lead =
+		total > shown.length ? `the last ${shown.length}` : String(shown.length);
+	const summary = `${plural(total, "other closed trade")}, ${name}. ${won} of ${lead} made money.`;
+	const results = shown.map((item) => Math.abs(toNumber(item.netPnl) ?? 0));
 	return (
-		<section aria-label="Similar trades" className="space-y-2">
-			<div className="flex min-h-[30px] flex-wrap items-center justify-between gap-2">
-				<h2 className="text-sm font-medium">Similar trades</h2>
-				{others.length > 0 && (
-					<Button asChild variant="outline" size="sm">
-						<Link
-							to="/trades"
-							search={listSearch}
-							// The trades of this account, also when the page came from "All accounts".
-							onClick={() => setActiveAccount(portfolioId)}
-						>
-							See them in Trades
-						</Link>
-					</Button>
-				)}
-			</div>
-			{query.isPending && <Skeleton className="h-24 w-full" />}
-			{query.isError && (
-				<p role="alert" className="text-sm">
-					The similar trades did not load.{" "}
-					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
-						Try again
-					</Button>
-				</p>
-			)}
-			{query.data && others.length === 0 && (
-				<p className="text-sm text-muted-foreground">
-					{`No other closed ${name} in this account.`}
-				</p>
-			)}
-			{others.length > 0 && (
-				<>
-					<p className="text-sm text-muted-foreground">
-						{`${plural(total, "other closed trade")}, ${name}.`}
-						{total < FEW && " Few trades, so do not read a pattern into them."}
+		<div ref={ref}>
+			<Panel
+				title="Similar trades"
+				description={
+					others.length > 0 &&
+					`${summary}${total < FEW ? " Few trades, so do not read a pattern into them." : ""}`
+				}
+				actions={
+					others.length > 0 && (
+						<Button asChild variant="outline">
+							<Link
+								to="/trades"
+								search={listSearch}
+								// The trades of this account, also when the page came from "All accounts".
+								onClick={() => setActiveAccount(portfolioId)}
+							>
+								See them in Trades
+							</Link>
+						</Button>
+					)
+				}
+			>
+				{query.isPending && <Skeleton className="h-24 w-full" />}
+				{query.isError && (
+					<p role="alert" className="text-sm">
+						The similar trades did not load.{" "}
+						<Button variant="outline" size="sm" onClick={() => query.refetch()}>
+							Try again
+						</Button>
 					</p>
+				)}
+				{query.data && others.length === 0 && (
+					<p className="text-sm text-muted-foreground">
+						{`No other closed ${name} in this account.`}
+					</p>
+				)}
+				{others.length > 0 && (
 					<ul>
-						{others.slice(0, SHOWN).map((item) => (
+						{shown.map((item) => (
 							<SimilarRow
 								key={item.id}
 								trade={item}
 								currency={currency}
+								largest={Math.max(...results)}
 								search={listSearch}
 							/>
 						))}
 					</ul>
-				</>
-			)}
-		</section>
+				)}
+			</Panel>
+		</div>
+	);
+}
+
+/** The result as a bar from the middle: a loss to the left, a win to the right. */
+function ResultBar({ result, largest }: { result: number; largest: number }) {
+	const width = largest > 0 ? (Math.abs(result) / largest) * 50 : 0;
+	return (
+		<span aria-hidden="true" className="relative h-4 max-sm:hidden">
+			<span className="absolute inset-y-0 left-1/2 border-l border-edge" />
+			<span
+				className={cn(
+					"absolute inset-y-0.5 rounded-xs",
+					result < 0 ? "right-1/2 bg-destructive" : "left-1/2 bg-success",
+				)}
+				style={{ width: `${width}%` }}
+			/>
+		</span>
 	);
 }
 
 function SimilarRow({
 	trade,
 	currency,
+	largest,
 	search,
 }: {
 	trade: Trade;
 	currency: string;
+	/** The largest result in the list, which has the longest bar. */
+	largest: number;
 	search: TradeListSearch;
 }) {
 	const { timeZone } = useDayClock();
@@ -129,12 +163,13 @@ function SimilarRow({
 				to="/trades/$tradeId"
 				params={{ tradeId: String(trade.id) }}
 				search={search}
-				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-10"
+				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] sm:grid-cols-[7rem_minmax(0,1fr)_3.5rem_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-10"
 			>
 				<span className="text-muted-foreground">
 					{formatEntryDate(trade.entryDate, timeZone)}
 				</span>
-				<span className="text-muted-foreground">
+				<ResultBar result={result ?? 0} largest={largest} />
+				<span className="text-right text-muted-foreground">
 					{realizedR === null ? "" : rText(realizedR)}
 				</span>
 				<span className={cn("text-right", METRIC_TONE_CLASS[toneOf(result)])}>

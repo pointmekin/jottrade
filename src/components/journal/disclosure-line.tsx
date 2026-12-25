@@ -8,15 +8,17 @@ export function DisclosureLine({
 	label,
 	value,
 	isWarning = false,
+	defaultOpen = false,
 	children,
 }: {
 	label: string;
 	value: string;
 	isWarning?: boolean;
+	defaultOpen?: boolean;
 	children: ReactNode;
 }) {
 	const panelId = useId();
-	const [isOpen, setIsOpen] = useState(false);
+	const [isOpen, setIsOpen] = useState(defaultOpen);
 	const wasOpened = useWasOpened(isOpen);
 	return (
 		<div>

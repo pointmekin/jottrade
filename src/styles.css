@@ -37,6 +37,10 @@
 --color-hover: var(--hover);
 --color-pressed: var(--pressed);
 --color-edge: var(--edge);
+--color-field: var(--field);
+--color-danger: var(--danger);
+--color-candle-up: var(--candle-up);
+--color-candle-down: var(--candle-down);
 --color-faint: var(--faint);
 --color-pen: var(--pen);
 --color-pen-wash: var(--pen-wash);
@@ -66,7 +70,7 @@
 :root {
   --background: #ffffff;
   --foreground: #1a1a1a;
-  --card: #ffffff;
+  --card: #fafafa;
   --popover: #ffffff;
   --popover-foreground: #1a1a1a;
   --primary: #1a1a1a;
@@ -93,6 +97,11 @@
   --hover: #f8f8f8;
   --pressed: #e7e7e7;
   --edge: #d4d4d4;
+  /* Around a button or a choice, so it stands out from the edge of its section. */
+  --field: #ffffff;
+  --danger: #b8321f;
+  --candle-up: #1f8f63;
+  --candle-down: #cc4a35;
   --faint: #6a6a6a;
   --pen: #4054c4;
   --pen-wash: #eceffc;
@@ -104,9 +113,11 @@
 }
 
 .dark {
+  /* The parts that the browser draws, such as the calendar button of a date field. */
+  color-scheme: dark;
   --background: #131313;
   --foreground: #e4e4e4;
-  --card: #131313;
+  --card: #181818;
   --popover: #131313;
   --popover-foreground: #e4e4e4;
   --primary: #e4e4e4;
@@ -133,6 +144,10 @@
   --hover: #191919;
   --pressed: #2a2a2a;
   --edge: #363636;
+  --field: #222222;
+  --danger: #c23a28;
+  --candle-up: #4fb88c;
+  --candle-down: #e2634c;
   --faint: #8f8f8f;
   --pen: #9aa8ec;
   --pen-wash: #1d2340;

@@ -27,6 +27,11 @@ const RESULT_LABELS: Record<CriterionResult, string> = {
 	[CriterionResult.Broke]: "Broke",
 };
 
+const CHOSEN_CLASS: Record<CriterionResult, string> = {
+	[CriterionResult.Followed]: "border-success bg-success-wash text-success",
+	[CriterionResult.Broke]: "border-warning bg-warning-wash text-warning",
+};
+
 export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 	const { activeAccount } = useAccounts();
 	const { data: session } = authClient.useSession();
@@ -52,12 +57,16 @@ export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 	if (!query.data || !portfolioId)
 		return (
 			<p className="flex min-h-[30px] items-center text-sm text-muted-foreground pointer-coarse:min-h-10">
-				Playbook
+				Did you follow your strategy?
 			</p>
 		);
 	if (!query.data.strategy && !query.data.check) return null;
 	return (
-		<DisclosureLine label="Playbook" {...playbookLine(query.data)}>
+		<DisclosureLine
+			label="Did you follow your strategy?"
+			defaultOpen
+			{...playbookLine(query.data)}
+		>
 			<section className="space-y-3" aria-label="Playbook check">
 				<CheckPanel
 					data={query.data}
@@ -238,12 +247,12 @@ function CheckForm({
 						aria-label={criterion.text}
 						className="space-y-2"
 					>
-						<span className="text-sm">
+						<p className="text-sm">
 							{criterion.text}
 							{!criterion.required && (
 								<span className="text-muted-foreground"> (optional)</span>
 							)}
-						</span>
+						</p>
 						<div className="flex shrink-0 gap-2">
 							{Object.values(CriterionResult).map((result) => (
 								<label
@@ -251,8 +260,7 @@ function CheckForm({
 									className={cn(
 										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-sm sm:min-h-[30px]",
 										"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-										answers[criterion.id] === result &&
-											"border-primary bg-primary text-primary-foreground",
+										answers[criterion.id] === result && CHOSEN_CLASS[result],
 									)}
 								>
 									<input
@@ -298,7 +306,7 @@ function CheckForm({
 				)}
 				{!isComplete && (
 					<span className="text-xs text-muted-foreground">
-						Answer each required criterion to save.
+						Answer each rule to save. An optional one can stay empty.
 					</span>
 				)}
 			</div>

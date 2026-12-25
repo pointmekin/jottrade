@@ -3,32 +3,29 @@ import { formatInstrumentPrice } from "@/lib/instrument-price";
 
 describe("formatInstrumentPrice", () => {
 	it.each([
-		["EURUSD", "1.09750", "1.09750 USD"],
-		["EURUSD", "1.09800", "1.09800 USD"],
+		["EURUSD", "1.09750", "1.0975 USD"],
+		["EURUSD", "1.095867", "1.0959 USD"],
+		["EUR/USDm", "1.1", "1.1000 USD"],
 		["USDJPY", "149.501", "149.501 JPY"],
-		["USDJPY", "149.502", "149.502 JPY"],
-		["XAUUSD", "2745.125", "2745.125 USD"],
-		["BTCUSD", "0.000000000000123456789", "0.000000000000123456789"],
-		["PENNY", "0.0001", "0.0001"],
-		["PENNY", "0.00015", "0.00015"],
-		["AAPL", "9007199254740993.123456789", "9007199254740993.123456789"],
-		["EUR/USDm", "1.09750", "1.09750 USD"],
-		["PENNY", "1.5e-7", "0.00000015"],
+		["USDJPY", "149.5", "149.500 JPY"],
+		["XAUUSDM", "4083.2529999999997", "4,083.253 USD"],
+		["BTCUSD", "64250.123456", "64,250.12"],
+		["AAPL", "182.5", "182.50"],
+		["AAPL", "100", "100"],
+		["PENNY", "2.34567", "2.3457"],
+		["PENNY", "0.5", "0.50"],
 		["UNKNOWN", "0", "0"],
-	])(
-		"formats %s %s without rounding or guessing units",
-		(symbol, value, expected) => {
-			expect(formatInstrumentPrice(value, symbol)).toBe(expected);
-		},
-	);
+	])("rounds %s %s for its instrument", (symbol, value, expected) => {
+		expect(formatInstrumentPrice(value, symbol)).toBe(expected);
+	});
 
-	it("formats computed averages without binary float noise or a fixed decimal cutoff", () => {
-		expect(formatInstrumentPrice(1.0975000000000001, "EURUSD")).toBe(
-			"1.0975 USD",
-		);
-		expect(formatInstrumentPrice(1.5e-20, "UNKNOWN")).toBe(
-			"0.000000000000000000015",
-		);
+	it.each([
+		["0.0001", "0.0001"],
+		["0.00015", "0.00015"],
+		["1.5e-7", "0.00000015"],
+		["0.000000000000123456789", "0.0000000000001235"],
+	])("keeps four digits of the small price %s", (value, expected) => {
+		expect(formatInstrumentPrice(value, "PENNY")).toBe(expected);
 	});
 
 	it.each([null, undefined, "", " ", "NaN", "Infinity", "invalid"])(

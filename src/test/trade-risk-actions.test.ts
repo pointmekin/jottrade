@@ -239,7 +239,7 @@ describe("management and corrections", () => {
 		selectExisting();
 		await expect(
 			updateTrade({ data: { id: 2, entryPrice: "1.09" } }),
-		).rejects.toThrow("Correct original plan");
+		).rejects.toThrow("Correct stop and target");
 	});
 	it("rejects initial plan injection through generic update", async () => {
 		await expect(

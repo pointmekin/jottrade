@@ -228,7 +228,7 @@ test("a user connects Binance and sees each position as one trade", async ({
 	await openTradePage(page, tradeRow(page, "ETHUSDT"));
 	const position = page.getByRole("region", { name: "Open position" });
 	await expect(position).toContainText("+$25.25");
-	await expect(position).toContainText("Price 3150.5");
+	await expect(position).toContainText("Price 3,150.50");
 	await position.getByRole("button", { name: "Sync now" }).click();
 	await expect(page.getByText("Already up to date")).toBeVisible();
 	await expect(position).toContainText("+$25.25");

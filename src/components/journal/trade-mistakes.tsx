@@ -1,9 +1,24 @@
+import { Check } from "lucide-react";
+import { useId } from "react";
 import { useTradeMistake } from "@/hooks/use-trade-mistake";
-import { MISTAKES, mistakeLabel, type Trade } from "@/lib/trade";
+import {
+	MISTAKES,
+	mistakeLabel,
+	mistakeMeaning,
+	type Trade,
+} from "@/lib/trade";
 import { cn } from "@/lib/utils";
 
-/** One mistake per trade, as plain words. Pressing the chosen one removes it. */
-export function TradeMistakes({ trade }: { trade: Trade }) {
+/** One mistake per trade. Pressing the chosen one removes it. */
+export function TradeMistakes({
+	trade,
+	hasHint = true,
+}: {
+	trade: Trade;
+	/** False where the page explains the mistakes once for all its trades. */
+	hasHint?: boolean;
+}) {
+	const hintId = useId();
 	const { stored, chosen, choose, error, isOffline } = useTradeMistake(trade);
 	// An import can hold a word that is not on the list, or the new name of one that is.
 	const words = MISTAKES.includes(stored)
@@ -16,22 +31,42 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 			];
 	return (
 		<div>
-			<fieldset className="-ml-[7px] flex flex-wrap gap-0.5">
-				<legend className="sr-only">Mistake</legend>
-				{words.map((word) => (
-					<button
-						key={word}
-						type="button"
-						aria-pressed={chosen === word}
-						onClick={() => choose(chosen === word ? "" : word)}
-						className={cn(
-							"h-6 rounded-md px-[7px] text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-2.5 pointer-coarse:text-sm",
-							chosen === word && "bg-pressed text-foreground hover:bg-pressed",
-						)}
+			<fieldset aria-describedby={hasHint ? hintId : undefined}>
+				<legend className="text-sm font-medium">Did you make a mistake?</legend>
+				{hasHint && (
+					<p
+						id={hintId}
+						className="mt-0.5 text-sm text-pretty text-muted-foreground"
 					>
-						{mistakeLabel(word)}
-					</button>
-				))}
+						Choose the main one, or none. Insights shows what each costs you.
+					</p>
+				)}
+				<div className="mt-2 flex flex-wrap gap-1.5">
+					{words.map((word) => (
+						<button
+							key={word}
+							type="button"
+							aria-pressed={chosen === word}
+							title={mistakeMeaning(word)}
+							onClick={() => choose(chosen === word ? "" : word)}
+							className={cn(
+								"inline-flex h-7 items-center gap-1 rounded-md border border-input bg-field px-2.5 text-sm transition-colors hover:bg-pressed pointer-coarse:h-10 pointer-coarse:px-3",
+								chosen === word &&
+									"border-warning bg-warning-wash text-foreground hover:bg-warning-wash",
+							)}
+						>
+							{chosen === word && (
+								<Check aria-hidden className="size-3.5 text-warning" />
+							)}
+							{mistakeLabel(word)}
+						</button>
+					))}
+				</div>
+				{mistakeMeaning(chosen) && (
+					<p className="mt-2 text-sm text-muted-foreground">
+						{`${mistakeLabel(chosen)}: ${mistakeMeaning(chosen)}`}
+					</p>
+				)}
 			</fieldset>
 			{isOffline && (
 				<output className="mt-1 block text-sm text-warning">

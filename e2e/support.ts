@@ -52,14 +52,6 @@ export async function fillOpened(form: Locator, value: string) {
 	await form.getByLabel("Opened", { exact: true }).fill(value);
 }
 
-/** Opens, if closed, the fills, the original risk plan, the similar trades and the screenshots of a trade page. */
-export async function openTradeDetails(page: Page) {
-	const line = page.getByRole("button", { name: /^Fills, original risk plan/ });
-	if ((await line.getAttribute("aria-expanded")) === "false")
-		await line.click();
-	await expect(line).toHaveAttribute("aria-expanded", "true");
-}
-
 /** The trades of the list, from the top. A day heading can hold a link too. */
 export const tradeLinks = (page: Page) => page.locator("[data-trade-link]");
 

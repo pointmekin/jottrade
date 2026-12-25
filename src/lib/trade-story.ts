@@ -1,4 +1,5 @@
 import { type Trade, TradeSide, TradeStatus } from "./trade";
+import { closedAtLevel } from "./trade-note";
 import { calculatePlannedRewardRisk } from "./trade-risk";
 
 export const PriceLevelKind = {
@@ -105,7 +106,9 @@ function wayText(distance: number, whole: number, name: string) {
 }
 
 /** One sentence on the exit against the plan, from the recorded prices only. */
-export function exitSentence(trade: PlanFields): string | null {
+export function exitSentence(
+	trade: PlanFields & Pick<Trade, "notes">,
+): string | null {
 	const { entry, exit, stop, target, movedStop } = knownPrices(trade);
 	const { move, toTarget, toStop } = planDistances(trade);
 	if (!entry || !exit || move === null) return null;
@@ -114,6 +117,9 @@ export function exitSentence(trade: PlanFields): string | null {
 	if (exit.price === target?.price) return `${lead} at your target.`;
 	if (exit.price === movedStop?.price) return `${lead} at your moved stop.`;
 	if (exit.price === stop?.price) return `${lead} at your stop.`;
+	// An order can fill at another price than its own, so the prices alone do not tell.
+	const level = closedAtLevel(trade.notes);
+	if (level) return `Your ${level} closed this trade.`;
 	if (move === 0) return `${lead} at your entry price.`;
 	if (move > 0 && toTarget)
 		return `${lead} ${wayText(move, toTarget, "target")}.`;

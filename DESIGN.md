@@ -15,6 +15,9 @@ When a screen and an issue disagree, the issue is right.
 | `raised` | `--secondary`, `--muted`, `--accent` |
 | `hover`, `pressed`, `edge` | the same names |
 | `line` | `--border` |
+| `panel`, `field` | `--card`, `--field` |
+| `danger` | `--danger` |
+| `candle up`, `candle down` | `--candle-up`, `--candle-down` |
 | `control` | `--input` |
 | `ink` | `--foreground`, `--primary` |
 | `ink-soft` | `--muted-foreground` |
@@ -37,13 +40,13 @@ Protect both. A change that weakens either needs a very good reason.
 
 ## Rules that decide most questions
 
-1. **One thing speaks, the rest waits.** Every screen has one large figure or one thing to do. Everything else is quiet text of the same size.
-2. **Quiet by default, complete on request.** A part with nothing in it is hidden, unless the trader can fill it. An explanation is in the detail of its figure, not on the page. Show what a trader needs at a glance. The rest is one press or one hover away, in the same place, never on another page and never gone. The control that opens it names what is inside: "Fills, similar trades and screenshots", not "More".
+1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
+2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows, sections and the frame are separated by space: 40px between sections, 12px or less inside one. A `line` is only for a side panel and the parts of a floating panel.
+4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and an `edge` around it. A panel has no panel inside it.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
-7. **One filled button per view.** Small actions inside content are plain text that underlines when pointed at.
+7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a border and a `field` background, also when it has text. Text that opens another page has an underline or a chevron.
 8. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".
 
 Test a new screen by squinting at it. If more than one place pulls the eye, something is too loud.
@@ -52,8 +55,10 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 - `ground` for pages, `side` for the sidebar, `raised` for the chosen row. The first two are almost the same on purpose.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
-- `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short, for candles, for the period strip or for buttons. A value that rounds to zero is neutral.
+- `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
+- Candles use `candle up` and `candle down`, which are the same two hues.
+- `danger` is only for an action that destroys something. The button that opens the dialog has a red edge and red text. The button that confirms is filled.
 - `pen` covers notes, plans and promises, plus the ticks that mark a note on a chart, and the focus ring. A mistake label such as "Moved stop" is a category, not the trader's words, so it stays neutral.
 - `warn` is one small mark: a flag, a dot or a few words. The sentence next to it stays `ink`. It is not `loss`: a broken rule can still make money.
 - Both themes are complete. Follow the system setting by default.
@@ -77,10 +82,11 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 ## Charts
 
 - One line, a zero line and two labels. Notes, drawdown and R are switched on when wanted, and share the same time axis.
-- Candles and the period strip are grey. Position already says up or down.
+- Candles are green and red, as on a trading platform. The period strip is grey.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
 - Results move in steps, because they only change when a trade closes.
 - No legend when a label can sit on the line. No gradient, fill, glow or smoothing.
+- A figure that is easier to see than to read gets a small picture next to it: the entry to the exit, the result between the stop and the target.
 - Under 20 trades, say "Few trades", and do not draw a conclusion.
 - Money left out or chosen after the fact is called a best case, on the chart that shows it.
 
@@ -103,13 +109,15 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A button says what happens, including the cost: "Log anyway, breaks 3 rules".
 - Write "Dec 13" and "Dec 24, 21:37". Add the year only when it is not this year. Times are in the time zone set in Settings.
 - An error says what is wrong and what fixes it: "A long needs its stop below 4,446.20."
+- Prices are rounded for the instrument, with four decimals at most: `4,083.253 USD`, `1.0975 USD`. Edit fields keep every digit. `formatInstrumentPrice` does this.
+- A set of choices has a question or a name above it, and one line on what the choice does.
 - No description under a page title. No joking, no praise for making money.
 
 | Instead of | Write |
 | --- | --- |
 | Net P&L · 38 trades · 36 closed | 36 trades, +$14.13 |
 | Performance insights powered by your data | By strategy |
-| You are doing great! | Kept 98% of the move while in |
+| You are doing great! | You kept 98% of the best move while the trade was open |
 | Invalid input | A long needs its stop below 4,446.20. |
 
 ## Signs that a screen has gone generic
@@ -120,17 +128,16 @@ Any hit gets redesigned.
 - Facts joined by middle dots
 - A bright accent on buttons, tabs or the selected row
 - Monospace used to look technical, or capitals in coloured chips
-- A description under every title, or an icon beside every heading
+- A description that only repeats its title, or an icon beside every heading
 - Gradients, glows, or a fade-up on load
 - The same numbers on two pages
 
 And signs that it has gone noisy:
 
 - More than one large figure
-- Green or red on anything that is not a result
+- Green or red on anything that is not a result, a candle or a destructive action
 - A row of tiles with a label, a figure and a change in each
 - More than three actions in view, not counting navigation
-- A line between two things that already have space between them
 
 ## Accessibility
 

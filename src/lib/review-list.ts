@@ -98,6 +98,20 @@ export function withChosen(rows: ReviewRow[], chosen: ReviewRow) {
 	return [...rows, chosen].sort((a, b) => b.start.localeCompare(a.start));
 }
 
+/** The nearest day or week of the list in a direction, so the arrows skip the days without trades. */
+export function neighbourStart(
+	rows: ReviewRow[],
+	start: string,
+	direction: 1 | -1,
+) {
+	const starts = rows.map((row) => row.start).sort();
+	// Before the period of the list, there can be days that the list does not show.
+	if (start < starts[0]) return undefined;
+	return direction === 1
+		? starts.find((one) => one > start)
+		: starts.filter((one) => one < start).at(-1);
+}
+
 /** The row of the review that is open, from the review itself. */
 export function rowOfReview(
 	review: {

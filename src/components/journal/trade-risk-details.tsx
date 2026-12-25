@@ -1,110 +1,186 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { MetricLabel } from "@/components/metric-label";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { formatMoney } from "@/lib/currency";
+import { toNumber } from "@/lib/journal-format";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { formatQuantity } from "@/lib/position";
 import { type Trade, TradeStatus } from "@/lib/trade";
 import {
 	calculatePlannedRewardRisk,
 	calculateRealizedR,
 } from "@/lib/trade-risk";
-import { RiskUnavailableReason } from "@/lib/trade-risk-schema";
+import {
+	type InitialRiskSnapshot,
+	RiskUnavailableReason,
+} from "@/lib/trade-risk-schema";
+import { rText } from "@/lib/trade-story";
+import { cn } from "@/lib/utils";
+import { RiskCorrectionHistory, SavedRiskInputs } from "./risk-plan-records";
+import { RiskRewardBar } from "./risk-reward-bar";
 import { TradeRiskCorrectionForm } from "./trade-risk-correction-form";
 
+/** What the trader risked and wanted at entry, and what came of it. A later stop does not change it. */
 export function TradeRiskDetails({ trade }: { trade: Trade }) {
 	const { accounts } = useAccounts();
 	const account = accounts.find((item) => item.id === trade.portfolioId);
-	const [correcting, setCorrecting] = useState(false);
+	const [isCorrecting, setIsCorrecting] = useState(false);
 	const snapshot = trade.initialRiskSnapshot;
 	const currency = snapshot?.accountCurrency ?? account?.currency ?? "USD";
-	const metrics = riskMetricValues(trade, currency, account?.currency);
+	const hasPlan = Boolean(trade.initialRiskAmount || snapshot?.stopPrice);
+	const isMismatch = Boolean(
+		account && snapshot && account.currency !== snapshot.accountCurrency,
+	);
 	return (
-		<section className="space-y-3" aria-label="Initial risk and R">
-			<h2 className="flex min-h-[30px] items-center text-sm font-medium">
-				Original risk plan
-			</h2>
-			<dl className="grid grid-cols-2 gap-3 text-sm">
-				<div>
-					<dt className="text-muted-foreground">Initial risk</dt>
-					<dd>{metrics.money}</dd>
-				</div>
-				<div>
-					<dt className="text-muted-foreground">Initial account risk</dt>
-					<dd>{metrics.percent}</dd>
-				</div>
-				<div>
-					<dt className="text-muted-foreground">Planned RR</dt>
-					<dd>{metrics.planned}</dd>
-				</div>
-				<div>
-					<dt>
-						<MetricLabel label="Realized net R" className="text-sm">
-							<p>Planned RR uses the original target and stop.</p>
-							<p>
-								{
-									"Realized R divides closed net P&L after fees by original stop-distance risk before costs. Management changes preserve this plan."
-								}
-							</p>
-						</MetricLabel>
-					</dt>
-					<dd>{metrics.realized}</dd>
-				</div>
-			</dl>
-			{snapshot && <ScaleInNote trade={trade} snapshot={snapshot} />}
-			{snapshot && <SavedRiskInputs trade={trade} snapshot={snapshot} />}
-			{metrics.mismatch && (
+		<Panel
+			title="Stop and target at entry"
+			description="What you risked, what you could make, and your result. A stop that you move later does not change it."
+			className="space-y-4"
+			actions={
+				!isCorrecting && (
+					<Button variant="outline" onClick={() => setIsCorrecting(true)}>
+						{hasPlan ? "Correct stop and target" : "Add stop and target"}
+					</Button>
+				)
+			}
+		>
+			{hasPlan ? (
+				<PlanFigures
+					trade={trade}
+					currency={currency}
+					accountCurrency={account?.currency}
+				/>
+			) : (
+				<p className="text-sm text-pretty">
+					No original stop is recorded, so JotTrade cannot show your risk or
+					your result in R. Add the stop that you had at entry.
+				</p>
+			)}
+			{hasPlan && snapshot && (
+				<>
+					<ScaleInNote trade={trade} snapshot={snapshot} />
+					<SavedRiskInputs trade={trade} snapshot={snapshot} />
+				</>
+			)}
+			{isMismatch && (
 				<p role="alert" className="text-sm text-warning">
 					{RiskUnavailableReason.CurrencyMismatch}. Saved money remains in{" "}
 					{currency}.
 				</p>
 			)}
-			<Button
-				type="button"
-				variant="outline"
-				onClick={() => setCorrecting(!correcting)}
-			>
-				Correct original plan
-			</Button>
-			{correcting && (
+			{isCorrecting && (
 				<TradeRiskCorrectionForm
 					key={trade.id}
 					trade={trade}
-					onClose={() => setCorrecting(false)}
+					onClose={() => setIsCorrecting(false)}
 				/>
 			)}
-			<RiskCorrectionHistory trade={trade} />
-		</section>
+			<RiskCorrectionHistory trade={trade} currency={currency} />
+		</Panel>
 	);
 }
 
-function riskMetricValues(
-	trade: Trade,
-	currency: string,
-	accountCurrency?: string,
-) {
+function Figure({
+	label,
+	detail,
+	className,
+	children,
+}: {
+	label: ReactNode;
+	detail?: string;
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="min-w-0">
+			<dt className="text-sm text-muted-foreground">{label}</dt>
+			<dd className={cn("text-xl font-medium break-words", className)}>
+				{children}
+			</dd>
+			{detail && <dd className="text-sm text-muted-foreground">{detail}</dd>}
+		</div>
+	);
+}
+
+/** Why there is no result in R. Null when the reason is the missing risk, which has its own words. */
+function missingResult(trade: Trade, isMismatch: boolean) {
+	if (trade.status !== TradeStatus.Closed) return "Trade is not closed";
+	if (isMismatch) return RiskUnavailableReason.CurrencyMismatch;
+	if (trade.netPnl == null) return "Net P&L is unavailable";
+	return trade.initialRiskSnapshot?.unavailableReason ?? "Not known";
+}
+
+function PlanFigures({
+	trade,
+	currency,
+	accountCurrency,
+}: {
+	trade: Trade;
+	currency: string;
+	accountCurrency?: string;
+}) {
 	const snapshot = trade.initialRiskSnapshot;
-	const rr = calculatePlannedRewardRisk(snapshot);
-	const realizedR = calculateRealizedR(trade, accountCurrency);
-	const mismatch = Boolean(
+	const reward = calculatePlannedRewardRisk(snapshot);
+	const result = calculateRealizedR(trade, accountCurrency);
+	const amount = toNumber(trade.initialRiskAmount);
+	const isMismatch = Boolean(
 		accountCurrency && snapshot && accountCurrency !== snapshot.accountCurrency,
 	);
-	let unavailable: string =
-		snapshot?.unavailableReason ?? RiskUnavailableReason.MissingStop;
-	if (trade.status !== TradeStatus.Closed) unavailable = "Trade is not closed";
-	else if (mismatch) unavailable = RiskUnavailableReason.CurrencyMismatch;
-	else if (trade.netPnl == null) unavailable = "Net P&L is unavailable";
-	return {
-		mismatch,
-		money: trade.initialRiskAmount
-			? formatMoney(Number(trade.initialRiskAmount), currency)
-			: "Unavailable",
-		percent: trade.initialRiskPercent
-			? `${Number(trade.initialRiskPercent).toFixed(2)}%`
-			: "No positive balance recorded",
-		planned: rr === null ? "Unavailable" : `1:${rr.toFixed(2)}`,
-		realized: realizedR === null ? unavailable : `${realizedR.toFixed(2)}R`,
-	};
+	return (
+		<>
+			<dl className="grid grid-cols-1 gap-x-5 gap-y-4 min-[26rem]:grid-cols-3">
+				<Figure
+					label="You risked"
+					detail={
+						trade.initialRiskPercent
+							? `${Number(trade.initialRiskPercent).toFixed(2)}% of your balance`
+							: "Balance at entry not recorded"
+					}
+				>
+					{amount === null
+						? (snapshot?.unavailableReason ?? "Not known")
+						: formatMoney(amount, currency)}
+				</Figure>
+				<Figure
+					label="You could make"
+					detail={
+						reward !== null && amount !== null
+							? `${formatMoney(amount * reward, currency)} at your target`
+							: undefined
+					}
+				>
+					{reward === null ? "No target" : `${reward.toFixed(1)}R`}
+				</Figure>
+				<Figure
+					label={
+						<MetricLabel label="Your result" className="text-sm">
+							<p>
+								1R is the money that you risked at entry. A result of -1R is one
+								full loss.
+							</p>
+							<p>
+								{
+									"The result is the net P&L after fees, divided by the original risk. A stop that you move later does not change it."
+								}
+							</p>
+						</MetricLabel>
+					}
+					className={METRIC_TONE_CLASS[toneOf(result)]}
+				>
+					{result === null ? (
+						<span className="text-sm font-normal">
+							{missingResult(trade, isMismatch)}
+						</span>
+					) : (
+						rText(result)
+					)}
+				</Figure>
+			</dl>
+			<RiskRewardBar reward={reward} result={result} />
+		</>
+	);
 }
 
 function ScaleInNote({
@@ -112,7 +188,7 @@ function ScaleInNote({
 	snapshot,
 }: {
 	trade: Trade;
-	snapshot: NonNullable<Trade["initialRiskSnapshot"]>;
+	snapshot: InitialRiskSnapshot;
 }) {
 	const initial = Number(snapshot.quantity);
 	const current = Number(trade.quantity);
@@ -123,73 +199,5 @@ function ScaleInNote({
 			Size grew to {formatQuantity(current)} {unit} after the initial plan. R
 			uses the initial risk of {formatQuantity(initial)} {unit}.
 		</p>
-	);
-}
-
-function SavedRiskInputs({
-	trade,
-	snapshot,
-}: {
-	trade: Trade;
-	snapshot: NonNullable<Trade["initialRiskSnapshot"]>;
-}) {
-	return (
-		<details className="text-sm">
-			<summary>Saved calculation inputs</summary>
-			<dl className="mt-2 space-y-1">
-				<dt>Symbol / side / entry date</dt>
-				<dd>
-					{snapshot.symbol} / {snapshot.side} / {snapshot.entryDate}
-				</dd>
-				<dt>Entry / initial stop / initial target</dt>
-				<dd>
-					{snapshot.entryPrice} / {snapshot.stopPrice ?? "unavailable"} /{" "}
-					{snapshot.targetPrice ?? "unavailable"}
-				</dd>
-				<dt>Original quantity / contract</dt>
-				<dd>
-					{snapshot.quantity} {snapshot.quantityUnit.toLowerCase()} ×{" "}
-					{snapshot.contractSize} · {snapshot.specSource}
-				</dd>
-				<dt>Entry quote-to-account FX</dt>
-				<dd>
-					{snapshot.quoteCurrency ?? "unknown"} → {snapshot.accountCurrency}:{" "}
-					{snapshot.quoteToAccountRate ?? "unavailable"} ·{" "}
-					{snapshot.conversionSource ?? "unavailable"} ·{" "}
-					{snapshot.conversionAsOf}
-				</dd>
-				<dt>Reviewed balance at entry</dt>
-				<dd>
-					{snapshot.balanceAccount ?? "unavailable"} {snapshot.accountCurrency}{" "}
-					· {snapshot.balanceSource}
-				</dd>
-				{snapshot.quantity !== trade.quantity && (
-					<>
-						<dt>Current quantity differs</dt>
-						<dd>{trade.quantity}; original risk is unchanged.</dd>
-					</>
-				)}
-			</dl>
-		</details>
-	);
-}
-
-function RiskCorrectionHistory({ trade }: { trade: Trade }) {
-	if (!trade.riskCorrectionHistory?.length) return null;
-	return (
-		<details className="text-sm">
-			<summary>
-				Correction history ({trade.riskCorrectionHistory.length})
-			</summary>
-			<ul className="mt-2 space-y-2">
-				{trade.riskCorrectionHistory.map((item) => (
-					<li key={item.revisionAfter}>
-						{item.correctedAt}: {item.reason}. Initial risk{" "}
-						{item.previous.initialRiskAmount ?? "unavailable"} →{" "}
-						{item.replacement.initialRiskAmount ?? "unavailable"}.
-					</li>
-				))}
-			</ul>
-		</details>
 	);
 }

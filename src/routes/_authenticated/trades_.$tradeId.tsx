@@ -6,7 +6,6 @@ import {
 	useSearch,
 } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
-import { useState } from "react";
 import { AppPageHeader } from "@/components/app-page-header";
 import { TradeDetailContent } from "@/components/journal/TradeDetailSheet";
 import { TradeListNav } from "@/components/journal/trade-list-nav";
@@ -37,7 +36,6 @@ function TradePage() {
 	const { tradeId } = useParams({ from: "/_authenticated/trades_/$tradeId" });
 	const search = useSearch({ from: "/_authenticated/trades_/$tradeId" });
 	const accounts = useAccounts();
-	const [isMoreOpen, setIsMoreOpen] = useState<boolean | null>(null);
 	const id = Number(tradeId);
 	const isValidId = Number.isInteger(id) && id > 0;
 	const { scopeId } = accounts;
@@ -95,8 +93,6 @@ function TradePage() {
 						<TradeDetailContent
 							trade={data}
 							accountReturn={data.accountReturn}
-							isMoreOpen={isMoreOpen}
-							onMoreOpenChange={setIsMoreOpen}
 							onDeleted={goBack}
 						/>
 					</AccountProvider>
@@ -153,17 +149,12 @@ function TradeSkeleton() {
 	return (
 		<div
 			aria-hidden="true"
-			className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]"
+			className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
 		>
-			<div>
-				<Skeleton className="h-8 w-44" />
-				<Skeleton className="mt-2 h-4 w-64" />
-				<Skeleton className="mt-6 h-64 w-full" />
-			</div>
-			<div className="space-y-6">
-				<Skeleton className="h-28 w-full" />
-				<Skeleton className="h-16 w-full" />
-				<Skeleton className="h-52 w-full" />
+			<Skeleton className="h-[27.5rem] w-full rounded-lg" />
+			<div className="space-y-4">
+				<Skeleton className="h-[27.5rem] w-full rounded-lg" />
+				<Skeleton className="h-44 w-full rounded-lg" />
 			</div>
 		</div>
 	);

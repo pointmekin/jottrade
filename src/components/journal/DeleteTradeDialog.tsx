@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { wallClock } from "@/lib/date";
 import { invalidateTradeQueries } from "@/lib/query-keys";
-import type { Trade } from "@/lib/trade";
+import { TRADE_SIDE_LABEL, type Trade } from "@/lib/trade";
 import { deleteTrade } from "@/server/tradeActions";
 
 interface DeleteTradeDialogProps {
@@ -58,7 +58,7 @@ export function DeleteTradeDialog({
 	return (
 		<AlertDialog open={open} onOpenChange={handleOpenChange}>
 			<AlertDialogTrigger asChild>
-				<Button variant="ghost" type="button">
+				<Button variant="destructive-outline" type="button">
 					<Trash2 className="h-4 w-4" />
 					Delete trade
 				</Button>
@@ -67,8 +67,10 @@ export function DeleteTradeDialog({
 				<AlertDialogHeader>
 					<AlertDialogTitle>Delete trade?</AlertDialogTitle>
 					<AlertDialogDescription>
-						This will permanently delete the {trade.symbol} {trade.side} trade
-						from {`${month} ${day}, ${year} at ${time}`}. This cannot be undone.
+						This deletes the {trade.symbol}{" "}
+						{TRADE_SIDE_LABEL[trade.side].toLowerCase()} trade from{" "}
+						{`${month} ${day}, ${year} at ${time}`}, with its note, tags and
+						screenshots. You cannot undo this.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{deleteMutation.isError && (

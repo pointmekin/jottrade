@@ -30,7 +30,7 @@ export function TagChip({ tag, onRemove, className }: TagChipProps) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-5 max-w-40 items-center gap-1.5 rounded-md border border-border bg-background px-1.5 text-xs text-foreground",
+				"inline-flex h-6 max-w-40 items-center gap-1.5 rounded-md border border-input bg-field px-2 text-xs text-foreground",
 				"motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150",
 				className,
 			)}
@@ -40,7 +40,7 @@ export function TagChip({ tag, onRemove, className }: TagChipProps) {
 			{onRemove && (
 				<button
 					type="button"
-					className="-mr-0.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="-mr-1 grid size-5 place-items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					aria-label={`Remove tag ${tag.name}`}
 					onClick={onRemove}
 				>

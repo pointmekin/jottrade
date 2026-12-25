@@ -74,7 +74,9 @@ for (const width of [1440, 768, 390, 375, 320]) {
 			await expect(
 				page.getByRole("img", { name: /^Entry 100; Stop 90\. / }),
 			).toBeVisible();
-			await expect(page.getByLabel("Trade facts")).toContainText("$20.00");
+			await expect(
+				page.getByRole("region", { name: "Stop and target at entry" }),
+			).toContainText("$20.00");
 			const overflow = await page.evaluate(
 				() =>
 					document.documentElement.scrollWidth -

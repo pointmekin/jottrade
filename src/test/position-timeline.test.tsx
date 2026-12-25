@@ -112,7 +112,7 @@ afterEach(() => {
 });
 
 describe("PositionTimeline", () => {
-	it("preserves stored FX fill precision and quote units in detail", async () => {
+	it("rounds the prices, keeps the quote units, and shows no totals for one entry and one exit", async () => {
 		mockGet.mockResolvedValue(
 			loaded([
 				fill(1, ExecutionKind.Entry, 1, "1", "1.09750"),
@@ -121,11 +121,9 @@ describe("PositionTimeline", () => {
 		);
 		renderTimeline();
 		const rows = await screen.findAllByRole("listitem");
-		expect(within(rows[0]).getByText("1.09750 USD")).toBeTruthy();
-		expect(within(rows[1]).getByText("1.09800 USD")).toBeTruthy();
-		const totals = within(screen.getByLabelText("Position totals"));
-		expect(totals.getByText("1.0975 USD")).toBeTruthy();
-		expect(totals.getByText("1.098 USD")).toBeTruthy();
+		expect(within(rows[0]).getByText("1.0975 USD")).toBeTruthy();
+		expect(within(rows[1]).getByText("1.0980 USD")).toBeTruthy();
+		expect(screen.queryByLabelText("Position totals")).toBeNull();
 	});
 
 	it("shows one row and the two actions for a single-fill trade", async () => {
@@ -136,7 +134,9 @@ describe("PositionTimeline", () => {
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows).toHaveLength(1);
-		expect(rows[0].textContent).toContain("Open 1.0 lots, average 1.1");
+		expect(rows[0].textContent).toContain("1.0 lots");
+		// The row already says it.
+		expect(rows[0].textContent).not.toContain("average");
 		expect(screen.getByRole("button", { name: "Add entry" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Close part" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
@@ -191,7 +191,9 @@ describe("PositionTimeline", () => {
 		renderTimeline({ ...trade, importHash: "abc" });
 
 		expect(
-			await screen.findByText("Broker rows cannot get manual fills."),
+			await screen.findByText(
+				/Your broker recorded these, so you cannot edit them/,
+			),
 		).toBeTruthy();
 		await screen.findAllByRole("listitem");
 		expect(screen.queryByRole("button", { name: "Add entry" })).toBeNull();

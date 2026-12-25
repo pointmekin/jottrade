@@ -2,9 +2,20 @@ import { z } from "zod";
 import { roundCents } from "./currency";
 import { priceReturnPercent } from "./finance";
 import { calculateManualPnl, type ManualPnlInput } from "./pnl-context";
-import { type TradeSide, TradeStatus } from "./trade";
+import { type Trade, type TradeSide, TradeStatus } from "./trade";
 import { riskDecimal } from "./trade-risk";
 import { optionalPositiveDecimal, positiveDecimal } from "./trade-risk-schema";
+
+/** A closed import with one entry and one exit. Its fills only repeat the facts of the trade. */
+export const isSimpleImport = ({
+	status,
+	executionCount = 0,
+	importHash,
+	brokerSource,
+}: Pick<Trade, "status" | "executionCount" | "importHash" | "brokerSource">) =>
+	Boolean(importHash || brokerSource) &&
+	status === TradeStatus.Closed &&
+	executionCount <= 2;
 
 export const ExecutionKind = {
 	Entry: "entry",
