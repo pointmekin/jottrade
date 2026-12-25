@@ -2,7 +2,7 @@
 // It needs Chromium: npx playwright install chromium.
 import { writeFileSync } from "node:fs";
 import { type Browser, chromium } from "@playwright/test";
-import { faviconSvg, tileSvg } from "../../src/lib/brand-mark";
+import { tabIconSvg, tileSvg } from "../../src/lib/brand-mark";
 
 /** iOS and Android cut these themselves, so the tile fills the square. Android keeps only the middle 80%. */
 const SQUARE = 0;
@@ -40,9 +40,9 @@ function ico(images: { size: number; data: Buffer }[]) {
 }
 
 const browser = await chromium.launch({ channel: "chromium" });
-const tab = tileSvg({ share: 0.86, radius: ROUNDED });
+const tab = tabIconSvg();
 const app = tileSvg({ share: 0.58, radius: ROUNDED });
-writeFileSync("public/icons/icon.svg", faviconSvg());
+writeFileSync("public/icons/icon.svg", `${tab}\n`);
 writeFileSync(
 	"public/favicon.ico",
 	ico(

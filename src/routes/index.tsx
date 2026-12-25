@@ -16,8 +16,8 @@ const PARTS = [
 		text: "Before you log a trade, you see what it does to your own limits: risk, trades in a day, daily loss. It never blocks you. It asks why.",
 	},
 	{
-		title: "Your habits get a price",
-		text: "Mark a chased entry or a moved stop with one press. Insights adds up what each one cost.",
+		title: "Your habits add up",
+		text: "Mark a chased entry or a moved stop with one press. Insights shows what those trades came to.",
 	},
 	{
 		title: "Your next promise",

@@ -16,7 +16,7 @@ export function HabitsTable({ data }: { data: HabitInsights }) {
 		>
 			{habits.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					No mistakes here. Set one on a trade to see what it costs you.
+					No mistakes here. Set one on a trade to see what those trades came to.
 				</p>
 			) : (
 				<>

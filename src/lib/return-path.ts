@@ -29,7 +29,8 @@ export function returnPath(value: unknown): string | undefined {
 	if (!URL.canParse(value, APP)) return undefined;
 	const { origin, pathname, search, hash } = new URL(value, APP);
 	if (origin !== APP || pathname.startsWith("//")) return undefined;
-	if (NOT_A_RETURN.test(decoded(pathname))) return undefined;
+	const plain = decoded(pathname);
+	if (/^\/[/\\]/.test(plain) || NOT_A_RETURN.test(plain)) return undefined;
 	const path = pathname + search + hash;
 	return path === SIGNED_IN_HOME ? undefined : path;
 }

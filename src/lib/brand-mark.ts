@@ -31,17 +31,16 @@ const markShapes = [
 	`<circle class="pen" ${attributes(MARK_DOT)}/>`,
 ].join("");
 
-const fills = ({ ink, pen }: { ink: string; pen: string }) =>
-	`.ink{fill:${ink}}.pen{fill:${pen}}`;
-
-/** The icon of the browser tab. It has no tile, and follows the theme of the browser. */
-export const faviconSvg = () =>
-	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_SIZE} ${MARK_SIZE}"><style>${fills(MARK_COLORS.light)}@media (prefers-color-scheme:dark){${fills(MARK_COLORS.dark)}}</style>${markShapes}</svg>\n`;
-
 /** The mark on a dark tile. `share` is the part of the tile that the mark fills, and `radius` the part that is a round corner. */
 export function tileSvg({ share, radius }: { share: number; radius: number }) {
 	const size = MARK_SIZE / share;
 	const left = MARK_CENTER.x - size / 2;
 	const top = MARK_CENTER.y - size / 2;
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${size} ${size}"><style>${fills(MARK_COLORS.dark)}</style><rect ${attributes({ x: left, y: top, width: size, height: size, rx: size * radius })} fill="${MARK_COLORS.dark.ground}"/>${markShapes}</svg>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${size} ${size}"><style>.ink{fill:${MARK_COLORS.dark.ink}}.pen{fill:${MARK_COLORS.dark.pen}}</style><rect ${attributes({ x: left, y: top, width: size, height: size, rx: size * radius })} fill="${MARK_COLORS.dark.ground}"/>${markShapes}</svg>`;
 }
+
+/**
+ * The icon of the browser tab. It keeps the tile, because a tab strip can be dark while the system
+ * is light, as in a private window, and the icon cannot know that.
+ */
+export const tabIconSvg = () => tileSvg({ share: 0.86, radius: 0.2 });
