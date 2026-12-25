@@ -5,7 +5,11 @@ import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-title";
-import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
+import {
+	noteSignOut,
+	returnSearchSchema,
+	SIGNED_IN_HOME,
+} from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/two-factor")({
 	validateSearch: returnSearchSchema,
@@ -39,6 +43,7 @@ function TwoFactorChallenge() {
 				? await authClient.twoFactor.verifyBackupCode(body)
 				: await authClient.twoFactor.verifyTotp(body);
 			if (!error) {
+				noteSignOut(false);
 				await router.navigate({ href: next ?? SIGNED_IN_HOME });
 				return;
 			}
@@ -68,7 +73,11 @@ function TwoFactorChallenge() {
 					: "Enter the 6-digit code from your authenticator app."
 			}
 			error={error}
-			footer={<AuthLink to="/sign-in">Back to sign in</AuthLink>}
+			footer={
+				<AuthLink to="/sign-in" search={{ next }}>
+					Back to sign in
+				</AuthLink>
+			}
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<AuthField

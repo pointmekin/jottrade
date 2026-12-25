@@ -15,7 +15,7 @@ const escapeHtml = (text: string) =>
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;");
 
-/** The email of a password reset, as text and as a page. Both hold the same words and the same link. */
+/** The email of a password reset, as text and as a page. Both hold the same link and the same rules. */
 export function passwordResetEmail(url: string) {
 	const { light, dark } = MARK_COLORS;
 	const link = escapeHtml(url);

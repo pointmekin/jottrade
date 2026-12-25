@@ -89,6 +89,11 @@ No route and no feature is removed. These parts of the old design are gone, beca
 | `promo/stills/` | Frames of the old video that nothing links |
 | The product video in the README | It shows the old design. Pictures replace it |
 
+## Kept
+
+- `promo/` still holds the old product video and its source. Nothing links to them. The owner decides if a new video replaces it.
+- `getRuleToday` and the other server functions that an older open page can call.
+
 ## Known exceptions
 
 - While a menu is open, axe reports the page behind it (hidden, with links in it) and the missing `main`. The menu holds the focus, so nobody reaches that content.

@@ -77,13 +77,19 @@ export function AuthSubmit({
 /** A link inside the text of a public page. */
 export function AuthLink({
 	to,
+	search,
 	children,
 }: {
 	to: LinkProps["to"];
+	search?: { next?: string };
 	children: ReactNode;
 }) {
 	return (
-		<Link to={to} className="text-foreground underline">
+		<Link
+			to={to}
+			search={search as LinkProps["search"]}
+			className="text-foreground underline"
+		>
 			{children}
 		</Link>
 	);

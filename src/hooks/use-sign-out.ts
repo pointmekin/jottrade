@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { noteSignOut } from "@/lib/return-path";
 import { clearUserDrafts, userDraftKeys } from "@/lib/review-draft";
 
 const SIGN_OUT_FAILED = "Couldn't sign out. Your drafts are kept. Try again.";
@@ -16,8 +17,10 @@ export function useSignOut() {
 
 	const signOut = async () => {
 		setDraftCount(0);
+		noteSignOut(true);
 		const result = await authClient.signOut().catch(() => null);
 		if (!result || result.error) {
+			noteSignOut(false);
 			toast.error(SIGN_OUT_FAILED);
 			return;
 		}

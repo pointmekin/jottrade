@@ -11,7 +11,11 @@ import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-title";
-import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
+import {
+	noteSignOut,
+	returnSearchSchema,
+	SIGNED_IN_HOME,
+} from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/sign-in")({
 	validateSearch: returnSearchSchema,
@@ -50,6 +54,7 @@ function SignIn() {
 				},
 				{
 					onSuccess: (ctx) => {
+						noteSignOut(false);
 						if (ctx.data?.twoFactorRedirect)
 							router.navigate({ to: "/two-factor", search: { next } });
 						else router.navigate({ href: next ?? SIGNED_IN_HOME });

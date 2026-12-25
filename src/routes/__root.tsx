@@ -8,25 +8,18 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { lazy, Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
+import { LazyCommandPalette } from "@/components/command-palette/lazy-command-palette";
 import { NotFound } from "@/components/not-found";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
 // The public pages have no commands, so they do not load them.
-const CommandPalette = lazy(() =>
-	import("@/components/command-palette/command-palette").then((module) => ({
-		default: module.CommandPalette,
-	})),
-);
-
 const THEME_STORAGE_KEY = "vite-ui-theme";
 const DEFAULT_THEME = "dark";
 
@@ -79,8 +72,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const location = useLocation();
-	const { isOpen: isFindOpen, setIsOpen: setIsFindOpen } =
-		useCommandPaletteStore();
 
 	const hideSidebarRoutes = [
 		"/sign-in",
@@ -113,14 +104,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						defaultTheme={DEFAULT_THEME}
 						storageKey={THEME_STORAGE_KEY}
 					>
-						{!shouldHideSidebar && (
-							<Suspense>
-								<CommandPalette
-									open={isFindOpen}
-									onOpenChange={setIsFindOpen}
-								/>
-							</Suspense>
-						)}
+						{!shouldHideSidebar && <LazyCommandPalette />}
 						<div
 							className={cn(
 								"w-full min-w-0 transform-gpu",

@@ -109,6 +109,24 @@ function Returns({
 	);
 }
 
+function RiskLabel({ trade, currency }: { trade: Trade; currency: string }) {
+	const snapshot = trade.initialRiskSnapshot;
+	if (!trade.initialRiskPercent || !snapshot?.balanceAccount) return "Risked";
+	return (
+		<MetricLabel label="Risked" className="text-sm">
+			<p>
+				What the first stop would cost, before fees. The percent is of the
+				balance at entry,{" "}
+				{formatMoney(
+					Number(snapshot.balanceAccount),
+					snapshot.accountCurrency ?? currency,
+				)}
+				.
+			</p>
+		</MetricLabel>
+	);
+}
+
 /** Every fact of the trade page. Without the account return, only the six that fit beside the list. */
 export function TradeFactList({
 	trade,
@@ -124,8 +142,6 @@ export function TradeFactList({
 	const quantity = toNumber(trade.quantity);
 	const fees = toNumber(trade.fees);
 	const isClosed = trade.status === TradeStatus.Closed;
-	const balance =
-		trade.initialRiskPercent && trade.initialRiskSnapshot?.balanceAccount;
 	const held = isClosed ? heldText(trade.entryDate, trade.exitDate) : null;
 	const size =
 		quantity === null ? "Not recorded" : `${formatQuantity(quantity)} ${unit}`;
@@ -151,25 +167,7 @@ export function TradeFactList({
 				</Fact>
 			)}
 			{held && <Fact label="Held">{held}</Fact>}
-			<Fact
-				label={
-					balance ? (
-						<MetricLabel label="Risked" className="text-sm">
-							<p>
-								What the first stop would cost, before fees. The percent is of
-								the balance at entry,{" "}
-								{formatMoney(
-									Number(balance),
-									trade.initialRiskSnapshot?.accountCurrency ?? currency,
-								)}
-								.
-							</p>
-						</MetricLabel>
-					) : (
-						"Risked"
-					)
-				}
-			>
+			<Fact label={<RiskLabel trade={trade} currency={currency} />}>
 				<RiskFact trade={trade} currency={currency} />
 			</Fact>
 			{openPart && (

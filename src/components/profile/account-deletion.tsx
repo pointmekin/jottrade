@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useHasPassword } from "@/hooks/use-has-password";
 import { authClient } from "@/lib/auth-client";
+import { noteSignOut } from "@/lib/return-path";
 
 const DELETE_ACCOUNT = "Delete account";
 const NOT_DELETED = "Your account was not deleted. Try again.";
@@ -106,7 +107,12 @@ function DeletionForm() {
 			const { error } = await authClient.deleteUser(
 				isPasswordUser ? { password: value } : {},
 				// Leave before the client drops the session. If not, the guard of the signed-in pages sends the user to the sign-in page.
-				{ onSuccess: () => navigate({ to: "/" }) },
+				{
+					onSuccess: () => {
+						noteSignOut(true);
+						return navigate({ to: "/" });
+					},
+				},
 			);
 			if (error) {
 				setError(ERROR_MESSAGES[error.code ?? ""] ?? NOT_DELETED);

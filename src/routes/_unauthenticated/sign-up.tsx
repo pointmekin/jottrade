@@ -12,6 +12,7 @@ import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-title";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
+import { noteSignOut } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/sign-up")({
 	beforeLoad: async () => {
@@ -63,6 +64,7 @@ function SignUp() {
 				},
 				{
 					onSuccess: () => {
+						noteSignOut(false);
 						router.navigate({ to: "/home" });
 					},
 					onError: (ctx) => {

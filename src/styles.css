@@ -11,7 +11,6 @@
 --color-background: var(--background);
 --color-foreground: var(--foreground);
 --color-card: var(--card);
---color-card-foreground: var(--card-foreground);
 --color-popover: var(--popover);
 --color-popover-foreground: var(--popover-foreground);
 --color-primary: var(--primary);
@@ -68,7 +67,6 @@
   --background: #ffffff;
   --foreground: #1a1a1a;
   --card: #ffffff;
-  --card-foreground: #1a1a1a;
   --popover: #ffffff;
   --popover-foreground: #1a1a1a;
   --primary: #1a1a1a;
@@ -109,7 +107,6 @@
   --background: #131313;
   --foreground: #e4e4e4;
   --card: #131313;
-  --card-foreground: #e4e4e4;
   --popover: #131313;
   --popover-foreground: #e4e4e4;
   --primary: #e4e4e4;

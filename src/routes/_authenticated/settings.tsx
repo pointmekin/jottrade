@@ -12,9 +12,9 @@ import { settingsPages } from "@/lib/settings-pages";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+	ssr: false,
 	head: pageTitle("Settings"),
 	component: SettingsLayout,
-	ssr: false,
 });
 
 function SettingsLayout() {
