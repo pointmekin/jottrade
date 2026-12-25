@@ -199,6 +199,6 @@ The code is in `src/lib/candle-facts.ts` and `src/lib/trade-candles.ts` (issue #
   - the price reached one of these stops first, or in the same candle, because the trade would have closed there;
   - the target comes later than the 24 candles after the exit.
 - **Checks before any sentence.** Each fill must have a candle. Each exit must lie in its candle, or outside it by at most the height of the candle. The average entry and exit of the journal must lie between the prices of the fills. Without this the broker and the journal do not agree, and there are no facts.
-- **Position that is older than the ledger.** When the first fills of a Binance position are not in the ledger, the trade has no candles.
+- **Ledger check.** Each fill of an Exness trade must be a deal in the ledger of the connection, with the same price and the same time to the minute. A trade that the trader edited, or that opened before the ledger starts, has no candles. The same is true for a Binance position whose first fills are not in the ledger.
 - **Gaps.** A gap stays empty on the chart, and the text names the longest one. Binance futures never close, so a gap there is missing data and there are no facts. Exness instruments close at the weekend and have minutes without a price, so a gap there is normal. Exness does not document how it marks a gap.
 - **Open trade.** The last candle is not finished. The chart says until when its prices are, and reads them again after 1 to 15 minutes.
