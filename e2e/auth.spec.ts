@@ -54,6 +54,76 @@ test("sign-in returns to the page that the visitor asked for", async ({
 	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
 });
 
+/** Holds the matching requests until the returned function runs. */
+async function hold(page: Page, url: string) {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(url, async (route) => {
+		await released;
+		await route.continue();
+	});
+	return release;
+}
+
+test("sign-in keeps the text and the return address of a visitor who is faster than the scripts", async ({
+	page,
+}) => {
+	const problems: string[] = [];
+	page.on("console", (message) => {
+		if (message.type() === "error") problems.push(message.text());
+	});
+	page.on("pageerror", (error) => problems.push(error.message));
+	const requests: string[] = [];
+	page.on("request", (request) => requests.push(request.url()));
+	const release = await hold(page, "**/assets/*.js");
+	const address = "/sign-in?next=%2Ftrades%3Fsymbol%3DAAPL";
+	await page.goto(address, { waitUntil: "commit" });
+
+	await page.getByLabel("Email").fill(SeedUser.Alice);
+	const password = page.getByLabel("Password", { exact: true });
+	await password.fill(SEED_PASSWORD);
+	await password.press("Enter");
+	const submit = page.getByRole("button", { name: "Sign in", exact: true });
+	await expect(submit).toBeDisabled();
+	expect(page.url()).toContain(address);
+
+	release();
+	await expect(submit).toBeEnabled();
+	await expect(page.getByLabel("Email")).toHaveValue(SeedUser.Alice);
+	await expect(password).toHaveValue(SEED_PASSWORD);
+	await submit.click();
+
+	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	expect(requests.filter((url) => url.includes(SEED_PASSWORD))).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test("a sign-in that ends before the first session check opens the app", async ({
+	page,
+}) => {
+	const release = await hold(page, "**/api/auth/get-session");
+	await open(page, "/sign-in?next=%2Ftrades");
+	const signedIn = page.waitForResponse("**/api/auth/sign-in/email");
+	await signInWithForm(page);
+	await signedIn;
+	release();
+
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+});
+
+test("the sign-in page sends a signed-in visitor to the app", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await open(page, "/sign-in?next=%2Ftrades");
+	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await open(page, "/sign-up");
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+
 const OUTSIDE = [
 	"https://example.com/",
 	"//example.com",

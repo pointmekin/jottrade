@@ -7,22 +7,27 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	session: { data: null as object | null, isPending: false },
 	social: vi.fn(),
 	signInEmail: vi.fn(),
+	getSession: vi.fn(),
 	navigate: vi.fn(),
 	search: {} as { next?: string },
+	hydrated: true,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
 	redirect: vi.fn(),
 	useSearch: () => mocks.search,
+	useHydrated: () => mocks.hydrated,
 	useRouter: () => ({ navigate: mocks.navigate }),
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
@@ -32,18 +37,22 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/auth-client", () => ({
 	authClient: {
 		useSession: () => mocks.session,
+		getSession: mocks.getSession,
 		signIn: { social: mocks.social, email: mocks.signInEmail },
 		signUp: { email: vi.fn() },
 	},
 }));
 
-type Page = { options: { component: () => ReactNode } };
+type Page = {
+	options: { component: () => ReactNode; beforeLoad?: () => Promise<void> };
+};
 const SignIn = (
 	(await import("@/routes/_unauthenticated/sign-in")).Route as unknown as Page
 ).options.component;
-const SignUp = (
+const signUpRoute = (
 	(await import("@/routes/_unauthenticated/sign-up")).Route as unknown as Page
-).options.component;
+).options;
+const SignUp = signUpRoute.component;
 
 const GOOGLE_BUTTON = /Sign in with Google|Redirecting to Google/;
 
@@ -59,6 +68,7 @@ beforeEach(() => {
 	mocks.session.data = null;
 	mocks.session.isPending = false;
 	mocks.search = {};
+	mocks.hydrated = true;
 });
 
 afterEach(() => {
@@ -185,13 +195,54 @@ describe("return address", () => {
 });
 
 describe("session check", () => {
-	it("shows the page frame with placeholders instead of the form", () => {
+	it.each([
+		["sign-in", SignIn, /^Sign (in|in with Google)$/],
+		["sign-up", SignUp, /^(Create account|Sign up with Google)$/],
+	])(
+		"puts the %s form in the HTML, with buttons that wait for hydration",
+		(_, Page, name) => {
+			mocks.session.isPending = true;
+			mocks.hydrated = false;
+			const html = document.createElement("div");
+			html.innerHTML = renderToString(<Page />);
+
+			const page = within(html);
+			expect(isDisabled(page.getByLabelText("Email"))).toBe(false);
+			expect(isDisabled(page.getByLabelText("Password"))).toBe(false);
+			const buttons = page.getAllByRole("button", { name });
+			expect(buttons).toHaveLength(2);
+			expect(buttons.every(isDisabled)).toBe(true);
+		},
+	);
+
+	it("keeps the text that the visitor typed before hydration", async () => {
 		mocks.session.isPending = true;
+		const container = document.body.appendChild(document.createElement("div"));
+		container.innerHTML = renderToString(<SignIn />);
+		const email = within(container).getByLabelText("Email");
+		(email as HTMLInputElement).value = "a@b.co";
+
+		const view = render(<SignIn />, { container, hydrate: true });
+		mocks.session.isPending = false;
+		view.rerender(<SignIn />);
+		expect(email).toHaveProperty("value", "a@b.co");
+
+		mocks.signInEmail.mockReturnValue(pendingPromise());
+		fireEvent.change(screen.getByLabelText("Password"), {
+			target: { value: "password123" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+		expect(mocks.signInEmail.mock.calls[0][0]).toEqual({
+			email: "a@b.co",
+			password: "password123",
+		});
+	});
+
+	it("shows placeholders to a signed-in visitor until the app opens", () => {
+		mocks.session.data = {};
 		render(<SignIn />);
 
-		expect(screen.getByRole("heading", { name: "Sign in" })).toBeDefined();
 		expect(screen.queryByLabelText("Email")).toBeNull();
-		expect(screen.queryByRole("button", { name: GOOGLE_BUTTON })).toBeNull();
 		expect(screen.getByRole("status").textContent).toBe(
 			"Checking your session",
 		);
@@ -199,6 +250,17 @@ describe("session check", () => {
 });
 
 describe("sign-up form", () => {
+	it("asks for the session in the browser, not on the server", async () => {
+		mocks.getSession.mockResolvedValue({ data: null });
+		vi.stubGlobal("window", undefined);
+		await signUpRoute.beforeLoad?.();
+		vi.unstubAllGlobals();
+		expect(mocks.getSession).not.toHaveBeenCalled();
+
+		await signUpRoute.beforeLoad?.();
+		expect(mocks.getSession).toHaveBeenCalledTimes(1);
+	});
+
 	it("states the password rule and enforces it in the field", () => {
 		render(<SignUp />);
 

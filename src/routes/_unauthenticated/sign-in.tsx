@@ -82,7 +82,7 @@ function SignIn() {
 				</>
 			}
 		>
-			{isPending || session ? (
+			{session ? (
 				<AuthFormSkeleton fields={2} />
 			) : (
 				<>
