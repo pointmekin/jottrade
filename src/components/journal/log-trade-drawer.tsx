@@ -32,16 +32,20 @@ export function LogTradeDrawer({
 	const [isOpen, setIsOpen] = useState(defaultOpen);
 	// A link can ask for the panel while its page is already open.
 	const [wasAsked, setWasAsked] = useState(defaultOpen);
-	if (defaultOpen !== wasAsked) {
-		setWasAsked(defaultOpen);
-		if (defaultOpen) setIsOpen(true);
-	}
 	// An opening during the closing animation must start a new form, not show the saved one.
 	const [openings, setOpenings] = useState(0);
+	const open = () => {
+		if (!isOpen) setOpenings((count) => count + 1);
+		setIsOpen(true);
+	};
+	if (defaultOpen !== wasAsked) {
+		setWasAsked(defaultOpen);
+		if (defaultOpen) open();
+	}
 	const handleOpenChange = (next: boolean) => {
-		if (next) setOpenings((count) => count + 1);
-		setIsOpen(next);
-		if (!next) onClose?.();
+		if (next) return open();
+		setIsOpen(false);
+		onClose?.();
 	};
 	const isDesktop = !useIsMobile();
 	const close = () => handleOpenChange(false);
