@@ -158,9 +158,9 @@ describe.skipIf(!verifyUrl)("The habit filter on trades at equal times", () => {
 				.where(orm.inArray(schema.portfolios.id, ids));
 	});
 
-	it("gives the groups of insights.ts in each small account", async () => {
+	it("gives the groups of insights.ts in each small account and in all of them", async () => {
 		const { trades } = schema;
-		const seen = new Set<string>();
+		const idsOf = new Map(GROUPS.map((habit) => [habit, new Set<number>()]));
 		const check = async (portfolioId: number, index: number) => {
 			const clock = CLOCKS[index % CLOCKS.length];
 			const filter = { portfolioId, ...clock };
@@ -185,7 +185,7 @@ describe.skipIf(!verifyUrl)("The habit filter on trades at equal times", () => {
 			];
 			for (const [at, { id }] of history.entries()) {
 				const expected = groupings.map((groupOf) => groupOf(id));
-				for (const habit of expected) if (habit) seen.add(habit);
+				for (const habit of expected) if (habit) idsOf.get(habit)?.add(id);
 				const row = rows[at] as Record<string, unknown>;
 				expect(
 					GROUPS.filter((habit) => row[habit]),
@@ -194,7 +194,21 @@ describe.skipIf(!verifyUrl)("The habit filter on trades at equal times", () => {
 			}
 		};
 		for (const [index, id] of portfolioIds.entries()) await check(id, index);
-		expect([...seen].sort()).toEqual([...GROUPS].sort());
+
+		// A group of accounts, each with the clock of its account.
+		const accounts = portfolioIds.map((portfolioId, index) => ({
+			portfolioId,
+			...CLOCKS[index % CLOCKS.length],
+		}));
+		for (const [habit, expected] of idsOf) {
+			expect(expected.size, habit).toBeGreaterThan(0);
+			const inAccounts = accounts.map((each) => ({ ...each, habits: [habit] }));
+			const rows = await db
+				.select({ id: trades.id })
+				.from(trades)
+				.where(conditions.listOf(ALICE, inAccounts));
+			expect(new Set(rows.map(({ id }) => id)), habit).toEqual(expected);
+		}
 	}, 60_000);
 
 	// A join of each entry with each exit compares about 80,000 pairs here.
