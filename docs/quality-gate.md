@@ -159,7 +159,11 @@ In CI the **E2E** job uploads both folders as the `playwright-evidence` artifact
 - contains a marker string from a server-only module (`pg`, `@neondatabase/serverless`, the Better Auth server adapter, the broker key encryption, the Google Cloud Storage client);
 - contains a PostgreSQL connection string with credentials.
 
-The check also fails when the server output does not contain a marker, so each marker proves something. The **Build** check builds with the Vercel preset and fake secret values, then runs the check on `.vercel/output/static`. `npm run verify` runs it on `.output/public` with the run's own database URL and secret.
+The check also fails when the server output does not contain a marker, so each marker proves something.
+
+The check also compares the HTML files of the client output with `PRERENDERED_PAGES` (`scripts/verify/client-bundle.ts`). It fails when a listed page is missing, or when another page is there. The CDN gives these files to every visitor, so list only a page with no user data.
+
+The **Build** check builds with the Vercel preset and fake secret values, then runs the check on `.vercel/output/static`. `npm run verify` runs it on `.output/public` with the run's own database URL and secret.
 
 ### Performance baseline
 
