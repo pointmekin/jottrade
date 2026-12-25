@@ -51,8 +51,10 @@ export function useBulkEdit({ notify = true }: { notify?: boolean } = {}) {
 			});
 		},
 		onSuccess: (result, { change }) => {
-			if (notify) toast.success(describeBulkResult(change, result));
-			return invalidateTradeQueries(queryClient);
+			const refetched = invalidateTradeQueries(queryClient);
+			// Without a message, the button that waits is the only sign that the edit still runs.
+			if (!notify) return refetched;
+			toast.success(describeBulkResult(change, result));
 		},
 		onError: (error) => {
 			toast.error("The bulk edit failed.", { description: error.message });

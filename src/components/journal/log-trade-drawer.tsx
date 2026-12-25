@@ -36,7 +36,10 @@ export function LogTradeDrawer({
 		setWasAsked(defaultOpen);
 		if (defaultOpen) setIsOpen(true);
 	}
+	// An opening during the closing animation must start a new form, not show the saved one.
+	const [openings, setOpenings] = useState(0);
 	const handleOpenChange = (next: boolean) => {
+		if (next) setOpenings((count) => count + 1);
 		setIsOpen(next);
 		if (!next) onClose?.();
 	};
@@ -78,7 +81,7 @@ export function LogTradeDrawer({
 				)}
 			>
 				<TradeEntryForm
-					key={initialDraft?.portfolioId}
+					key={`${initialDraft?.portfolioId}-${openings}`}
 					initialDraft={initialDraft}
 					title={
 						<DrawerTitle className="text-lg font-medium">Log trade</DrawerTitle>
