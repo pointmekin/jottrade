@@ -12,7 +12,9 @@ export const Route = createFileRoute("/_authenticated/settings/reviews")({
 function ReviewSettings() {
 	return (
 		<SettingsSection title="Reviews">
-			<AccountRequired>{() => <ReviewPreferences />}</AccountRequired>
+			<AccountRequired reason="The review settings belong to one account.">
+				{() => <ReviewPreferences />}
+			</AccountRequired>
 		</SettingsSection>
 	);
 }

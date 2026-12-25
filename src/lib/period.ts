@@ -137,6 +137,27 @@ export function resolvePeriod(
 	};
 }
 
+/**
+ * The same period as trading days, for several accounts: each starts and ends a
+ * day on its own clock. An exact instant of a link stays an instant.
+ */
+export function periodDays(
+	selection: PeriodSelection | undefined,
+	clock: DayClock,
+	now: Date = new Date(),
+): { from?: string; to?: string } {
+	const preset = selection?.preset ?? PeriodPreset.All;
+	if (selection && preset === PeriodPreset.Custom)
+		return { from: customDay(selection.from), to: customDay(selection.to) };
+	return presetDays(preset, tradingDay(now, clock)) ?? {};
+}
+
+function customDay(value: string | undefined) {
+	if (!value || !isInstant(value)) return dayOf(value) ?? undefined;
+	const at = new Date(value);
+	return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+}
+
 const DAY_NAME = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 	month: "short",

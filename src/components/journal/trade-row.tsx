@@ -8,6 +8,7 @@ import { toTradeListSearch } from "@/lib/trade-list";
 import { cn } from "@/lib/utils";
 import { BrokenRuleFlag, NoteLine } from "./journal-cells";
 import {
+	type AccountOf,
 	type ListContext,
 	SYMBOL_COLUMN,
 	type TradeColumn,
@@ -94,10 +95,21 @@ function RowLink({
 	);
 }
 
-/** Under the symbol, where the strategy and the note have no column. */
-function SecondLines({ trade }: { trade: Trade }) {
+/** Under the symbol, where the account, the strategy and the note have no column. */
+function SecondLines({
+	trade,
+	accountOf,
+}: {
+	trade: Trade;
+	accountOf?: AccountOf;
+}) {
 	return (
 		<div className="@2xl:hidden">
+			{accountOf && (
+				<div className="truncate text-xs text-muted-foreground">
+					{accountOf(trade)}
+				</div>
+			)}
 			<div className="truncate text-xs text-muted-foreground">
 				{trade.strategyName ?? "No strategy"}
 			</div>
@@ -163,7 +175,7 @@ export function TradeRow({
 								/>
 								<BrokenRuleFlag trade={trade} />
 							</div>
-							<SecondLines trade={trade} />
+							<SecondLines trade={trade} accountOf={context.accountOf} />
 						</>
 					) : (
 						column.cell(trade, context)

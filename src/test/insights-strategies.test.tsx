@@ -17,7 +17,9 @@ import { deleteStrategy, getStrategies } from "@/server/strategyActions";
 
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
+		accounts: [],
 		activeAccount: { id: 7, name: "Main", currency: "USD" },
+		scopeId: 7,
 	}),
 }));
 vi.mock("@/server/strategyActions", () => ({

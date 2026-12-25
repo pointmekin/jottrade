@@ -5,6 +5,7 @@ import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { SignOutDialog } from "@/components/sign-out-dialog";
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -15,8 +16,15 @@ import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import {
+	accountGroup,
+	groupBalance,
+	groupCurrencies,
+	LeftOutReason,
+} from "@/lib/account-group";
 import { formatBalance } from "@/lib/account-menu";
 import { authClient } from "@/lib/auth-client";
+import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 
 const ITEM_CLASS = "min-h-[30px] max-md:min-h-10 pointer-coarse:min-h-10";
@@ -104,6 +112,72 @@ export function AccountMenu({
 	);
 }
 
+/** One row for each currency with two accounts or more, because JotTrade never adds two currencies. */
+function AllAccounts() {
+	const { accounts, group, withDemo, showAllAccounts, setWithDemo } =
+		useAccounts();
+	const groups = groupCurrencies(accounts).map((currency) =>
+		accountGroup(accounts, currency, withDemo),
+	);
+	if (groups.length === 0) return null;
+	const hasDemo = accounts.some(
+		({ kind, currency }) =>
+			kind === AccountKind.Demo &&
+			groups.some((item) => item.currency === currency),
+	);
+	return (
+		<>
+			{groups.map((item) => {
+				const isActive = item.currency === group?.currency;
+				return (
+					<DropdownMenuItem
+						key={item.currency}
+						aria-current={isActive || undefined}
+						className={cn(ITEM_CLASS, isActive && "bg-accent")}
+						onSelect={() => showAllAccounts(item.currency)}
+					>
+						<Check
+							className={cn(
+								"size-3.5",
+								isActive ? "text-foreground" : "invisible",
+							)}
+						/>
+						<span className="min-w-0 flex-1">
+							<span className={cn("block", isActive && "font-medium")}>
+								{item.label}
+							</span>
+							<span className="block text-xs text-muted-foreground">
+								{plural(item.accounts.length, "account")}
+								{item.leftOut.some(
+									({ reason }) => reason === LeftOutReason.Demo,
+								) && ", without demo"}
+							</span>
+						</span>
+						<span className="shrink-0 text-muted-foreground">
+							{formatBalance(
+								{ balance: groupBalance(item), currency: item.currency },
+								accounts,
+							)}
+						</span>
+					</DropdownMenuItem>
+				);
+			})}
+			{hasDemo && (
+				<DropdownMenuCheckboxItem
+					className={ITEM_CLASS}
+					checked={withDemo}
+					onCheckedChange={(checked) => setWithDemo(checked)}
+					// The menu stays open, so the trader sees the new balance.
+					onSelect={(event) => event.preventDefault()}
+				>
+					Include demo accounts
+				</DropdownMenuCheckboxItem>
+			)}
+			<DropdownMenuSeparator />
+		</>
+	);
+}
+
 function AccountList() {
 	const {
 		accounts,
@@ -167,6 +241,7 @@ function AccountList() {
 					No accounts yet. Add one to start logging trades.
 				</p>
 			)}
+			<AllAccounts />
 			{accounts.map((account) => {
 				const isActive = account.id === activeAccount?.id;
 				const warning = warnings.get(account.id);

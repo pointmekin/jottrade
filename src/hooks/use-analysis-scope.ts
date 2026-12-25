@@ -1,19 +1,19 @@
 import { useMemo } from "react";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useDayClock } from "@/hooks/use-day-clock";
+import type { AccountScope } from "@/lib/account-scope";
 import { type ScopeSearch, toScopeQuery } from "@/lib/journal-search";
 
 /** The period resolves in the browser against the trading day, so "this month" is the month of the trader. */
 export function useAnalysisScope(search: ScopeSearch) {
-	const { activeAccount } = useAccounts();
+	const { scopeId } = useAccounts();
 	const clock = useDayClock();
-	const portfolioId = activeAccount?.id;
 	const scope = useMemo(
 		() => ({
-			...toScopeQuery(search, clock),
-			portfolioId: portfolioId as number,
+			...toScopeQuery(search, clock, scopeId),
+			portfolioId: scopeId as AccountScope,
 		}),
-		[search, portfolioId, clock],
+		[search, scopeId, clock],
 	);
-	return { scope, enabled: portfolioId !== undefined };
+	return { scope, enabled: scopeId !== undefined };
 }

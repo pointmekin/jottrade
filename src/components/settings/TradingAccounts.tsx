@@ -2,7 +2,7 @@ import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
-import { AccountRequired } from "@/components/account/account-required";
+import { AccountsPending } from "@/components/account/account-required";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ const VIEW_LABELS: Record<AccountEntriesView, string> = {
 	[AccountEntriesView.Adjustments]: "Adjustments",
 };
 
-/** Without an account, the entries of the active one are open. */
+/** Without an account, the entries of the active one are open. With "All accounts" the trader chooses one. */
 type OpenEntries = { accountId?: number; view: AccountEntriesView };
 
 export function TradingAccounts({
@@ -56,15 +56,23 @@ export function TradingAccounts({
 			}
 		>
 			<OnboardingGuide />
-			<AccountRequired>
-				{(active) => (
+			{accounts.length === 0 ? (
+				<AccountsPending />
+			) : (
+				<>
+					{openEntries && openId === undefined && (
+						<p className="mb-4 text-sm text-muted-foreground">
+							Deposits, withdrawals and adjustments belong to one account. Open
+							them under the account that you want.
+						</p>
+					)}
 					<ul className="space-y-6">
 						{accounts.map((account) => (
 							<AccountItem
 								key={account.id}
 								account={account}
 								balance={formatBalance(account, accounts)}
-								isActive={account.id === active.id}
+								isActive={account.id === activeAccount?.id}
 								view={account.id === openId ? openEntries?.view : undefined}
 								onViewChange={(view) =>
 									onOpenEntriesChange(view && { accountId: account.id, view })
@@ -77,8 +85,8 @@ export function TradingAccounts({
 							/>
 						))}
 					</ul>
-				)}
-			</AccountRequired>
+				</>
+			)}
 			<AccountFormDialog
 				open={formOpen}
 				onOpenChange={setFormOpen}

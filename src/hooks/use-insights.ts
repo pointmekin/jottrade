@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useAnalysisScope } from "@/hooks/use-analysis-scope";
+import { isAccountGroup } from "@/lib/account-scope";
 import { QueryKey } from "@/lib/query-keys";
 import { getHabitInsights, getPerformanceInsights } from "@/server/getInsights";
 import { getRuleInsights } from "@/server/riskRuleActions";
@@ -30,10 +31,15 @@ export function useHabitInsights() {
 
 export function useRuleInsights() {
 	const { scope, enabled } = useInsightScope();
+	const { portfolioId } = scope;
 	return useQuery({
 		queryKey: [QueryKey.RuleInsights, scope],
-		queryFn: () => getRuleInsights({ data: scope }),
-		enabled,
+		queryFn: () =>
+			getRuleInsights({
+				data: { ...scope, portfolioId: portfolioId as number },
+			}),
+		// Rules belong to one account. The page asks for it when "All accounts" is open.
+		enabled: enabled && !isAccountGroup(portfolioId),
 	});
 }
 

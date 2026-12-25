@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { AccountRequired } from "@/components/account/account-required";
 import { EmptyField } from "@/components/empty-state";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { MoreLine } from "@/components/insights/more-line";
@@ -35,6 +36,14 @@ function NoRules() {
 }
 
 function RulesPage() {
+	return (
+		<AccountRequired reason="Trading rules belong to one account.">
+			{() => <AccountRules />}
+		</AccountRequired>
+	);
+}
+
+function AccountRules() {
 	const query = useRuleInsights();
 	return (
 		<InsightQuery query={query} name="rules">

@@ -42,8 +42,9 @@ vi.mock("@/server/tradeReviewActions", () => ({}));
 vi.mock("@/server/tradeRiskActions", () => ({}));
 vi.mock("@/server/riskRuleActions", () => ({}));
 
-const listed: Trade = {
+const listed = {
 	id: 1,
+	portfolioId: 7,
 	symbol: "EURUSD",
 	side: TradeSide.Long,
 	status: TradeStatus.Closed,
@@ -56,9 +57,11 @@ const listed: Trade = {
 	returnPercent: "1.82",
 	fees: "3",
 	confidence: "HIGH",
-};
+} satisfies Trade;
 
-function show(props: { listedTrade?: Trade } = { listedTrade: listed }) {
+function show(
+	props: { listedTrade?: typeof listed } = { listedTrade: listed },
+) {
 	const onOpen = vi.fn();
 	const onClose = vi.fn();
 	const client = new QueryClient({
@@ -68,7 +71,7 @@ function show(props: { listedTrade?: Trade } = { listedTrade: listed }) {
 		<QueryClientProvider client={client}>
 			<TradePanel
 				tradeId={1}
-				portfolioId={7}
+				scopeId={7}
 				search={journalSearchSchema.parse({})}
 				onOpen={onOpen}
 				onClose={onClose}

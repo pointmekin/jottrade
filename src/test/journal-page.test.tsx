@@ -17,7 +17,11 @@ const mocks = vi.hoisted(() => ({
 	list: {} as Record<string, unknown>,
 }));
 
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ accounts: [], activeAccount: { id: 1 }, scopeId: 1 }),
+}));
 vi.mock("@/hooks/use-day-clock", () => ({
+	useClockOf: () => () => ({ timeZone: "UTC", dayEndsAt: 0 }),
 	useDayClock: () => ({
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 		dayEndsAt: 0,
@@ -47,7 +51,6 @@ vi.mock("@/hooks/use-trade-list", () => ({
 	useTradeList: () => ({
 		data: DATA,
 		filter: { portfolioId: 1 },
-		account: { id: 1 },
 		isError: false,
 		isLoading: false,
 		isFetching: false,

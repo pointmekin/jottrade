@@ -4,18 +4,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
+import { AccountChoices } from "./account-choices";
 
-/** Shows what is missing until the active account is known. */
-export function AccountRequired({
-	children,
-	className,
-}: {
-	children: (account: AccountRecord) => ReactNode;
-	/** For the loading and the failed state, on a page without its own padding. */
-	className?: string;
-}) {
-	const { activeAccount, isLoading, isFetching, refetch } = useAccounts();
-	if (activeAccount) return children(activeAccount);
+/** Loading, or a failure with Retry, until the accounts are there. */
+export function AccountsPending({ className }: { className?: string }) {
+	const { isLoading, isFetching, refetch } = useAccounts();
 	if (isLoading)
 		return (
 			<div className={cn("space-y-3", className)}>
@@ -40,5 +33,37 @@ export function AccountRequired({
 				{isFetching ? "Retrying…" : "Retry"}
 			</Button>
 		</div>
+	);
+}
+
+/**
+ * Shows what is missing until the active account is known. "All accounts" is
+ * not one account, so the page asks for one and goes on with it.
+ */
+export function AccountRequired({
+	children,
+	className,
+	reason,
+}: {
+	children: (account: AccountRecord) => ReactNode;
+	/** For the other states, on a page without its own padding. */
+	className?: string;
+	/** Why one account is needed: "Rules belong to one account." */
+	reason: string;
+}) {
+	const { activeAccount, group, setActiveAccount } = useAccounts();
+	if (activeAccount) return children(activeAccount);
+	if (!group) return <AccountsPending className={className} />;
+	return (
+		<section aria-label="Choose an account" className={className}>
+			<h2 className="text-base font-medium">Which account?</h2>
+			<p className="mt-1 mb-2 max-w-prose text-sm text-muted-foreground">
+				{reason} The page opens with the account that you choose.
+			</p>
+			<AccountChoices
+				label="Accounts"
+				onChoose={(account) => setActiveAccount(account.id)}
+			/>
+		</section>
 	);
 }

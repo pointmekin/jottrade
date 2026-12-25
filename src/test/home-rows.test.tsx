@@ -24,7 +24,11 @@ import { answerReviewPromise } from "@/server/reviewActions";
 
 const account = { id: 7, name: "Prop Challenge", currency: "USD" };
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ accounts: [account], activeAccount: account }),
+	useAccounts: () => ({
+		accounts: [account],
+		activeAccount: account,
+		scopeId: account.id,
+	}),
 }));
 vi.mock("@/server/homeActions", () => ({
 	getHomeToday: vi.fn(),

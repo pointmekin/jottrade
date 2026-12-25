@@ -1,11 +1,14 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { CountedAccounts } from "@/components/account/counted-accounts";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { PeriodStrip } from "@/components/period/period-strip";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useHeldHeight } from "@/hooks/use-held-height";
 import { useHomeScope } from "@/hooks/use-home";
 import { CLEARED_TRADE_FILTERS, toPeriodSearch } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
 import { FocusRow } from "./focus-row";
+import { GroupTodayRow } from "./group-today";
 import { LatestTrades } from "./latest-trades";
 import { OpenPositions } from "./open-positions";
 import { ResultSection } from "./result-section";
@@ -23,6 +26,7 @@ export function HomeContent({
 }) {
 	const navigate = useNavigate({ from: "/home" });
 	const search = useSearch({ from: "/_authenticated/home" });
+	const { group } = useAccounts();
 	const { summary, trades, habits } = useHomeScope(search);
 	const main = useHeldHeight<HTMLElement>(
 		summary.isLoading || trades.isLoading || habits.isLoading,
@@ -30,8 +34,12 @@ export function HomeContent({
 	return (
 		<>
 			<div className={`${COLUMNS} gap-y-4 px-4 pt-1 pb-4 md:px-7`}>
-				<TodayRow />
-				<FocusRow />
+				{group ? <GroupTodayRow group={group} /> : <TodayRow />}
+				{group ? (
+					<CountedAccounts isWhole className="content-start" />
+				) : (
+					<FocusRow />
+				)}
 			</div>
 			<PeriodStrip
 				search={search}

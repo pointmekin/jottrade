@@ -2,7 +2,8 @@ import { Command } from "cmdk";
 import { List } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useCurrency } from "@/hooks/use-currency";
-import { useDayClock } from "@/hooks/use-day-clock";
+import { useClockOf } from "@/hooks/use-day-clock";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import { formatMoney } from "@/lib/currency";
 import type { FoundSymbol, FoundTrade } from "@/lib/find-trades";
 import { dayText } from "@/lib/insight-text";
@@ -45,7 +46,7 @@ function openSince({ entryDate, symbol, open }: FoundTrade, clock: DayClock) {
 }
 
 function TradeLead({ trade }: { trade: FoundTrade }) {
-	const clock = useDayClock();
+	const clock = useClockOf()(trade);
 	if (trade.status === TradeStatus.Open)
 		return (
 			<span className={cn(LEAD_CLASS, "flex items-center gap-1.5")}>
@@ -62,7 +63,7 @@ function TradeLead({ trade }: { trade: FoundTrade }) {
 
 /** The trader's own words are pen; what JotTrade says is ink. */
 function TradeContext({ trade }: { trade: FoundTrade }) {
-	const clock = useDayClock();
+	const clock = useClockOf()(trade);
 	const { context } = trade;
 	const isOpen = trade.status === TradeStatus.Open;
 	const className =
@@ -117,6 +118,7 @@ export function TradeRow({
 	trade,
 	...props
 }: { trade: FoundTrade } & ComponentProps<typeof FindRow>) {
+	const accountOf = useTradeAccount();
 	return (
 		<FindRow {...props} className="max-sm:flex-wrap">
 			<TradeLead trade={trade} />
@@ -126,6 +128,11 @@ export function TradeRow({
 			<span className="shrink-0 text-muted-foreground">
 				{TRADE_SIDE_LABEL[trade.side]}
 			</span>
+			{accountOf && (
+				<span className="max-w-36 min-w-0 shrink-0 truncate text-xs text-muted-foreground max-sm:order-last max-sm:max-w-none max-sm:basis-full">
+					{accountOf(trade)}
+				</span>
+			)}
 			<TradeContext trade={trade} />
 			<span className="flex shrink-0 gap-2.5 max-sm:ml-auto">
 				{trade.realizedR !== null && (

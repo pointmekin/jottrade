@@ -64,37 +64,68 @@ function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 	);
 }
 
+export function TodayFigure({
+	total,
+	currency,
+}: {
+	total: number;
+	currency: string;
+}) {
+	return (
+		<>
+			<span className="block text-sm text-muted-foreground">Today</span>
+			<span
+				className={cn(
+					"block text-[2rem] font-medium leading-10 tracking-[-0.02em]",
+					METRIC_TONE_CLASS[toneOf(total)],
+				)}
+			>
+				{formatMoney(total, currency, { signed: total !== 0 })}
+			</span>
+		</>
+	);
+}
+
+/** What the figure leaves out, and the age of the prices when they are old. */
+export function TodayNote({
+	leftOut,
+	readAt,
+	now,
+}: {
+	leftOut: string | null;
+	readAt: string | null;
+	now: number;
+}) {
+	const isStale =
+		readAt !== null && now - Date.parse(readAt) > 2 * BROKER_SYNC_STALE_MS;
+	if (!leftOut && !isStale) return null;
+	return (
+		<p className="text-sm text-muted-foreground">
+			{leftOut}
+			{isStale && ` The open prices are ${describePriceAge(readAt, now)}.`}
+		</p>
+	);
+}
+
+export const TodaySkeleton = () => (
+	<>
+		<Skeleton className="h-10 w-44" />
+		<Skeleton className="h-5 w-72 max-w-full" />
+	</>
+);
+
 function Today({ today }: { today: HomeToday }) {
 	const currency = useCurrency();
 	const now = useNow();
 	const { closed, open, rules, overall } = today;
 	const total = roundCents(closed.result + open.result);
-	const leftOut = leftOutText(today);
-	const isStale =
-		open.readAt !== null &&
-		now - Date.parse(open.readAt) > 2 * BROKER_SYNC_STALE_MS;
 	return (
 		<>
 			<HoverDetail detail={<TodayDetail today={today} now={now} />}>
-				<span className="block text-sm text-muted-foreground">Today</span>
-				<span
-					className={cn(
-						"block text-[2rem] font-medium leading-10 tracking-[-0.02em]",
-						METRIC_TONE_CLASS[toneOf(total)],
-					)}
-				>
-					{formatMoney(total, currency, { signed: total !== 0 })}
-				</span>
+				<TodayFigure total={total} currency={currency} />
 			</HoverDetail>
 			<RoomLine today={today} now={now} />
-			{(leftOut || isStale) && (
-				<p className="text-sm text-muted-foreground">
-					{leftOut}
-					{isStale &&
-						open.readAt &&
-						` The open prices are ${describePriceAge(open.readAt, now)}.`}
-				</p>
-			)}
+			<TodayNote leftOut={leftOutText(today)} readAt={open.readAt} now={now} />
 			{(rules || overall) && (
 				<p role="note" className="mt-1 max-w-prose text-xs text-faint">
 					{hasLossRoom(today) && "What is left counts closed trades only. "}
@@ -113,12 +144,7 @@ export function TodayRow() {
 			<HomeQuery
 				query={query}
 				name="result of today"
-				loading={
-					<>
-						<Skeleton className="h-10 w-44" />
-						<Skeleton className="h-5 w-72 max-w-full" />
-					</>
-				}
+				loading={<TodaySkeleton />}
 			>
 				{(today) => <Today today={today} />}
 			</HomeQuery>

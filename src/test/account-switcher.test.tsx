@@ -31,6 +31,9 @@ const state = vi.hoisted(() => ({
 	isFetching: false,
 	refetch: vi.fn(),
 	setActiveAccount: vi.fn(),
+	withDemo: false,
+	setWithDemo: vi.fn(),
+	showAllAccounts: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -101,6 +104,7 @@ describe("account menu", () => {
 		expect(trigger.textContent).toBe("Exness main$14,034.92");
 		const items = within(menu).getAllByRole("menuitem");
 		expect(items.map((item) => item.textContent?.trim())).toEqual([
+			"All accounts2 accounts$14,014.92",
 			"Exness main$14,034.92",
 			"Prop-$20.00",
 			"New account",
@@ -108,9 +112,43 @@ describe("account menu", () => {
 			"Profilealice@jottrade.test",
 			"Sign out",
 		]);
-		expect(items[0].getAttribute("aria-current")).toBe("true");
-		fireEvent.click(items[1]);
+		expect(items[1].getAttribute("aria-current")).toBe("true");
+		fireEvent.click(items[2]);
 		expect(state.setActiveAccount).toHaveBeenCalledWith(2);
+	});
+
+	it("adds the accounts of one currency, and leaves out demo until it is chosen", async () => {
+		state.accounts = [
+			account(1, "Main", 100),
+			account(2, "Prop", 50),
+			{ ...account(3, "Practice", 7), kind: AccountKind.Demo },
+			{ ...account(4, "Euro", 900), currency: "EUR" },
+		];
+		renderIn(<AccountSwitcher />);
+		const { menu } = await openMenu();
+		const [all] = within(menu).getAllByRole("menuitem");
+		expect(all.textContent).toBe(
+			"All USD accounts2 accounts, without demo$150.00 USD",
+		);
+		fireEvent.click(
+			within(menu).getByRole("menuitemcheckbox", {
+				name: "Include demo accounts",
+			}),
+		);
+		expect(state.setWithDemo).toHaveBeenCalledWith(true);
+		fireEvent.click(all);
+		expect(state.showAllAccounts).toHaveBeenCalledWith("USD");
+	});
+
+	it("has no row for all accounts when there is nothing to add", async () => {
+		state.accounts = [
+			account(1, "Main", 100),
+			{ ...account(2, "Euro", 900), currency: "EUR" },
+		];
+		renderIn(<AccountSwitcher />);
+		const { menu } = await openMenu();
+		expect(within(menu).queryByText(/^All/)).toBeNull();
+		expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
 	});
 
 	it("names the currency when an account is not in US dollars", () => {

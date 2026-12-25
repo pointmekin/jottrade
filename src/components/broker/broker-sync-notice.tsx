@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useBrokerConnections, useSyncBroker } from "@/hooks/use-broker";
+import type { AccountGroup } from "@/lib/account-group";
 import { BROKER_INFO } from "@/lib/broker";
 import { needsDecision, reviewRows } from "@/lib/broker-connection";
 import { formatEntryDate } from "@/lib/journal-format";
@@ -10,14 +12,43 @@ import { deviceClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { BrokerReviewDialog } from "./broker-review-dialog";
 
+/** The accounts whose broker needs something. The numbers of all accounts can be old because of them. */
+function GroupSyncNotice({ group }: { group: AccountGroup }) {
+	const warnings = useAccountWarnings();
+	const shown = group.accounts.flatMap(({ id, name }) => {
+		const text = warnings.get(id);
+		return text ? [{ id, text: `${name}: ${text}` }] : [];
+	});
+	if (!shown.length) return null;
+	return (
+		<section
+			aria-label="Broker sync"
+			className="space-y-1 rounded-md border border-border bg-hover px-3 py-2 text-sm"
+		>
+			{shown.map(({ id, text }) => (
+				<p key={id} className="break-words text-warning">
+					{text}
+				</p>
+			))}
+			<Link
+				to="/settings/brokers"
+				className="inline-block underline-offset-4 hover:underline pointer-coarse:py-1.5"
+			>
+				Connections
+			</Link>
+		</section>
+	);
+}
+
 /** The sync state of the active account, above its journal. */
 export function BrokerSyncNotice() {
-	const { activeAccount } = useAccounts();
+	const { activeAccount, group } = useAccounts();
 	const connections = useBrokerConnections();
 	const sync = useSyncBroker();
 	const connection = connections.data?.find(
 		(item) => item.portfolioId === activeAccount?.id,
 	);
+	if (group) return <GroupSyncNotice group={group} />;
 	if (!connection) return null;
 	const { name } = BROKER_INFO[connection.broker];
 	const undecided = reviewRows(connection);

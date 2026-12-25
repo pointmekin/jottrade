@@ -2,9 +2,10 @@ import { Navigate, useNavigate } from "@tanstack/react-router";
 import { GroupSuggestionsNotice } from "@/components/journal/group-positions-dialog";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
-import { useDayClock } from "@/hooks/use-day-clock";
+import { useClockOf, useDayClock } from "@/hooks/use-day-clock";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useReviewLink } from "@/hooks/use-review-link";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import type { TradeListData, useTradeList } from "@/hooks/use-trade-list";
 import type { useTradeSelection } from "@/hooks/use-trade-selection";
 import { isTradeAttributeFiltered } from "@/lib/analysis-scope";
@@ -97,6 +98,8 @@ function LoadedList({
 	const navigate = useNavigate({ from: "/trades" });
 	const currency = useCurrency();
 	const clock = useDayClock();
+	const clockOf = useClockOf();
+	const accountOf = useTradeAccount();
 	const review = useReviewLink(clock);
 	const sort = tradeSortSchema.parse(search);
 	const pageIds = data.trades.map(({ id }) => id);
@@ -124,7 +127,8 @@ function LoadedList({
 				trades={data.trades}
 				summary={data}
 				currency={currency}
-				clock={clock}
+				clockOf={clockOf}
+				accountOf={accountOf}
 				sort={sort}
 				onSortChange={(field: TradeSortField) =>
 					navigate({

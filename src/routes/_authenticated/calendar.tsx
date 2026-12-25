@@ -7,6 +7,7 @@ import {
 import { CalendarDays } from "lucide-react";
 import { useRef } from "react";
 import { z } from "zod";
+import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { DayPanel } from "@/components/calendar/day-panel";
 import { MonthGrid } from "@/components/calendar/month-grid";
@@ -97,6 +98,7 @@ function CalendarPage() {
 				onMonthChange={goTo}
 			/>
 			<main className="page-frame space-y-4">
+				<CountedAccounts />
 				<FilterBar filters={search} onFiltersChange={setFilters} />
 				{hasTrades === false && (
 					<FirstTradeEmptyState

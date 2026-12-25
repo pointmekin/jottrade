@@ -18,7 +18,9 @@ import { setSearch } from "./router-mock";
 
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
+		accounts: [],
 		activeAccount: { id: 7, name: "Exness Pro", currency: "EUR" },
+		scopeId: 7,
 	}),
 }));
 vi.mock("@/server/strategyActions", () => ({

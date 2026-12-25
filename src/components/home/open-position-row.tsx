@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { SyncNow } from "@/components/broker/sync-now";
 import { useCurrency } from "@/hooks/use-currency";
 import { useNow } from "@/hooks/use-now";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import { formatMoney } from "@/lib/currency";
 import { averageRText } from "@/lib/insight-text";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
@@ -115,6 +116,7 @@ export function OpenPositionRow({ position }: { position: OpenPosition }) {
 	const currency = useCurrency();
 	const detailId = useId();
 	const [isOpen, setIsOpen] = useState(false);
+	const account = useTradeAccount()?.(position);
 	const { symbol, side, floatingResult } = position;
 	const track = positionTrack(position, position.price);
 	const { stop, movedStop } = knownPrices(position);
@@ -152,6 +154,11 @@ export function OpenPositionRow({ position }: { position: OpenPosition }) {
 						</span>
 					)}
 				</span>
+				{account && (
+					<span className="block truncate text-xs text-muted-foreground">
+						{account}
+					</span>
+				)}
 				{track && <Track track={track} />}
 			</button>
 			{isOpen && (

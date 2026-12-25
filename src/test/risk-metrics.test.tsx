@@ -7,6 +7,8 @@ import {
 	type RiskMetricsData,
 } from "@/components/dashboard/RiskMetrics";
 
+const state = vi.hoisted(() => ({ group: undefined as object | undefined }));
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 
 const insufficient: RiskMetricsData = {

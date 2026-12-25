@@ -12,6 +12,8 @@ import {
 import { useAccounts } from "@/hooks/use-accounts";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { useExportDownload } from "@/hooks/use-export-download";
+import { countedText } from "@/lib/account-group";
+import type { AccountScope } from "@/lib/account-scope";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
 	type JournalSearch,
@@ -34,10 +36,10 @@ export function ExportDialog({
 	onClose,
 	returnFocus,
 }: ExportDialogProps) {
-	const { activeAccount } = useAccounts();
+	const { activeAccount, group, scopeId } = useAccounts();
 	const clock = useDayClock();
-	const download = useExportDownload(async (portfolioId: number) => {
-		const filter = toScopeQuery(search, clock);
+	const download = useExportDownload(async (portfolioId: AccountScope) => {
+		const filter = toScopeQuery(search, clock, portfolioId);
 		const result = await exportTradesCsv({
 			data: { ...filter, portfolioId },
 		});
@@ -72,10 +74,11 @@ export function ExportDialog({
 				<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
 					<dt className="text-muted-foreground">Trades</dt>
 					<dd className="font-medium tabular-nums">{total}</dd>
-					<dt className="text-muted-foreground">Account</dt>
-					<dd>
-						{activeAccount?.name} ({activeAccount?.currency ?? DEFAULT_CURRENCY}
-						)
+					<dt className="text-muted-foreground">
+						{group ? "Accounts" : "Account"}
+					</dt>
+					<dd className="min-w-0 break-words">
+						{`${group ? countedText(group.accounts) : activeAccount?.name} (${group?.currency ?? activeAccount?.currency ?? DEFAULT_CURRENCY})`}
 					</dd>
 					<dt className="text-muted-foreground">Period</dt>
 					<dd>{periodLabel}</dd>
@@ -90,8 +93,10 @@ export function ExportDialog({
 						Cancel
 					</Button>
 					<Button
-						disabled={!activeAccount || total === 0 || download.isPending}
-						onClick={() => activeAccount && download.mutate(activeAccount.id)}
+						disabled={
+							scopeId === undefined || total === 0 || download.isPending
+						}
+						onClick={() => scopeId !== undefined && download.mutate(scopeId)}
 					>
 						{download.isPending ? (
 							<Loader2 className="h-4 w-4 animate-spin" />

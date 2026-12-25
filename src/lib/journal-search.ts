@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { type AccountScope, isAccountGroup } from "./account-scope";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
 import { HabitGroup, TradingSession } from "./insights";
 import {
 	DEFAULT_PERIOD,
 	PeriodPreset,
 	type PeriodSelection,
+	periodDays,
 	resolvePeriod,
 } from "./period";
 import { PlanAdherence } from "./playbook-check";
@@ -12,7 +14,7 @@ import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import { SortDirection, TradeSortField } from "./trade-sort";
 import { parseTagIds, TagMatch } from "./trade-tag";
-import type { DayClock } from "./trading-day";
+import { type DayClock, deviceClock } from "./trading-day";
 
 export const JournalView = {
 	All: "all",
@@ -162,11 +164,37 @@ export function toTradeQuery(
 	};
 }
 
-/** The filters and the period of an address, for the server. */
-export const toScopeQuery = (
+/** The filters of an address without a period. Several accounts have no common day, so each uses its own on the server. */
+export const toFilterQuery = (
 	search: Parameters<typeof toTradeQuery>[0],
 	clock: DayClock,
-) => toTradeQuery(search, resolvePeriod(toSelection(search), clock), clock);
+	portfolioId?: AccountScope,
+) =>
+	toTradeQuery(
+		search,
+		{ from: null, to: null },
+		isAccountGroup(portfolioId) ? deviceClock() : clock,
+	);
+
+/** The filters and the period of an address, for the server. For several accounts the period is in days. */
+export function toScopeQuery(
+	search: Parameters<typeof toTradeQuery>[0],
+	clock: DayClock,
+	portfolioId?: AccountScope,
+) {
+	if (!isAccountGroup(portfolioId))
+		return toTradeQuery(
+			search,
+			resolvePeriod(toSelection(search), clock),
+			clock,
+		);
+	const { from, to } = periodDays(toSelection(search), clock);
+	return {
+		...toFilterQuery(search, clock, portfolioId),
+		dateFrom: from,
+		dateTo: to,
+	};
+}
 
 export const ChartGroup = {
 	Strategy: "strategy",

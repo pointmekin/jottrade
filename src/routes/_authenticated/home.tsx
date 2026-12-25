@@ -4,13 +4,15 @@ import {
 	useNavigate,
 	useSearch,
 } from "@tanstack/react-router";
-import { AccountRequired } from "@/components/account/account-required";
+import { AccountsPending } from "@/components/account/account-required";
+import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { HomeContent } from "@/components/home/home-content";
 import type { JournalFilters } from "@/components/journal/FilterBar";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { NoTradesYet } from "@/components/journal/trade-list-states";
 import { OnboardingChecklist } from "@/components/onboarding/onboarding-checklist";
+import { useAccounts } from "@/hooks/use-accounts";
 import { dashboardSearchSchema, SCOPE_SEARCH_KEYS } from "@/lib/journal-search";
 import { pageTitle } from "@/lib/page-title";
 
@@ -36,17 +38,32 @@ function HomePage() {
 			<div className="px-4 pb-4 empty:hidden md:px-7">
 				<OnboardingChecklist />
 			</div>
-			<AccountRequired className="px-4 pt-2 md:px-7">
-				{(account) =>
-					account.tradeCount === 0 ? (
-						<main className="page-frame">
-							<NoTradesYet />
-						</main>
-					) : (
-						<HomeContent key={account.id} onFiltersChange={setFilters} />
-					)
-				}
-			</AccountRequired>
+			<HomeBody onFiltersChange={setFilters} />
 		</div>
+	);
+}
+
+/** Home of the active account, or of the counted accounts together. */
+function HomeBody({
+	onFiltersChange,
+}: {
+	onFiltersChange: (filters: JournalFilters) => void;
+}) {
+	const { activeAccount, group } = useAccounts();
+	const shown = group?.accounts ?? (activeAccount ? [activeAccount] : []);
+	if (!group && !activeAccount)
+		return <AccountsPending className="px-4 pt-2 md:px-7" />;
+	if (shown.every(({ tradeCount }) => tradeCount === 0))
+		return (
+			<main className="page-frame">
+				<CountedAccounts isWhole className="mb-6" />
+				{shown.length > 0 && <NoTradesYet />}
+			</main>
+		);
+	return (
+		<HomeContent
+			key={group ? `all-${group.currency}` : activeAccount?.id}
+			onFiltersChange={onFiltersChange}
+		/>
 	);
 }

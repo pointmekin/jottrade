@@ -6,6 +6,7 @@ import {
 	useNavigate,
 	useSearch,
 } from "@tanstack/react-router";
+import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { InsightsNav } from "@/components/insights/insights-nav";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
@@ -66,7 +67,10 @@ function InsightsLayout() {
 				}
 			/>
 			<main ref={main} className="page-frame space-y-8">
-				<FilterBar filters={search} onFiltersChange={setFilters} />
+				<div className="space-y-3">
+					<CountedAccounts />
+					<FilterBar filters={search} onFiltersChange={setFilters} />
+				</div>
 				<Outlet />
 			</main>
 		</div>

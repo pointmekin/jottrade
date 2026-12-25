@@ -4,8 +4,12 @@ import { X } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { AccountProvider } from "@/hooks/use-shown-account";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
+import type { AccountScope } from "@/lib/account-scope";
 import type { JournalSearch } from "@/lib/journal-search";
 import { ChartSize } from "@/lib/price-chart";
 import { QueryKey } from "@/lib/query-keys";
@@ -37,11 +41,13 @@ function useEscape(onEscape: () => void) {
 	}, [onEscape]);
 }
 
+type PanelTrade = Trade & { portfolioId: number };
+
 function PanelContent({
 	trade,
 	search,
 }: {
-	trade: Trade & { portfolioId: number };
+	trade: PanelTrade;
 	search: JournalSearch;
 }) {
 	const { timeZone } = useDayClock(trade.portfolioId);
@@ -96,25 +102,29 @@ function PanelProblem({
 /** One trade next to the list: read it, write the note, go to the next one. */
 export function TradePanel({
 	tradeId,
-	portfolioId,
+	scopeId,
 	search,
 	listedTrade,
 	onOpen,
 	onClose,
 }: {
 	tradeId: number;
-	portfolioId: number;
+	/** One account, or all accounts together. */
+	scopeId: AccountScope;
 	search: JournalSearch;
 	/** The trade as the list has it, so the panel does not blink between two trades. */
-	listedTrade?: Trade;
+	listedTrade?: PanelTrade;
 	onOpen: (tradeId: number, position?: number) => void;
 	onClose: () => void;
 }) {
+	const { accounts } = useAccounts();
+	const accountOf = useTradeAccount();
 	const query = useQuery({
-		queryKey: [QueryKey.Trade, portfolioId, tradeId],
-		queryFn: () => getTradeById({ data: { portfolioId, id: tradeId } }),
+		queryKey: [QueryKey.Trade, scopeId, tradeId],
+		queryFn: () =>
+			getTradeById({ data: { portfolioId: scopeId, id: tradeId } }),
 	});
-	const neighbours = useTradeNeighbours(portfolioId, tradeId, search);
+	const neighbours = useTradeNeighbours(scopeId, tradeId, search);
 	const close = () => {
 		leaveNote();
 		onClose();
@@ -156,11 +166,16 @@ export function TradePanel({
 				</Button>
 			</div>
 			{trade && (
-				<PanelContent
-					key={trade.id}
-					trade={{ ...trade, portfolioId }}
-					search={search}
-				/>
+				<AccountProvider
+					account={accounts.find(({ id }) => id === trade.portfolioId)}
+				>
+					{accountOf && (
+						<p className="mb-3 text-sm break-words text-muted-foreground">
+							{accountOf(trade)}
+						</p>
+					)}
+					<PanelContent key={trade.id} trade={trade} search={search} />
+				</AccountProvider>
 			)}
 			{!trade && query.isLoading && (
 				<div aria-busy="true" className="space-y-6">

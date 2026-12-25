@@ -41,7 +41,7 @@ export function ImportHistory({
 			)}
 			{/* The list stays mounted, so "Back to history" returns to the same page of it. */}
 			<div hidden={Boolean(batchId)} className="space-y-3">
-				<AccountRequired>
+				<AccountRequired reason="An import belongs to one account.">
 					{(account) => (
 						<AccountImportHistory
 							key={account.id}

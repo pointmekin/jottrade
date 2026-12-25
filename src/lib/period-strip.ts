@@ -117,11 +117,20 @@ export const clampRange = (range: DayRange, limits: DayRange): DayRange => ({
 	to: earliest(range.to, limits.to),
 });
 
-/** Half-open instants for the server. */
-export const toInstants = ({ from, to }: StripRequest, clock: DayClock) => ({
-	from: from && tradingDayStart(from, clock).toISOString(),
-	to: tradingDayStart(nextDayKey(to), clock).toISOString(),
+/** Half-open days for the server. Several accounts start a day on their own clocks, so their bounds stay days. */
+export const halfOpenDays = ({ from, to }: StripRequest) => ({
+	from,
+	to: nextDayKey(to),
 });
+
+/** Half-open instants for the server. */
+export const toInstants = (days: StripRequest, clock: DayClock) => {
+	const { from, to } = halfOpenDays(days);
+	return {
+		from: from && tradingDayStart(from, clock).toISOString(),
+		to: tradingDayStart(to, clock).toISOString(),
+	};
+};
 
 /** The day under a point, from 0 (left edge) to 1 (right edge). */
 export function dayAt(ratio: number, days: DayRange) {

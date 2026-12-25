@@ -1,4 +1,5 @@
 import { HoverDetail } from "@/components/hover-detail";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import type { HomeSummary } from "@/hooks/use-home";
 import { formatMoney } from "@/lib/currency";
@@ -44,15 +45,28 @@ function dropPercent(summary: HomeSummary, isAccountDrop: boolean) {
 }
 
 function dropFigure(
-	{ summary, drop, isInR, isWholeAccount }: ResultFiguresProps,
+	{
+		summary,
+		drop,
+		isInR,
+		isWholeAccount,
+		isGroup,
+	}: ResultFiguresProps & { isGroup: boolean },
 	money: (value: number) => string,
 ): FigureProps {
 	const isFiltered = summary.scope.isFiltered && !isWholeAccount;
-	const percent = dropPercent(summary, drop > 0 && !isInR && !isFiltered);
+	const percent = dropPercent(
+		summary,
+		drop > 0 && !isInR && !isFiltered && !isGroup,
+	);
 	const detail = [
 		"The largest fall of the running result from a peak. Deposits and withdrawals do not count.",
 	];
 	if (percent) detail.push(percent);
+	if (isGroup)
+		detail.push(
+			"It is the drop of all counted accounts together, not the sum of their own drops.",
+		);
 	if (isFiltered)
 		detail.push(
 			"It is the drop of the filtered trades. Insights has the one of the account.",
@@ -91,6 +105,7 @@ type ResultFiguresProps = {
 export function ResultFigures(props: ResultFiguresProps) {
 	const { summary, trades, isInR } = props;
 	const currency = useCurrency();
+	const { group } = useAccounts();
 	const { stats } = summary;
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
@@ -111,7 +126,7 @@ export function ResultFigures(props: ResultFiguresProps) {
 			detail: averageDetail(trades, averageMoney, averageR),
 		},
 		profitFactorFigure(stats.profitFactor),
-		dropFigure(props, money),
+		dropFigure({ ...props, isGroup: group !== undefined }, money),
 	];
 	return (
 		<section

@@ -42,12 +42,12 @@ type BulkEditVariables = { tradeIds: number[]; change: BulkTradeChange };
 
 export function useBulkEdit({ notify = true }: { notify?: boolean } = {}) {
 	const queryClient = useQueryClient();
-	const { activeAccount } = useAccounts();
+	const { scopeId } = useAccounts();
 	return useMutation({
 		mutationFn: ({ tradeIds, change }: BulkEditVariables) => {
-			if (!activeAccount) throw new Error("Choose an account first.");
+			if (scopeId === undefined) throw new Error("Choose an account first.");
 			return bulkEditTrades({
-				data: { portfolioId: activeAccount.id, tradeIds, change },
+				data: { portfolioId: scopeId, tradeIds, change },
 			});
 		},
 		onSuccess: (result, { change }) => {

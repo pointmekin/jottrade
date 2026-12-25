@@ -12,10 +12,17 @@ import { heldText, rText } from "@/lib/trade-story";
 import type { DayClock } from "@/lib/trading-day";
 import { NoteLine, Price, ResultCell } from "./journal-cells";
 
+/** The name of the account of a trade. */
+export type AccountOf = (
+	trade: Pick<Trade, "portfolioId">,
+) => string | undefined;
+
 export type ListContext = {
 	currency: string;
 	sort: TradeSort;
+	/** Of the account of the trade. */
 	clock: DayClock;
+	accountOf?: AccountOf;
 };
 
 export type TradeColumn = {
@@ -74,6 +81,7 @@ function Fees({ trade, currency }: { trade: Trade; currency: string }) {
 export const TIME_COLUMN = "time";
 export const RESULT_COLUMN = "result";
 export const SYMBOL_COLUMN = "symbol";
+const ACCOUNT_COLUMN = "account";
 
 /** The symbol cell is the link of the row, so the row builds it. */
 const COLUMNS: TradeColumn[] = [
@@ -92,6 +100,12 @@ const COLUMNS: TradeColumn[] = [
 		sort: TradeSortField.Symbol,
 		sortLabel: "symbol",
 		cell: () => null,
+	},
+	{
+		id: ACCOUNT_COLUMN,
+		header: "Account",
+		className: `${WIDE_ONLY} max-w-36 truncate text-muted-foreground`,
+		cell: (trade, { accountOf }) => accountOf?.(trade),
 	},
 	{
 		id: "strategy",
@@ -186,5 +200,8 @@ const COLUMNS: TradeColumn[] = [
 	},
 ];
 
-export const tradeColumns = (hasMoreColumns: boolean) =>
-	COLUMNS.filter((column) => hasMoreColumns || !column.isExtra);
+export const tradeColumns = (hasMoreColumns: boolean, hasAccount = false) =>
+	COLUMNS.filter(
+		({ id, isExtra }) =>
+			(hasMoreColumns || !isExtra) && (hasAccount || id !== ACCOUNT_COLUMN),
+	);

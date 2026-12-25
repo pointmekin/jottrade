@@ -83,7 +83,7 @@ function show(
 			pending: { count: 0, earlier: 0 },
 		},
 		currency: "USD",
-		clock: UTC_DAY,
+		clockOf: () => UTC_DAY,
 		sort: byDay,
 		onSortChange,
 		onPeek,

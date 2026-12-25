@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { AccountProvider } from "@/hooks/use-shown-account";
+import { useTradeAccount } from "@/hooks/use-trade-account";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
+import type { AccountScope } from "@/lib/account-scope";
 import { pageTitle } from "@/lib/page-title";
 import { QueryKey } from "@/lib/query-keys";
 import { TRADE_SIDE_LABEL } from "@/lib/trade";
@@ -34,24 +37,21 @@ function TradePage() {
 	const { tradeId } = useParams({ from: "/_authenticated/trades_/$tradeId" });
 	const search = useSearch({ from: "/_authenticated/trades_/$tradeId" });
 	const accounts = useAccounts();
-	const { timeZone } = useDayClock();
 	const [isMoreOpen, setIsMoreOpen] = useState<boolean | null>(null);
 	const id = Number(tradeId);
 	const isValidId = Number.isInteger(id) && id > 0;
-	const portfolioId = accounts.activeAccount?.id;
+	const { scopeId } = accounts;
+	const accountOf = useTradeAccount();
 
 	const trade = useQuery({
-		queryKey: [QueryKey.Trade, portfolioId, id],
+		queryKey: [QueryKey.Trade, scopeId, id],
 		queryFn: () =>
-			getTradeById({ data: { portfolioId: portfolioId as number, id } }),
-		enabled: isValidId && portfolioId !== undefined,
+			getTradeById({ data: { portfolioId: scopeId as AccountScope, id } }),
+		enabled: isValidId && scopeId !== undefined,
 	});
-	const neighbours = useTradeNeighbours(
-		portfolioId,
-		isValidId ? id : 0,
-		search,
-	);
+	const neighbours = useTradeNeighbours(scopeId, isValidId ? id : 0, search);
 	const { data } = trade;
+	const { timeZone } = useDayClock(data?.portfolioId);
 	const isLoading = accounts.isLoading || trade.isLoading;
 	// The page of the list that holds this trade, which the arrows can change.
 	const listSearch = neighbours.data
@@ -66,7 +66,12 @@ function TradePage() {
 				back={{ to: "/trades", search: listSearch, label: "Back to Trades" }}
 				filters={
 					<div className="flex min-h-[30px] items-center justify-between gap-x-3 text-sm text-muted-foreground md:-ml-2">
-						<span>{data && tradeTimeText(data, timeZone)}</span>
+						<span className="min-w-0 break-words">
+							{data &&
+								[accountOf?.(data), tradeTimeText(data, timeZone)]
+									.filter(Boolean)
+									.join(", ")}
+						</span>
 						<TradeListNav
 							neighbours={neighbours}
 							onOpen={(nextId) =>
@@ -82,13 +87,19 @@ function TradePage() {
 			<main className="page-frame">
 				{isLoading && <TradeSkeleton />}
 				{!isLoading && data && (
-					<TradeDetailContent
-						trade={data}
-						accountReturn={data.accountReturn}
-						isMoreOpen={isMoreOpen}
-						onMoreOpenChange={setIsMoreOpen}
-						onDeleted={goBack}
-					/>
+					<AccountProvider
+						account={accounts.accounts.find(
+							(account) => account.id === data.portfolioId,
+						)}
+					>
+						<TradeDetailContent
+							trade={data}
+							accountReturn={data.accountReturn}
+							isMoreOpen={isMoreOpen}
+							onMoreOpenChange={setIsMoreOpen}
+							onDeleted={goBack}
+						/>
+					</AccountProvider>
 				)}
 				{!isLoading && !data && (
 					<TradeUnavailable

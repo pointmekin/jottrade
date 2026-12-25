@@ -163,7 +163,7 @@ describe.skipIf(!verifyUrl)("a trade at 01:00 on every screen", () => {
 
 		it("Trades, with its headings, its days and its filters", async () => {
 			const list = await trades.getTrades({ data: scope() });
-			const group = groupTrades(list.trades as never, clock).find(
+			const group = groupTrades(list.trades as never, () => clock).find(
 				({ trades }) => trades.some((trade) => trade.id === nightId),
 			);
 			expect(group?.key).toBe(day);
