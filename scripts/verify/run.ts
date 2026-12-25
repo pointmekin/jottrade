@@ -42,6 +42,7 @@ const DATABASE_TESTS = [
 	"src/test/trading-day-screens.integration.test.ts",
 	"src/test/trading-day-change.integration.test.ts",
 	"src/test/review-positions.integration.test.ts",
+	"src/test/review-window.integration.test.ts",
 	"src/test/tag-insights.integration.test.ts",
 	"src/test/check-insights.integration.test.ts",
 	"src/test/sizing-insights.integration.test.ts",
