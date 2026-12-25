@@ -288,6 +288,7 @@ describe("ruleBreaksByDay", () => {
 			"2026-09-10": [
 				{
 					version: violation.version,
+					dayKey: "2026-09-10",
 					kind: "daily_trade_count",
 					limit: 3,
 					actual: 4,
@@ -303,6 +304,34 @@ describe("ruleBreaksByDay", () => {
 				}),
 			),
 		).toEqual(["2026-09-11"]);
+	});
+
+	it("keeps two days of one old version apart when they are now one day", () => {
+		const daily = (at: string, dayKey: string) => ({
+			kind: RiskRuleKind.DailyLoss,
+			at,
+			dayKey,
+			tradeId: null,
+			version: 1,
+			timezone: "Asia/Bangkok",
+			dayEndsAt: 0,
+			limit: 100,
+			actual: 120,
+			sourceTradeIds: [9],
+			imported: false,
+		});
+		const days = ruleBreaksByDay(
+			[
+				daily("2026-03-10T16:00:00.000Z", "2026-03-10"),
+				daily("2026-03-10T19:00:00.000Z", "2026-03-11"),
+			],
+			{ timeZone: "Asia/Bangkok", dayEndsAt: 5 },
+		);
+		expect(Object.keys(days)).toEqual(["2026-03-10"]);
+		expect(days["2026-03-10"].map((item) => item.dayKey)).toEqual([
+			"2026-03-10",
+			"2026-03-11",
+		]);
 	});
 });
 

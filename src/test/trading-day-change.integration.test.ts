@@ -232,6 +232,11 @@ describe.skipIf(!verifyUrl)("a change of the end of the trading day", () => {
 		expect(
 			await preferences.getReviewPreferences({ data: { portfolioId } }),
 		).toEqual({ timezone: BANGKOK, weekStartsOn: 0, dayEndsAt: 5 });
+		expect(
+			await preferences.updateReviewPreferences({
+				data: { portfolioId, weekStartsOn: 1 },
+			}),
+		).toMatchObject({ timezone: BANGKOK, weekStartsOn: 1, dayEndsAt: 5 });
 		for (const dayEndsAt of [-1, 24, 5.5])
 			await expect(
 				(async () => setDay({ timeZone: BANGKOK, dayEndsAt }))(),
@@ -309,7 +314,9 @@ describe.skipIf(!verifyUrl)("a change of the end of the trading day", () => {
 		expect(done.period?.resultSnapshot?.tradePnl).toBe("20");
 	});
 
-	it("names the day of the exit that moved, for a position with partial exits", async () => {
+	const addPosition = async (
+		fills: [string, ExecutionKind, string, string | null][],
+	) => {
 		const [position] = await db
 			.insert(schema.trades)
 			.values({
@@ -318,37 +325,63 @@ describe.skipIf(!verifyUrl)("a change of the end of the trading day", () => {
 				symbol: "PARTIAL",
 				side: TradeSide.Long,
 				status: TradeStatus.Closed,
-				entryDate: new Date("2026-03-09T03:00:00Z"),
-				exitDate: new Date("2026-03-13T03:00:00Z"),
+				entryDate: new Date(fills[0][0]),
+				exitDate: new Date(fills[fills.length - 1][0]),
 				quantity: "2",
 				netPnl: "30",
-				executionCount: 3,
+				executionCount: fills.length,
 			})
 			.returning({ id: schema.trades.id });
-		// In Bangkok: Monday 10:00, Wednesday 01:00, Friday 10:00.
 		await db.insert(schema.tradeExecutions).values(
-			[
-				["2026-03-09T03:00:00Z", ExecutionKind.Entry, "2", null],
-				["2026-03-10T18:00:00Z", ExecutionKind.Exit, "1", "10"],
-				["2026-03-13T03:00:00Z", ExecutionKind.Exit, "1", "20"],
-			].map(([at, kind, quantity, realizedPnl], sequence) => ({
+			fills.map(([at, kind, quantity, realizedPnl], sequence) => ({
 				userId: ALICE,
 				portfolioId,
 				tradeId: position.id,
-				kind: kind as ExecutionKind,
-				executedAt: new Date(at as string),
-				quantity: quantity as string,
+				kind,
+				executedAt: new Date(at),
+				quantity,
 				realizedPnl,
 				price: "1",
 				sequence,
 			})),
 		);
+		return position.id;
+	};
+
+	it("names the day of the exit that moved, for a position with partial exits", async () => {
+		// In Bangkok: Monday 10:00, Wednesday 01:00, Friday 10:00.
+		const position = await addPosition([
+			["2026-03-09T03:00:00Z", ExecutionKind.Entry, "2", null],
+			["2026-03-10T18:00:00Z", ExecutionKind.Exit, "1", "10"],
+			["2026-03-13T03:00:00Z", ExecutionKind.Exit, "1", "20"],
+		]);
 		await write(WEDNESDAY, { text: "Partial." });
-		expect(ids(await open(WEDNESDAY))).toContain(position.id);
+		expect(ids(await open(WEDNESDAY))).toContain(position);
 		await setDay(FIVE);
 		const draft = await open(WEDNESDAY);
-		expect(ids(draft)).not.toContain(position.id);
+		expect(ids(draft)).not.toContain(position);
 		expect(draft.movedDays).toEqual([{ day: TUESDAY, trades: 2 }]);
+	});
+
+	it("names the day of an exit that came with the day between two changes", async () => {
+		await write(WEDNESDAY, { text: "Two changes." });
+		// In Bangkok: Monday 10:00, Thursday 02:00, Friday 20:00.
+		const position = await addPosition([
+			["2026-03-09T03:00:00Z", ExecutionKind.Entry, "2", null],
+			["2026-03-11T19:00:00Z", ExecutionKind.Exit, "1", "10"],
+			["2026-03-13T13:00:00Z", ExecutionKind.Exit, "1", "20"],
+		]);
+		await setDay(FIVE);
+		const between = await open(WEDNESDAY);
+		expect(ids(between)).toContain(position);
+		await write(WEDNESDAY, {
+			text: "Two changes.",
+			revision: between.revision,
+		});
+		await setDay({ timeZone: BANGKOK, dayEndsAt: 17 });
+		const draft = await open(WEDNESDAY);
+		expect(ids(draft)).not.toContain(position);
+		expect(draft.movedDays).toContainEqual({ day: "2026-03-12", trades: 1 });
 	});
 
 	it("does not finish a review with other trades than the page showed", async () => {

@@ -22,7 +22,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 - **Weeks and months** are made of trading days. "This month" starts with the first trading day of the month.
 - **Weekday** is the weekday of the trading day. **Hour** is the hour on the clock, so a trade at 01:00 is in the group 01:00 of the day before. The trading sessions stay fixed in UTC.
 - **Partial exits** count on the trading day of each exit in Calendar and in the strip.
-- **Dates next to a time** ("Mar 11, 01:00") are the date on the calendar. They use the time zone of the page. Forms read a date and a time on the clock of the device, and a hint says so when the page shows another zone. A date alone, as in a heading, is the trading day.
+- **Dates next to a time** ("Mar 11, 01:00") are the date on the calendar. They use the time zone of the page. Forms read a date and a time on the clock of the device, and a hint says so when the page shows another zone. "Edit facts" of a trade is the exception: its fields are in UTC and say so. A date alone, as in a heading, is the trading day.
 - **Daylight saving time.** A trading day can have 23 or 25 hours. When the clock skips the end hour, the day ends at the moment of the skip. When the hour comes twice, the day ends at the first one. No day is dropped or repeated.
 - **Totals.** The setting moves trades between days. The total of all time does not change. The total of a shorter period can change at its first and its last day.
 

@@ -98,15 +98,15 @@ export function PreferenceForm({
 	const queryClient = useQueryClient();
 	const next = { timeZone: zone.trim(), dayEndsAt: dayEnd };
 	const isZoneValid = next.timeZone !== "" && isNamedTimeZone(next.timeZone);
+	const isDayTouched = timezone === null || !isSameClock(saved, next);
 	const mutation = useMutation({
 		mutationFn: () =>
 			updateReviewPreferences({
 				data: {
 					portfolioId,
-					timezone: next.timeZone,
 					weekStartsOn: week,
-					// Another tab can have saved a new hour, so an hour that nobody touched is not sent.
-					dayEndsAt: dayEnd === saved.dayEndsAt ? undefined : dayEnd,
+					// Another tab can have saved a new day, so a day that nobody touched is not sent.
+					...(isDayTouched && { timezone: next.timeZone, dayEndsAt: dayEnd }),
 				},
 			}),
 		onSuccess: ({ rulesVersion }) => {
