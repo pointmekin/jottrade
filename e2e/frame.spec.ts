@@ -166,7 +166,7 @@ for (const viewport of [
 		const last = menu.getByRole("menuitem", { name: new RegExp(LAST_ACCOUNT) });
 		await expect(last).not.toBeInViewport();
 		await expect(
-			menu.getByRole("menuitem", { name: /^Main account/ }),
+			menu.getByRole("menuitem", { name: /^All accounts/ }),
 		).toBeFocused();
 		await page.keyboard.press("End");
 		for (const name of [/^Sign out/, /^Profile/, /^Settings/, /^New account/]) {

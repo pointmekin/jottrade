@@ -64,10 +64,11 @@ export async function resolveEach<T extends Request>(
 		if (!isAccountGroup(portfolioId))
 			return [withBounds({ ...request, portfolioId })];
 		const device = clockOf({ timeZone: request.timeZone });
+		const asked = new Set(portfolioId.ids);
 		return owned
 			.filter(
 				({ id, currency }) =>
-					portfolioId.ids.includes(id) &&
+					asked.has(id) &&
 					(currency ?? DEFAULT_CURRENCY) === portfolioId.currency,
 			)
 			.map((account) =>

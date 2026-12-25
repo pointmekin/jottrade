@@ -54,8 +54,10 @@ describe("today of all accounts", () => {
 				}),
 			},
 		]);
-		expect(total.closed.result).toBe(0.3);
-		expect(todayResult(total)).toBe(6.3);
+		expect({
+			closed: total.closed.result,
+			all: todayResult(total),
+		}).toEqual({ closed: 0.3, all: 6.3 });
 		expect(total.open).toMatchObject({
 			count: 2,
 			readAt: "2026-12-10T10:00:00Z",

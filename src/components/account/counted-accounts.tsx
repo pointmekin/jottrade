@@ -39,7 +39,8 @@ function CountedText({
 	group: AccountGroup;
 	isWhole: boolean;
 }) {
-	const [isAll, setIsAll] = useState(isWhole);
+	const [isOpen, setIsOpen] = useState(false);
+	const isAll = isWhole || isOpen;
 	if (!accounts.length) return <span>No account counts here.</span>;
 	return (
 		<>
@@ -50,7 +51,7 @@ function CountedText({
 				<Button
 					variant="link"
 					className={PLAIN_CLASS}
-					onClick={() => setIsAll(true)}
+					onClick={() => setIsOpen(true)}
 				>
 					Show all
 				</Button>

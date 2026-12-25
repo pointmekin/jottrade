@@ -32,11 +32,14 @@ export function accountDay(
 	const [first = clockOf({})] = clocks;
 	if (clocks.every((clock) => isSameClock(clock, first)))
 		return zonedDay(column, first);
-	const cases = accounts.map(
-		({ portfolioId }, index) =>
-			sql`when ${portfolioId}::int then ${zonedDay(column, clocks[index])}`,
+	const cases = sql.join(
+		accounts.map(
+			({ portfolioId }, index) =>
+				sql`when ${portfolioId}::int then ${zonedDay(column, clocks[index])}`,
+		),
+		sql.raw(" "),
 	);
-	return sql<string>`case ${trades}.${sql.identifier("portfolio_id")} ${sql.join(cases, sql` `)} end`;
+	return sql<string>`case ${trades}.${sql.identifier("portfolio_id")} ${cases} end`;
 }
 
 /** 0 is Sunday, the same as `tradingWeekday`. */
