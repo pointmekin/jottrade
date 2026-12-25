@@ -3,7 +3,7 @@ import type { HomeToday } from "./home-today";
 import { overallRoom } from "./prop-limits";
 import { warningsOf } from "./today-text";
 
-export type AccountToday = { name: string; today: HomeToday };
+export type AccountToday = { id: number; name: string; today: HomeToday };
 
 /** Less than this part of a limit is left: the trader must know which account it is. */
 const NEAR_SHARE = 0.25;
@@ -42,9 +42,9 @@ export const limitLines = (
 	currency: string,
 	now: number,
 ) =>
-	accounts.flatMap(({ name, today }) => {
+	accounts.flatMap(({ id, name, today }) => {
 		const lines = [...warningsOf(today, now), ...nearLimits(today, currency)];
-		return lines.length ? [`${name}: ${lines.join(" ")}`] : [];
+		return lines.length ? [{ id, text: `${name}: ${lines.join(" ")}` }] : [];
 	});
 
 export const todayResult = ({

@@ -115,7 +115,7 @@ export function HabitsMore({ data }: { data: HabitInsights }) {
 			/>
 			<GroupTable
 				title="Order in the day"
-				detail="By the time of entry, among all trades of the account on that day."
+				detail="By the time of entry, among all trades of its account on that day."
 				groupHead="Trade"
 				rows={data.dayOrder}
 				empty="No trades here."
