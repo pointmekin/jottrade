@@ -1,7 +1,16 @@
-import { and, eq } from "drizzle-orm";
+import {
+	and,
+	eq,
+	inArray,
+	isNull,
+	notInArray,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { cashFlows, importIdentities, trades } from "@/db/schema";
-import { matchBrokerRows } from "@/lib/broker-match";
+import { matchBrokerRows, minutesNear } from "@/lib/broker-match";
 import type { ImportPreviewRow } from "@/lib/import-batch";
 import {
 	type BrokerAdjustment,
@@ -13,8 +22,39 @@ import {
 	type ImportIdentity,
 	matchImportRows,
 } from "@/lib/import-matching";
+import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { TradeStatus } from "@/lib/trade";
+
+/** Without the other JSON columns, which are most of a stored trade. */
+const TRADE_COLUMNS = {
+	id: trades.id,
+	editRevision: trades.editRevision,
+	symbol: trades.symbol,
+	side: trades.side,
+	status: trades.status,
+	entryDate: trades.entryDate,
+	entryPrice: trades.entryPrice,
+	quantity: trades.quantity,
+	exitDate: trades.exitDate,
+	exitPrice: trades.exitPrice,
+	fees: trades.fees,
+	netPnl: trades.netPnl,
+	returnPercent: trades.returnPercent,
+	brokerSource: trades.brokerSource,
+	brokerTicket: trades.brokerTicket,
+	brokerProfit: trades.brokerProfit,
+	brokerCommission: trades.brokerCommission,
+	brokerSwap: trades.brokerSwap,
+	brokerCloseReason: trades.brokerCloseReason,
+	importHash: trades.importHash,
+	notes: trades.notes,
+	initialRiskAmount: trades.initialRiskAmount,
+	initialRiskSnapshot: trades.initialRiskSnapshot,
+	groupedIntoId: trades.groupedIntoId,
+};
+
 export function storedTradeSnapshot(
-	row: typeof trades.$inferSelect,
+	row: Pick<typeof trades.$inferSelect, keyof typeof TRADE_COLUMNS>,
 ): BrokerTrade {
 	return {
 		kind: ImportKind.Trades,
@@ -51,20 +91,25 @@ export function storedAdjustmentSnapshot(
 		importHash: row.importHash,
 	};
 }
-async function loadImportRecords(
+async function loadExisting(
 	userId: string,
 	portfolioId: number,
 	kind: ImportKind,
-): Promise<{ existing: ExistingImportRecord[]; identities: ImportIdentity[] }> {
-	let existing: ExistingImportRecord[];
+	needed?: SQL,
+): Promise<ExistingImportRecord[]> {
 	if (kind === ImportKind.Trades) {
 		const stored = await db
-			.select()
+			.select(TRADE_COLUMNS)
 			.from(trades)
 			.where(
-				and(eq(trades.userId, userId), eq(trades.portfolioId, portfolioId)),
-			);
-		existing = stored.map((row) => ({
+				and(
+					eq(trades.userId, userId),
+					eq(trades.portfolioId, portfolioId),
+					needed,
+				),
+			)
+			.orderBy(trades.id);
+		return stored.map((row) => ({
 			id: row.id,
 			revision: row.editRevision,
 			snapshot: storedTradeSnapshot(row),
@@ -75,25 +120,34 @@ async function loadImportRecords(
 			isGroupedLeg: row.groupedIntoId !== null,
 			reason: "Existing trade",
 		}));
-	} else {
-		const stored = await db
-			.select()
-			.from(cashFlows)
-			.where(
-				and(
-					eq(cashFlows.userId, userId),
-					eq(cashFlows.portfolioId, portfolioId),
-				),
-			);
-		existing = stored.map((row) => ({
-			id: row.id,
-			revision: row.editRevision,
-			snapshot: storedAdjustmentSnapshot(row),
-			importHash: row.importHash,
-			notes: row.note,
-			reason: "Existing adjustment",
-		}));
 	}
+	const stored = await db
+		.select()
+		.from(cashFlows)
+		.where(
+			and(
+				eq(cashFlows.userId, userId),
+				eq(cashFlows.portfolioId, portfolioId),
+				needed,
+			),
+		)
+		.orderBy(cashFlows.id);
+	return stored.map((row) => ({
+		id: row.id,
+		revision: row.editRevision,
+		snapshot: storedAdjustmentSnapshot(row),
+		importHash: row.importHash,
+		notes: row.note,
+		reason: "Existing adjustment",
+	}));
+}
+
+async function loadIdentities(
+	userId: string,
+	portfolioId: number,
+	kind: ImportKind,
+	needed?: SQL,
+): Promise<ImportIdentity[]> {
 	const aliases = await db
 		.select()
 		.from(importIdentities)
@@ -102,17 +156,15 @@ async function loadImportRecords(
 				eq(importIdentities.userId, userId),
 				eq(importIdentities.portfolioId, portfolioId),
 				eq(importIdentities.kind, kind),
+				needed,
 			),
 		);
-	return {
-		existing,
-		identities: aliases.map((alias) => ({
-			fingerprint: alias.fingerprint,
-			occurrence: alias.occurrence,
-			recordId: alias.tradeId ?? alias.cashFlowId,
-			state: alias.state,
-		})),
-	};
+	return aliases.map((alias) => ({
+		fingerprint: alias.fingerprint,
+		occurrence: alias.occurrence,
+		recordId: alias.tradeId ?? alias.cashFlowId,
+		state: alias.state,
+	}));
 }
 
 export async function loadImportMatches(
@@ -121,12 +173,45 @@ export async function loadImportMatches(
 	kind: ImportKind,
 	rows: ImportPreviewRow[],
 ): Promise<ImportPreviewRow[]> {
-	const { existing, identities } = await loadImportRecords(
-		userId,
-		portfolioId,
-		kind,
-	);
+	const [existing, identities] = await Promise.all([
+		loadExisting(userId, portfolioId, kind),
+		loadIdentities(userId, portfolioId, kind),
+	]);
 	return matchImportRows(rows, existing, identities);
+}
+
+/** One bound value for any number of items. PostgreSQL limits a query to 65,535 values. */
+const itemsOf = (items: (string | number)[]) =>
+	sql`(select jsonb_array_elements_text(${JSON.stringify(items)}::jsonb))`;
+
+const SYNC_SOURCES = Object.values(BROKER_SYNC_SOURCES);
+
+/** The records that `matchBrokerRows` can compare with these rows. */
+function comparableRecords(kind: ImportKind, rows: ImportPreviewRow[]) {
+	if (kind === ImportKind.Adjustments)
+		return or(
+			isNull(cashFlows.brokerSource),
+			notInArray(cashFlows.brokerSource, SYNC_SOURCES),
+		);
+	const records = rows.flatMap(({ record }) =>
+		record?.kind === ImportKind.Trades ? [record] : [],
+	);
+	const tickets = records.flatMap((record) => record.brokerTicket ?? []);
+	const minutes = records.flatMap((record) => minutesNear(record.entryDate));
+	return or(
+		and(
+			inArray(trades.brokerSource, SYNC_SOURCES),
+			or(isNull(trades.status), eq(trades.status, TradeStatus.Open)),
+			sql`${trades.brokerTicket} in ${itemsOf([...new Set(tickets)])}`,
+		),
+		and(
+			or(
+				isNull(trades.brokerSource),
+				notInArray(trades.brokerSource, SYNC_SOURCES),
+			),
+			sql`floor(extract(epoch from ${trades.entryDate}) / 60)::text in ${itemsOf([...new Set(minutes)])}`,
+		),
+	);
 }
 
 /** The same step for rows that a broker sync made. */
@@ -136,10 +221,25 @@ export async function loadBrokerMatches(
 	kind: ImportKind,
 	rows: ImportPreviewRow[],
 ): Promise<ImportPreviewRow[]> {
-	const { existing, identities } = await loadImportRecords(
+	const fingerprints = rows.flatMap((row) => row.fingerprint ?? []);
+	const identities = await loadIdentities(
 		userId,
 		portfolioId,
 		kind,
+		sql`${importIdentities.fingerprint} in ${itemsOf(fingerprints)}`,
 	);
+	const known = new Set(identities.map((item) => item.fingerprint));
+	const unknown = rows.filter(
+		(row) => row.record && row.fingerprint && !known.has(row.fingerprint),
+	);
+	// An open position without a change is a known row, so most syncs stop here.
+	const existing = unknown.length
+		? await loadExisting(
+				userId,
+				portfolioId,
+				kind,
+				comparableRecords(kind, unknown),
+			)
+		: [];
 	return matchBrokerRows(rows, existing, identities);
 }
