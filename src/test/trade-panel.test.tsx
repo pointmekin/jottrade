@@ -90,7 +90,9 @@ describe("the trade next to the list", () => {
 		show();
 		expect(screen.getByText("+$1,000.00")).toBeTruthy();
 		expect(
-			[...document.querySelectorAll("dt")].map((term) => term.textContent),
+			[...screen.getByLabelText("Trade facts").querySelectorAll("dt")].map(
+				(term) => term.textContent,
+			),
 		).toEqual(["Strategy", "Size", "Entry", "Exit", "Held", "Risked"]);
 	});
 

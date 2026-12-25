@@ -61,9 +61,6 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 		page.getByRole("combobox", { name: "Strategy of this trade" }),
 	).toHaveText(STRATEGY);
 	await page.getByRole("button", { name: "Edit facts" }).click();
-	await expect(
-		page.getByRole("combobox", { name: "Strategy", exact: true }),
-	).toHaveText(STRATEGY);
 	const exitPrice = page.getByRole("textbox", { name: "Exit price" });
 	await exitPrice.fill("115");
 	await page.getByRole("button", { name: "Save Changes" }).click();

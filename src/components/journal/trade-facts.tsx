@@ -159,59 +159,69 @@ function PriceFacts({ trade }: { trade: Trade }) {
 	);
 }
 
-/** Every fact of the trade page, where the entry and the exit have their own place. Without the account return, only the six that fit beside the list. */
-export function TradeFactList({
+/** The size, and for a position that is partly closed what is open and what the rest made. */
+function SizeFacts({ trade, currency }: { trade: Trade; currency: string }) {
+	const openPart = useOpenPart(trade);
+	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
+	const quantity = toNumber(trade.quantity);
+	const size =
+		quantity === null ? "Not recorded" : `${formatQuantity(quantity)} ${unit}`;
+	if (!openPart) return <Fact label="Size">{size}</Fact>;
+	return (
+		<>
+			<Fact label="Size">
+				{`${formatQuantity(openPart.open)} of ${formatQuantity(openPart.entered)} ${unit} open`}
+			</Fact>
+			<Fact label="Result so far">
+				{formatMoney(openPart.realizedPnl, currency, { signed: true })}
+			</Fact>
+		</>
+	);
+}
+
+/** The facts that fit beside the list. */
+export function TradeFactList({ trade }: { trade: Trade }) {
+	const currency = useCurrency();
+	const strategy = useStrategyName(trade.setupId);
+	return (
+		<dl aria-label="Trade facts">
+			<Fact label="Strategy">{strategy}</Fact>
+			<SizeFacts trade={trade} currency={currency} />
+			<PriceFacts trade={trade} />
+			<Fact label={<RiskLabel trade={trade} currency={currency} />}>
+				<RiskFact trade={trade} currency={currency} />
+			</Fact>
+		</dl>
+	);
+}
+
+/** The facts of the trade page, where the strategy, the prices and the risk have their own section. */
+function TradePageFacts({
 	trade,
 	accountReturn,
 }: {
 	trade: Trade;
-	accountReturn?: AccountReturn;
+	accountReturn: AccountReturn;
 }) {
 	const currency = useCurrency();
-	const strategy = useStrategyName(trade.setupId);
-	const openPart = useOpenPart(trade);
-	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
-	const quantity = toNumber(trade.quantity);
 	const fees = toNumber(trade.fees);
-	const isClosed = trade.status === TradeStatus.Closed;
-	const size =
-		quantity === null ? "Not recorded" : `${formatQuantity(quantity)} ${unit}`;
 	return (
 		<dl
 			aria-label="Trade facts"
-			data-cells={accountReturn ? "" : undefined}
-			className="group/facts data-cells:grid data-cells:grid-cols-2 data-cells:gap-x-5 data-cells:gap-y-4 data-cells:sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
+			data-cells=""
+			className="group/facts grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
 		>
-			{/* The page of a trade has its own section for the strategy, the prices and the risk. */}
-			{!accountReturn && <Fact label="Strategy">{strategy}</Fact>}
-			{accountReturn && trade.confidence && (
+			{trade.confidence && (
 				<Fact label="Confidence">
 					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
 				</Fact>
 			)}
-			<Fact label="Size">
-				{openPart
-					? `${formatQuantity(openPart.open)} of ${formatQuantity(openPart.entered)} ${unit} open`
-					: size}
-			</Fact>
-			{!accountReturn && <PriceFacts trade={trade} />}
-			{!accountReturn && (
-				<Fact label={<RiskLabel trade={trade} currency={currency} />}>
-					<RiskFact trade={trade} currency={currency} />
-				</Fact>
-			)}
-			{openPart && (
-				<Fact label="Result so far">
-					{formatMoney(openPart.realizedPnl, currency, { signed: true })}
-				</Fact>
-			)}
-			{accountReturn && Boolean(fees) && (
+			<SizeFacts trade={trade} currency={currency} />
+			{Boolean(fees) && (
 				<Fact label="Fees">{formatMoney(fees ?? 0, currency)}</Fact>
 			)}
-			{accountReturn && isSimpleImport(trade) && (
-				<Fact label="Fills">1 entry, 1 exit</Fact>
-			)}
-			{accountReturn && isClosed && (
+			{isSimpleImport(trade) && <Fact label="Fills">1 entry, 1 exit</Fact>}
+			{trade.status === TradeStatus.Closed && (
 				<Returns
 					trade={trade}
 					accountReturn={accountReturn}
@@ -235,7 +245,7 @@ export function TradeFacts({
 	const [isEditing, setIsEditing] = useState(false);
 	if (isEditing)
 		return (
-			<Panel title="Edit the trade">
+			<Panel title="Edit facts">
 				<TradeOverviewForm trade={trade} onClose={() => setIsEditing(false)} />
 			</Panel>
 		);
@@ -255,7 +265,7 @@ export function TradeFacts({
 			<div className="space-y-5">
 				<TradePath trade={trade} />
 				<div className="border-t border-edge pt-4">
-					<TradeFactList trade={trade} accountReturn={accountReturn} />
+					<TradePageFacts trade={trade} accountReturn={accountReturn} />
 				</div>
 			</div>
 		</Panel>

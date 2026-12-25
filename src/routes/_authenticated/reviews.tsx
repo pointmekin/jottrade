@@ -107,7 +107,7 @@ function useReviewsPage() {
 			}),
 		enabled: isReady,
 	});
-	const list = useReviewList(search, kind, isReady);
+	const { query: list, lastDay } = useReviewList(search, kind, isReady);
 	const chosen = query.data
 		? rowOfReview(query.data, today)
 		: {
@@ -141,6 +141,7 @@ function useReviewsPage() {
 		chosen,
 		query,
 		list,
+		lastDay,
 		handleOpenReview,
 	};
 }
@@ -199,8 +200,12 @@ function ReviewColumn({
 				onStep={(direction) =>
 					handleOpenReview(
 						kind,
-						neighbourStart(state.list.data ?? [], chosen.start, direction) ??
-							shiftReviewDay(selectedDay, kind, direction),
+						neighbourStart(
+							state.list.data ?? [],
+							chosen.start,
+							direction,
+							state.lastDay,
+						) ?? shiftReviewDay(selectedDay, kind, direction),
 					)
 				}
 			/>

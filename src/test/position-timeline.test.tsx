@@ -168,6 +168,20 @@ describe("PositionTimeline", () => {
 		expect(screen.getAllByRole("button", { name: /^Edit/ })).toHaveLength(3);
 	});
 
+	it("shows the open size after half of the position closes", async () => {
+		mockGet.mockResolvedValue(
+			loaded([
+				fill(1, ExecutionKind.Entry, 1, "2", "1.1"),
+				fill(2, ExecutionKind.Exit, 2, "1", "1.105"),
+			]),
+		);
+		renderTimeline();
+		const rows = await screen.findAllByRole("listitem");
+		expect(rows[1].textContent).toContain(
+			"Open 1.0 lots, average 1.1000 USD, realized +$500.00",
+		);
+	});
+
 	it("hides the fill actions after the full close, and keeps small prices", async () => {
 		mockGet.mockResolvedValue(
 			loaded([

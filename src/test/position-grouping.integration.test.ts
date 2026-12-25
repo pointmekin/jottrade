@@ -370,7 +370,7 @@ describe.skipIf(!verifyUrl)(
 			).rejects.toThrow("A grouped position keeps its broker fills.");
 			await expect(
 				trades.deleteTrade({ data: { id: tradeId } }),
-			).rejects.toThrow("Ungroup a grouped position first.");
+			).rejects.toThrow("This trade is a grouped position. Ungroup it first");
 
 			await positions.ungroupPosition({ data: { tradeId } });
 

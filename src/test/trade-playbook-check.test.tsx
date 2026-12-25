@@ -105,14 +105,14 @@ describe("TradePlaybookCheck", () => {
 	it("links to the strategies page when the playbook has no criteria", async () => {
 		await renderWith(
 			loaded({ strategy: { ...strategy, criteria: [] } }),
-			"No criteria yet",
+			"No rules yet",
 		);
 
 		expect(
-			await screen.findByText("This playbook has no criteria yet."),
+			await screen.findByText("This strategy has no rules yet."),
 		).toBeTruthy();
 		expect(
-			screen.getByRole("link", { name: "Add criteria" }).getAttribute("href"),
+			screen.getByRole("link", { name: "Add rules" }).getAttribute("href"),
 		).toBe("/insights/strategies");
 	});
 
@@ -146,10 +146,10 @@ describe("TradePlaybookCheck", () => {
 	});
 
 	it("shows the saved result, the score and the snapshot text", async () => {
-		await renderWith(loaded({ check: savedCheck }), "1 of 2 met");
+		await renderWith(loaded({ check: savedCheck }), "1 of 2 followed");
 
-		expect(await screen.findByText("Followed plan")).toBeTruthy();
-		expect(screen.getByText(/1 of 2 followed/)).toBeTruthy();
+		expect(await screen.findByText("You followed it")).toBeTruthy();
+		expect(screen.getAllByText(/1 of 2 followed/)).toHaveLength(2);
 		expect(screen.getByText("Volume is above average.")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
 	});
@@ -165,12 +165,12 @@ describe("TradePlaybookCheck", () => {
 					criteria: [{ ...strategy.criteria[0], text: "New rule." }],
 				},
 			}),
-			"1 of 2 met, old playbook",
+			"1 of 2 followed, old rules",
 		);
 
 		expect(
 			await screen.findByText(
-				"Checked against Breakout v2. The playbook is now v3.",
+				"Checked against Breakout v2. The rules are now v3.",
 			),
 		).toBeTruthy();
 		expect(screen.getByText("Price closes above the range high.")).toBeTruthy();

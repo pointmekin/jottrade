@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { zoneOffsetMs } from "@/lib/date";
+import { resolveInstrumentSpec } from "@/lib/instruments";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import {
 	TRADE_CONFIDENCE_LABEL,
@@ -140,7 +141,8 @@ export function TradeOverviewForm({
 		// The strategy or a tag can save while the form is open. The typed values stay.
 		resetOptions: { keepDirtyValues: true },
 	});
-	const hasFills = Boolean(trade.executionCount);
+	// The server refuses these for a position with fills and for a row of a grouped position.
+	const hasFills = Boolean(trade.executionCount || trade.groupedIntoId);
 	const isImported = Boolean(trade.importHash || trade.brokerSource);
 	const save = useMutation({
 		mutationFn: (values: OverviewValues) =>
@@ -168,6 +170,21 @@ export function TradeOverviewForm({
 		>
 			<UnsavedFactsDialog isUnsaved={isDirty} />
 			<div className="grid grid-cols-2 gap-3">
+				{!hasFills && (
+					<PriceFields trade={trade} timeZone={timeZone} register={register} />
+				)}
+				<Field label="Current target price">
+					{(id) => (
+						<Input
+							id={id}
+							type="number"
+							min="0"
+							step="any"
+							{...register("targetPrice")}
+							className={INPUT_CLASS}
+						/>
+					)}
+				</Field>
 				<Field label="Confidence">
 					{(id) => (
 						<OptionSelect
@@ -187,38 +204,17 @@ export function TradeOverviewForm({
 					)}
 				</Field>
 			</div>
-			<div className="grid grid-cols-2 gap-3">
-				{!hasFills && (
-					<PriceFields trade={trade} timeZone={timeZone} register={register} />
-				)}
-				<Field label="Planned target price">
-					{(id) => (
-						<Input
-							id={id}
-							type="number"
-							min="0"
-							step="any"
-							{...register("targetPrice")}
-							className={INPUT_CLASS}
-						/>
-					)}
-				</Field>
-			</div>
 			{hasFills && (
 				<p className="text-sm text-muted-foreground">
-					Prices, times, size and fees come from the fills of this trade.
+					{trade.groupedIntoId
+						? "This row is a part of a position, so its prices, times, size and fees stay as they are."
+						: "Prices, times, size and fees come from the fills of this trade."}
 				</p>
 			)}
 			{!hasFills && isImported && (
 				<p className="text-sm text-muted-foreground">
 					Your broker reported the result of this trade. It stays the same when
 					you change a price or the size here.
-				</p>
-			)}
-			{!hasFills && trade.initialRiskSnapshot && (
-				<p className="text-xs text-muted-foreground">
-					Entry price is part of the plan at entry. Use Correct stop and target
-					to change it.
 				</p>
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>
@@ -280,16 +276,30 @@ function PriceFields({
 	// React Compiler caches register("field") on the stable register identity.
 	"use no memo";
 
+	const lockId = useId();
+	const isLocked = Boolean(trade.initialRiskSnapshot);
+	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
 	return (
 		<>
 			<Field label="Entry price">
 				{(id) => (
-					<Input
-						id={id}
-						{...register("entryPrice")}
-						readOnly={Boolean(trade.initialRiskSnapshot)}
-						className={INPUT_CLASS}
-					/>
+					<>
+						<Input
+							id={id}
+							{...register("entryPrice")}
+							readOnly={isLocked}
+							aria-describedby={isLocked ? lockId : undefined}
+							className={cn(
+								INPUT_CLASS,
+								isLocked && "border-edge bg-transparent text-muted-foreground",
+							)}
+						/>
+						{isLocked && (
+							<p id={lockId} className="text-xs text-muted-foreground">
+								Change it with "Correct stop and target".
+							</p>
+						)}
+					</>
 				)}
 			</Field>
 			<Field label="Exit price">
@@ -307,7 +317,7 @@ function PriceFields({
 					/>
 				)}
 			</Field>
-			<Field label="Quantity">
+			<Field label={`Size (${unit})`}>
 				{(id) => (
 					<Input id={id} {...register("quantity")} className={INPUT_CLASS} />
 				)}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 	if (query.isError)
 		return (
 			<p role="alert" className="text-sm">
-				The playbook check could not be loaded.{" "}
+				The check of your strategy did not load.{" "}
 				<Button variant="outline" size="sm" onClick={() => query.refetch()}>
 					Retry
 				</Button>
@@ -85,12 +86,12 @@ const followedCount = (check: PlaybookCheck) =>
 function playbookLine({ check, strategy, isStale }: Loaded) {
 	if (check)
 		return {
-			value: `${followedCount(check)} of ${check.items.length} met${isStale ? ", old playbook" : ""}`,
+			value: `${followedCount(check)} of ${check.items.length} followed${isStale ? ", old rules" : ""}`,
 			isWarning: check.result !== PlanAdherence.Followed,
 		};
 	if (!strategy) return { value: "No strategy" };
 	return {
-		value: strategy.criteria.length ? "Not checked" : "No criteria yet",
+		value: strategy.criteria.length ? "Not checked" : "No rules yet",
 	};
 }
 
@@ -149,14 +150,14 @@ function MissingPlaybook({ hasStrategy }: { hasStrategy: boolean }) {
 	if (!hasStrategy)
 		return (
 			<p className="text-sm text-muted-foreground">
-				Assign a strategy to check this trade against its playbook.
+				Assign a strategy to check this trade against its rules.
 			</p>
 		);
 	return (
 		<p className="text-sm text-muted-foreground">
-			This playbook has no criteria yet.{" "}
+			This strategy has no rules yet.{" "}
 			<Link to="/insights/strategies" className="underline underline-offset-4">
-				Add criteria
+				Add rules
 			</Link>
 		</p>
 	);
@@ -174,7 +175,7 @@ function CheckSummary({
 		<div className="space-y-2">
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge variant={isFollowed ? "secondary" : "warning"}>
-					{isFollowed ? "Followed plan" : "Broke plan"}
+					{isFollowed ? "You followed it" : "You broke it"}
 				</Badge>
 				<span className="text-xs text-muted-foreground">
 					{followedCount(check)} of {check.items.length} followed,{" "}
@@ -258,7 +259,7 @@ function CheckForm({
 								<label
 									key={result}
 									className={cn(
-										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-sm sm:min-h-[30px]",
+										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center gap-1 rounded-md border border-input px-3 text-sm sm:min-h-[30px]",
 										"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 										answers[criterion.id] === result && CHOSEN_CLASS[result],
 									)}
@@ -272,6 +273,9 @@ function CheckForm({
 											setAnswers({ ...answers, [criterion.id]: result })
 										}
 									/>
+									{answers[criterion.id] === result && (
+										<Check aria-hidden className="size-3.5" />
+									)}
 									{RESULT_LABELS[result]}
 								</label>
 							))}
@@ -335,5 +339,5 @@ function staleNotice(check: PlaybookCheck, strategy: Loaded["strategy"]) {
 	if (!strategy) return `${checked} The trade has no strategy now.`;
 	if (strategy.id !== check.strategyId)
 		return `${checked} The trade now uses ${strategy.name}.`;
-	return `${checked} The playbook is now v${strategy.criteriaVersion}.`;
+	return `${checked} The rules are now v${strategy.criteriaVersion}.`;
 }

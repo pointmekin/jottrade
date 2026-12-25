@@ -106,6 +106,7 @@ function UngroupButton({
 						Cancel
 					</AlertDialogCancel>
 					<AlertDialogAction
+						variant="destructive"
 						disabled={ungroup.isPending}
 						onClick={(event) => {
 							event.preventDefault();
