@@ -16,6 +16,9 @@ import { noteSignOut } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/sign-up")({
 	beforeLoad: async () => {
+		// The server would call its own API with no cookies, so the answer is always
+		// "no session". SignUp redirects a signed-in visitor after the first load.
+		if (typeof window === "undefined") return;
 		try {
 			const { data } = await authClient.getSession();
 			if (data) {
@@ -39,7 +42,7 @@ function SignUp() {
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
-	const flow = useAuthStatus();
+	const flow = useAuthStatus({ isSessionPending: isPending });
 
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -87,7 +90,7 @@ function SignUp() {
 				</>
 			}
 		>
-			{isPending || session ? (
+			{session ? (
 				<AuthFormSkeleton fields={3} />
 			) : (
 				<>
@@ -122,6 +125,7 @@ function SignUp() {
 							/>
 							<AuthSubmit
 								isPending={flow.status === AuthStatus.Email}
+								isReady={flow.isReady}
 								label="Create account"
 								pendingLabel="Creating account…"
 							/>

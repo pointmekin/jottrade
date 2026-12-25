@@ -246,6 +246,8 @@ function TradeEntryCapture({
 	const values = { ...form.getValues(), ...observed };
 	const { lines, notifyStored } = useRulePreview(values, account?.id);
 	const save = useSaveTrade({ account, draft, notifyStored, onSuccess });
+	// The panel still shows for a moment after a save, and a second press must not log the trade again.
+	const isLocked = save.isPending || save.isSuccess;
 	const discard = () => {
 		draft.discard();
 		form.reset(isMoved ? blankCapture() : startValuesOf(initialDraft));
@@ -310,7 +312,7 @@ function TradeEntryCapture({
 				onSubmit={form.handleSubmit(submit, reveal)}
 			>
 				<fieldset
-					disabled={save.isPending}
+					disabled={isLocked}
 					className="flex min-h-0 min-w-0 flex-1 flex-col"
 				>
 					<LogTradeHeader title={title} close={close}>
