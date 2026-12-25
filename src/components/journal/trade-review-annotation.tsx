@@ -7,7 +7,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useReviewAutosave } from "@/hooks/use-review-autosave";
 import { authClient } from "@/lib/auth-client";
-import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
+import {
+	invalidateTradeQueries,
+	QueryKey,
+	showSavedNote,
+} from "@/lib/query-keys";
 import { type RevisionedFields, reviewDraftKey } from "@/lib/review-draft";
 import { cn } from "@/lib/utils";
 import {
@@ -98,16 +102,20 @@ function AnnotationEditor({
 			tradeId,
 		];
 		await queryClient.cancelQueries({ queryKey });
-		queryClient.setQueryData<Annotation>(
-			queryKey,
-			(cached) =>
-				cached && {
-					...cached,
-					revision: result.revision,
-					fields: result.fields,
-				},
+		queryClient.setQueryData<Annotation>(queryKey, (cached) =>
+			cached && cached.revision <= result.revision
+				? {
+						...cached,
+						revision: result.revision,
+						fields: result.fields,
+					}
+				: cached,
 		);
-		await invalidateTradeQueries(queryClient);
+		showSavedNote(queryClient, {
+			tradeId,
+			notes: result.fields.notes,
+			revision: result.revision,
+		});
 		return result;
 	};
 	const autosave = useReviewAutosave(

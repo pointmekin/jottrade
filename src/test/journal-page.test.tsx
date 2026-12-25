@@ -46,12 +46,14 @@ const DATA = {
 	closedSummary: { count: 40, netPnl: 12.5 },
 	page: 1,
 	pageSize: 50,
+	sort: { sort: "day", dir: "desc" },
 };
 vi.mock("@/hooks/use-trade-list", () => ({
 	useTradeList: () => ({
 		data: DATA,
 		filter: { portfolioId: 1 },
 		isError: false,
+		isTurning: false,
 		isLoading: false,
 		isFetching: false,
 		retry: mocks.retry,
@@ -62,12 +64,17 @@ vi.mock("@/hooks/use-trade-list", () => ({
 vi.mock("@/components/journal/FilterBar", () => ({
 	FilterBar: ({
 		onFiltersChange,
+		children,
 	}: {
 		onFiltersChange: (filters: object) => void;
+		children: ReactNode;
 	}) => (
-		<button type="button" onClick={() => onFiltersChange({ symbol: "SPY" })}>
-			Filter SPY
-		</button>
+		<>
+			<button type="button" onClick={() => onFiltersChange({ symbol: "SPY" })}>
+				Filter SPY
+			</button>
+			{children}
+		</>
 	),
 }));
 
@@ -291,6 +298,50 @@ describe("journal page", () => {
 				replace: true,
 			}),
 		);
+	});
+
+	it("keeps the rows of the old page, marked as busy, while a page loads", () => {
+		mocks.list = { isTurning: true, data: { ...DATA, total: 200 } };
+		const view = renderJournal({ page: 2 });
+		const isBusy = () =>
+			view.getByText("Rows").parentElement?.getAttribute("aria-busy");
+		expect(isBusy()).toBe("true");
+		expect(view.getByText("Page 1 of 4")).toBeTruthy();
+		expect(view.queryByText(/You are offline/)).toBeNull();
+		fireEvent.click(view.getByRole("button", { name: "Next page" }));
+		expect(mocks.navigate).toHaveBeenLastCalledWith({
+			search: expect.objectContaining({ page: 3 }),
+		});
+		mocks.list = {};
+		view.rerender(<JournalPage />);
+		expect(isBusy()).toBe("false");
+	});
+
+	it("marks the order of the shown rows in the menu while another order loads", () => {
+		mocks.list = { isTurning: true };
+		const view = renderJournal({ sort: "symbol", dir: "asc" });
+		const checked = () => {
+			fireEvent.keyDown(
+				view.getByRole("button", { name: "Columns and order" }),
+				{ key: "Enter" },
+			);
+			const items = view
+				.getAllByRole("menuitemradio", { checked: true })
+				.map(({ textContent }) => textContent);
+			fireEvent.keyDown(view.getByRole("menu"), { key: "Escape" });
+			return items;
+		};
+		expect(checked()).toEqual(["Day", "Newest first"]);
+		mocks.list = { data: { ...DATA, sort: { sort: "symbol", dir: "asc" } } };
+		view.rerender(<JournalPage />);
+		expect(checked()).toEqual(["Symbol", "A to Z"]);
+	});
+
+	it("says why a page does not load when the trader is offline", () => {
+		mocks.list = { isTurning: true, isOffline: true };
+		const view = renderJournal({ page: 2 });
+		expect(view.getByText("Rows")).toBeTruthy();
+		expect(view.getByRole("status").textContent).toContain("You are offline");
 	});
 
 	it("keeps a page that exists", () => {

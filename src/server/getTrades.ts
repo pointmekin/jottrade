@@ -7,12 +7,7 @@ import { resolveAccounts } from "@/db/account-scope";
 import { readFloatingResults } from "@/db/position-prices";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
 import { listOf, tradeOrder } from "@/db/trade-filter";
-import {
-	countLists,
-	loadListDays,
-	loadListTotals,
-	withReviews,
-} from "@/db/trade-list";
+import { countLists, loadListDays, loadListTotals } from "@/db/trade-list";
 import { loadTagsByTrade, withTags } from "@/db/trade-tags";
 import { accountScopeSchema, isAccountGroup } from "@/lib/account-scope";
 import { tradeFilterSchema } from "@/lib/analysis-scope";
@@ -39,57 +34,54 @@ export const getTrades = createServerFn({ method: "GET" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const accounts = await resolveAccounts(userId, data);
-		const where = listOf(userId, accounts);
-		const exits = db
-			.select({
-				tradeId: tradeExecutions.tradeId,
-				closedQuantity: sum(tradeExecutions.quantity).as("closed_quantity"),
-			})
+		const order = tradeOrder(data, accounts);
+		// Find the ids first, so the database reads the wide rows and the exits of one page only.
+		const page = db
+			.select({ id: trades.id })
+			.from(trades)
+			.where(listOf(userId, accounts))
+			.orderBy(...order)
+			.limit(TRADE_PAGE_SIZE)
+			.offset((data.page - 1) * TRADE_PAGE_SIZE)
+			.as("page");
+		const closedQuantity = db
+			.select({ sum: sum(tradeExecutions.quantity) })
 			.from(tradeExecutions)
 			.where(
 				and(
+					eq(tradeExecutions.tradeId, trades.id),
 					eq(tradeExecutions.userId, userId),
 					eq(tradeExecutions.kind, ExecutionKind.Exit),
 				),
-			)
-			.groupBy(tradeExecutions.tradeId)
-			.as("exits");
+			);
 
-		const [rows, totals, days] = await Promise.all([
+		const [rows, totals] = await Promise.all([
 			db
 				.select({
 					...getTableColumns(trades),
-					closedQuantity: exits.closedQuantity,
+					closedQuantity: sql<string | null>`(${closedQuantity})`,
 					strategyName: strategies.name,
 				})
-				.from(trades)
-				.leftJoin(exits, eq(exits.tradeId, trades.id))
+				.from(page)
+				.innerJoin(trades, eq(trades.id, page.id))
 				.leftJoin(
 					strategies,
 					and(eq(strategies.id, trades.setupId), eq(strategies.userId, userId)),
 				)
-				.where(where)
-				.orderBy(...tradeOrder(data, accounts))
-				.limit(TRADE_PAGE_SIZE)
-				.offset((data.page - 1) * TRADE_PAGE_SIZE),
+				.orderBy(...order),
 			loadListTotals(userId, accounts),
-			isDaySort(data) ? loadListDays(userId, accounts) : [],
 		]);
 		const clocks = new Map(
 			accounts.map((account) => [account.portfolioId, clockOf(account)]),
 		);
-		const pageDays = new Set(
-			rows.map((row) =>
-				tradeDay(row, clocks.get(row.portfolioId) ?? clockOf(data)),
-			),
-		);
+		const pageDays = isDaySort(data)
+			? rows.map((row) =>
+					tradeDay(row, clocks.get(row.portfolioId) ?? clockOf(data)),
+				)
+			: [];
 		const [tagged, listDays, floating] = await Promise.all([
 			withTags(userId, rows),
-			withReviews(
-				userId,
-				data.portfolioId,
-				days.filter(({ day }) => pageDays.has(day)),
-			),
+			loadListDays(userId, data.portfolioId, accounts, [...new Set(pageDays)]),
 			readFloatingResults(
 				userId,
 				rows

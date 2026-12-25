@@ -7,9 +7,33 @@ export const AuthStatus = {
 } as const;
 export type AuthStatus = (typeof AuthStatus)[keyof typeof AuthStatus];
 
+// A check that never answers must not lock a signed-out visitor out.
+export const SESSION_CHECK_LIMIT_MS = 10_000;
+
+/** False in the server HTML. True from the end of the first session check. */
+function useSessionChecked(isPending: boolean) {
+	const [isChecked, setIsChecked] = useState(false);
+	useEffect(() => {
+		if (!isPending) {
+			setIsChecked(true);
+			return;
+		}
+		const timer = setTimeout(() => setIsChecked(true), SESSION_CHECK_LIMIT_MS);
+		return () => clearTimeout(timer);
+	}, [isPending]);
+	return isChecked;
+}
+
 // One request at a time on an auth page: the email form and the Google button
 // share this state, so a tap on one locks the other until it fails.
-export function useAuthStatus() {
+// Both wait for the session check: a signed-in visitor who submits before it
+// ends would replace their session.
+export function useAuthStatus({
+	isSessionPending,
+}: {
+	isSessionPending: boolean;
+}) {
+	const isReady = useSessionChecked(isSessionPending);
 	const [status, setStatus] = useState<AuthStatus>(AuthStatus.Idle);
 	const [error, setError] = useState("");
 
@@ -33,7 +57,14 @@ export function useAuthStatus() {
 		setError(message);
 	}, []);
 
-	return { status, error, busy: status !== AuthStatus.Idle, start, fail };
+	return {
+		status,
+		error,
+		isReady,
+		busy: status !== AuthStatus.Idle,
+		start,
+		fail,
+	};
 }
 
 export type AuthFlow = ReturnType<typeof useAuthStatus>;

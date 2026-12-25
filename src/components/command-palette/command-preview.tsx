@@ -155,12 +155,13 @@ function useSaveIntent(
 ) {
 	const queryClient = useQueryClient();
 	const isTrade = intent.type === IntentType.Trade;
+	const invalidate = isTrade
+		? invalidateTradeQueries
+		: invalidateAccountEntryQueries;
 	return useMutation({
 		mutationFn: handlers.save,
-		onSuccess: async () => {
-			await (isTrade
-				? invalidateTradeQueries(queryClient)
-				: invalidateAccountEntryQueries(queryClient));
+		onSuccess: () => {
+			void invalidate(queryClient);
 			toast.success(isTrade ? "Trade logged" : "Account entry added");
 			handlers.onSaved();
 		},

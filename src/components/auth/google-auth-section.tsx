@@ -66,7 +66,7 @@ export function GoogleAuthSection({
 				size="lg"
 				className={cn("w-full", pending && "bg-accent disabled:opacity-100")}
 				onClick={handleClick}
-				disabled={flow.busy}
+				disabled={flow.busy || !flow.isReady}
 				aria-busy={pending}
 			>
 				{pending ? <Loader2 className="animate-spin" /> : <GoogleMark />}
