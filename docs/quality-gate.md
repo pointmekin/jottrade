@@ -26,7 +26,7 @@ The gate prints a warning when the local Bun or Node version is not the pinned v
 
 ### Always, on the whole project
 
-- `tsc --noEmit`: types across `src/`, `scripts/` and the config files.
+- `tsc --noEmit`: types across `src/`, `scripts/` and the config files. `tsc` is the native TypeScript 7 compiler, from the `@typescript/native` package. The `typescript` package stays on version 5, because `typescript-eslint` needs its JavaScript API.
 - `vitest run`: all tests. The database integration tests skip unless their `*_TEST_DATABASE_URL` variables are set. The gate does not connect to a database.
 
 ### On the files changed since `BASE`
