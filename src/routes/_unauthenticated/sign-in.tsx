@@ -10,10 +10,12 @@ import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-title";
 import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/sign-in")({
 	validateSearch: returnSearchSchema,
+	head: pageTitle("Sign in"),
 	component: SignIn,
 });
 

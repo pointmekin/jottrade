@@ -10,6 +10,7 @@ import {
 	StrategyView,
 } from "@/components/strategies/strategy-panel";
 import { usePerformanceInsights } from "@/hooks/use-insights";
+import { pageTitle } from "@/lib/page-title";
 import type { Strategy } from "@/lib/playbook";
 import { QueryKey } from "@/lib/query-keys";
 import { getStrategies } from "@/server/strategyActions";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/insights/strategies")({
 	validateSearch: z.object({
 		strategy: z.number().int().positive().optional().catch(undefined),
 	}),
+	head: pageTitle("Strategies"),
 	component: StrategiesPage,
 });
 
@@ -69,7 +71,7 @@ function Strategies({ strategies }: { strategies: Strategy[] }) {
 			/>
 		);
 	return (
-		<div className="grid gap-x-10 gap-y-8 md:grid-cols-[14rem_minmax(0,1fr)]">
+		<div className="grid gap-x-10 gap-y-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
 			{strategies.length > 0 && (
 				<StrategyList
 					strategies={strategies}

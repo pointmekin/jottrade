@@ -98,7 +98,7 @@ export function StrategyList({
 	);
 
 	return (
-		<div className="space-y-1 md:-mx-2">
+		<div className="space-y-1 lg:-mx-2">
 			{items(active)}
 			<Button variant="ghost" onClick={onCreate} className="px-2">
 				<Plus aria-hidden strokeWidth={1.5} /> New strategy

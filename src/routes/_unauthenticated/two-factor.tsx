@@ -4,10 +4,12 @@ import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-title";
 import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/two-factor")({
 	validateSearch: returnSearchSchema,
+	head: pageTitle("Two-factor authentication"),
 	component: TwoFactorChallenge,
 });
 

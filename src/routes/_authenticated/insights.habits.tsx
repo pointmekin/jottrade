@@ -7,8 +7,10 @@ import { MoreLine } from "@/components/insights/more-line";
 import { NoClosedTrades } from "@/components/insights/no-closed-trades";
 import { SkipHabits } from "@/components/insights/skip-habits";
 import { useHabitInsights } from "@/hooks/use-insights";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authenticated/insights/habits")({
+	head: pageTitle("Habits"),
 	component: HabitsPage,
 });
 

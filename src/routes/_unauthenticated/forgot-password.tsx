@@ -3,8 +3,10 @@ import { useId, useState } from "react";
 import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { authClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_unauthenticated/forgot-password")({
+	head: pageTitle("Reset your password"),
 	component: ForgotPassword,
 });
 

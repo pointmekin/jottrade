@@ -34,6 +34,7 @@ import { useReviewRouteAccount } from "@/hooks/use-review-route-account";
 import { authClient } from "@/lib/auth-client";
 import { toDayKey } from "@/lib/date";
 import { scopeSearchSchema, toPeriodSearch } from "@/lib/journal-search";
+import { pageTitle } from "@/lib/page-title";
 import { ReviewKind } from "@/lib/review";
 import { rowOfReview } from "@/lib/review-list";
 import {
@@ -61,6 +62,7 @@ export const Route = createFileRoute("/_authenticated/reviews")({
 	search: {
 		middlewares: [retainSearchParams(periodSearchSchema.keyof().options)],
 	},
+	head: pageTitle("Reviews"),
 	component: ReviewsPage,
 });
 

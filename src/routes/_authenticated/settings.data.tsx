@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ImportHistory } from "@/components/journal/import-history";
 import { DataExport } from "@/components/settings/data-export";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { pageTitle } from "@/lib/page-title";
 
 const dataSearchSchema = z.object({
 	/** The import whose records are open. */
@@ -11,6 +12,7 @@ const dataSearchSchema = z.object({
 
 export const Route = createFileRoute("/_authenticated/settings/data")({
 	validateSearch: dataSearchSchema,
+	head: pageTitle("Your data"),
 	component: DataPage,
 });
 

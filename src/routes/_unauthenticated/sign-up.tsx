@@ -10,6 +10,7 @@ import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
 import { authClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-title";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 export const Route = createFileRoute("/_unauthenticated/sign-up")({
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_unauthenticated/sign-up")({
 			if (e instanceof Response) throw e;
 		}
 	},
+	head: pageTitle("Create account"),
 	component: SignUp,
 });
 

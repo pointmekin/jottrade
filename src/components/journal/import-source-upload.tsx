@@ -78,6 +78,7 @@ export function ImportSourceUpload({
 			>
 				<input
 					{...dropzone.getInputProps()}
+					aria-label="CSV file"
 					disabled={!confirmed || !activeAccount}
 				/>
 				<p>{pending ? "Reading source…" : "Drop one CSV or click to choose"}</p>

@@ -8,8 +8,10 @@ import { PerformanceMore } from "@/components/insights/performance-more";
 import { SessionHeatmap } from "@/components/insights/session-heatmap";
 import { SpreadChart } from "@/components/insights/spread-chart";
 import { usePerformanceInsights } from "@/hooks/use-insights";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authenticated/insights/performance")({
+	head: pageTitle("Performance"),
 	component: PerformancePage,
 });
 

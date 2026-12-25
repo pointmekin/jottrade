@@ -5,6 +5,7 @@ import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-title";
 import { newPasswordError, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 // Better Auth redirects from the email link with `token`, or with
@@ -16,6 +17,7 @@ const resetSearchSchema = z.object({
 
 export const Route = createFileRoute("/_unauthenticated/reset-password")({
 	validateSearch: resetSearchSchema,
+	head: pageTitle("Set a new password"),
 	component: ResetPassword,
 });
 

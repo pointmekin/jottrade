@@ -140,15 +140,23 @@ function DayTooltip({
 }
 
 function MonthLabels({ days }: { days: DayRange }) {
-	return monthTicks(days).map(({ day, label, position }) => (
-		<span
-			key={day}
-			className="pointer-events-none absolute bottom-0 text-[11px] leading-3 text-faint"
-			style={{ left: percent(position) }}
-		>
-			{label}
-		</span>
-	));
+	return (
+		<div className="@container pointer-events-none absolute inset-x-0 bottom-0 h-3">
+			{monthTicks(days).map(({ day, label, position }, index) => (
+				<span
+					key={day}
+					className={cn(
+						"absolute bottom-0 text-[11px] leading-3 whitespace-nowrap text-faint",
+						// A label with a year needs twice the room.
+						index % 2 && label.length > 3 && "@max-[24rem]:hidden",
+					)}
+					style={{ left: percent(position) }}
+				>
+					{label}
+				</span>
+			))}
+		</div>
+	);
 }
 
 function Selection({ range, days }: { range: DayRange; days: DayRange }) {

@@ -62,11 +62,9 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(facts).toContainText(STRATEGY);
 	await page.getByRole("button", { name: "Edit facts" }).click();
 	await expect(
-		page.getByRole("group", { name: "Strategy" }).getByRole("combobox"),
+		page.getByRole("combobox", { name: "Strategy" }),
 	).toHaveText(STRATEGY);
-	const exitPrice = page
-		.getByRole("group", { name: "Exit Price" })
-		.getByRole("textbox");
+	const exitPrice = page.getByRole("textbox", { name: "Exit price" });
 	await exitPrice.fill("115");
 	await page.getByRole("button", { name: "Save Changes" }).click();
 	const result = page.getByRole("region", { name: "Result" });

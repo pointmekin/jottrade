@@ -8,12 +8,14 @@ import { RulesMore } from "@/components/insights/rules-more";
 import { RulesTable } from "@/components/insights/rules-table";
 import { Button } from "@/components/ui/button";
 import { useRuleInsights } from "@/hooks/use-insights";
+import { pageTitle } from "@/lib/page-title";
 import type { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { plural } from "@/lib/risk-rule-format";
 import { hasRiskRules } from "@/lib/risk-rules";
 import type { RuleInsightsResult } from "@/server/riskRuleActions";
 
 export const Route = createFileRoute("/_authenticated/insights/rules")({
+	head: pageTitle("Rules"),
 	component: RulesPage,
 });
 

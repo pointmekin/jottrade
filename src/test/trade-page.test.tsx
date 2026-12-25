@@ -228,7 +228,7 @@ describe("the facts", () => {
 		facts(closed);
 		fireEvent.click(screen.getByRole("button", { name: "Edit facts" }));
 		expect(screen.queryByLabelText("Trade facts")).toBeNull();
-		expect(screen.getByRole("group", { name: "Exit price" })).toBeTruthy();
+		expect(screen.getByLabelText("Exit price")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(screen.getByLabelText("Trade facts")).toBeTruthy();
 	});

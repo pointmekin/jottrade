@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { TradingAccounts } from "@/components/settings/TradingAccounts";
 import { AccountEntriesView } from "@/lib/account-entry";
+import { pageTitle } from "@/lib/page-title";
 
 const accountsSearchSchema = z.object({
 	/** The account whose entries are open. Without it, `entries` opens the active account. */
@@ -11,6 +12,7 @@ const accountsSearchSchema = z.object({
 
 export const Route = createFileRoute("/_authenticated/settings/accounts")({
 	validateSearch: accountsSearchSchema,
+	head: pageTitle("Accounts"),
 	component: AccountsPage,
 });
 
