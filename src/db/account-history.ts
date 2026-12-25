@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { withRealizations } from "@/db/positions";
 import { cashFlows, trades } from "@/db/schema";
@@ -15,9 +15,35 @@ import {
 } from "@/lib/analysis-scope";
 import { groupBy } from "@/lib/group-by";
 
-const toTradeRecord = (trade: typeof trades.$inferSelect) => ({
+// Each page load reads every trade of the account. A whole row is about 2 KB,
+// and the Neon HTTP driver refuses a response above 64 MB.
+const historyColumns = {
+	id: trades.id,
+	portfolioId: trades.portfolioId,
+	executionCount: trades.executionCount,
+	symbol: trades.symbol,
+	side: trades.side,
+	status: trades.status,
+	entryDate: trades.entryDate,
+	exitDate: trades.exitDate,
+	netPnl: trades.netPnl,
+	initialRiskAmount: trades.initialRiskAmount,
+	riskCurrency: sql<
+		string | null
+	>`${trades.initialRiskSnapshot}->>'accountCurrency'`,
+	setupId: trades.setupId,
+	mistake: trades.mistake,
+};
+
+type HistoryRow = Pick<
+	typeof trades.$inferSelect,
+	Exclude<keyof typeof historyColumns, "riskCurrency">
+> & { riskCurrency: string | null };
+
+const toTradeRecord = ({ riskCurrency, ...trade }: HistoryRow) => ({
 	...trade,
 	netPnl: Number(trade.netPnl ?? 0),
+	initialRiskSnapshot: riskCurrency ? { accountCurrency: riskCurrency } : null,
 });
 
 /** Every trade and cash flow of some accounts, by account. An account of another user has none. */
@@ -28,7 +54,7 @@ export async function loadAccountHistories(
 	const [tradeRows, flowRows] = portfolioIds.length
 		? await Promise.all([
 				db
-					.select()
+					.select(historyColumns)
 					.from(trades)
 					.where(
 						and(
@@ -94,7 +120,7 @@ export async function loadMatchingTrades(
 	const [filter] = accounts;
 	if (!filter || !isTradeAttributeFiltered(filter)) return undefined;
 	const rows = await db
-		.select()
+		.select(historyColumns)
 		.from(trades)
 		.where(
 			inAnyAccount(accounts, (account) =>
@@ -126,6 +152,51 @@ export async function loadAccounts<T extends AccountFilter>(
 		scope,
 		history: histories.get(scope.portfolioId) ?? { trades: [], cashFlows: [] },
 		matching: matchingOf && (matchingOf.get(scope.portfolioId) ?? []),
+	}));
+}
+
+const byId = (rows: { id: number; notes: string | null }[]) =>
+	new Map(rows.map(({ id, notes }) => [id, notes]));
+
+/**
+ * The notes of the accounts from the start of the period on, by trade. It
+ * ignores the other filters, so the caller looks up its own trades.
+ */
+export async function loadPeriodNotes(
+	userId: string,
+	accounts: AccountFilter[],
+) {
+	return byId(
+		await db
+			.select({ id: trades.id, notes: trades.notes })
+			.from(trades)
+			.where(
+				and(
+					isNotNull(trades.notes),
+					inAnyAccount(accounts, ({ portfolioId, dateFrom }) =>
+						tradeConditions(userId, { portfolioId, dateFrom }),
+					),
+				),
+			),
+	);
+}
+
+/** The history has no notes. Use this for the few trades that a page lists. */
+export async function withNotes<T extends { id: number }>(
+	userId: string,
+	listed: T[],
+): Promise<(T & { notes: string | null })[]> {
+	if (listed.length === 0) return [];
+	const ids = listed.map(({ id }) => id);
+	const notesOf = byId(
+		await db
+			.select({ id: trades.id, notes: trades.notes })
+			.from(trades)
+			.where(and(eq(trades.userId, userId), inArray(trades.id, ids))),
+	);
+	return listed.map((trade) => ({
+		...trade,
+		notes: notesOf.get(trade.id) ?? null,
 	}));
 }
 

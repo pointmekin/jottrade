@@ -218,10 +218,10 @@ export function calculatePlannedRewardRisk(
 }
 
 export function calculateRealizedR(
-	trade: Pick<
-		Trade,
-		"status" | "netPnl" | "initialRiskAmount" | "initialRiskSnapshot"
-	>,
+	trade: Pick<Trade, "status" | "netPnl"> & {
+		initialRiskAmount?: string | null;
+		initialRiskSnapshot?: Pick<InitialRiskSnapshot, "accountCurrency"> | null;
+	},
 	accountCurrency?: string,
 ) {
 	if (
