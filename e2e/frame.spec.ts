@@ -84,6 +84,8 @@ test("N opens Log trade from a page, and focus goes back to its button", async (
 	const logTrade = page.getByRole("button", { name: /^Log trade/ });
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await expect(page.getByRole("button", { name: /Sam Main/ })).toBeVisible();
+	// The sidebar shows before the page that holds the button.
+	await expect(logTrade).toBeVisible();
 
 	await page.keyboard.press("n");
 	await expect(form).toBeVisible();
