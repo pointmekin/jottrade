@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
 import { trades } from "./schema";
@@ -51,13 +51,16 @@ export async function writeTradeAnnotation(
 		throw new Error("This trade changed. Reload before marking reviewed.");
 	let reviewedAt = trade.reviewedAt;
 	let reviewedExecutionFingerprint = trade.reviewedExecutionFingerprint;
+	let reviewedEditRevision: SQL | null | undefined;
 	if (data.review === "COMPLETE") {
 		reviewedAt = new Date();
 		reviewedExecutionFingerprint = executionFingerprint;
+		reviewedEditRevision = sql`${trades.editRevision} + 1`;
 	}
 	if (data.review === "REOPEN") {
 		reviewedAt = null;
 		reviewedExecutionFingerprint = null;
+		reviewedEditRevision = null;
 	}
 	const rows = await db.batch([
 		db.execute(
@@ -69,6 +72,7 @@ export async function writeTradeAnnotation(
 				notes: data.notes,
 				reviewedAt,
 				reviewedExecutionFingerprint,
+				reviewedEditRevision,
 				annotationRevision: sql`${trades.annotationRevision} + 1`,
 				editRevision: sql`${trades.editRevision} + 1`,
 			})

@@ -1,6 +1,6 @@
 import { sha256Hex } from "./hash";
 
-const EXECUTION_KEYS = [
+export const EXECUTION_KEYS = [
 	"symbol",
 	"side",
 	"status",
@@ -19,7 +19,7 @@ const EXECUTION_KEYS = [
 	"managementStopPrice",
 	"exitQuoteToAccountRate",
 ];
-const RISK_KEYS = [
+export const RISK_KEYS = [
 	"version",
 	"symbol",
 	"side",
@@ -65,7 +65,7 @@ function project(record: object, keys: string[]) {
 	return keys.map((key) => [key, canonicalReviewValue(values[key])]);
 }
 
-const PNL_KEYS = [
+export const PNL_KEYS = [
 	"version",
 	"symbol",
 	"side",
@@ -145,6 +145,8 @@ const FILL_KEYS = [
 	"exitQuoteToAccountRate",
 	"realizedPnl",
 ];
+/** `review-fingerprint-sql.ts` computes the same text in the database. Change both together. */
+export const EXECUTION_FINGERPRINT_VERSION = "review-v2";
 /** Pass `fills` only for a trade with fill rows, so a legacy trade keeps its fingerprint. */
 export async function currentExecutionFingerprint(
 	trade: object,
@@ -154,7 +156,7 @@ export async function currentExecutionFingerprint(
 	const value = fills
 		? [facts, fills.map((fill) => project(fill, FILL_KEYS))]
 		: facts;
-	return `review-v2:${await sha256Hex(JSON.stringify(value))}`;
+	return `${EXECUTION_FINGERPRINT_VERSION}:${await sha256Hex(JSON.stringify(value))}`;
 }
 export async function currentCashFlowFingerprint(flow: object) {
 	return `flow-v2:${await sha256Hex(JSON.stringify([project(flow, ["kind", "occurredAt", "amount"]), reviewCashFlowFacts(flow)]))}`;

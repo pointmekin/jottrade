@@ -252,6 +252,13 @@ export const trades = pgTable(
 		annotationRevision: integer("annotation_revision").default(0).notNull(),
 		reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
 		reviewedExecutionFingerprint: text("reviewed_execution_fingerprint"),
+		/**
+		 * The `editRevision` that the review itself wrote. While the two are equal,
+		 * the execution did not change, and the review queue needs no fingerprint.
+		 * A write of the execution must raise `editRevision` or clear this value.
+		 * It is null for a review from before this column. Then the queue compares the fingerprint.
+		 */
+		reviewedEditRevision: integer("reviewed_edit_revision"),
 		brokerSource: text("broker_source"),
 		brokerTicket: text("broker_ticket"),
 		brokerProfit: numeric("broker_profit"),
