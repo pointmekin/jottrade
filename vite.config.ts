@@ -7,11 +7,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { nitro } from 'nitro/vite'
 import { SERVER_ONLY_FILES, SERVER_ONLY_PACKAGES } from './scripts/quality/server-only'
 
-// The server code needs a database address to load. While the build prerenders,
-// this one goes nowhere: the build needs no database, and a page that reads
-// data fails the build. TanStack Start sets the variable and loads this file again.
+// The server code needs a database address and an auth address to load. While the
+// build prerenders, these go nowhere: the build needs no database, and a page that
+// reads data fails the build. In the deploy, `vercel pull` writes "[SENSITIVE]" for
+// a protected value, and Better Auth rejects that as an address.
+// TanStack Start sets TSS_PRERENDERING and loads this file again.
 if (process.env.TSS_PRERENDERING === 'true') {
   process.env.DATABASE_URL = 'postgresql://prerender:none@prerender.invalid/none'
+  process.env.BETTER_AUTH_URL = 'https://prerender.invalid'
 }
 
 const config = defineConfig({

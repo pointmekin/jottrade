@@ -44,6 +44,8 @@ jobs:
       # Fake values. The bundle check fails if one of them reaches client files.
       DATABASE_URL: postgresql://sentinel:verify-sentinel-db-password@db.invalid:5432/jottrade_test_sentinel
       BETTER_AUTH_SECRET: verify-sentinel-auth-secret
+      # `vercel pull` writes this text for a protected value, so the deploy builds with it.
+      BETTER_AUTH_URL: "[SENSITIVE]"
       GOOGLE_CLIENT_SECRET: verify-sentinel-google-secret
       GCP_SERVICE_ACCOUNT_KEY: verify-sentinel-gcp-key
       GEMINI_API_KEY: verify-sentinel-gemini-key
