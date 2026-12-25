@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import {
 	expect,
@@ -112,6 +113,21 @@ test("a sign-in that ends before the first session check opens the app", async (
 	release();
 
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+});
+
+test("a visitor creates an account with the form and starts on Home", async ({
+	page,
+}) => {
+	const email = `sign-up-${randomUUID()}@jottrade.test`;
+	await open(page, "/sign-up");
+	await page.getByLabel("Name").fill("New Trader");
+	await page.getByLabel("Email").fill(email);
+	await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+	await page.getByRole("button", { name: "Create account" }).click();
+
+	await expect(page).toHaveURL(/\/home/);
+	await page.reload();
+	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
 test("the sign-in page sends a signed-in visitor to the app", async ({
