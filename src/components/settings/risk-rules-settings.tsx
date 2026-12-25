@@ -76,7 +76,7 @@ function AccountRules({
 	return (
 		<>
 			<p className="text-muted-foreground">
-				These limits are for {account.name}. Each account has its own.
+				Limits for {account.name}. Each one is optional.
 			</p>
 			<RulesBody
 				state={rules.data}
@@ -202,11 +202,6 @@ function RulesEditor({
 					{hasSuggestion(stricter)
 						? "Filled in from your Insights. Change it as you like. Nothing is saved until you press Save rules."
 						: "This rule is already set. Your saved limit is as strict or stricter."}
-				</p>
-			)}
-			{!hasRiskRules(current?.rules ?? {}) && (
-				<p className="text-sm text-muted-foreground">
-					Set the limits you want to check. Each one is optional.
 				</p>
 			)}
 			{current &&
@@ -339,8 +334,8 @@ function RuleGroup({
 	children: ReactNode;
 }) {
 	return (
-		<fieldset className="space-y-2 rounded-md border p-3">
-			<legend className="px-1 text-sm font-medium">{title}</legend>
+		<fieldset className="space-y-2 pt-3">
+			<legend className="text-base font-medium">{title}</legend>
 			{children}
 		</fieldset>
 	);

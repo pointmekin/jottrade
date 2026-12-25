@@ -1,5 +1,6 @@
 import { type EquityPoint, realizedAt } from "./analytics";
 import type { InsightTrade } from "./insight-groups";
+import { traderNote } from "./trade-note";
 import { tradingDay, type WithClock } from "./trading-day";
 
 /** What the journal adds to one day of the result line. */
@@ -21,7 +22,7 @@ export function journalDays(
 	for (const trade of inOrder) {
 		const day = tradingDay(realizedAt(trade), trade.clock);
 		const known = days.get(day) ?? { day, r: 0, noteCount: 0, firstNote: null };
-		const note = trade.notes?.trim() || null;
+		const note = traderNote(trade.notes);
 		days.set(day, {
 			day,
 			r: known.r + (trade.r ?? 0),

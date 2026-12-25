@@ -38,6 +38,7 @@ function Today({
 							</p>
 						))}
 						<p>Each account counts its own trading day.</p>
+						{limits.length > 0 && <p>{RULES_DISCLAIMER}</p>}
 					</>
 				}
 			>
@@ -53,11 +54,6 @@ function Today({
 				readAt={total.open.readAt}
 				now={now}
 			/>
-			{limits.length > 0 && (
-				<p role="note" className="mt-1 max-w-prose text-xs text-faint">
-					{RULES_DISCLAIMER}
-				</p>
-			)}
 		</>
 	);
 }

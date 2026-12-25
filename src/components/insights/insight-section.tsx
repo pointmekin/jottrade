@@ -17,7 +17,7 @@ export function InsightSection({
 		<section aria-labelledby={id} className="min-w-0 space-y-2">
 			<div className="flex min-h-[30px] flex-wrap items-center justify-between gap-x-4 gap-y-1">
 				<div className="min-w-0">
-					<h2 id={id} className="text-sm font-medium">
+					<h2 id={id} className="text-xl font-medium">
 						{title}
 					</h2>
 					{detail && <p className="text-xs text-muted-foreground">{detail}</p>}

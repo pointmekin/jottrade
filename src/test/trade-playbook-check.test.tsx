@@ -93,14 +93,14 @@ describe("TradePlaybookCheck", () => {
 		mockSave.mockReset();
 	});
 
-	it("asks for a strategy when the trade has none", async () => {
-		await renderWith(loaded({ strategy: null }), "No strategy");
-
-		expect(
-			await screen.findByText(
-				"Assign a strategy to check this trade against its playbook.",
-			),
-		).toBeTruthy();
+	it("is hidden when the trade has no strategy and no saved check", async () => {
+		mockGet.mockResolvedValue(loaded({ strategy: null }));
+		const { container } = render(
+			<QueryClientProvider client={new QueryClient()}>
+				<TradePlaybookCheck tradeId={11} />
+			</QueryClientProvider>,
+		);
+		await vi.waitFor(() => expect(container.innerHTML).toBe(""));
 	});
 
 	it("links to the strategies page when the playbook has no criteria", async () => {

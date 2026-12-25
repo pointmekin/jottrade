@@ -126,7 +126,7 @@ function GroupRow({
 					{averageRText(row.avgR ?? null)}
 				</td>
 			)}
-			<td className="pl-3 md:pl-10">
+			<td className={cn("pl-10", WIDE_ONLY)}>
 				<ResultBar value={row.totalPnl} scale={scale} />
 			</td>
 			<td className="pl-3 text-right whitespace-nowrap">
@@ -171,7 +171,7 @@ export function BarTable({
 							Average R
 						</th>
 					)}
-					<th scope="col" className={cn(HEAD, "w-[18%] md:w-[28%]")}>
+					<th scope="col" className={cn(HEAD, WIDE_ONLY, "w-[28%]")}>
 						<span className="sr-only">Bar of the result</span>
 					</th>
 					<th scope="col" className={cn(HEAD, "w-[6.5rem] text-right")}>

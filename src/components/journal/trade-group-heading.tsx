@@ -70,7 +70,7 @@ function groupTotal(group: TradeGroup, summary: GroupSummary) {
 		: null;
 }
 
-/** "Thu Dec 24", its result and "Write review" when that day still needs one. */
+/** "Thu Dec 24", its result, and "Write review" when `review` is given. */
 export function TradeGroupHeading({
 	group,
 	summary,
@@ -87,14 +87,16 @@ export function TradeGroupHeading({
 	const total = groupTotal(group, summary);
 	const notes = groupNotes(group, summary, currency).filter(Boolean);
 	const day = group.kind === TradeGroupKind.Day ? group.key : undefined;
-	const isReviewDue =
-		day !== undefined &&
+	// One trade already shows the same amount in its row.
+	const isRepeated =
+		group.trades.length === 1 &&
 		total !== null &&
-		!summary.days[day]?.isReviewed &&
-		review?.isPastDay(day);
+		total === toNumber(group.trades[0].netPnl);
 	const cells: Record<string, ReactNode> = {
 		[RESULT_COLUMN]:
-			total !== null && formatMoney(total, currency, { signed: true }),
+			total !== null &&
+			!isRepeated &&
+			formatMoney(total, currency, { signed: true }),
 	};
 	return (
 		<tr>
@@ -109,7 +111,7 @@ export function TradeGroupHeading({
 						? dayTitle(group.key)
 						: GROUP_TITLE[group.kind]}
 				</span>
-				{isReviewDue && review && (
+				{review && day && (
 					<Link
 						to="/reviews"
 						search={{

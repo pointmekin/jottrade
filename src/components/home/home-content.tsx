@@ -54,7 +54,9 @@ export function HomeContent({
 			/>
 			<main ref={main} className="page-frame">
 				<FilterBar filters={search} onFiltersChange={onFiltersChange} />
-				<div className={`${COLUMNS} mt-3 gap-y-7`}>
+				<div
+					className={`${COLUMNS} mt-5 gap-y-10 lg:has-[>:empty]:grid-cols-[minmax(0,1fr)]`}
+				>
 					<div className="min-w-0">
 						{summary.data && (
 							<ScopeNotice
@@ -72,7 +74,7 @@ export function HomeContent({
 						)}
 						<ResultSection summary={summary} trades={trades} />
 					</div>
-					<div className="space-y-7 max-lg:order-first">
+					<div className="space-y-10 empty:hidden max-lg:contents">
 						<OpenPositions />
 						<WorthALook habits={habits} />
 					</div>

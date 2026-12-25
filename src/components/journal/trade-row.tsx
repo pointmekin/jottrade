@@ -110,9 +110,11 @@ function SecondLines({
 					{accountOf(trade)}
 				</div>
 			)}
-			<div className="truncate text-xs text-muted-foreground">
-				{trade.strategyName ?? "No strategy"}
-			</div>
+			{trade.strategyName && (
+				<div className="truncate text-xs text-muted-foreground">
+					{trade.strategyName}
+				</div>
+			)}
 			<div className="text-xs">
 				<NoteLine trade={trade} />
 			</div>

@@ -237,6 +237,24 @@ describe("the days", () => {
 		expect(link()).toBeNull();
 	});
 
+	it("offers the review of the newest day only", () => {
+		show({
+			trades: [
+				trade(1),
+				trade(2, { exitDate: new Date("2026-09-30T12:00:00Z") }),
+			],
+			summary: {
+				days: { "2026-10-01": DAY, "2026-09-30": DAY },
+				open: { count: 0, earlier: 0 },
+				pending: { count: 0, earlier: 0 },
+			},
+			review: { portfolioId: 7, isPastDay: () => true },
+		});
+		const links = screen.getAllByRole("link", { name: "Write review" });
+		expect(links).toHaveLength(1);
+		expect(links[0].getAttribute("href")).toContain("2026-10-01");
+	});
+
 	it("go away in another order", () => {
 		show({ sort: { sort: TradeSortField.NetPnl, dir: SortDirection.Desc } });
 		expect(screen.queryByRole("rowheader")).toBeNull();

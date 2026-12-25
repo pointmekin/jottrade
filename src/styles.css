@@ -192,7 +192,7 @@ a {
   }
 
   .page-title {
-    @apply text-lg font-medium text-foreground;
+    @apply text-2xl font-medium text-foreground;
   }
 
   .metric-row {

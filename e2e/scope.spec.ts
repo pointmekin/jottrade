@@ -25,7 +25,7 @@ async function goTo(page: Page, title: string) {
 async function expectHomeScope(page: Page) {
 	await expect(page).toHaveURL(/symbol=SPY/);
 	await expect(
-		page.getByText(/^Filtered: .* Today, Open and Balance are the whole/),
+		page.getByText(/^Today, Open and Balance ignore the filters/),
 	).toBeVisible();
 	expect(await expectHomeResult(page, 1)).toBeCloseTo(SPY_PNL, 2);
 }

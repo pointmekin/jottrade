@@ -29,8 +29,8 @@ import { tradingDay } from "@/lib/trading-day";
 
 const calendarSearchSchema = scopeSearchSchema.extend({
 	/** Without them, the page shows the month of today. The account decides which day that is. */
-	year: z.number().optional(),
-	month: z.number().optional(),
+	year: z.number().optional().catch(undefined),
+	month: z.number().optional().catch(undefined),
 	/** The chosen day. Without it, or when it is in another month, the page chooses one. */
 	day: reviewDaySchema.optional().catch(undefined),
 });

@@ -26,6 +26,7 @@ import {
 	type TradeSide,
 	TradeStatus,
 } from "@/lib/trade";
+import { traderNote } from "@/lib/trade-note";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
@@ -123,9 +124,9 @@ function FrozenTrade({
 	const mistake = mistakeLabel(mistakeOf(trade.mistake));
 	return (
 		<>
-			{trade.notes && (
+			{traderNote(trade.notes) && (
 				<p className="text-base break-words whitespace-pre-wrap text-pen">
-					{trade.notes}
+					{traderNote(trade.notes)}
 				</p>
 			)}
 			{mistake && <p className="text-sm text-muted-foreground">{mistake}</p>}

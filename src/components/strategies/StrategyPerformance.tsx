@@ -10,7 +10,12 @@ import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useStrategyPerformance } from "@/hooks/use-insights";
 import { formatMoney } from "@/lib/currency";
-import { averageRText, FEW_TRADES, isFew } from "@/lib/insight-text";
+import {
+	averageRText,
+	FEW_TRADES,
+	isFew,
+	recordText,
+} from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
@@ -25,7 +30,7 @@ function Figures({
 	const currency = useCurrency();
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
-	const record = `${all.wins}W / ${all.losses}L / ${all.breakeven} scratch`;
+	const record = recordText(all.wins, all.losses, all.breakeven);
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
 			<MetricCard
@@ -38,11 +43,10 @@ function Figures({
 				value={
 					all.winRate === null ? UNAVAILABLE : `${all.winRate.toFixed(1)}%`
 				}
-				sub={all.winRate === null ? "No win or loss yet" : "Scratch excluded"}
+				sub={all.winRate === null && "No win or loss yet"}
 				definition={
 					<p>
-						Wins over wins plus losses. Breakeven (scratch) trades are left out
-						of both.
+						Wins over wins plus losses. Breakeven trades are left out of both.
 					</p>
 				}
 			/>
@@ -53,11 +57,7 @@ function Figures({
 					avgR === null ? "No trade has an R" : `Average ${averageRText(avgR)}`
 				}
 			/>
-			<MetricCard
-				label="Result"
-				value={money(all.totalPnl)}
-				sub="Sum of closed trades"
-			/>
+			<MetricCard label="Result" value={money(all.totalPnl)} />
 		</div>
 	);
 }

@@ -10,9 +10,9 @@ export function LatestTrades({
 }: Pick<ReturnType<typeof useHomeScope>, "trades">) {
 	const scope = useScopeSearch();
 	return (
-		<section aria-label="Latest trades" className="mt-7 min-w-0">
+		<section aria-label="Latest trades" className="mt-10 min-w-0">
 			<div className="mb-1 flex items-baseline justify-between gap-3">
-				<h2 className="text-base font-medium">Latest trades</h2>
+				<h2 className="text-xl font-medium">Latest trades</h2>
 				<Link
 					to="/trades"
 					search={scope}

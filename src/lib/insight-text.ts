@@ -1,5 +1,6 @@
 import { FINDING_MIN_TRADES } from "./insights";
 import { UNAVAILABLE } from "./metric";
+import { plural } from "./risk-rule-format";
 import { type DayClock, tradingDay } from "./trading-day";
 
 /** A quiet button inside a table row. */
@@ -9,6 +10,16 @@ export const ROW_ACTION_CLASS =
 /** An action under a sentence: plain text that underlines under the pointer. */
 export const PLAIN_ACTION_CLASS =
 	"h-6 px-0 text-sm font-normal text-muted-foreground underline-offset-4 hover:bg-transparent hover:text-foreground hover:underline pointer-coarse:h-9 pointer-coarse:px-0";
+
+/** "7 wins, 3 losses", and the breakeven trades when there are some. */
+export const recordText = (wins: number, losses: number, breakeven: number) =>
+	[
+		plural(wins, "win"),
+		plural(losses, "loss", "losses"),
+		breakeven > 0 && `${breakeven} breakeven`,
+	]
+		.filter(Boolean)
+		.join(", ");
 
 export const FEW_TRADES = "Few trades";
 

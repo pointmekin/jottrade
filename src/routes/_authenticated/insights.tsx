@@ -66,7 +66,7 @@ function InsightsLayout() {
 					})
 				}
 			/>
-			<main ref={main} className="page-frame space-y-8">
+			<main ref={main} className="page-frame space-y-10">
 				<div className="space-y-3">
 					<CountedAccounts />
 					<FilterBar filters={search} onFiltersChange={setFilters} />

@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { useAccounts } from "@/hooks/use-accounts";
 import type { HomeSummary } from "@/hooks/use-home";
 import { plural } from "@/lib/risk-rule-format";
 
@@ -13,7 +12,6 @@ export function ScopeNotice({
 	isAllTime: boolean;
 	onClear: () => void;
 }) {
-	const { group } = useAccounts();
 	const { scope, stats } = summary;
 	const { isFiltered, excludedAdjustments } = scope;
 	if (stats.totalTrades === 0 && isAllTime && !isFiltered)
@@ -46,9 +44,7 @@ export function ScopeNotice({
 	if (!isFiltered) return null;
 	return (
 		<p className="mb-4 max-w-prose text-sm text-muted-foreground">
-			Filtered: Result, the numbers under it, Worth a look and Latest trades.
-			Today, Open and Balance are{" "}
-			{group ? "all counted accounts" : "the whole account"}.
+			Today, Open and Balance ignore the filters.
 			{excludedAdjustments > 0 &&
 				` Result leaves out ${plural(excludedAdjustments, "account adjustment")}.`}
 		</p>

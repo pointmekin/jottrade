@@ -112,7 +112,9 @@ describe("TodayRow", () => {
 		expect((await row()).textContent).toContain(
 			"$180.00 left before your daily limit.",
 		);
-		expect(screen.getByRole("note").textContent).toBe(
+		expect(document.body.textContent).not.toContain(RULES_DISCLAIMER);
+		fireEvent.click(screen.getByRole("button", { name: /^Today/ }));
+		expect((await screen.findByRole("tooltip")).textContent).toContain(
 			`What is left counts closed trades only. ${RULES_DISCLAIMER}`,
 		);
 	});
@@ -142,7 +144,7 @@ describe("TodayRow", () => {
 		const link = await screen.findByRole("link", { name: "Set rules" });
 		expect(link.getAttribute("href")).toBe("/settings/rules");
 		expect((await row()).textContent).not.toMatch(/left (today|before)/);
-		expect(screen.queryByRole("note")).toBeNull();
+		expect(document.body.textContent).not.toContain(RULES_DISCLAIMER);
 	});
 
 	it("shows an error with Try again, not $0", async () => {

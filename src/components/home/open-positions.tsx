@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { HoverDetail } from "@/components/hover-detail";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import { useOpenPositions } from "@/hooks/use-home";
 import { useNow } from "@/hooks/use-now";
@@ -49,12 +49,16 @@ function PriceNote({ positions }: { positions: OpenPosition[] }) {
 		(item) => item.broker === Broker.Exness && item.floatingResult !== null,
 	);
 	if (!age && !hasExness) return null;
+	const text = age ? `Prices are ${age}` : "About these results";
+	const className = "mt-1 text-xs text-muted-foreground";
+	if (!hasExness) return <p className={className}>{text}</p>;
 	return (
-		<p className="mt-1 text-xs text-muted-foreground">
-			{age && `Prices are ${age}. `}
-			{hasExness &&
-				"JotTrade calculates Exness results from the last one-minute price, so they can differ from the Exness app. Swap and commission are not in them."}
-		</p>
+		<HoverDetail
+			className={`${className} underline decoration-dotted underline-offset-4`}
+			detail="JotTrade calculates Exness results from the last one-minute price, so they can differ from the Exness app. Swap and commission are not in them."
+		>
+			{text}
+		</HoverDetail>
 	);
 }
 
@@ -66,32 +70,23 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 	return (
 		<>
 			<div className="mb-1 flex items-baseline justify-between gap-3">
-				<h2 className="text-base font-medium">
-					{positions.length ? (
-						<Link
-							to="/trades"
-							search={OPEN_GROUP}
-							aria-label={`Open, ${positions.length}. Show in Trades`}
-							className="underline-offset-4 hover:underline"
-						>
-							Open{" "}
-							<span className="font-normal text-muted-foreground">
-								{positions.length}
-							</span>
-						</Link>
-					) : (
-						"Open"
-					)}
+				<h2 className="text-xl font-medium">
+					<Link
+						to="/trades"
+						search={OPEN_GROUP}
+						aria-label={`Open, ${positions.length}. Show in Trades`}
+						className="underline-offset-4 hover:underline"
+					>
+						Open{" "}
+						<span className="font-normal text-muted-foreground">
+							{positions.length}
+						</span>
+					</Link>
 				</h2>
-				{positions.length > 0 && (
-					<span className="text-xs text-muted-foreground">
-						{riskText(positions, currency)}
-					</span>
-				)}
+				<span className="text-xs text-muted-foreground">
+					{riskText(positions, currency)}
+				</span>
 			</div>
-			{positions.length === 0 && (
-				<p className="text-sm text-muted-foreground">Nothing open.</p>
-			)}
 			<ul aria-label="Open positions">
 				{shown.map((position) => (
 					<OpenPositionRow key={position.id} position={position} />
@@ -114,13 +109,10 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 /** Every open trade of the account, whatever the period and the filters say. */
 export function OpenPositions() {
 	const query = useOpenPositions();
+	if (query.isPending || query.data?.length === 0) return null;
 	return (
-		<section aria-label="Open" className="min-w-0">
-			<HomeQuery
-				query={query}
-				name="open trades"
-				loading={<Skeleton className="h-24 w-full" />}
-			>
+		<section aria-label="Open" className="min-w-0 max-lg:order-first">
+			<HomeQuery query={query} name="open trades">
 				{(positions) => <Positions positions={positions} />}
 			</HomeQuery>
 		</section>

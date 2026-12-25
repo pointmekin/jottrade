@@ -38,9 +38,9 @@ Protect both. A change that weakens either needs a very good reason.
 ## Rules that decide most questions
 
 1. **One thing speaks, the rest waits.** Every screen has one large figure or one thing to do. Everything else is quiet text of the same size.
-2. **Quiet by default, complete on request.** Show what a trader needs at a glance. The rest is one press or one hover away, in the same place, never on another page and never gone. The control that opens it names what is inside: "Fills, similar trades and screenshots", not "More".
+2. **Quiet by default, complete on request.** A part with nothing in it is hidden, unless the trader can fill it. An explanation is in the detail of its figure, not on the page. Show what a trader needs at a glance. The rest is one press or one hover away, in the same place, never on another page and never gone. The control that opens it names what is inside: "Fills, similar trades and screenshots", not "More".
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows, sections and the frame are separated by space. A `line` is only for a side panel and the parts of a floating panel.
+4. **Space before lines.** Rows, sections and the frame are separated by space: 40px between sections, 12px or less inside one. A `line` is only for a side panel and the parts of a floating panel.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **One filled button per view.** Small actions inside content are plain text that underlines when pointed at.
@@ -53,6 +53,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - `ground` for pages, `side` for the sidebar, `raised` for the chosen row. The first two are almost the same on purpose.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
 - `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short, for candles, for the period strip or for buttons. A value that rounds to zero is neutral.
+- The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
 - `pen` covers notes, plans and promises, plus the ticks that mark a note on a chart, and the focus ring. A mistake label such as "Moved stop" is a category, not the trader's words, so it stays neutral.
 - `warn` is one small mark: a flag, a dot or a few words. The sentence next to it stays `ink`. It is not `loss`: a broken rule can still make money.
 - Both themes are complete. Follow the system setting by default.
@@ -61,7 +62,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 - One family: Instrument Sans. Thai falls back to IBM Plex Sans Thai. No monospace.
 - Work happens at 13px and weight 400. Weight 500 is for headings, the main figure and the chosen account. Nothing is bolder, except the name in the corner at 600.
-- Only one figure per screen is large.
+- Only one figure per screen is large. The page title is 20px and a section heading is 16px, so each part of a page starts with a clear step.
 - Tabular figures in columns, fields and axes.
 - Sentence case everywhere, including Long, Short and Closed.
 

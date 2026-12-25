@@ -41,7 +41,6 @@ export function TradingAccounts({
 	return (
 		<SettingsSection
 			title="Accounts"
-			detail="Each account keeps its own trades, money and rules."
 			actions={
 				<Button
 					variant="outline"
@@ -72,7 +71,6 @@ export function TradingAccounts({
 								key={account.id}
 								account={account}
 								balance={formatBalance(account, accounts)}
-								isActive={account.id === activeAccount?.id}
 								view={account.id === openId ? openEntries?.view : undefined}
 								onViewChange={(view) =>
 									onOpenEntriesChange(view && { accountId: account.id, view })
@@ -105,7 +103,6 @@ export function TradingAccounts({
 function AccountItem({
 	account,
 	balance,
-	isActive,
 	view,
 	onViewChange,
 	onEdit,
@@ -113,7 +110,6 @@ function AccountItem({
 }: {
 	account: AccountRecord;
 	balance: string;
-	isActive: boolean;
 	view?: AccountEntriesView;
 	onViewChange: (view?: AccountEntriesView) => void;
 	onEdit: () => void;
@@ -140,7 +136,6 @@ function AccountItem({
 						<h3 className="truncate font-medium">{account.name}</h3>
 						<AccountKindBadge kind={account.kind} />
 						{account.isDefault && <Badge variant="secondary">Default</Badge>}
-						{isActive && <Badge variant="secondary">Active</Badge>}
 					</div>
 					{account.description && (
 						<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">

@@ -12,6 +12,7 @@ import { useDayClock } from "@/hooks/use-day-clock";
 import type { TradeStats } from "@/lib/analytics";
 import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
+import { recordText } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
@@ -52,18 +53,19 @@ function ResultFigures({
 			<MetricCard
 				label="Win rate"
 				value={winRate === null ? UNAVAILABLE : `${winRate.toFixed(1)}%`}
-				sub={`${winningTrades}W / ${losingTrades}L / ${breakevenTrades} scratch · PF ${stats.profitFactor?.toFixed(2) ?? UNAVAILABLE}`}
+				sub={recordText(winningTrades, losingTrades, breakevenTrades)}
 				definition={
 					<p>
-						Wins over wins plus losses, without breakeven (scratch) trades. PF
-						is profit factor: gross profit over gross loss.
+						Wins over wins plus losses, without breakeven trades. The profit
+						factor is {stats.profitFactor?.toFixed(2) ?? "not known"}: gross
+						profit over gross loss.
 					</p>
 				}
 			/>
 			<MetricCard
 				label="Longest streaks"
-				value={`${streaks.wins}W / ${streaks.losses}L`}
-				sub="In a row, by close"
+				value={plural(streaks.wins, "win")}
+				sub={plural(streaks.losses, "loss", "losses")}
 				definition={
 					<p>
 						The most winning and the most losing trades in a row. A breakeven

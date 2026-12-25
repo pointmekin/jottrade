@@ -121,17 +121,24 @@ function Today({ today }: { today: HomeToday }) {
 	const total = roundCents(closed.result + open.result);
 	return (
 		<>
-			<HoverDetail detail={<TodayDetail today={today} now={now} />}>
+			<HoverDetail
+				detail={
+					<>
+						<TodayDetail today={today} now={now} />
+						{(rules || overall) && (
+							<p>
+								{hasLossRoom(today) &&
+									"What is left counts closed trades only. "}
+								{RULES_DISCLAIMER}
+							</p>
+						)}
+					</>
+				}
+			>
 				<TodayFigure total={total} currency={currency} />
 			</HoverDetail>
 			<RoomLine today={today} now={now} />
 			<TodayNote leftOut={leftOutText(today)} readAt={open.readAt} now={now} />
-			{(rules || overall) && (
-				<p role="note" className="mt-1 max-w-prose text-xs text-faint">
-					{hasLossRoom(today) && "What is left counts closed trades only. "}
-					{RULES_DISCLAIMER}
-				</p>
-			)}
 		</>
 	);
 }
