@@ -26,7 +26,7 @@ To run one file: `npx vitest run src/test/<file>`.
 
 | Route | File | Access | Notes |
 |---|---|---|---|
-| `/` | `src/routes/index.tsx` | Public | Landing page (`src/components/landing/`): what the app does today, with a sample day of invented trades marked "Sample data". Links to sign-up and sign-in. No sidebar. |
+| `/` | `src/routes/index.tsx` | Public | Landing page (`src/components/landing/`): what the app does today, with a sample day of invented trades marked "Sample data". Links to sign-up and sign-in. No sidebar. The build makes its HTML (`pages` in `vite.config.ts`), and the CDN serves it with no server function. |
 | `/sign-in`, `/sign-up` | `src/routes/_unauthenticated/` | Public | Email/password and Google. `/sign-in` search: `next`, the page to open after the sign-in (see "Authentication"). No sidebar. |
 | `/forgot-password`, `/reset-password` | `src/routes/_unauthenticated/` | Public | Password reset request and new password. `/reset-password` search: `token` or `error` (from the Better Auth email link). No sidebar. |
 | `/two-factor` | `src/routes/_unauthenticated/two-factor.tsx` | Public | The sign-in code step for a user with two-factor. Needs the `two_factor` cookie from the password step. Search: `next`. No sidebar. |
