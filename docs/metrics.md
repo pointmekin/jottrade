@@ -9,8 +9,22 @@ This file defines each performance metric in JotTrade. The code is in `src/lib/a
 - **Scope date.** The journal, the trade CSV, the dashboard and the calendar use one period rule: a `CLOSED` trade by its exit time (its entry time without an exit time), and every other trade by its entry time, also when it has a stale exit time. Under a trade attribute filter, trade metrics read only the matching trades and leave out adjustments; balance metrics stay account-wide.
 - **Period strip.** The bars come from the calendar rules (`groupTradesByDay`), so a partial exit counts on its own day. For the same days, account and filters, the bars add up to Net P&L. One exception: without a trade attribute filter, Net P&L on Home also has the broker adjustments. They are not trades, so the calendar and the strip leave them out. The menu of the strip names the scope date rule.
 - **New visit.** An address without a period opens on the last 90 days. A saved view without a period is all time.
-- **Day.** A day is a civil day in the browser timezone. The calendar and the charts use the same day.
+- **Day.** Every number per day, week or month uses trading days. See "Trading day".
 - **Currency.** Money is in the account currency.
+
+## Trading day
+
+Each account has the hour at which its trading day ends (Settings, Reviews: "My trading day ends at", `portfolios.day_ends_at`, issue #145). It is a whole hour in the time zone of the account. The default is midnight. `src/lib/trading-day.ts` answers "which trading day is this?" and gives the first and the last instant of a day. `src/db/trading-day-sql.ts` is the same rule in SQL, and a test compares the two.
+
+- **From 01:00 to 11:00**, the day ends on the next date. With 05:00, a trade at 01:00 on Wednesday counts on Tuesday.
+- **From 12:00 to 23:00**, the day ends on its own date. With 17:00, a trade at 18:00 on Tuesday counts on Wednesday, as forex days in New York do.
+- **Which time zone.** With midnight, each page keeps the zone that it had before the setting: the period strip, Calendar, Trades and Insights use the time zone of the browser; Reviews, the rules and "Today" on Home use the time zone of the account. With another hour, every page uses the time zone of the account and that hour. The setting says so when the two zones differ.
+- **Weeks and months** are made of trading days. "This month" starts with the first trading day of the month.
+- **Weekday** is the weekday of the trading day. **Hour** is the hour on the clock, so a trade at 01:00 is in the group 01:00 of the day before. The trading sessions stay fixed in UTC.
+- **Partial exits** count on the trading day of each exit in Calendar and in the strip.
+- **Dates next to a time** ("Mar 11, 01:00") are the date on the calendar. A date alone, as in a heading, is the trading day.
+- **Daylight saving time.** A trading day can have 23 or 25 hours. When the clock skips the end hour, the day ends at the moment of the skip. When the hour comes twice, the day ends at the first one. No day is dropped or repeated.
+- **Totals.** The setting moves trades between days. The total of all time does not change. The total of a shorter period can change at its first and its last day.
 
 ## Trade outcomes
 
@@ -71,9 +85,9 @@ The code is in `src/lib/habits.ts` and `src/lib/insights.ts`. Every group counts
 - **Coverage**: "12 of 40 closed trades have a mistake set" counts the mistakes only.
 - **Finding**: a habit with at least 5 trades and a result below zero. Only a finding gets an action and a place in "What if you had skipped".
 - **Few trades**: a group under 20 trades. This is a convention, not a statistical test.
-- **Without these trades**: the total net P&L of the closed trades in the scope, without each trade that has one or more of the chosen habits. A trade leaves the line once. The line moves on the day of the last exit, in the browser timezone. It has no broker adjustments and no partial exits of open positions, so it can differ from Net P&L on Home. It is a best case, chosen after the fact: it assumes that nothing else changes.
+- **Without these trades**: the total net P&L of the closed trades in the scope, without each trade that has one or more of the chosen habits. A trade leaves the line once. The line moves on the trading day of the last exit. It has no broker adjustments and no partial exits of open positions, so it can differ from Net P&L on Home. It is a best case, chosen after the fact: it assumes that nothing else changes.
 - **After a loss, after a win**: the first entry in the account after the exit of a losing or a winning trade. An entry at the same time as the exit does not count as after it. A trade that follows both is "After a loss". All others are "Other trades". The three groups add up to the scope.
-- **Order in the day**: the place of the entry among all entries of the account on that day in the browser timezone, with open trades and without pending orders. Equal times order by id.
+- **Order in the day**: the place of the entry among all entries of the account on that trading day, with open trades and without pending orders. Equal times order by id.
 - **Wait after a loss**: the time from the latest losing exit to the entry, for the trades in "After a loss". A window includes its start and not its end.
 - These groups read the whole account, so a filter does not change the group of a trade. A partial exit is not an exit here: a trade wins or loses when it closes.
 
@@ -110,7 +124,7 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 
 "Sizing after a loss" (`sizingAfterLoss` in `src/lib/insights.ts`) splits the closed trades in scope in 2 groups. "After a loss" holds each trade that is the first entry in the account (all positions of the user, not pending, any filter) after the exit of a closed trade with a negative net P&L. "Other" holds all other closed trades in scope. For each group, it shows how many trades have an initial risk amount above 0 in the account currency (the currency in the risk snapshot, as for realized R) and the median of these amounts, rounded to cents. A trade without an initial risk is unknown: it stays in the group count but not in the median. When each group has at least 20 trades with an initial risk, it shows the change: the "After a loss" median divided by the "Other" median, minus 1, as a whole percent. Else it shows "Not enough trades with initial risk (N of 20)", where N is the smaller group. The next entry can be on a later day. The "After a loss" trades open with the `habit=after-loss` filter; the "Other" group has no filter of its own, but the 2 groups add up to the closed trades in scope, which is a link.
 
-"Session findings" (`sessionFindings` in `src/lib/insights.ts`) puts each closed trade in scope in 1 session by its entry time in UTC: Asia 00:00–08:00, London 08:00–13:00, New York 13:00–21:00, Other 21:00–24:00. A window includes its start and excludes its end, so an entry at 07:59 UTC is Asia and an entry at 08:00 UTC is London. The windows are fixed and do not move with daylight saving time or the browser timezone. For each session, the difference is its average net P&L per closed trade minus the average of all closed trades in scope, rounded to cents, as for "Tag findings". A session with fewer than 20 closed trades shows "Not enough trades (N of 20)". The `session` filter uses the same windows, so each session opens its trades; the 4 sessions add up to the closed trades in scope, which is a link.
+"Session findings" (`sessionFindings` in `src/lib/insights.ts`) puts each closed trade in scope in 1 session by its entry time in UTC: Asia 00:00–08:00, London 08:00–13:00, New York 13:00–21:00, Other 21:00–24:00. A window includes its start and excludes its end, so an entry at 07:59 UTC is Asia and an entry at 08:00 UTC is London. The windows are fixed and do not move with daylight saving time, the time zone or the end of the trading day. For each session, the difference is its average net P&L per closed trade minus the average of all closed trades in scope, rounded to cents, as for "Tag findings". A session with fewer than 20 closed trades shows "Not enough trades (N of 20)". The `session` filter uses the same windows, so each session opens its trades; the 4 sessions add up to the closed trades in scope, which is a link.
 
 `scripts/reconcile-metrics.ts` runs the same check on a real database. It reads every account in one read-only transaction and compares the headline and the strategy chart with SQL totals. It also counts the closed trades whose stored `return_percent` is not the price return.
 
@@ -138,10 +152,11 @@ The code is in `src/lib/prop-limits.ts` (issue #143). An account has them when o
 The sentence under "Today" on Home and the Rules page of Insights check the trades of the active account against its risk and discipline rules (issue #19). The code is in `src/lib/risk-rule-compliance.ts` and `src/lib/rule-today.ts`. It reuses the rule functions of the entry check (`src/lib/risk-rule-evaluation.ts`).
 
 - **Version.** Each event uses the version in effect at that time: the latest version with `effective_from` at or before the event. A version is effective from the start of its save minute, because entry dates have minute precision. An event before the first version is not checked (no backfill). A rule edit does not change old events. A trade edit or a risk correction changes the result, because the check reads the current trade.
-- **Day.** A day ends at midnight in the timezone saved with the version. The browser timezone does not change it.
+- **Day.** A day ends at the hour and in the timezone saved with the version. The browser timezone does not change it.
+- **A new end of the day** (issue #145) saves the next version of the rules in the same transaction, with the same limits and the new day. Without rules there is no version. Old versions keep their day, so old checks do not change. On the day of the change, the two versions can both have a check for the same date, each with its own hours. A change of the timezone alone, with midnight before and after, makes no version: the rules page asks for a save, as before.
 - **Per trade.** Risk per trade (amount and %) and cooldown are checked at the entry time of each trade in the period.
 - **Per day.** Daily loss and trades per day are checked once for each day with an event in the period. The latest event of the day selects the version.
-  - Daily loss: the realized net loss of the closed trades that day, by exit time. Open trades and cash-flow adjustments are not included ("Realized only"). A % limit uses the day-start balance: deposits, withdrawals, adjustments and realized P&L before midnight, as the account balance. The day is Violated when the loss reaches the limit. The sources are the closed trades of the day.
+  - Daily loss: the realized net loss of the closed trades that day, by exit time. Open trades and cash-flow adjustments are not included ("Realized only"). A % limit uses the day-start balance: deposits, withdrawals, adjustments and realized P&L before the start of the day, as the account balance. The day is Violated when the loss reaches the limit. The sources are the closed trades of the day.
   - Trades per day: every trade entered that day, open or closed, also trades entered before the version started. The sources are the trades after the limit. A partial close that imports as two rows counts as two trades.
 - **Unknown.** Missing data gives Unknown, never Pass: no stop, no FX rate, no balance for a %, a plan in another currency, a closed trade with no P&L, or a day-start balance that is not positive. Unknown has its own count. It is not in the pass count.
 - **Today.** "Left before your daily limit" is the limit minus the realized loss of today. Open trades do not change it. "Left today" for trades is the limit minus the trades entered today. "Resting until" is the end of the wait after the last losing trades in a row.
@@ -202,3 +217,10 @@ The code is in `src/lib/candle-facts.ts` and `src/lib/trade-candles.ts` (issue #
 - **Ledger check.** Each fill of an Exness trade must be a deal in the ledger of the connection, with the same price and a time less than one minute away. The chart uses the time of the broker, because the edit form has no seconds. A trade that the trader edited, or that opened before the ledger starts, has no candles. The same is true for a Binance position whose first fills are not in the ledger.
 - **Gaps.** A gap stays empty on the chart, and the text names the longest one. Binance futures never close, so a gap there is missing data and there are no facts. Exness instruments close at the weekend and have minutes without a price, so a gap there is normal. Exness does not document how it marks a gap.
 - **Open trade.** The last candle is not finished. The chart says until when its prices are, and reads them again after 1 to 15 minutes.
+
+## Reviews and the trading day
+
+- A daily or a weekly review keeps the timezone and the end of the day in `timezone_snapshot` and `day_ends_at_snapshot`.
+- **A finished review** keeps them after the setting changes, also when it is opened again. Its trades and results do not move.
+- **A draft that was never finished** follows the new day when the old or the new day does not end at midnight. It keeps its date, its text and its answer to the last promise. The page says what changed, links to the days that have its other trades, and can copy the text. The new day is saved when the review is finished.
+- **The list** has a row for each review, also for a draft whose day did not start yet after a change.
