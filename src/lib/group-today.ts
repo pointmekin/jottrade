@@ -1,6 +1,7 @@
 import { formatMoney, roundCents } from "./currency";
 import type { HomeToday } from "./home-today";
 import { overallRoom } from "./prop-limits";
+import { RuleOutcome } from "./risk-rule-evaluation";
 import { warningsOf } from "./today-text";
 
 export type AccountToday = { id: number; name: string; today: HomeToday };
@@ -21,8 +22,12 @@ function nearText(
 function nearLimits({ rules, overall }: HomeToday, currency: string) {
 	const daily = rules?.dailyLoss;
 	const total = overall && overallRoom(overall);
+	// The challenge is over, so any room left today would say the opposite.
+	if (total?.kind === "reached") return [];
 	return [
-		...(daily?.limit != null && daily.actual !== null
+		...(daily?.outcome === RuleOutcome.Pass &&
+		daily.limit !== null &&
+		daily.actual !== null
 			? nearText(
 					roundCents(daily.limit - daily.actual),
 					daily.limit,

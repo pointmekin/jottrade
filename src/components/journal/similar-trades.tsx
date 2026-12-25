@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { SymbolMatch } from "@/lib/analysis-scope";
@@ -29,6 +30,7 @@ export function SimilarTrades({
 	trade: Trade & { portfolioId: number };
 }) {
 	const currency = useCurrency();
+	const { setActiveAccount } = useAccounts();
 	const { portfolioId, symbol, side } = trade;
 	const filter = {
 		symbol,
@@ -62,7 +64,12 @@ export function SimilarTrades({
 				<h2 className="text-sm font-medium">Similar trades</h2>
 				{others.length > 0 && (
 					<Button asChild variant="outline" size="sm">
-						<Link to="/trades" search={listSearch}>
+						<Link
+							to="/trades"
+							search={listSearch}
+							// The trades of this account, also when the page came from "All accounts".
+							onClick={() => setActiveAccount(portfolioId)}
+						>
 							See them in Trades
 						</Link>
 					</Button>

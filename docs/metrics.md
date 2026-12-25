@@ -38,7 +38,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 - **Deepest drop and max drawdown** are the largest fall of the added line, in money. This is not the sum of the drops of the accounts: one account can gain while another one loses. There is no percent.
 - **Not shown.** "Sizing after a loss" and the usual risk compare amounts of money, so the mix of a large and a small account would decide them. Sharpe and the drawdown percent divide by a balance. For accounts with different or missing deposits, that number has no clear meaning. The page says to choose one account.
 - **R** stays the result of a trade ÷ its own original risk, so it is the same with one account and with all.
-- **Habits** ("after a loss", the order in a day, the wait) compare a trade with the trades of its own account.
+- **Habits** ("after a loss", the order in a day, the wait) compare a trade with the trades of its own account. The longest streaks count all trades in the order in which they closed.
 - **Limits and rules** belong to one account and are never added. Home names an account that reached a limit, or that has 25% or less of a limit left.
 
 ## Trade outcomes

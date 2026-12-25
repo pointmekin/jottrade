@@ -19,7 +19,13 @@ function today(result: number, extra: Partial<HomeToday> = {}): HomeToday {
 	};
 }
 
-const rulesWith = (limit: number, actual: number): Partial<HomeToday> => ({
+const rulesWith = (
+	limit: number,
+	actual: number,
+	outcome: RuleOutcome = actual >= limit
+		? RuleOutcome.Violated
+		: RuleOutcome.Pass,
+): Partial<HomeToday> => ({
 	rules: {
 		version: 1,
 		timezone: "UTC",
@@ -28,7 +34,7 @@ const rulesWith = (limit: number, actual: number): Partial<HomeToday> => ({
 		dailyLoss: {
 			limit,
 			actual,
-			outcome: actual >= limit ? RuleOutcome.Violated : RuleOutcome.Pass,
+			outcome,
 		} as never,
 		trades: null,
 		cooldown: null,
@@ -62,6 +68,17 @@ describe("today of all accounts", () => {
 			count: 2,
 			readAt: "2026-12-10T10:00:00Z",
 		});
+	});
+
+	it("gives no amount when the result of today is not known", () => {
+		const unknown = rulesWith(100, 80, RuleOutcome.Unknown);
+		expect(
+			limitLines(
+				[{ id: 1, name: "Prop", today: today(0, unknown) }],
+				"USD",
+				NOW,
+			),
+		).toEqual([]);
 	});
 
 	it("names only the accounts at a limit or near it", () => {

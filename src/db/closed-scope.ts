@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { type AccountHistory, loadAccounts } from "@/db/account-history";
+import {
+	type AccountHistory,
+	loadAccounts,
+	loadMatchingTrades,
+} from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadPortfolioCurrency } from "@/db/portfolios";
 import { strategies } from "@/db/schema";
@@ -11,6 +15,7 @@ import {
 	toDateRange,
 } from "@/lib/analysis-scope";
 import { closedTradesInRange } from "@/lib/analytics";
+import { groupBy } from "@/lib/group-by";
 import { calculateRealizedR } from "@/lib/trade-risk";
 import { clockOf } from "@/lib/trading-day";
 
@@ -80,11 +85,18 @@ export async function loadClosedStrategyScope(
 	strategyId: number,
 ) {
 	if (scope.setupId !== undefined && scope.setupId !== strategyId) return [];
-	const { closed } = await loadClosedScope(userId, {
+	const accounts = await resolveAccounts(userId, {
 		...scope,
 		setupId: strategyId,
 	});
-	return closed;
+	const [matching = [], currency] = await Promise.all([
+		loadMatchingTrades(userId, accounts),
+		loadScopeCurrency(userId, scope.portfolioId),
+	]);
+	const byAccount = groupBy(matching, (trade) => trade.portfolioId);
+	return accounts.flatMap((account) =>
+		closedWithR(byAccount.get(account.portfolioId) ?? [], account, currency),
+	);
 }
 
 export async function loadStrategyNames(userId: string) {
