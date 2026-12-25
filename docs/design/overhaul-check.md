@@ -36,7 +36,7 @@ This is the state of 2026-12-25, before the merge of issue #147. [feature-map.md
 | `/settings/brokers` | connect, sync, review | Yes | `broker` | Yes | Yes |
 | `/settings/rules` | rules form | Yes | `risk-rules` | Yes | Yes |
 | `/settings/tags` | tags and mistakes | Yes | `settings` | Yes | Yes |
-| `/settings/reviews` | timezone, week start | Yes | `settings` | Yes | Yes |
+| `/settings/reviews` | timezone, end of the trading day, week start | Yes | `settings` | Yes | Yes |
 | `/settings/appearance` | theme | Yes | `settings` | Yes | Yes |
 | `/settings/data` | export, import history | Yes | `settings` | Yes | Yes |
 | `/settings/security` | password, two-factor, sessions, delete account | Yes | `password`, `two-factor`, `sessions`, `account-deletion` | Yes | Yes |

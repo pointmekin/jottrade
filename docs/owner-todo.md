@@ -79,7 +79,7 @@ The workflow deploys only from `main`. A manual run on a different branch does n
 ## 7. App: set the review timezone for each account
 
 - [ ] Sign in to the production app. Go to **Settings → Reviews**.
-- [ ] For each trading account, select the account. Set the timezone. Click **Save review preferences**.
+- [ ] For each trading account, select the account. Set the timezone. If your trading day does not end at midnight, choose its hour. Click **Save review preferences**.
 
 Daily and weekly reviews do not work for an account until it has a review timezone. The server stops with the message "Choose your review timezone first." (see `src/db/reviews.ts`).
 
