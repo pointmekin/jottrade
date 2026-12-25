@@ -4,7 +4,7 @@ import { loadPositionDeals } from "@/db/trade-candles";
 import { type BinanceDeal, BinanceDealType } from "@/lib/binance-ledger";
 import { replaySymbol } from "@/lib/binance-positions";
 import { Broker } from "@/lib/broker";
-import type { StoredDeal } from "@/lib/broker-ledger";
+import type { LedgerDeal, StoredDeal } from "@/lib/broker-ledger";
 import { ExnessDealType } from "@/lib/exness-rows";
 import { BROKER_SYNC_SOURCES, isSyncSource } from "@/lib/import-record";
 import { ExecutionKind } from "@/lib/position";
@@ -104,12 +104,6 @@ async function binanceFills(
 	});
 }
 
-const toCandleFill = (fill: CandleTrade["fills"][number]): CandleFill => ({
-	kind: fill.kind,
-	at: new Date(fill.executedAt).toISOString(),
-	price: fill.price,
-});
-
 const EXNESS_DEAL_KIND: Record<string, ExecutionKind | undefined> = {
 	[ExnessDealType.Open]: ExecutionKind.Entry,
 	[ExnessDealType.Close]: ExecutionKind.Exit,
@@ -117,16 +111,33 @@ const EXNESS_DEAL_KIND: Record<string, ExecutionKind | undefined> = {
 /** A file or the edit form can leave out the seconds. */
 const TIME_ROUNDING_MS = CandleSize.OneMinute;
 
+/** The deal of a fill, with the price and the exact time that the broker has. */
+function confirmedFill(
+	{ kind, executedAt, price }: CandleTrade["fills"][number],
+	deals: LedgerDeal[],
+): CandleFill[] {
+	const distance = (deal: LedgerDeal) =>
+		Math.abs(Date.parse(deal.time) - new Date(executedAt).getTime());
+	const [nearest] = deals
+		.filter(
+			(deal) =>
+				EXNESS_DEAL_KIND[deal.type] === kind &&
+				Number(deal.price) === Number(price) &&
+				distance(deal) < TIME_ROUNDING_MS,
+		)
+		.sort((a, b) => distance(a) - distance(b));
+	return nearest ? [{ kind, at: nearest.time, price }] : [];
+}
+
 /**
- * True when the ledger of this Exness account has each position under the same
- * instrument, and a deal for each fill. The trader can edit a trade in the journal,
- * and edited prices would make false sentences.
+ * The fills as the ledger of this Exness account has them. Empty when it does not have
+ * each position under the same instrument and each fill: the trader can edit a trade in
+ * the journal, and edited values would make false sentences.
  */
-async function isInExnessLedger(
+async function exnessFills(
 	connectionId: number,
-	legs: { symbol: string; brokerTicket: string | null }[],
-	fills: CandleFill[],
-) {
+	{ legs, fills }: Pick<CandleTrade, "legs" | "fills">,
+): Promise<CandleFill[]> {
 	const tickets = legs.flatMap((leg) => leg.brokerTicket ?? []);
 	const rows = await loadPositionDeals(connectionId, tickets);
 	const hasLegs = legs.every((leg) =>
@@ -135,16 +146,9 @@ async function isInExnessLedger(
 				row.positionId === leg.brokerTicket && row.deal.symbol === leg.symbol,
 		),
 	);
-	const hasFills = fills.every((fill) =>
-		rows.some(
-			({ deal }) =>
-				EXNESS_DEAL_KIND[deal.type] === fill.kind &&
-				Number(deal.price) === Number(fill.price) &&
-				Math.abs(Date.parse(deal.time) - Date.parse(fill.at)) <
-					TIME_ROUNDING_MS,
-		),
-	);
-	return hasLegs && hasFills;
+	const deals = rows.map((row) => row.deal);
+	const confirmed = fills.flatMap((fill) => confirmedFill(fill, deals));
+	return hasLegs && confirmed.length === fills.length ? confirmed : [];
 }
 
 /**
@@ -172,18 +176,11 @@ export async function findCandleSource({
 					!isSyncSource(leg.brokerSource))),
 	);
 	if (!isOfBroker) return null;
-	if (connection.broker === Broker.Exness) {
-		const own = fills.map(toCandleFill);
-		return (await isInExnessLedger(connection.id, legs, own))
-			? { connection, fills: own }
-			: null;
-	}
-	if (!trade.brokerTicket) return null;
-	const own = await binanceFills(
-		connection.id,
-		trade.symbol,
-		trade.brokerTicket,
-	);
+	let own: CandleFill[] = [];
+	if (connection.broker === Broker.Exness)
+		own = await exnessFills(connection.id, { legs, fills });
+	else if (trade.brokerTicket)
+		own = await binanceFills(connection.id, trade.symbol, trade.brokerTicket);
 	return own.length ? { connection, fills: own } : null;
 }
 
