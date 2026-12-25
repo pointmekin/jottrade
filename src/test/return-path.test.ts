@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { returnPath, returnSearchSchema } from "@/lib/return-path";
+import {
+	noteSignOut,
+	returnPath,
+	returnPathOf,
+	returnSearchSchema,
+} from "@/lib/return-path";
 
 describe("returnPath", () => {
 	it.each([
@@ -34,9 +39,19 @@ describe("returnPath", () => {
 		"/sign-in",
 		"/sign-in?next=/trades",
 		"/two-factor",
+		"/%73ign-in",
+		"/SIGN-IN",
+		"/%",
 		"/api/auth/x",
 	])("has no page to return to in %s", (path) => {
 		expect(returnPath(path)).toBeUndefined();
+	});
+
+	it("gives no page to the next person after a sign-out", () => {
+		noteSignOut(true);
+		expect(returnPathOf("/trades/12")).toBeUndefined();
+		noteSignOut(false);
+		expect(returnPathOf("/trades/12")).toBe("/trades/12");
 	});
 
 	it("drops a bad address from the search", () => {

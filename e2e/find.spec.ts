@@ -147,3 +147,38 @@ for (const width of [320, 375]) {
 		}
 	});
 }
+
+const PALETTE_CODE = "**/assets/command-palette-*.js";
+
+test("one shortcut before the code is here opens the panel when it is ready", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	let send = () => {};
+	const isSent = new Promise<void>((resolve) => {
+		send = resolve;
+	});
+	await page.route(PALETTE_CODE, async (route) => {
+		await isSent;
+		await route.continue();
+	});
+	await open(page, "/home");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+k");
+	await expect(field(page)).toBeHidden();
+	send();
+	await expect(field(page)).toBeVisible();
+});
+
+test("a panel that does not load leaves the page as it is", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Alice);
+	await page.route(PALETTE_CODE, (route) => route.abort());
+	await open(page, "/home");
+	const heading = page.getByRole("heading", { level: 1 });
+	await expect(heading).toBeVisible();
+	await page.getByRole("button", { name: "Find or ask" }).click();
+	await expect(page.getByText(/Find or ask did not load/)).toBeVisible();
+	await expect(heading).toBeVisible();
+});

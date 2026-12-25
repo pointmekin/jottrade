@@ -55,7 +55,7 @@ test("the old profile address opens Profile and security, and needs a session", 
 	page,
 }) => {
 	await open(page, "/profile");
-	await expect(page).toHaveURL(/\/sign-in$/);
+	await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings%2Fsecurity/);
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/profile?from=mail");
 	await expect(page).toHaveURL(/\/settings\/security\?from=mail$/);
