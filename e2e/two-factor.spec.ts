@@ -33,7 +33,7 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 		page.getByText("Two-factor authentication is on."),
 	).toBeVisible();
 
-	const signInWithCode = async (next: string, code: string) => {
+	const openCodeStep = async (next: string) => {
 		await page.context().clearCookies();
 		await open(page, `/sign-in?next=${encodeURIComponent(next)}`);
 		await page.getByLabel("Email").fill(email);
@@ -42,15 +42,20 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 		await expect(
 			page.getByRole("heading", { name: "Two-factor authentication" }),
 		).toBeVisible();
-		// The address of the code step can be changed too.
-		await open(page, `/two-factor?next=${encodeURIComponent(next)}`);
+	};
+	const useCode = async (code: string) => {
 		await page.getByRole("button", { name: "Use a recovery code" }).click();
 		await page.getByLabel("Recovery code").fill(code);
 		await page.getByRole("button", { name: "Verify" }).click();
 	};
-	await signInWithCode("//example.com", codes[0]);
+	await openCodeStep("//example.com");
+	await expect(page).toHaveURL(/\/two-factor$/);
+	// The address of the code step can be changed too.
+	await open(page, `/two-factor?next=${encodeURIComponent("//example.com")}`);
+	await useCode(codes[0]);
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-	await signInWithCode("/calendar", codes[1]);
+	await openCodeStep("/calendar");
+	await useCode(codes[1]);
 	await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
 
 	await open(page, "/settings/security");

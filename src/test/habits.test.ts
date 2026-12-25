@@ -58,7 +58,7 @@ describe("habitGroups", () => {
 		{ ...insightTrade(3, "2026-03-02T10:00:00Z", 50), habits: [] },
 	];
 
-	it("puts the costliest first and a trade with two habits in both", () => {
+	it("puts the lowest result first and a trade with two habits in both", () => {
 		expect(habitGroups(trades)).toMatchObject([
 			{ key: "mistake:FOMO", name: "FOMO", count: 2, totalPnl: -35, avgR: -1 },
 			{ key: "no-strategy", name: "No strategy", count: 1, totalPnl: -30 },

@@ -41,7 +41,7 @@ Protect both. A change that weakens either needs a very good reason.
 2. **Quiet by default, complete on request.** Show what a trader needs at a glance. The rest is one press or one hover away, in the same place, never on another page and never gone. The control that opens it names what is inside: "Fills, similar trades and screenshots", not "More".
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
 4. **Space before lines.** Rows, sections and the frame are separated by space. A `line` is only for a side panel and the parts of a floating panel.
-5. **Say each fact once per screen.** If Home names the costliest habit, it does not also show a table of them.
+5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **One filled button per view.** Small actions inside content are plain text that underlines when pointed at.
 8. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".

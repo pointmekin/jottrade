@@ -56,7 +56,7 @@ export function habitSearch(key: string) {
 	return { mistake: mistakeIn(key) };
 }
 
-/** The costliest habit first. A trade with two habits is in both groups. */
+/** The habit with the lowest result first. A trade with two habits is in both groups. */
 export function habitGroups(
 	trades: (InsightTrade & { habits: string[] })[],
 ): InsightGroup[] {
