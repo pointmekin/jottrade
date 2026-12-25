@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { toTradeQuery } from "@/lib/journal-search";
-import { resolvePeriod } from "@/lib/period";
+import { useDayClock } from "@/hooks/use-day-clock";
+import { toScopeQuery } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { type TradeListSearch, tradeListOf } from "@/lib/trade-list";
 import { getTradeNeighbours } from "@/server/getTrades";
@@ -11,17 +11,14 @@ export function useTradeNeighbours(
 	id: number,
 	search: TradeListSearch,
 ) {
+	const clock = useDayClock(portfolioId);
 	const list = tradeListOf(search);
 	const query =
 		list &&
-		toTradeQuery(
+		toScopeQuery(
 			// The page is not part of the order. In the key it would read the same neighbours again.
 			{ ...list, page: undefined },
-			resolvePeriod({
-				preset: list.period,
-				from: list.dateFrom,
-				to: list.dateTo,
-			}),
+			clock,
 		);
 	return useQuery({
 		queryKey: [QueryKey.TradeNeighbours, portfolioId, id, query],

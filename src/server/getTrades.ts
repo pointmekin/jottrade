@@ -24,6 +24,7 @@ import {
 } from "@/lib/trade-list";
 import { isDaySort, sortedTradeFilterSchema } from "@/lib/trade-sort";
 import { BULK_EDIT_LIMIT } from "@/lib/trade-tag";
+import { clockOf } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 const filterSchema = sortedTradeFilterSchema.extend({
@@ -71,7 +72,8 @@ export const getTrades = createServerFn({ method: "GET" })
 			loadListTotals(userId, data),
 			isDaySort(data) ? loadListDays(userId, data) : [],
 		]);
-		const pageDays = new Set(rows.map((row) => tradeDay(row, data.timeZone)));
+		const clock = clockOf(data);
+		const pageDays = new Set(rows.map((row) => tradeDay(row, clock)));
 		const [tagged, listDays, floating] = await Promise.all([
 			withTags(userId, rows),
 			withReviews(

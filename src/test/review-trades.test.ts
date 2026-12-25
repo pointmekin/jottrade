@@ -52,7 +52,12 @@ describe("the trades of a review", () => {
 	});
 
 	it("puts each result on its day in the review time zone", () => {
-		expect(reviewDays([partial, trade({})], "America/New_York")).toEqual([
+		expect(
+			reviewDays([partial, trade({})], {
+				timeZone: "America/New_York",
+				dayEndsAt: 0,
+			}),
+		).toEqual([
 			{ day: "2026-12-14", netPnl: 80, tradeCount: 2 },
 			{ day: "2026-12-16", netPnl: -5.5, tradeCount: 1 },
 		]);

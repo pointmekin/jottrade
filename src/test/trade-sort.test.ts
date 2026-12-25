@@ -11,6 +11,7 @@ import {
 	sortedTradeFilterSchema,
 	TradeSortField,
 } from "@/lib/trade-sort";
+import { UTC_DAY } from "@/lib/trading-day";
 
 vi.mock("@/db", () => ({ db: {} }));
 
@@ -63,7 +64,9 @@ describe("sort in the journal URL", () => {
 		expect(search.dir).toBeUndefined();
 
 		const sorted = journalSearchSchema.parse({ sort: "netPnl", dir: "asc" });
-		expect(toTradeQuery(sorted, { from: null, to: null })).toMatchObject({
+		expect(
+			toTradeQuery(sorted, { from: null, to: null }, UTC_DAY),
+		).toMatchObject({
 			sort: TradeSortField.NetPnl,
 			dir: SortDirection.Asc,
 		});

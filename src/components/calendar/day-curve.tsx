@@ -1,6 +1,7 @@
 import { useCurrency } from "@/hooks/use-currency";
 import { type CalendarDay, dayCurve } from "@/lib/calendar-days";
-import { hourLabel } from "@/lib/date";
+import { hourLabel, wallClock } from "@/lib/date";
+import { type DayClock, dayStartHour } from "@/lib/trading-day";
 import { formatResult } from "./calendar-money";
 
 const HEIGHT = 100;
@@ -9,20 +10,31 @@ const HOUR = 60;
 const DAY_MINUTES = 24 * HOUR;
 const AXIS_HOURS = [0, 12, 24];
 
-const minuteOf = (at: Date) => at.getHours() * HOUR + at.getMinutes();
+/** The minutes since the day began, on the clock of its zone. */
+function minuteInDay(at: Date, { timeZone, dayEndsAt }: DayClock) {
+	const [hour, minute] = wallClock(at, timeZone).time.split(":").map(Number);
+	return (
+		(hour * HOUR + minute - dayStartHour(dayEndsAt) * HOUR + DAY_MINUTES) %
+		DAY_MINUTES
+	);
+}
 
-const clock = (minute: number) =>
+const timeText = (minute: number) =>
 	`${hourLabel(Math.floor(minute / HOUR)).slice(0, 2)}:${String(minute % HOUR).padStart(2, "0")}`;
 
 /** The result through one day. It moves in steps, when a trade closes. Today it stops at now. */
 export function DayCurve({
 	day,
+	clock,
 	isToday,
 }: {
 	day: CalendarDay;
+	clock: DayClock;
 	isToday: boolean;
 }) {
 	const currency = useCurrency();
+	const { dayEndsAt } = clock;
+	const minuteOf = (at: Date) => minuteInDay(at, clock);
 	const points = dayCurve(day, minuteOf);
 	const last = points[points.length - 1];
 	if (!last) return null;
@@ -40,7 +52,7 @@ export function DayCurve({
 	const text = points
 		.map(
 			({ minute, total }) =>
-				`${clock(minute)} ${formatResult(total, currency)}`,
+				`${timeText((minute + dayEndsAt * HOUR) % DAY_MINUTES)} ${formatResult(total, currency)}`,
 		)
 		.join(", ");
 	return (
@@ -86,7 +98,9 @@ export function DayCurve({
 				className="flex justify-between text-[11px] leading-4 text-faint tabular-nums"
 			>
 				{AXIS_HOURS.map((hour) => (
-					<span key={hour}>{hourLabel(hour)}</span>
+					<span key={hour}>
+						{hourLabel(dayEndsAt ? (dayEndsAt + hour) % 24 : hour)}
+					</span>
 				))}
 			</div>
 		</div>

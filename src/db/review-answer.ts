@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { toDayKey } from "@/lib/date";
 import { ReviewKind, ReviewStatus } from "@/lib/review";
 import { reviewPeriod } from "@/lib/review-period";
+import { tradingDay } from "@/lib/trading-day";
 import { promiseOf } from "./review-promise";
 import { findReview, reviewAccount } from "./reviews";
 import { reviewPeriods } from "./schema";
@@ -26,7 +26,7 @@ export async function answerPromise(
 	const account = await reviewAccount(userId, portfolioId);
 	const { kind, start } = data.review ?? {
 		kind: ReviewKind.Daily,
-		start: toDayKey(new Date(), account.reviewTimezone),
+		start: tradingDay(new Date(), account.clock),
 	};
 	const existing = await findReview(userId, { portfolioId, kind, start });
 	const window =
@@ -54,7 +54,8 @@ export async function answerPromise(
 			kind,
 			periodStart: window.periodStart,
 			periodEndExclusive: window.periodEndExclusive,
-			timezoneSnapshot: account.reviewTimezone,
+			timezoneSnapshot: account.clock.timeZone,
+			dayEndsAtSnapshot: account.clock.dayEndsAt,
 			weekStartsOnSnapshot: account.reviewWeekStartsOn,
 			currencySnapshot: account.currency ?? "USD",
 			...answer,

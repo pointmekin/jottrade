@@ -13,6 +13,7 @@ import { TradeListNav } from "@/components/journal/trade-list-nav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
 import { pageTitle } from "@/lib/page-title";
 import { QueryKey } from "@/lib/query-keys";
@@ -33,6 +34,7 @@ function TradePage() {
 	const { tradeId } = useParams({ from: "/_authenticated/trades_/$tradeId" });
 	const search = useSearch({ from: "/_authenticated/trades_/$tradeId" });
 	const accounts = useAccounts();
+	const { timeZone } = useDayClock();
 	const [isMoreOpen, setIsMoreOpen] = useState<boolean | null>(null);
 	const id = Number(tradeId);
 	const isValidId = Number.isInteger(id) && id > 0;
@@ -64,7 +66,7 @@ function TradePage() {
 				back={{ to: "/trades", search: listSearch, label: "Back to Trades" }}
 				filters={
 					<div className="flex min-h-[30px] items-center justify-between gap-x-3 text-sm text-muted-foreground md:-ml-2">
-						<span>{data && tradeTimeText(data)}</span>
+						<span>{data && tradeTimeText(data, timeZone)}</span>
 						<TradeListNav
 							neighbours={neighbours}
 							onOpen={(nextId) =>

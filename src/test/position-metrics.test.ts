@@ -5,6 +5,7 @@ import { toRealizations } from "@/lib/position";
 import { buildRuleContext } from "@/lib/risk-rule-evaluation";
 import { DailyLossUnit } from "@/lib/risk-rules";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 import { closedTrade } from "./trade-fixtures";
 
 const MONDAY = "2026-09-07T10:00:00Z";
@@ -126,7 +127,7 @@ describe("groupTradesByDay with partial exits", () => {
 		const days = groupTradesByDay(
 			[{ ...base, ...closedPosition, status: TradeStatus.Closed }],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(Object.keys(days).sort()).toEqual(["2026-09-07", "2026-09-09"]);
@@ -143,7 +144,7 @@ describe("groupTradesByDay with partial exits", () => {
 		const days = groupTradesByDay(
 			[{ ...base, ...openPosition, status: TradeStatus.Open, netPnl: null }],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days["2026-09-04"]).toMatchObject({ netPnl: 0, tradeCount: 1 });
@@ -167,7 +168,7 @@ describe("groupTradesByDay with partial exits", () => {
 				},
 			],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days["2026-09-07"].trades).toHaveLength(1);
@@ -185,6 +186,7 @@ describe("daily loss with partial exits", () => {
 				dailyLoss: { unit: DailyLossUnit.Amount, value: "500" },
 			},
 			timezone: "UTC",
+			dayEndsAt: 0,
 			effectiveFrom: new Date("2026-01-01T00:00:00Z"),
 		},
 	];

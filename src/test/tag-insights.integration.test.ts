@@ -7,6 +7,7 @@ import {
 	toTradeQuery,
 } from "@/lib/journal-search";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -127,7 +128,7 @@ describe.skipIf(!verifyUrl)("tag insights on the seeded database", () => {
 			const search = journalSearchSchema.parse(
 				drillDownSearch(ChartGroup.Tag, group.key),
 			);
-			const query = toTradeQuery(search, toDateRange({}));
+			const query = toTradeQuery(search, toDateRange({}), UTC_DAY);
 			const { closedSummary } = await tradeList.getTrades({
 				data: { ...scope(), ...query },
 			});

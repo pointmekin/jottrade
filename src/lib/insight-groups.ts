@@ -1,9 +1,9 @@
 import { realizedAt, type TradeRecord } from "./analytics";
-import { zonedDayOfWeek } from "./date";
 import { groupBy } from "./group-by";
 import { type GroupSummary, summarizeGroup } from "./group-summary";
 import { SESSION_WINDOWS, sessionOf, type TradingSession } from "./insights";
 import type { TradeSide } from "./trade";
+import { type DayClock, tradingWeekday } from "./trading-day";
 
 /** `r` is the realized R, or null without an original risk in the account currency. */
 export type InsightTrade = TradeRecord & { id: number; r: number | null };
@@ -59,10 +59,10 @@ export type HeatCell = {
 /** Only the cells with trades. The session comes from the entry, the weekday from the close. */
 export function sessionWeekdayCells(
 	trades: InsightTrade[],
-	timeZone: string,
+	clock: DayClock,
 ): HeatCell[] {
 	const weekdays = groupBy(trades, (trade) =>
-		zonedDayOfWeek(realizedAt(trade), timeZone),
+		tradingWeekday(realizedAt(trade), clock),
 	);
 	return Array.from(weekdays).flatMap(([weekday, onDay]) =>
 		SESSION_WINDOWS.flatMap(({ session }) => {

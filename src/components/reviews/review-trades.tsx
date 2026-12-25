@@ -30,17 +30,17 @@ import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 
-/** "15:25", and "Dec 21, 15:25" when the trade opened on another day. */
+/** "15:25", and "Dec 21, 15:25" when the trade opened on another date. */
 function openedText(entryDate: string, { window }: Review) {
 	const date = new Date(entryDate);
 	const timeZone = window.timezoneSnapshot;
-	const isSameDay = toDayKey(date, timeZone) === window.periodStart;
+	const isOnDate = toDayKey(date, timeZone) === window.periodStart;
 	return new Intl.DateTimeFormat("en-US", {
 		timeZone,
 		hour: "2-digit",
 		minute: "2-digit",
 		hourCycle: "h23",
-		...(isSameDay ? {} : { month: "short", day: "numeric" }),
+		...(isOnDate ? {} : { month: "short", day: "numeric" }),
 	}).format(date);
 }
 

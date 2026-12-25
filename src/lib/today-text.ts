@@ -9,6 +9,7 @@ import {
 } from "./prop-limits";
 import { RuleOutcome, type RuleResult } from "./risk-rule-evaluation";
 import { formatRuleDay, formatRuleTime, plural } from "./risk-rule-format";
+import { dayEndText } from "./trading-day";
 
 export type TodayText = {
 	/** A limit that is reached, or a wait that is not over. */
@@ -133,13 +134,13 @@ export function todayDetail(
 	currency: string,
 	now: number,
 ): string[] {
-	const { closed, rules, overall, dayKey, timezone } = today;
+	const { closed, rules, overall, dayKey, timezone, dayEndsAt } = today;
 	const version = rules ? ` Rules v${rules.version}.` : "";
 	return [
 		`Closed today ${formatMoney(closed.result, currency, { signed: true })}, after fees.`,
 		...openPart(today, currency, now),
 		...(rules ? rulePart(rules) : []),
 		...(overall ? overallDetail(overall, currency) : []),
-		`${formatRuleDay(dayKey)}. The day ends at midnight, ${timezone}.${version}`,
+		`${formatRuleDay(dayKey)}. The day ends at ${dayEndText(dayEndsAt)}, ${timezone}.${version}`,
 	];
 }

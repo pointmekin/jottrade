@@ -6,7 +6,12 @@ import {
 import { useCallback } from "react";
 import { useReviewAutosave } from "@/hooks/use-review-autosave";
 import { QueryKey } from "@/lib/query-keys";
-import { type ReviewFields, ReviewKind, ReviewStatus } from "@/lib/review";
+import {
+	type ReviewFields,
+	ReviewKind,
+	ReviewStatus,
+	reviewClock,
+} from "@/lib/review";
 import {
 	type RevisionedFields,
 	reviewDraftKey,
@@ -150,6 +155,7 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 					fields: settled.fields,
 					expectedRevision: settled.revision,
 					complete: true,
+					day: reviewClock(review.window),
 				},
 			});
 		},

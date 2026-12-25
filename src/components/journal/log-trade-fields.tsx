@@ -23,6 +23,7 @@ import {
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { needsExternalRate } from "@/lib/trade-risk";
 import type { AccountRecord } from "@/server/portfolioActions";
+import { DeviceTimeHint } from "./device-time-hint";
 import { CaptureField, type CaptureForm } from "./trade-entry-fields";
 import { RiskInput } from "./trade-risk-fields";
 
@@ -88,13 +89,15 @@ function OpenedField({
 	const id = useId();
 	if (isDayShown)
 		return (
-			<CaptureField
-				form={form}
-				name="entryDate"
-				label="Opened"
-				type="datetime-local"
-				className="col-span-2"
-			/>
+			<div className="col-span-2 space-y-1.5">
+				<CaptureField
+					form={form}
+					name="entryDate"
+					label="Opened"
+					type="datetime-local"
+				/>
+				<DeviceTimeHint />
+			</div>
 		);
 	return (
 		<FormField
@@ -129,6 +132,7 @@ function OpenedField({
 						}
 					/>
 					<FormMessage />
+					<DeviceTimeHint />
 				</FormItem>
 			)}
 		/>

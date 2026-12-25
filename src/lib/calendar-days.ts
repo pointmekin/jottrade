@@ -1,5 +1,4 @@
 import { realizedAt } from "./analytics";
-import { toDayKey } from "./date";
 import { type ScopeSearch, scopeSearchSchema } from "./journal-search";
 import { PeriodPreset } from "./period";
 import type { Realization } from "./position";
@@ -7,6 +6,7 @@ import { ReviewKind } from "./review";
 import { reviewPeriod } from "./review-period";
 import type { RuleViolation } from "./risk-rule-compliance";
 import { type TradeSide, TradeStatus } from "./trade";
+import { type DayClock, tradingDay } from "./trading-day";
 
 export type CalendarTrade = {
 	id: number;
@@ -63,22 +63,22 @@ function placePosition(
 	days: Record<string, CalendarDay>,
 	{ entryDate, exitDate, realizations = [], ...trade }: CalendarTradeRow,
 	range: Range,
-	timeZone: string,
+	clock: DayClock,
 ) {
 	const isClosed = trade.status === TradeStatus.Closed;
 	if (!isClosed && inRange(entryDate, range))
-		place(days, toDayKey(entryDate, timeZone), {
+		place(days, tradingDay(entryDate, clock), {
 			...trade,
 			netPnl: null,
 			at: entryDate,
 			exits: [],
 		});
 	const closeKey =
-		isClosed && exitDate ? toDayKey(exitDate, timeZone) : undefined;
+		isClosed && exitDate ? tradingDay(exitDate, clock) : undefined;
 	const byDay = new Map<string, Realization[]>();
 	let isSplit = false;
 	for (const exit of realizations) {
-		const key = toDayKey(exit.at, timeZone);
+		const key = tradingDay(exit.at, clock);
 		if (key !== closeKey) isSplit = true;
 		if (inRange(exit.at, range))
 			byDay.set(key, [...(byDay.get(key) ?? []), exit]);
@@ -101,12 +101,12 @@ function placePosition(
 export function groupTradesByDay(
 	rows: CalendarTradeRow[],
 	range: Range,
-	timeZone: string,
+	clock: DayClock,
 ): Record<string, CalendarDay> {
 	const days: Record<string, CalendarDay> = {};
 	for (const row of rows) {
 		if (row.realizations) {
-			placePosition(days, row, range, timeZone);
+			placePosition(days, row, range, clock);
 			continue;
 		}
 		const { entryDate, exitDate, ...trade } = row;
@@ -114,7 +114,7 @@ export function groupTradesByDay(
 		const at = isClosed ? realizedAt({ entryDate, exitDate }) : entryDate;
 		if (!inRange(at, range)) continue;
 		const netPnl = isClosed ? trade.netPnl : null;
-		place(days, toDayKey(at, timeZone), {
+		place(days, tradingDay(at, clock), {
 			...trade,
 			netPnl,
 			at,
@@ -249,7 +249,7 @@ export function tintPercent(netPnl: number, largest: number) {
 
 export type CurvePoint = { minute: number; total: number };
 
-/** The result through one day: a step at each exit, by the clock of the time zone. */
+/** The result through one day: a step at each exit. */
 export function dayCurve(day: CalendarDay, minuteOf: (at: Date) => number) {
 	let total = 0;
 	return day.trades
@@ -280,10 +280,10 @@ export type RuleBreak = Pick<
 export type RuleBreaks = Record<string, RuleBreak[]>;
 
 /** Uses the day of the calendar, so a flag stands on the day of the trade or the exit that broke the rule. */
-export function ruleBreaksByDay(violations: RuleViolation[], timeZone: string) {
+export function ruleBreaksByDay(violations: RuleViolation[], clock: DayClock) {
 	const days: RuleBreaks = {};
 	for (const { at, kind, limit, actual, tradeId } of violations) {
-		const key = toDayKey(new Date(at), timeZone);
+		const key = tradingDay(new Date(at), clock);
 		days[key] = [...(days[key] ?? []), { kind, limit, actual, tradeId }];
 	}
 	return days;

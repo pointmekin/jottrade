@@ -15,13 +15,7 @@ import {
 	realizedAt,
 	summarizeTrades,
 } from "@/lib/analytics";
-import {
-	hourLabel,
-	toDayKey,
-	WEEKDAY_NAMES,
-	zonedDayOfWeek,
-	zonedHour,
-} from "@/lib/date";
+import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
 import {
 	countChecked,
 	countTagged,
@@ -41,6 +35,7 @@ import {
 } from "@/lib/risk-metrics";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
+import { tradingDay, tradingWeekday } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
@@ -67,14 +62,14 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 			history.trades,
 			history.cashFlows,
 			range,
-			data.timeZone,
+			data,
 		);
 		const now = new Date();
 		const windowEnd = range.to && range.to < now ? range.to : now;
 
 		const riskMetrics = {
 			closedTrades: closed.length,
-			sharpe: computeSharpe(equityCurve, toDayKey(windowEnd, data.timeZone)),
+			sharpe: computeSharpe(equityCurve, tradingDay(windowEnd, data)),
 			maxDrawdown: computeMaxDrawdown(equityCurve),
 			payoff: computePayoffRatio(closed),
 			avgHoldTimeHours: computeAvgHoldTime(closed),
@@ -102,7 +97,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 
 		const dayGroups = summarizeGroups(
 			closed,
-			(trade) => zonedDayOfWeek(realizedAt(trade), data.timeZone),
+			(trade) => tradingWeekday(realizedAt(trade), data),
 			pnlOf,
 		);
 		const byDayOfWeek = MONDAY_FIRST.map((day) => ({

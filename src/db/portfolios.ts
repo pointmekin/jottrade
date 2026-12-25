@@ -13,6 +13,7 @@ export async function requireOwnedPortfolio(
 			name: portfolios.name,
 			currency: portfolios.currency,
 			reviewTimezone: portfolios.reviewTimezone,
+			dayEndsAt: portfolios.dayEndsAt,
 			startingBalance: portfolios.startingBalance,
 			overallLossLimit: portfolios.overallLossLimit,
 			profitTarget: portfolios.profitTarget,

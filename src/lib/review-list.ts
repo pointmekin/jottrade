@@ -1,10 +1,13 @@
 import type { DailyResults } from "./calendar-days";
 import {
+	hasOtherDay,
 	type ReviewKind,
 	type ReviewResultSnapshot,
 	ReviewStatus,
+	type ReviewWindow,
 } from "./review";
 import { reviewPeriod } from "./review-period";
+import type { DayClock } from "./trading-day";
 
 export type ReviewRow = {
 	start: string;
@@ -20,7 +23,7 @@ type ListedReview = {
 	endExclusive: string;
 	status: ReviewStatus;
 	results: ReviewResultSnapshot | null;
-};
+} & Pick<ReviewWindow, "timezoneSnapshot" | "dayEndsAtSnapshot">;
 
 /** The newest first: each day or week with trades, and each that has a review. */
 export function reviewRows({
@@ -28,12 +31,15 @@ export function reviewRows({
 	reviews,
 	kind,
 	weekStartsOn,
+	clock,
 	today,
 }: {
 	days: DailyResults;
 	reviews: ListedReview[];
 	kind: ReviewKind;
 	weekStartsOn: number;
+	/** The day of the account, which the results of the days use. */
+	clock: DayClock;
 	today: string;
 }): ReviewRow[] {
 	const rows = new Map<string, ReviewRow>();
@@ -52,7 +58,8 @@ export function reviewRows({
 		});
 	}
 	const completed = new Set<string>();
-	for (const { start, endExclusive, status, results } of reviews) {
+	for (const review of reviews) {
+		const { start, endExclusive, status, results } = review;
 		const row = rows.get(start) ?? { start, netPnl: null, isDue: false };
 		const isComplete = status === ReviewStatus.Complete;
 		if (isComplete) completed.add(start);
@@ -60,7 +67,11 @@ export function reviewRows({
 			...row,
 			endExclusive,
 			// A finished review shows its frozen result, so its row shows the same one.
-			netPnl: isComplete ? closedResult(results) : row.netPnl,
+			// Opened again, it still counts its own day, and the days here are other ones.
+			netPnl:
+				isComplete || (results && hasOtherDay(review, clock))
+					? closedResult(results)
+					: row.netPnl,
 		});
 	}
 	return [...rows.values()]

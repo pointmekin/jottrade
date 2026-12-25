@@ -10,6 +10,9 @@ import {
 	candleRange,
 	type TradeCandles,
 } from "@/lib/trade-candles";
+import { deviceClock } from "@/lib/trading-day";
+
+const ZONE = deviceClock().timeZone;
 
 const MINUTE = CandleSize.OneMinute;
 const T0 = new Date(2026, 8, 1, 8, 0).getTime();
@@ -403,7 +406,7 @@ describe("what the candles cannot prove", () => {
 		const facts = factsOf(long, list, fills);
 		expect(facts.gaps).toEqual([{ from: at(2), to: at(60) }]);
 		expect(facts.kept).toEqual({ percent: 75, isExact: true });
-		const rows = candleRows(long, chartOf(list, fills), facts);
+		const rows = candleRows(long, chartOf(list, fills), facts, ZONE);
 		expect(rows.find((row) => row.label === "No prices")?.value).toBe(
 			"Sep 1, 08:02 to Sep 1, 09:00",
 		);
@@ -416,7 +419,7 @@ describe("what the candles cannot prove", () => {
 
 it("tells the same facts in words", () => {
 	const chart = chartOf(STEADY);
-	expect(candleRows(long, chart, candleFacts(long, chart))).toEqual([
+	expect(candleRows(long, chart, candleFacts(long, chart), ZONE)).toEqual([
 		{ label: "Source", value: "Exness, 1-minute candles, bid price" },
 		{ label: "Time shown", value: "Sep 1, 07:59 to Sep 1, 08:08" },
 		{ label: "Price in that time", value: "99 USD to 108 USD" },

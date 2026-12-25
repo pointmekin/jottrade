@@ -4,12 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
-import { nextDayKey, zonedDayBounds } from "@/lib/date";
+import { nextDayKey } from "@/lib/date";
 import { PeriodPreset } from "@/lib/period";
 import type { RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { formatRuleDay, RULE_LABEL } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
+import { accountClock, tradingDayBounds } from "@/lib/trading-day";
 
 const PAGE_SIZE = 20;
 
@@ -66,10 +67,10 @@ export function ViolationItem({
 						search={{
 							status: TradeStatus.Closed,
 							period: PeriodPreset.Custom,
-							...zonedDayBounds(
+							...tradingDayBounds(
 								violation.dayKey,
 								nextDayKey(violation.dayKey),
-								violation.timezone,
+								accountClock(violation),
 							),
 						}}
 						className={LINK_CLASS}
@@ -92,7 +93,7 @@ export function ViolationList({ violations }: { violations: RuleViolation[] }) {
 			<ul aria-label="Rule violations" className="space-y-2">
 				{violations.slice(0, shown).map((violation) => (
 					<ViolationItem
-						key={`${violation.kind}-${violation.dayKey}-${violation.tradeId}`}
+						key={`${violation.kind}-v${violation.version}-${violation.dayKey}-${violation.tradeId}`}
 						violation={violation}
 						currency={currency}
 					/>

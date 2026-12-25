@@ -23,6 +23,7 @@ async function loadRuleVersions(userId: string, portfolioId: number) {
 			version: riskRuleVersions.version,
 			rules: riskRuleVersions.rules,
 			timezone: riskRuleVersions.timezone,
+			dayEndsAt: riskRuleVersions.dayEndsAt,
 			effectiveFrom: riskRuleVersions.effectiveFrom,
 		})
 		.from(riskRuleVersions)

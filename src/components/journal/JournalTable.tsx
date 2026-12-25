@@ -13,6 +13,7 @@ import {
 	type TradeSort,
 	type TradeSortField,
 } from "@/lib/trade-sort";
+import type { DayClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { type TradeColumn, tradeColumns } from "./journal-columns";
 import {
@@ -117,7 +118,7 @@ export interface JournalTableProps {
 	trades: Trade[];
 	summary: GroupSummary;
 	currency: string;
-	timeZone: string;
+	clock: DayClock;
 	sort: TradeSort;
 	onSortChange: (field: TradeSortField) => void;
 	selection: TradeSelection;
@@ -131,7 +132,7 @@ export function JournalTable({
 	trades,
 	summary,
 	currency,
-	timeZone,
+	clock,
 	sort,
 	onSortChange,
 	selection,
@@ -155,7 +156,7 @@ export function JournalTable({
 				key={trade.id}
 				trade={trade}
 				columns={columns}
-				context={{ currency, sort }}
+				context={{ currency, sort, clock }}
 				selection={selection}
 				actions={actions}
 			/>
@@ -180,7 +181,7 @@ export function JournalTable({
 						</tr>
 					</thead>
 					{isDaySort(sort) ? (
-						groupTrades(trades, timeZone).map((group) => (
+						groupTrades(trades, clock).map((group) => (
 							<tbody key={group.key}>
 								<TradeGroupHeading
 									group={group}

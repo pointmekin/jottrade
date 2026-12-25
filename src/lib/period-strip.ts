@@ -1,13 +1,14 @@
 import type { DailyResults } from "./calendar-days";
-import { nextDayKey, toDayKey, zonedDayStart } from "./date";
+import { nextDayKey } from "./date";
 import {
 	PeriodPreset,
 	type PeriodSelection,
 	resolvePeriod,
 	STRIP_PRESET_DAYS,
 } from "./period";
+import { type DayClock, tradingDay, tradingDayStart } from "./trading-day";
 
-/** Civil days, `YYYY-MM-DD`. Both ends are in the range. */
+/** Trading days, `YYYY-MM-DD`. Both ends are in the range. */
 export type DayRange = { from: string; to: string };
 
 /** The days that the strip asks for. Without `from`, it starts at the first trade. */
@@ -55,11 +56,15 @@ const contains = (outer: StripRequest, inner: { from?: string; to: string }) =>
 export function selectedDays(
 	selection: PeriodSelection,
 	today: string,
-	timeZone: string,
+	clock: DayClock,
 ): StripRequest {
-	const { from, to } = resolvePeriod(selection, zonedDayStart(today, timeZone));
+	const { from, to } = resolvePeriod(
+		selection,
+		clock,
+		tradingDayStart(today, clock),
+	);
 	const dayOf = (date: Date) =>
-		earliest(latest(toDayKey(date, timeZone), FIRST_DAY), LAST_DAY);
+		earliest(latest(tradingDay(date, clock), FIRST_DAY), LAST_DAY);
 	const fromDay = from ? dayOf(from) : undefined;
 	if (to) return { from: fromDay, to: dayOf(to) };
 	return { from: fromDay, to: fromDay ? latest(fromDay, today) : today };
@@ -113,9 +118,9 @@ export const clampRange = (range: DayRange, limits: DayRange): DayRange => ({
 });
 
 /** Half-open instants for the server. */
-export const toInstants = ({ from, to }: StripRequest, timeZone: string) => ({
-	from: from && zonedDayStart(from, timeZone).toISOString(),
-	to: zonedDayStart(nextDayKey(to), timeZone).toISOString(),
+export const toInstants = ({ from, to }: StripRequest, clock: DayClock) => ({
+	from: from && tradingDayStart(from, clock).toISOString(),
+	to: tradingDayStart(nextDayKey(to), clock).toISOString(),
 });
 
 /** The day under a point, from 0 (left edge) to 1 (right edge). */
@@ -203,12 +208,12 @@ export function monthTicks(days: DayRange) {
 }
 
 /** A period with exact instants can cut a day, so the count of whole days would differ from the page. */
-export function hasWholeDays(selection: PeriodSelection, timeZone: string) {
-	const { from, to } = resolvePeriod(selection);
-	if ([from, to].some((date) => date && !isInLimits(toDayKey(date, timeZone))))
+export function hasWholeDays(selection: PeriodSelection, clock: DayClock) {
+	const { from, to } = resolvePeriod(selection, clock);
+	if ([from, to].some((date) => date && !isInLimits(tradingDay(date, clock))))
 		return false;
 	const isDayStart = (date: Date) =>
-		zonedDayStart(toDayKey(date, timeZone), timeZone).getTime() ===
+		tradingDayStart(tradingDay(date, clock), clock).getTime() ===
 		date.getTime();
 	return (
 		(!from || isDayStart(from)) &&

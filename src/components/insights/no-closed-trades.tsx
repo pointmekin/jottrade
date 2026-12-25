@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { EmptyField } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { isTradeAttributeFiltered } from "@/lib/analysis-scope";
 import {
 	CLEARED_TRADE_FILTERS,
@@ -14,7 +15,7 @@ export function NoClosedTrades() {
 	const search = useSearch({ from: "/_authenticated/insights" });
 	const navigate = useNavigate();
 	const isFiltered = isTradeAttributeFiltered({
-		...toTradeQuery(search, { from: null, to: null }),
+		...toTradeQuery(search, { from: null, to: null }, useDayClock()),
 		portfolioId: 1,
 	});
 	const isAllTime = search.period === PeriodPreset.All;

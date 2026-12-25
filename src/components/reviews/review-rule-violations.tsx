@@ -22,7 +22,7 @@ function DayViolations({ compliance }: { compliance: RuleComplianceResult }) {
 				<ul className="space-y-2">
 					{violations.map((violation) => (
 						<ViolationItem
-							key={`${violation.kind}-${violation.dayKey}-${violation.tradeId}`}
+							key={`${violation.kind}-v${violation.version}-${violation.dayKey}-${violation.tradeId}`}
 							violation={violation}
 							currency={currency}
 						/>

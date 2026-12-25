@@ -141,6 +141,8 @@ export const portfolios = pgTable(
 		description: text("description"),
 		reviewTimezone: text("review_timezone"),
 		reviewWeekStartsOn: integer("review_week_starts_on").default(1).notNull(),
+		/** The hour from 0 to 23 at which a trading day ends, in `reviewTimezone`. */
+		dayEndsAt: integer("day_ends_at").default(0).notNull(),
 		kind: text("kind").default(AccountKind.Real).notNull(),
 		currency: text("currency").default(DEFAULT_CURRENCY),
 		// The limits of a prop challenge, in the account currency. The daily limit is a trading rule.
@@ -155,6 +157,7 @@ export const portfolios = pgTable(
 			"portfolios_review_week_start",
 			sql`${table.reviewWeekStartsOn} in (0, 1)`,
 		),
+		check("portfolios_day_ends_at", sql`${table.dayEndsAt} between 0 and 23`),
 		uniqueIndex("portfolios_user_default_unique")
 			.on(table.userId)
 			.where(sql`is_default`),

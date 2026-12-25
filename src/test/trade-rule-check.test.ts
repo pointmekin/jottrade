@@ -34,6 +34,7 @@ const context: RuleContext = {
 	version: {
 		version: 2,
 		timezone: "UTC",
+		dayEndsAt: 0,
 		rules: { v: 1, maxTradesPerDay: 3 },
 	},
 	dayKey: "2026-10-09",
@@ -76,6 +77,7 @@ describe("stored entry rule check", () => {
 			v: 1,
 			version: 2,
 			timezone: "UTC",
+			dayEndsAt: 0,
 			dayKey: "2026-10-09",
 			captureSource: RiskCaptureSource.Manual,
 		});

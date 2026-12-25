@@ -15,6 +15,7 @@ import { PeriodPreset } from "@/lib/period";
 import { PlanAdherence } from "@/lib/playbook-check";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 
 describe("journal search", () => {
 	it.each([0, -2, 1.5, "abc", undefined])("reads page %s as page 1", (page) => {
@@ -92,7 +93,9 @@ describe("journal search", () => {
 			status: TradeStatus.Closed,
 		});
 
-		expect(toTradeQuery(search, { from: null, to: null })).toMatchObject({
+		expect(
+			toTradeQuery(search, { from: null, to: null }, UTC_DAY),
+		).toMatchObject({
 			setupId: 4,
 			adherence: PlanAdherence.Broken,
 			status: TradeStatus.Closed,
@@ -163,7 +166,9 @@ describe("chart drill-down search", () => {
 			...drillDownSearch(ChartGroup.Symbol, "EURUSD"),
 		});
 
-		expect(toTradeQuery(search, { from: null, to: null })).toMatchObject({
+		expect(
+			toTradeQuery(search, { from: null, to: null }, UTC_DAY),
+		).toMatchObject({
 			side: "LONG",
 			symbol: "EURUSD",
 			symbolMatch: SymbolMatch.Exact,
@@ -173,20 +178,28 @@ describe("chart drill-down search", () => {
 			toTradeQuery(
 				journalSearchSchema.parse(drillDownSearch(ChartGroup.Strategy, "none")),
 				{ from: null, to: null },
+				UTC_DAY,
 			).setupId,
 		).toBe(NO_STRATEGY);
 	});
 
-	it("sends the weekday, the entry hour and the browser timezone", () => {
+	it("sends the weekday, the entry hour and the trading day", () => {
 		const search = journalSearchSchema.parse({
 			weekday: 0,
 			entryHour: 23,
 		});
 
-		expect(toTradeQuery(search, { from: null, to: null })).toMatchObject({
+		expect(
+			toTradeQuery(
+				search,
+				{ from: null, to: null },
+				{ timeZone: "Asia/Bangkok", dayEndsAt: 5 },
+			),
+		).toMatchObject({
 			weekday: 0,
 			entryHour: 23,
-			timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+			timeZone: "Asia/Bangkok",
+			dayEndsAt: 5,
 		});
 	});
 

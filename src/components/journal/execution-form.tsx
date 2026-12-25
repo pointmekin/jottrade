@@ -30,6 +30,7 @@ import {
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { addExecution, updateExecution } from "@/server/positionActions";
+import { DeviceTimeHint } from "./device-time-hint";
 
 type ExecutionValues = z.infer<typeof executionInputSchema>;
 
@@ -166,6 +167,7 @@ function ExecutionForm({
 				label="Time"
 				type="datetime-local"
 			/>
+			<DeviceTimeHint />
 			<div className="grid grid-cols-2 gap-3">
 				<FillField form={form} name="quantity" label={`Quantity (${unit})`} />
 				<FillField form={form} name="price" label="Price" />

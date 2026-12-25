@@ -1,10 +1,10 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, lte, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import { toDailyResults } from "@/lib/calendar-days";
-import { toDayKey, zonedDayStart } from "@/lib/date";
-import type { ReviewKind } from "@/lib/review";
+import { type ReviewKind, ReviewStatus } from "@/lib/review";
 import { reviewRows } from "@/lib/review-list";
 import { reviewPeriod } from "@/lib/review-period";
+import { tradingDay, tradingDayStart } from "@/lib/trading-day";
 import { loadCalendarDays } from "./calendar-days";
 import { reviewAccount } from "./reviews";
 import { reviewPeriods } from "./schema";
@@ -16,19 +16,27 @@ export async function loadReviewList(
 ) {
 	const { portfolioId, kind } = data;
 	const account = await reviewAccount(userId, portfolioId);
-	const { reviewTimezone: timeZone, reviewWeekStartsOn: weekStartsOn } =
-		account;
+	const { clock, reviewWeekStartsOn: weekStartsOn } = account;
+	const today = tradingDay(new Date(), clock);
 	// Whole weeks, so a week shows the same result here and in its review.
 	const from =
 		data.from && reviewPeriod(data.from, kind, weekStartsOn).periodStart;
 	const end = reviewPeriod(data.to, kind, weekStartsOn).periodEndExclusive;
+	/** After a change of the day, a draft can be for a day that did not start yet. It must stay in the list. */
+	const isEarlyDraft = and(
+		eq(reviewPeriods.status, ReviewStatus.Draft),
+		or(
+			ne(reviewPeriods.timezoneSnapshot, clock.timeZone),
+			ne(reviewPeriods.dayEndsAtSnapshot, clock.dayEndsAt),
+		),
+	);
 	const [days, reviews] = await Promise.all([
 		loadCalendarDays(
 			userId,
-			{ portfolioId, timeZone },
+			{ portfolioId, ...clock },
 			{
-				from: from ? zonedDayStart(from, timeZone) : new Date(0),
-				to: zonedDayStart(end, timeZone),
+				from: from ? tradingDayStart(from, clock) : new Date(0),
+				to: tradingDayStart(end, clock),
 			},
 		),
 		db
@@ -37,6 +45,8 @@ export async function loadReviewList(
 				endExclusive: reviewPeriods.periodEndExclusive,
 				status: reviewPeriods.status,
 				results: reviewPeriods.resultSnapshot,
+				timezoneSnapshot: reviewPeriods.timezoneSnapshot,
+				dayEndsAtSnapshot: reviewPeriods.dayEndsAtSnapshot,
 			})
 			.from(reviewPeriods)
 			.where(
@@ -45,7 +55,10 @@ export async function loadReviewList(
 					eq(reviewPeriods.portfolioId, portfolioId),
 					eq(reviewPeriods.kind, kind),
 					from ? gte(reviewPeriods.periodStart, from) : undefined,
-					lte(reviewPeriods.periodStart, data.to),
+					or(
+						lte(reviewPeriods.periodStart, data.to),
+						data.to >= today ? isEarlyDraft : undefined,
+					),
 				),
 			),
 	]);
@@ -54,6 +67,7 @@ export async function loadReviewList(
 		reviews,
 		kind,
 		weekStartsOn,
-		today: toDayKey(new Date(), timeZone),
+		clock,
+		today,
 	});
 }

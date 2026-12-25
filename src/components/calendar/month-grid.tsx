@@ -8,9 +8,9 @@ import {
 	totalOfDays,
 	tradesOfDays,
 } from "@/lib/calendar-days";
-import { toDayKey } from "@/lib/date";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { rangeLabel } from "@/lib/period-strip";
+import { tradingDay } from "@/lib/trading-day";
 import { formatResult, formatWholeResult } from "./calendar-money";
 import { MonthDay } from "./month-day";
 import { MonthFrame } from "./month-frame";
@@ -57,7 +57,7 @@ export function MonthGrid({
 	onSelect: (day: string) => void;
 }) {
 	const [focusedDay, setFocusedDay] = useState("");
-	const today = toDayKey(new Date(), month.timeZone);
+	const today = tradingDay(new Date(), month.clock);
 	const shown = month.weeks.flatMap(({ cells }) =>
 		cells.filter((day) => day !== null),
 	);

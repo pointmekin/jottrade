@@ -1,5 +1,6 @@
 import type { ExecutionFill } from "@/db/positions";
 import { useOpenPosition } from "@/hooks/use-broker";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { ExecutionKind } from "@/lib/position";
@@ -18,7 +19,7 @@ import {
 	PriceLevelKind,
 	priceLevels,
 } from "@/lib/trade-story";
-import { axisTimeText } from "@/lib/trade-time";
+import { axisTimeText, isSameDate } from "@/lib/trade-time";
 import { cn } from "@/lib/utils";
 import { PriceFrame } from "./price-frame";
 
@@ -85,14 +86,19 @@ function useKnownMoments(trade: Trade & { portfolioId: number }) {
 	};
 }
 
-function describe(levels: PriceLevel[], moments: Moment[], trade: Trade) {
+function describe(
+	levels: PriceLevel[],
+	moments: Moment[],
+	trade: Trade,
+	timeZone: string,
+) {
 	const prices = levels.map(
 		(level) =>
 			`${levelName(level, moments)} ${formatInstrumentPrice(level.text, trade.symbol)}`,
 	);
 	const times = moments.map(
 		(moment) =>
-			`${momentName(moment).toLowerCase()} on ${axisTimeText(moment.at, false)}`,
+			`${momentName(moment).toLowerCase()} on ${axisTimeText(moment.at, false, timeZone)}`,
 	);
 	return [prices.join("; "), times.join("; ")].filter(Boolean).join(". ");
 }
@@ -108,6 +114,7 @@ export function TradePriceLine({
 	trade: Trade & { portfolioId: number };
 	size?: ChartSize;
 }) {
+	const { timeZone } = useDayClock(trade.portfolioId);
 	const { moments, now } = useKnownMoments(trade);
 	const levels = priceLevels(trade, now);
 	if (!hasPriceLine(trade, now)) return null;
@@ -125,14 +132,13 @@ export function TradePriceLine({
 		last === first
 			? START
 			: START + ((at.getTime() - first) / (last - first)) * (END - START);
-	const isOneDay =
-		new Date(first).toDateString() === new Date(last).toDateString();
+	const isOneDay = isSameDate(new Date(first), new Date(last), timeZone);
 	const axis = [...new Set([moments[0], moments.at(-1)])].filter(
 		(moment) => moment !== undefined,
 	);
 
 	return (
-		<div role="img" aria-label={describe(levels, moments, trade)}>
+		<div role="img" aria-label={describe(levels, moments, trade, timeZone)}>
 			<PriceFrame
 				trade={trade}
 				size={size}
@@ -156,7 +162,7 @@ export function TradePriceLine({
 							)}
 							style={{ left: `${index ? xOf(moment.at) : START - 2}%` }}
 						>
-							{axisTimeText(moment.at, isOneDay)}
+							{axisTimeText(moment.at, isOneDay, timeZone)}
 						</span>
 					))}
 				</div>

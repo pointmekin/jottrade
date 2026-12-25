@@ -81,7 +81,7 @@ describe("summarizeTrades", () => {
 			[closedTrade("2025-01-03T15:00:00Z", "2025-01-03T16:30:00Z", 100)],
 			[],
 			undefined,
-			"Asia/Bangkok",
+			{ timeZone: "Asia/Bangkok", dayEndsAt: 0 },
 		);
 		expect(equityCurve).toEqual([
 			{ date: "2025-01-02", balance: 0, performance: 0 },

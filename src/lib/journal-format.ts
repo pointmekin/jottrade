@@ -1,13 +1,18 @@
-import { format } from "date-fns";
+import { wallClock } from "./date";
 import { UNAVAILABLE } from "./metric";
+import { deviceClock } from "./trading-day";
 
 export const toNumber = (value: string | null | undefined) =>
 	value ? Number(value) : null;
 
-export function formatEntryDate(value: Date | string | null | undefined) {
+/** "Dec 24, 01:00" on the clock of the zone. Without a zone, on the clock of this device. */
+export function formatEntryDate(
+	value: Date | string | null | undefined,
+	timeZone = deviceClock().timeZone,
+) {
 	if (!value) return UNAVAILABLE;
 	const date = new Date(value);
-	return Number.isNaN(date.getTime())
-		? "Invalid date"
-		: format(date, "MMM dd, HH:mm");
+	if (Number.isNaN(date.getTime())) return "Invalid date";
+	const { month, day, time } = wallClock(date, timeZone);
+	return `${month} ${day.padStart(2, "0")}, ${time}`;
 }

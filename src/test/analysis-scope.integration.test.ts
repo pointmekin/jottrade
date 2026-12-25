@@ -11,6 +11,7 @@ import {
 } from "@/lib/journal-search";
 import { TradeConfidence, TradeSide, TradeStatus } from "@/lib/trade";
 import { TagMatch } from "@/lib/trade-tag";
+import { UTC_DAY } from "@/lib/trading-day";
 import { getCalendarData } from "@/server/calendarActions";
 import { getAdvancedAnalytics } from "@/server/getAdvancedAnalytics";
 import { getAnalytics } from "@/server/getAnalytics";
@@ -414,7 +415,7 @@ describe.skipIf(!url)("one analysis scope on migrated PostgreSQL", () => {
 			const search = journalSearchSchema.parse(
 				drillDownSearch(chart, group.key),
 			);
-			const query = toTradeQuery(search, toDateRange(FEB));
+			const query = toTradeQuery(search, toDateRange(FEB), UTC_DAY);
 			const { closedSummary } = await getTrades({
 				data: { ...scope, ...query },
 			});
@@ -460,7 +461,7 @@ describe.skipIf(!url)("one analysis scope on migrated PostgreSQL", () => {
 			const search = journalSearchSchema.parse(
 				drillDownSearch(chart, group.key),
 			);
-			const query = toTradeQuery(search, toDateRange(march));
+			const query = toTradeQuery(search, toDateRange(march), UTC_DAY);
 			const { closedSummary } = await getTrades({
 				data: { ...scope, ...query, timeZone },
 			});

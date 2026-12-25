@@ -14,6 +14,7 @@ export const QueryKey = {
 	ReviewQueue: "review-queue",
 	TradeReviewAnnotation: "trade-review-annotation",
 	ReviewPreferences: "review-preferences",
+	DayChangePreview: "day-change-preview",
 	AccountEntries: "cash-flows",
 	Trades: "trades",
 	TradeCounts: "trade-counts",
@@ -128,6 +129,15 @@ export const invalidateRiskRuleQueries = (queryClient: QueryClient) =>
 		QueryKey.RuleCompliance,
 		QueryKey.CalendarRuleBreaks,
 		QueryKey.RuleInsights,
+	]);
+
+/** Every number with a day in it, after the account changed when its day ends. */
+export const invalidateTradingDayQueries = (queryClient: QueryClient) =>
+	invalidate(queryClient, [
+		...TRADE_DEPENDENT_KEYS,
+		QueryKey.ReviewPreferences,
+		QueryKey.DayChangePreview,
+		QueryKey.RiskRules,
 	]);
 
 export const invalidateImportQueries = (queryClient: QueryClient) =>

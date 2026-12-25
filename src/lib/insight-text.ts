@@ -1,5 +1,6 @@
 import { FINDING_MIN_TRADES } from "./insights";
 import { UNAVAILABLE } from "./metric";
+import { type DayClock, tradingDay } from "./trading-day";
 
 /** A quiet button inside a table row. */
 export const ROW_ACTION_CLASS =
@@ -30,11 +31,13 @@ export const rCoverage = (text: string, withR: number, closedTrades: number) =>
 		? `${text}. ${withR} of ${closedTrades} closed trades have an R.`
 		: text;
 
-/** "Dec 24", with the year only when it is not this year. */
-export function dayText(value: Date) {
-	const date = new Date(value);
-	const isThisYear = date.getFullYear() === new Date().getFullYear();
-	return date.toLocaleDateString("en-US", {
+/** The trading day of an instant: "Dec 24", with the year only when it is not this year. */
+export function dayText(value: Date, clock: DayClock) {
+	const day = tradingDay(new Date(value), clock);
+	const isThisYear =
+		day.slice(0, 4) === tradingDay(new Date(), clock).slice(0, 4);
+	return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+		timeZone: "UTC",
 		month: "short",
 		day: "numeric",
 		year: isThisYear ? undefined : "numeric",

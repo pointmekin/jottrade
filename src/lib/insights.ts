@@ -1,9 +1,9 @@
 import { realizedAt, type TradeRecord } from "./analytics";
 import { roundCents } from "./currency";
-import { toDayKey } from "./date";
 import { groupBy } from "./group-by";
 import { type GroupSummary, summarizeGroup } from "./group-summary";
 import { TradeStatus } from "./trade";
+import { type DayClock, tradingDay } from "./trading-day";
 
 export const INSIGHT_FOOTER =
 	"Association in your journal. Not a cause and not a prediction.";
@@ -277,12 +277,12 @@ export function sequenceGroups(
 /** The place of each entry among all entries of its day in the account. */
 export function dayOrderGroups(
 	history: HistoryTrade[],
-	timeZone: string,
+	clock: DayClock,
 ): (id: number) => HabitGroup | undefined {
 	const groups = new Map<number, HabitGroup>();
 	const countOf = new Map<string, number>();
 	for (const trade of entriesInOrder(history)) {
-		const day = toDayKey(trade.entryDate, timeZone);
+		const day = tradingDay(trade.entryDate, clock);
 		const before = countOf.get(day) ?? 0;
 		countOf.set(day, before + 1);
 		groups.set(

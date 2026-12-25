@@ -13,6 +13,7 @@ import {
 import { suggestPromise } from "@/lib/review-suggestion";
 import type { RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const day = (netPnl: number | null) => ({ netPnl, trades: 1 });
 const results = (tradePnl: string, closedTradeCount = 1) =>
@@ -35,6 +36,7 @@ describe("the list of reviews", () => {
 			reviews,
 			kind,
 			weekStartsOn: 1,
+			clock: UTC_DAY,
 			today: "2026-12-23",
 		});
 

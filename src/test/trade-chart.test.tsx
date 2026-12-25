@@ -20,6 +20,12 @@ import {
 import { getTradeCandles } from "@/server/candleActions";
 import { saveTradeMistake } from "@/server/tradeReviewActions";
 
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({
+		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		dayEndsAt: 0,
+	}),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>

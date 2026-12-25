@@ -18,6 +18,7 @@ import { scopeSearchSchema } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const september = {
 	from: new Date("2026-09-01T00:00:00Z"),
@@ -39,14 +40,18 @@ function row(overrides: Partial<CalendarTradeRow>): CalendarTradeRow {
 
 describe("groupTradesByDay", () => {
 	it("puts a closed trade on its exit day with its P&L", () => {
-		const days = groupTradesByDay([row({})], september, "UTC");
+		const days = groupTradesByDay([row({})], september, UTC_DAY);
 
 		expect(Object.keys(days)).toEqual(["2026-09-11"]);
 		expect(days["2026-09-11"]).toMatchObject({ netPnl: 100, tradeCount: 1 });
 	});
 
 	it("puts a closed trade without an exit date on its entry day with its P&L", () => {
-		const days = groupTradesByDay([row({ exitDate: null })], september, "UTC");
+		const days = groupTradesByDay(
+			[row({ exitDate: null })],
+			september,
+			UTC_DAY,
+		);
 
 		expect(days["2026-09-10"]).toMatchObject({ netPnl: 100, tradeCount: 1 });
 		expect(days["2026-09-10"].trades[0].netPnl).toBe(100);
@@ -56,7 +61,7 @@ describe("groupTradesByDay", () => {
 		const days = groupTradesByDay(
 			[row({ status: TradeStatus.Open, exitDate: null, netPnl: null })],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days["2026-09-10"]).toMatchObject({ netPnl: 0, tradeCount: 1 });
@@ -67,7 +72,7 @@ describe("groupTradesByDay", () => {
 		const days = groupTradesByDay(
 			[row({ status: TradeStatus.Open, netPnl: 40 })],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days["2026-09-10"]).toMatchObject({ netPnl: 0, tradeCount: 1 });
@@ -84,7 +89,7 @@ describe("groupTradesByDay", () => {
 				}),
 			],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days).toEqual({});
@@ -94,7 +99,7 @@ describe("groupTradesByDay", () => {
 		const days = groupTradesByDay(
 			[row({ exitDate: new Date("2026-09-11T23:30:00Z") })],
 			september,
-			"Asia/Bangkok",
+			{ timeZone: "Asia/Bangkok", dayEndsAt: 0 },
 		);
 
 		expect(Object.keys(days)).toEqual(["2026-09-12"]);
@@ -104,7 +109,7 @@ describe("groupTradesByDay", () => {
 		const days = groupTradesByDay(
 			[row({}), row({ id: 2, netPnl: -30 })],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 
 		expect(days["2026-09-11"]).toMatchObject({ netPnl: 70, tradeCount: 2 });
@@ -128,7 +133,7 @@ const split = row({
 
 describe("the rows of a day", () => {
 	it("marks the partial exit and the last exit, and wins by the whole trade", () => {
-		const days = groupTradesByDay([split], september, "UTC");
+		const days = groupTradesByDay([split], september, UTC_DAY);
 
 		expect(days["2026-09-09"].trades[0]).toMatchObject({ isPartialExit: true });
 		expect(days["2026-09-10"].trades[0]).toMatchObject({
@@ -145,7 +150,7 @@ describe("the rows of a day", () => {
 		const days = groupTradesByDay(
 			[split],
 			{ from: new Date("2026-09-10T00:00:00Z"), to: september.to },
-			"UTC",
+			UTC_DAY,
 		);
 		expect(days["2026-09-10"].trades[0].isFinalExit).toBe(true);
 	});
@@ -159,7 +164,7 @@ describe("the rows of a day", () => {
 				{ at: new Date("2026-09-10T10:00:00Z"), amount: 20 },
 			],
 		});
-		const days = groupTradesByDay([sameDay], september, "UTC");
+		const days = groupTradesByDay([sameDay], september, UTC_DAY);
 
 		expect(hasSplitPosition(days)).toBe(false);
 		expect(days["2026-09-10"].netPnl).toBe(30);
@@ -172,7 +177,7 @@ describe("the rows of a day", () => {
 				split,
 			],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 		const minuteOf = (at: Date) => at.getUTCHours() * 60 + at.getUTCMinutes();
 
@@ -231,7 +236,7 @@ describe("the month", () => {
 				row({ id: 4, status: TradeStatus.Open, netPnl: null, exitDate: null }),
 			],
 			september,
-			"UTC",
+			UTC_DAY,
 		);
 		const totals = weeksOf(MONDAY, true).map((week) =>
 			totalOfDays(data, week.days),
@@ -245,7 +250,7 @@ describe("the month", () => {
 	});
 
 	it("opens on the last day with trades, else today, else the first day", () => {
-		const data = groupTradesByDay([row({})], september, "UTC");
+		const data = groupTradesByDay([row({})], september, UTC_DAY);
 
 		expect(defaultDay(data, septemberDays, "2026-09-20")).toBe("2026-09-11");
 		expect(defaultDay({}, septemberDays, "2026-09-20")).toBe("2026-09-20");
@@ -273,19 +278,25 @@ describe("ruleBreaksByDay", () => {
 			tradeId: null,
 			version: 1,
 			timezone: "UTC",
+			dayEndsAt: 0,
 			limit: 3,
 			actual: 4,
 			sourceTradeIds: [9],
 			imported: false,
 		};
-		expect(ruleBreaksByDay([violation], "UTC")).toEqual({
+		expect(ruleBreaksByDay([violation], UTC_DAY)).toEqual({
 			"2026-09-10": [
 				{ kind: "daily_trade_count", limit: 3, actual: 4, tradeId: null },
 			],
 		});
-		expect(Object.keys(ruleBreaksByDay([violation], "Asia/Bangkok"))).toEqual([
-			"2026-09-11",
-		]);
+		expect(
+			Object.keys(
+				ruleBreaksByDay([violation], {
+					timeZone: "Asia/Bangkok",
+					dayEndsAt: 0,
+				}),
+			),
+		).toEqual(["2026-09-11"]);
 	});
 });
 

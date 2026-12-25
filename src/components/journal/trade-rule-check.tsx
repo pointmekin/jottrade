@@ -11,6 +11,7 @@ import { formatRuleDay, RULE_LABEL } from "@/lib/risk-rule-format";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { lowerFirst, RULE_KEPT_TEXT, setOutcomes } from "@/lib/rule-check-text";
 import type { Trade } from "@/lib/trade";
+import { zoneText } from "@/lib/trading-day";
 import { getTradeRuleCheckNow } from "@/server/riskRuleActions";
 import { DisclosureLine } from "./disclosure-line";
 import { RuleOutcomeList } from "./rule-check-outcomes";
@@ -49,7 +50,7 @@ function StoredOutcomes({
 				timeZone={check.timezone}
 			/>
 			<p className="text-xs text-muted-foreground">
-				{`Rules v${check.version}, ${formatRuleDay(check.dayKey)}, ${check.timezone}`}
+				{`Rules v${check.version}, ${formatRuleDay(check.dayKey)}, ${zoneText(check.timezone, check.dayEndsAt)}`}
 			</p>
 		</>
 	);

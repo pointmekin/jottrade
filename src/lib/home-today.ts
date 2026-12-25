@@ -9,10 +9,12 @@ import type { ComplianceHistory } from "./risk-rule-compliance";
 import { buildRuleContext, versionInEffect } from "./risk-rule-evaluation";
 import type { RiskRules } from "./risk-rules";
 import { evaluateToday, type RuleToday } from "./rule-today";
+import { accountClock, type DayClock } from "./trading-day";
 
 export type HomeToday = {
 	dayKey: string;
 	timezone: string;
+	dayEndsAt: number;
 	/** The exits of today. `missingCount` trades closed today without a result. */
 	closed: { result: number; missingCount: number };
 	/** Every open trade at its last price. `pricedCount` of them have a result. */
@@ -45,19 +47,15 @@ function openResult(prices: OpenPositionPrice[]) {
 	};
 }
 
-/** Today for Home. It uses the day of the rules, or `timezone` for an account without rules. */
+/** Today for Home. It uses the day of the rules, or `clock` for an account without rules. */
 export function evaluateHomeToday(
 	history: ComplianceHistory,
 	prices: OpenPositionPrice[],
-	{
-		timezone,
-		now,
-		limits,
-	}: { timezone: string; now: Date; limits: PropLimits },
+	{ clock, now, limits }: { clock: DayClock; now: Date; limits: PropLimits },
 ): HomeToday {
 	const rules = evaluateToday(history, now);
-	const day = rules?.timezone ?? timezone;
-	// The day facts need a version for the timezone only, so an account without rules gets one that has none.
+	const day = rules ? accountClock(rules) : clock;
+	// The day facts need a version for the end of the day only, so an account without rules gets one that has none.
 	const context = buildRuleContext(
 		{
 			...history,
@@ -65,7 +63,8 @@ export function evaluateHomeToday(
 				{
 					version: 0,
 					rules: { v: 1 },
-					timezone: day,
+					timezone: day.timeZone,
+					dayEndsAt: day.dayEndsAt,
 					effectiveFrom: new Date(0),
 				},
 			],
@@ -74,7 +73,8 @@ export function evaluateHomeToday(
 	);
 	return {
 		dayKey: context.dayKey ?? "",
-		timezone: day,
+		timezone: day.timeZone,
+		dayEndsAt: day.dayEndsAt,
 		closed: {
 			result: context.realizedPnl,
 			missingCount: context.missingPnlCount,

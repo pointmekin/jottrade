@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ExecutionFill } from "@/db/positions";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatMoney } from "@/lib/currency";
 import { toDateTimeLocalValue } from "@/lib/date";
@@ -207,15 +208,16 @@ function FillRow({
 	step: PositionStep;
 	context: FillContext;
 }) {
+	const { timeZone } = useDayClock();
 	const fill = step.fill as ExecutionFill;
-	const label = `${KIND_LABEL[fill.kind]} at ${formatEntryDate(fill.executedAt)}`;
+	const label = `${KIND_LABEL[fill.kind]} at ${formatEntryDate(fill.executedAt, timeZone)}`;
 	return (
 		<li className="space-y-1.5" aria-label={label}>
 			<div className="flex items-center justify-between gap-2">
 				<p className="text-sm">
 					<span className="font-medium">{KIND_LABEL[fill.kind]}</span>{" "}
 					<span className="text-muted-foreground">
-						{formatEntryDate(fill.executedAt)}
+						{formatEntryDate(fill.executedAt, timeZone)}
 					</span>
 				</p>
 				{context.isEditable && fill.id && (

@@ -21,6 +21,12 @@ import {
 	getPositionExecutions,
 } from "@/server/positionActions";
 
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({
+		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		dayEndsAt: 0,
+	}),
+}));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
 vi.mock("@/components/ui/drawer", () => {

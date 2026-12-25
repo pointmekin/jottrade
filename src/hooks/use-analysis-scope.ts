@@ -1,26 +1,19 @@
 import { useMemo } from "react";
 import { useAccounts } from "@/hooks/use-accounts";
-import { type ScopeSearch, toTradeQuery } from "@/lib/journal-search";
-import { resolvePeriod } from "@/lib/period";
+import { useDayClock } from "@/hooks/use-day-clock";
+import { type ScopeSearch, toScopeQuery } from "@/lib/journal-search";
 
-/** The period resolves against the browser clock, so "this month" follows the user's timezone. */
+/** The period resolves in the browser against the trading day, so "this month" is the month of the trader. */
 export function useAnalysisScope(search: ScopeSearch) {
 	const { activeAccount } = useAccounts();
+	const clock = useDayClock();
 	const portfolioId = activeAccount?.id;
 	const scope = useMemo(
 		() => ({
-			...toTradeQuery(
-				search,
-				resolvePeriod({
-					preset: search.period,
-					from: search.dateFrom,
-					to: search.dateTo,
-				}),
-			),
+			...toScopeQuery(search, clock),
 			portfolioId: portfolioId as number,
-			timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 		}),
-		[search, portfolioId],
+		[search, portfolioId, clock],
 	);
 	return { scope, enabled: portfolioId !== undefined };
 }

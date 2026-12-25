@@ -10,6 +10,7 @@ import {
 	OTHER_PROMPTS,
 	type OtherPrompt,
 } from "@/lib/review-prompts";
+import { ReviewDayNotice } from "./review-day-notice";
 import { ReviewFinish } from "./review-finish";
 import { ReviewResultLine } from "./review-heading";
 import { NextPromise } from "./review-next-promise";
@@ -97,6 +98,7 @@ export function ReviewEditor({
 					isComplete={isComplete}
 					currency={currency}
 				/>
+				<ReviewDayNotice review={review} kind={kind} fields={fields} />
 				<div className="mt-6 space-y-7">
 					{promise?.text && (
 						<ReviewPromiseAnswer

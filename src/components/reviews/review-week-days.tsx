@@ -3,7 +3,7 @@ import type { Review } from "@/hooks/use-review-editor";
 import { formatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
-import { ReviewKind } from "@/lib/review";
+import { ReviewKind, reviewClock } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
 import { frozenTrades, reviewDays } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
@@ -22,7 +22,7 @@ export function ReviewWeekDays({
 	const trades = isComplete
 		? frozenTrades(review.tradeLinks)
 		: review.sources.trades;
-	const days = reviewDays(trades, review.window.timezoneSnapshot);
+	const days = reviewDays(trades, reviewClock(review.window));
 	return (
 		<section aria-label="Day by day">
 			<h3 className="text-sm text-muted-foreground">Day by day</h3>

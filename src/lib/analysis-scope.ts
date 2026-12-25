@@ -6,6 +6,7 @@ import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import { TAG_FILTER_LIMIT, TagMatch } from "./trade-tag";
+import { dayEndsAtSchema, MIDNIGHT } from "./trading-day";
 
 export const SymbolMatch = {
 	Contains: "contains",
@@ -18,9 +19,14 @@ const timeZoneSchema = z
 	.string()
 	.refine(isValidTimeZone, "Invalid IANA timezone");
 
+export const dayClockSchema = z.object({
+	timeZone: timeZoneSchema,
+	dayEndsAt: dayEndsAtSchema,
+});
+
 /**
- * The client resolves a period preset against its own clock, then sends
- * absolute bounds. That keeps "this month" aligned with the user's timezone.
+ * The client resolves a period preset, then sends absolute bounds with the day
+ * that it used. That keeps "this month" the same in the client and the server.
  */
 export const tradeFilterSchema = z.object({
 	portfolioId: z.number().int().positive(),
@@ -35,7 +41,7 @@ export const tradeFilterSchema = z.object({
 	mistake: z.array(z.string()).optional(),
 	tagIds: z.array(z.number().int().positive()).max(TAG_FILTER_LIMIT).optional(),
 	tagMatch: z.enum(TagMatch).optional(),
-	/** 0 is Sunday. Closed trades by exit, other trades by entry, in `timeZone`. */
+	/** 0 is Sunday. Closed trades by exit, other trades by entry, on its trading day. */
 	weekday: z.number().int().min(0).max(6).optional(),
 	entryHour: z.number().int().min(0).max(23).optional(),
 	/** By the entry, in fixed UTC windows. */
@@ -45,12 +51,15 @@ export const tradeFilterSchema = z.object({
 	dateFrom: z.iso.datetime().optional(),
 	dateTo: z.iso.datetime().optional(),
 	timeZone: timeZoneSchema.optional(),
+	dayEndsAt: dayEndsAtSchema.optional(),
 });
 
 export type TradeFilter = z.infer<typeof tradeFilterSchema>;
 
 export const analysisScopeSchema = tradeFilterSchema.extend({
 	timeZone: timeZoneSchema.default("UTC"),
+	/** A page that is older than the setting does not send it. */
+	dayEndsAt: dayEndsAtSchema.default(MIDNIGHT),
 });
 
 export type AnalysisScope = z.infer<typeof analysisScopeSchema>;

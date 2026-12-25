@@ -7,6 +7,7 @@ import { TradeRows } from "@/components/insights/trade-rows";
 import { MetricCard } from "@/components/metric-card";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
+import { useDayClock } from "@/hooks/use-day-clock";
 import type { TradeStats } from "@/lib/analytics";
 import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
@@ -107,6 +108,7 @@ function Extremes({
 export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 	const search = useSearch({ from: "/_authenticated/insights" });
 	const { summary, advanced } = useDashboardAnalytics(search);
+	const { timeZone } = useDayClock();
 	return (
 		<>
 			<InsightSection title="Risk and result">
@@ -138,7 +140,10 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 					empty="No losing trade here."
 				/>
 			</div>
-			<InsightSection title="By entry hour" detail="In your timezone">
+			<InsightSection
+				title="By entry hour"
+				detail={`Clock hours in ${timeZone}`}
+			>
 				<BarTable
 					label="Result by entry hour"
 					groupHead="Entry hour"

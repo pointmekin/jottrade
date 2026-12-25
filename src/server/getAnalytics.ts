@@ -14,5 +14,5 @@ export const getAnalytics = createServerFn({ method: "GET" })
 			loadAccountHistory(userId, data.portfolioId),
 			loadMatchingTrades(userId, data),
 		]);
-		return summarizeScope(history, matching, toDateRange(data), data.timeZone);
+		return summarizeScope(history, matching, toDateRange(data), data);
 	});

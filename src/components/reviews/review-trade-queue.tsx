@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useReviewQueue } from "@/hooks/use-review-queue";
-import { toDayKey } from "@/lib/date";
 import { REVIEW_QUEUE_PAGE_SIZE } from "@/lib/review";
+import { accountClock, tradingDay } from "@/lib/trading-day";
 import { useReviewPreferences } from "./review-preferences";
 import { QueueRowsSkeleton } from "./reviews-skeleton";
 export function ReviewTradeQueue() {
@@ -15,6 +15,10 @@ export function ReviewTradeQueue() {
 	const [openTrades, setOpenTrades] = useState(false);
 	const [page, setPage] = useState(1);
 	const query = useReviewQueue(openTrades, page);
+	const clock = accountClock({
+		timezone: preferences.data?.timezone ?? "UTC",
+		dayEndsAt: preferences.data?.dayEndsAt,
+	});
 	const total = query.data?.total;
 	return (
 		<section className="space-y-3" aria-label="Awaiting trade review">
@@ -60,10 +64,7 @@ export function ReviewTradeQueue() {
 										)}
 									</span>
 									<span className="flex shrink-0 items-center gap-1 text-muted-foreground">
-										{toDayKey(
-											trade.realizedAt,
-											preferences.data?.timezone ?? "UTC",
-										)}
+										{tradingDay(trade.realizedAt, clock)}
 										<ChevronRight className="size-4" />
 									</span>
 								</Link>

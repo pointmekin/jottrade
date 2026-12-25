@@ -24,6 +24,8 @@ import {
 	type TradeSort,
 	TradeSortField,
 } from "@/lib/trade-sort";
+import { clockOf } from "@/lib/trading-day";
+import { zonedHour, zonedWeekday } from "./trading-day-sql";
 
 /** The scope date of every screen: closed trades by exit, other trades by entry, as in `groupTradesByDay`. */
 export const tradeScopeDate = sql`case when ${trades.status} = ${TradeStatus.Closed} then coalesce(${trades.exitDate}, ${trades.entryDate}) else ${trades.entryDate} end`;
@@ -40,20 +42,6 @@ const hasRuleOutcome = (outcome: RuleOutcome) =>
 
 /** The worst outcome of the entry check. A check that could not read the rules stores a reason and is unknown. A trade with no check, or with no rule set, is not checked. */
 export const tradeRuleCheck = sql<RuleOutcome>`case when ${hasRuleOutcome(RuleOutcome.Violated)} then ${RuleOutcome.Violated} when ${hasRuleOutcome(RuleOutcome.Unknown)} or ${trades.ruleCheck}->>'reason' is not null then ${RuleOutcome.Unknown} when ${hasRuleOutcome(RuleOutcome.Pass)} then ${RuleOutcome.Pass} else ${RuleOutcome.NotSet} end`;
-
-/** The columns are UTC timestamps without a zone. */
-const zoned = (column: SQLWrapper, timeZone = "UTC") =>
-	sql`${column} at time zone 'UTC' at time zone ${timeZone}`;
-
-const zonedPart = (
-	part: "dow" | "hour",
-	column: SQLWrapper,
-	timeZone = "UTC",
-) => sql`extract(${sql.raw(part)} from ${zoned(column, timeZone)})`;
-
-/** The civil day of a timestamp, as in `toDayKey`. */
-export const zonedDay = (column: SQLWrapper, timeZone?: string) =>
-	sql<string>`to_char(${zoned(column, timeZone)}, 'YYYY-MM-DD')`;
 
 function setupCondition(setupId: TradeFilter["setupId"]) {
 	if (setupId === "none") return isNull(trades.setupId);
@@ -94,13 +82,10 @@ export function tradeConditions(userId: string, filter: TradeFilter) {
 		tagCondition(filter.tagIds, filter.tagMatch),
 		filter.weekday === undefined
 			? undefined
-			: eq(zonedPart("dow", tradeScopeDate, filter.timeZone), filter.weekday),
+			: eq(zonedWeekday(tradeScopeDate, clockOf(filter)), filter.weekday),
 		filter.entryHour === undefined
 			? undefined
-			: eq(
-					zonedPart("hour", trades.entryDate, filter.timeZone),
-					filter.entryHour,
-				),
+			: eq(zonedHour(trades.entryDate, clockOf(filter)), filter.entryHour),
 		sessionCondition(filter.session),
 		habitCondition(userId, filter),
 		filter.dateFrom

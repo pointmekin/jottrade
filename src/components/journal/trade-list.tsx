@@ -2,6 +2,7 @@ import { Navigate, useNavigate } from "@tanstack/react-router";
 import { GroupSuggestionsNotice } from "@/components/journal/group-positions-dialog";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { useReviewLink } from "@/hooks/use-review-link";
 import type { TradeListData, useTradeList } from "@/hooks/use-trade-list";
@@ -30,8 +31,6 @@ import {
 	NoMatches,
 	NoTradesYet,
 } from "./trade-list-states";
-
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface TradeListProps {
 	search: JournalSearch;
@@ -97,7 +96,8 @@ function LoadedList({
 }: TradeListProps & { data: TradeListData }) {
 	const navigate = useNavigate({ from: "/trades" });
 	const currency = useCurrency();
-	const review = useReviewLink(TIME_ZONE);
+	const clock = useDayClock();
+	const review = useReviewLink(clock);
 	const sort = tradeSortSchema.parse(search);
 	const pageIds = data.trades.map(({ id }) => id);
 	const setPage = (page: number) => navigate({ search: { ...search, page } });
@@ -124,7 +124,7 @@ function LoadedList({
 				trades={data.trades}
 				summary={data}
 				currency={currency}
-				timeZone={TIME_ZONE}
+				clock={clock}
 				sort={sort}
 				onSortChange={(field: TradeSortField) =>
 					navigate({

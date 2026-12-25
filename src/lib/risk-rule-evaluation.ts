@@ -6,7 +6,6 @@ import {
 	summarizeTrades,
 } from "./analytics";
 import { roundCents } from "./currency";
-import { toDayKey, zonedDayStart } from "./date";
 import { calculateManualPnl } from "./pnl-context";
 import type { Realization } from "./position";
 import type { RiskRules } from "./risk-rules";
@@ -20,6 +19,7 @@ import {
 	type RiskPlan,
 	RiskUnavailableReason,
 } from "./trade-risk-schema";
+import { accountClock, tradingDay, tradingDayStart } from "./trading-day";
 
 export const RiskRuleKind = {
 	TradeRiskAmount: "trade_risk_amount",
@@ -42,6 +42,7 @@ export type RuleVersion = {
 	version: number;
 	rules: RiskRules;
 	timezone: string;
+	dayEndsAt: number;
 	effectiveFrom: Date;
 };
 
@@ -102,6 +103,8 @@ export type RuleResult = z.infer<typeof ruleResultSchema>;
 const ruleCheckShape = {
 	version: z.number().int().positive().nullable(),
 	timezone: z.string().nullable(),
+	/** Missing in a check from before the setting: that day ended at midnight. */
+	dayEndsAt: z.number().optional(),
 	dayKey: z.string().nullable(),
 	outcomes: z.array(ruleResultSchema),
 };
@@ -175,14 +178,15 @@ export function buildRuleContext(
 		recentClosed: [],
 	};
 	if (!found) return context;
-	const { version: number, rules, timezone } = found;
-	const version = { version: number, rules, timezone };
-	const dayKey = toDayKey(entryDate, timezone);
+	const { version: number, rules, timezone, dayEndsAt } = found;
+	const version = { version: number, rules, timezone, dayEndsAt };
+	const clock = accountClock(found);
+	const dayKey = tradingDay(entryDate, clock);
 	const closedBefore = history.trades
 		.filter((trade) => isClosed(trade) && before(realizedAt(trade), entryDate))
 		.sort((a, b) => realizedAt(b).getTime() - realizedAt(a).getTime());
 	const isToday = (at: Date) =>
-		before(at, entryDate) && toDayKey(at, timezone) === dayKey;
+		before(at, entryDate) && tradingDay(at, clock) === dayKey;
 	const realizedToday = history.trades.flatMap((trade) =>
 		cashRealizations({ ...trade, netPnl: trade.netPnl ?? 0 }).filter((item) =>
 			isToday(item.at),
@@ -203,9 +207,9 @@ export function buildRuleContext(
 		),
 		missingPnlCount: missingToday.length,
 		enteredCount: history.trades.filter(
-			(trade) => toDayKey(trade.entryDate, timezone) === dayKey,
+			(trade) => tradingDay(trade.entryDate, clock) === dayKey,
 		).length,
-		dayStartBalance: dayStartBalance(history, zonedDayStart(dayKey, timezone)),
+		dayStartBalance: dayStartBalance(history, tradingDayStart(dayKey, clock)),
 		recentClosed: closedBefore
 			.slice(0, rules.cooldown?.afterLosses ?? 0)
 			.map((trade) => ({
@@ -336,7 +340,7 @@ export function dailyLoss(
 	let pnl = context.realizedPnl;
 	let missing = context.missingPnlCount;
 	const exitDay =
-		entry.exit && toDayKey(entry.exit.at, context.version.timezone);
+		entry.exit && tradingDay(entry.exit.at, accountClock(context.version));
 	if (entry.exit && exitDay === context.dayKey) {
 		if (entry.exit.netPnl === null) missing += 1;
 		else pnl += entry.exit.netPnl;
@@ -417,6 +421,7 @@ export function evaluateEntry(
 	return {
 		version: version.version,
 		timezone: version.timezone,
+		dayEndsAt: version.dayEndsAt,
 		dayKey: context.dayKey,
 		outcomes: [
 			tradeRiskAmount(rules, context, entry),

@@ -30,7 +30,7 @@ export function buildArchive<Trade extends WithTradeId>(
 		exportedAt: exportedAt.toISOString(),
 		conventions: {
 			timestamps:
-				"ISO 8601 in UTC (suffix Z). Review period dates are calendar days in the review timezone of each review.",
+				"ISO 8601 in UTC (suffix Z). A review period date is a trading day: it ends at the hour dayEndsAtSnapshot (0 is midnight) in the zone timezoneSnapshot of the review.",
 			decimals:
 				"Prices, amounts and P&L are decimal strings as stored. Do not parse them as floats.",
 			currency:

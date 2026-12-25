@@ -1,5 +1,6 @@
 import { and, type SQL, sql } from "drizzle-orm";
 import { trades } from "@/db/schema";
+import { zonedDay } from "@/db/trading-day-sql";
 import type { TradeFilter } from "@/lib/analysis-scope";
 import {
 	DAY_ORDER_GROUPS,
@@ -9,6 +10,7 @@ import {
 	WAIT_WINDOWS,
 } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
+import { clockOf } from "@/lib/trading-day";
 
 /** The columns are UTC timestamps, so the hour needs no timezone. */
 export function sessionCondition(session: TradingSession | undefined) {
@@ -36,7 +38,7 @@ export function habitCondition(
 function isInGroup(
 	userId: string,
 	habit: HabitGroup,
-	{ portfolioId, timeZone = "UTC" }: TradeFilter,
+	{ portfolioId, ...filter }: TradeFilter,
 ): SQL {
 	const account = sql`user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null`;
 	const entries = sql`select id, entry_date, lag(entry_date) over (order by entry_date, id) as previous_entry from trades where ${account} and status is distinct from ${TradeStatus.Pending}`;
@@ -48,7 +50,7 @@ function isInGroup(
 
 	const place = DAY_ORDER_GROUPS.indexOf(habit) + 1;
 	if (place > 0) {
-		const day = sql`(entry_date at time zone 'UTC' at time zone ${timeZone})::date`;
+		const day = zonedDay(sql`entry_date`, clockOf(filter));
 		const isPlace =
 			place === DAY_ORDER_GROUPS.length
 				? sql`place >= ${place}`

@@ -43,6 +43,7 @@ describe("review periods and results", () => {
 			const window = {
 				...reviewPeriod(day, ReviewKind.Daily, 1),
 				timezoneSnapshot: "America/New_York",
+				dayEndsAtSnapshot: 0,
 			};
 			const early = new Date(`${day}T06:30:00Z`);
 			const late = new Date(`${day}T23:30:00Z`);
@@ -69,6 +70,7 @@ describe("review periods and results", () => {
 			periodStart: "2026-10-02",
 			periodEndExclusive: "2026-10-03",
 			timezoneSnapshot: "Asia/Bangkok",
+			dayEndsAtSnapshot: 0,
 		};
 		expect(
 			tradeInReview(

@@ -55,6 +55,7 @@ const context: RuleContext = {
 	version: {
 		version: 3,
 		timezone: "America/New_York",
+		dayEndsAt: 0,
 		rules: {
 			v: 1,
 			maxTradeRiskAmount: "500",
@@ -239,6 +240,7 @@ describe("rule check preview", () => {
 				v: 1,
 				version: 3,
 				timezone: "America/New_York",
+				dayEndsAt: 0,
 				dayKey: "2026-10-09",
 				evaluatedAt: NOW.toISOString(),
 				captureSource: "MANUAL",

@@ -22,6 +22,7 @@ export async function loadRuleContext(
 			version: riskRuleVersions.version,
 			rules: riskRuleVersions.rules,
 			timezone: riskRuleVersions.timezone,
+			dayEndsAt: riskRuleVersions.dayEndsAt,
 			effectiveFrom: riskRuleVersions.effectiveFrom,
 		})
 		.from(riskRuleVersions)

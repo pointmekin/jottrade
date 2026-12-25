@@ -8,9 +8,11 @@ import {
 	tradeConditions,
 	tradeScopeDate,
 } from "@/db/trade-filter";
+import { zonedWeekday } from "@/db/trading-day-sql";
 import type { AnalysisScope } from "@/lib/analysis-scope";
 import { groupTradesByDay } from "@/lib/calendar-days";
 import { ExecutionKind } from "@/lib/position";
+import type { DayClock } from "@/lib/trading-day";
 
 /**
  * The calendar days of a half-open range. The calendar and the period strip share it.
@@ -68,7 +70,7 @@ export async function loadCalendarDays(
 			netPnl: row.netPnl === null ? null : Number(row.netPnl),
 		})),
 	);
-	return groupTradesByDay(withExits, range, scope.timeZone);
+	return groupTradesByDay(withExits, range, scope);
 }
 
 export async function hasAnyTrade(userId: string, portfolioId: number) {
@@ -92,13 +94,10 @@ const WEEKEND = [0, 6];
 export async function hasWeekendTrade(
 	userId: string,
 	portfolioId: number,
-	timeZone: string,
+	clock: DayClock,
 ) {
 	const isOnWeekend = (column: typeof tradeScopeDate) =>
-		inArray(
-			sql`extract(dow from ${column} at time zone 'UTC' at time zone ${timeZone})`,
-			WEEKEND,
-		);
+		inArray(zonedWeekday(column, clock), WEEKEND);
 	const weekendExit = db
 		.select({ id: tradeExecutions.id })
 		.from(tradeExecutions)

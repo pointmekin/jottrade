@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { useDailyResults } from "@/hooks/use-daily-results";
 import { journalSearchSchema } from "@/lib/journal-search";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const getDailyResults = vi.hoisted(() =>
 	vi.fn(async (_input: { data: unknown }) => ({ days: {}, hasTrades: true })),
@@ -24,7 +25,7 @@ it("reads the days again for a filter, not for a period, a page or an order", as
 	);
 	const { result, rerender } = renderHook(
 		(search: Record<string, unknown>) =>
-			useDailyResults(journalSearchSchema.parse(search), REQUEST, "UTC"),
+			useDailyResults(journalSearchSchema.parse(search), REQUEST, UTC_DAY),
 		{ wrapper, initialProps: {} },
 	);
 	await waitFor(() => expect(result.current.hasTrades).toBe(true));

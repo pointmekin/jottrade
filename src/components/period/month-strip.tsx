@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDailyResults } from "@/hooks/use-daily-results";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useStripDraft } from "@/hooks/use-strip-draft";
-import { toDayKey } from "@/lib/date";
 import type { ScopeSearch } from "@/lib/journal-search";
 import {
 	heldRequest,
@@ -12,6 +12,7 @@ import {
 	stripDays,
 	summarizeDays,
 } from "@/lib/period-strip";
+import { tradingDay } from "@/lib/trading-day";
 import { emptyStripText } from "./empty-strip-text";
 import { StripLayout, StripStatus } from "./strip-layout";
 import { StripTrack } from "./strip-track";
@@ -33,13 +34,13 @@ export function MonthStrip({
 	) => void;
 }) {
 	const [held, setHeld] = useState<StripRequest>();
-	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	const today = toDayKey(new Date(), timeZone);
+	const clock = useDayClock();
+	const today = tradingDay(new Date(), clock);
 	const chosen = monthRange(year, month, today);
 	const { from, to } = heldRequest(held, chosen, today);
 	// Whole months only: a month that starts before the strip would move it under the pointer.
 	const request = { from: from && `${from.slice(0, 7)}-01`, to };
-	const query = useDailyResults(search, request, timeZone);
+	const query = useDailyResults(search, request, clock);
 	const days = stripDays(request, query.results);
 	const draft = useStripDraft(chosen, (range, options) => {
 		setHeld(request);

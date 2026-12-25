@@ -1,13 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAccounts } from "@/hooks/use-accounts";
-import {
-	type ScopeSearch,
-	toSelection,
-	toTradeQuery,
-} from "@/lib/journal-search";
-import { resolvePeriod } from "@/lib/period";
+import { type ScopeSearch, toScopeQuery } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { NO_PLACE, TRADE_COUNTS_LIMIT } from "@/lib/trade-list";
+import { screenClock } from "@/lib/trading-day";
 import { getTradeCounts } from "@/server/getTrades";
 
 export type CountedScope = {
@@ -18,12 +14,15 @@ export type CountedScope = {
 
 /** The number of trades in each scope, in the same order. Undefined until it is known. */
 export function useTradeCounts(scopes: CountedScope[], isEnabled: boolean) {
-	const { activeAccount } = useAccounts();
+	const { accounts, activeAccount } = useAccounts();
 	const activeId = activeAccount?.id;
 	const filters = scopes
 		.slice(0, TRADE_COUNTS_LIMIT)
 		.map(({ search, portfolioId }) => {
-			const query = toTradeQuery(search, resolvePeriod(toSelection(search)));
+			const account = portfolioId
+				? accounts.find(({ id }) => id === portfolioId)
+				: activeAccount;
+			const query = toScopeQuery(search, screenClock(account));
 			return {
 				...query,
 				...NO_PLACE,

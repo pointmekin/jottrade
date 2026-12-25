@@ -1,9 +1,10 @@
 import { AccountEntryKind } from "./account-entry";
 import { roundCents } from "./currency";
-import { previousDayKey, toDayKey } from "./date";
+import { previousDayKey } from "./date";
 import { summarizeGroup } from "./group-summary";
 import type { Realization } from "./position";
 import { TradeStatus } from "./trade";
+import { type DayClock, tradingDay, UTC_DAY } from "./trading-day";
 
 /** A deposit is positive and a withdrawal is negative. */
 export type CashFlow = {
@@ -95,7 +96,7 @@ export function closedTradesInRange<T extends TradeRecord>(
 function bucketCashFlows(
 	cashFlows: CashFlow[],
 	range: DateRange,
-	timeZone: string,
+	clock: DayClock,
 ) {
 	const buckets = {
 		carried: 0,
@@ -111,7 +112,7 @@ function bucketCashFlows(
 			buckets.carried += amount;
 			continue;
 		}
-		const day = toDayKey(flow.occurredAt, timeZone);
+		const day = tradingDay(flow.occurredAt, clock);
 		if (flow.kind === AccountEntryKind.Adjustment) {
 			buckets.adjustments += amount;
 			addToDay(buckets.adjustmentsByDay, day, amount);
@@ -169,9 +170,9 @@ export function summarizeTrades(
 	records: TradeRecord[],
 	cashFlows: CashFlow[] = [],
 	range: DateRange = UNBOUNDED,
-	timeZone = "UTC",
+	clock: DayClock = UTC_DAY,
 ): { stats: TradeStats; equityCurve: EquityPoint[] } {
-	const flows = bucketCashFlows(cashFlows, range, timeZone);
+	const flows = bucketCashFlows(cashFlows, range, clock);
 	const inRange = closedTradesInRange(records, range);
 	const pnls = inRange.map((trade) => finite(trade.netPnl));
 	const realizations = records.flatMap(cashRealizations);
@@ -186,7 +187,7 @@ export function summarizeTrades(
 
 	const tradePnlByDay: DailyAmounts = new Map();
 	for (const item of cashInRange) {
-		addToDay(tradePnlByDay, toDayKey(item.at, timeZone), finite(item.amount));
+		addToDay(tradePnlByDay, tradingDay(item.at, clock), finite(item.amount));
 	}
 
 	const openingBalance = flows.carried + carriedPnl;
@@ -234,13 +235,13 @@ export function summarizeScope(
 	history: { trades: TradeRecord[]; cashFlows: CashFlow[] },
 	matching: TradeRecord[] | undefined,
 	range: DateRange = UNBOUNDED,
-	timeZone = "UTC",
+	clock: DayClock = UTC_DAY,
 ) {
 	const account = summarizeTrades(
 		history.trades,
 		history.cashFlows,
 		range,
-		timeZone,
+		clock,
 	);
 	if (!matching)
 		return {
@@ -253,7 +254,7 @@ export function summarizeScope(
 		matching,
 		[],
 		range,
-		timeZone,
+		clock,
 	);
 	const { openingBalance, netDeposits, totalBalance } = account.stats;
 	const excludedAdjustments = history.cashFlows.filter(

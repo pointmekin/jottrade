@@ -7,13 +7,7 @@ import {
 } from "@/db/closed-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
-import {
-	hourLabel,
-	toDayKey,
-	WEEKDAY_NAMES,
-	zonedDayOfWeek,
-	zonedHour,
-} from "@/lib/date";
+import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
 import { countWithMistake, habitGroups, habitsOf } from "@/lib/habits";
 import {
 	bestTrades,
@@ -43,6 +37,7 @@ import {
 import { NO_STRATEGY } from "@/lib/journal-search";
 import { computeAvgHoldTime } from "@/lib/risk-metrics";
 import { TRADE_SIDE_LABEL, type TradeSide } from "@/lib/trade";
+import { tradingDay, tradingWeekday } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 const EXTREMES = 5;
@@ -97,7 +92,7 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 			byWeekday: orderedGroups(
 				closed,
 				MONDAY_FIRST,
-				(trade) => String(zonedDayOfWeek(realizedAt(trade), timeZone)),
+				(trade) => String(tradingWeekday(realizedAt(trade), data)),
 				(key) => WEEKDAY_NAMES[Number(key)],
 			),
 			bySide: insightGroups(
@@ -110,7 +105,7 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 				(trade) => String(zonedHour(trade.entryDate, timeZone)),
 				(key) => hourLabel(Number(key)),
 			).sort((a, b) => Number(a.key) - Number(b.key)),
-			cells: sessionWeekdayCells(closed, timeZone),
+			cells: sessionWeekdayCells(closed, data),
 			spread: spreadOfR(closed),
 			streaks: longestStreaks(closed),
 			held: {
@@ -134,7 +129,6 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 			loadClosedScope(context.userId, data),
 			loadTradeChecks(context.userId, data.portfolioId),
 		]);
-		const { timeZone } = data;
 		const usesStrategies = closed.some((trade) => trade.setupId !== null);
 		const trades = closed.map((trade) => ({
 			...trade,
@@ -160,14 +154,14 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 			usualRisk: medianRisk(closed, currency),
 			habits: habitGroups(trades),
 			trades: trades.map((trade) => ({
-				day: toDayKey(realizedAt(trade), timeZone),
+				day: tradingDay(realizedAt(trade), data),
 				netPnl: trade.netPnl,
 				habits: trade.habits,
 			})),
 			sequence: groupsOf(SEQUENCE_GROUPS, sequenceGroups(history.trades)),
 			dayOrder: groupsOf(
 				DAY_ORDER_GROUPS,
-				dayOrderGroups(history.trades, timeZone),
+				dayOrderGroups(history.trades, data),
 			),
 			waits: groupsOf(
 				WAIT_WINDOWS.map(({ group }) => group),

@@ -13,6 +13,7 @@ const day = (periodStart: string, periodEndExclusive: string) => ({
 	periodStart,
 	periodEndExclusive,
 	timezoneSnapshot: "UTC",
+	dayEndsAtSnapshot: 0,
 });
 const MONDAY = day("2026-10-05", "2026-10-06");
 const WEDNESDAY = day("2026-10-07", "2026-10-08");

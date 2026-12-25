@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAccounts } from "@/hooks/use-accounts";
-import {
-	type JournalSearch,
-	toSelection,
-	toTradeQuery,
-} from "@/lib/journal-search";
-import { resolvePeriod } from "@/lib/period";
+import { useDayClock } from "@/hooks/use-day-clock";
+import { type JournalSearch, toScopeQuery } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
 import { NO_PLACE } from "@/lib/trade-list";
 import { getTrades } from "@/server/getTrades";
@@ -16,8 +12,9 @@ export type TradeListData = Awaited<ReturnType<typeof getTrades>>;
 export function useTradeList(search: JournalSearch) {
 	const accounts = useAccounts();
 	const { activeAccount } = accounts;
+	const clock = useDayClock();
 	const portfolioId = activeAccount?.id;
-	const query = toTradeQuery(search, resolvePeriod(toSelection(search)));
+	const query = toScopeQuery(search, clock);
 	const list = useQuery({
 		queryKey: [QueryKey.Trades, portfolioId, query],
 		queryFn: () =>

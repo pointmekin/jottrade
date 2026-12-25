@@ -18,7 +18,9 @@ vi.mock("@/server/tradeActions", () => ({
 	deleteTrade: vi.fn(),
 }));
 
-vi.mock("@/hooks/use-accounts", () => ({}));
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({ timeZone: "UTC", dayEndsAt: 0 }),
+}));
 
 const trade = {
 	id: 42,

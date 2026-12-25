@@ -17,12 +17,13 @@ import {
 	stripRequest,
 	summarizeDays,
 } from "@/lib/period-strip";
+import { deviceClock } from "@/lib/trading-day";
 
 const TODAY = "2026-12-24";
-const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const CLOCK = deviceClock();
 const SIX_MONTHS = { from: "2026-06-28", to: TODAY };
 const days = (preset: PeriodPreset, from?: string, to?: string) =>
-	selectedDays({ preset, from, to }, TODAY, ZONE);
+	selectedDays({ preset, from, to }, TODAY, CLOCK);
 
 describe("the chosen days", () => {
 	it.each([
@@ -56,10 +57,10 @@ describe("the chosen days", () => {
 
 	it("knows a period that cuts a day", () => {
 		const custom = (from: string, to: string) =>
-			hasWholeDays({ preset: PeriodPreset.Custom, from, to }, ZONE);
+			hasWholeDays({ preset: PeriodPreset.Custom, from, to }, CLOCK);
 		expect(custom("2026-02-01", "2026-02-03")).toBe(true);
 		expect(custom("2026-02-01T04:30:00.000Z", "2026-02-03")).toBe(false);
-		expect(hasWholeDays({ preset: PeriodPreset.All }, ZONE)).toBe(true);
+		expect(hasWholeDays({ preset: PeriodPreset.All }, CLOCK)).toBe(true);
 	});
 });
 

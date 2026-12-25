@@ -51,11 +51,16 @@ const VERSION_3 = {
 		cooldown: { afterLosses: 2, minutes: 30 },
 	},
 	timezone: NEW_YORK,
+	dayEndsAt: 0,
 	effectiveFrom: new Date("2026-10-09T18:05:00Z"),
 };
 
 function renderRules(state: object, suggestion?: RuleSuggestion) {
-	mocks.getRiskRules.mockResolvedValue({ reviewTimezone: NEW_YORK, ...state });
+	mocks.getRiskRules.mockResolvedValue({
+		reviewTimezone: NEW_YORK,
+		dayEndsAt: 0,
+		...state,
+	});
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
@@ -149,7 +154,7 @@ describe("RiskRulesSettings", () => {
 		renderRules({ current: VERSION_3, reviewTimezone: "UTC" });
 		expect(
 			await screen.findByText(
-				"Rules use America/New_York. Your review timezone is now UTC. Save the rules to use it.",
+				"Rules use days that end at midnight America/New_York. Your day now ends at midnight UTC. Save the rules to use it.",
 			),
 		).toBeTruthy();
 	});
