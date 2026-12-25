@@ -13,8 +13,13 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Find or ask" });
 const field = (page: Page) =>
 	panel(page).getByRole("combobox", { name: "Find or ask" });
 
+const PALETTE_CODE = "**/assets/command-palette-*.js";
+
 async function openPanel(page: Page, path: string) {
+	// An early shortcut counts, so a second one while the code loads would close the panel.
+	const code = page.waitForResponse(PALETTE_CODE);
 	await open(page, path);
+	await code;
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(async () => {
 		await page.keyboard.press("ControlOrMeta+k");
@@ -147,8 +152,6 @@ for (const width of [320, 375]) {
 		}
 	});
 }
-
-const PALETTE_CODE = "**/assets/command-palette-*.js";
 
 test("one shortcut before the code is here opens the panel when it is ready", async ({
 	page,

@@ -20,7 +20,7 @@ function findingText(row: BarRow, currency: string) {
 	return `${row.name}: ${plural(row.count, "trade")}${average}, result ${formatMoney(row.totalPnl, currency, { signed: true })}.`;
 }
 
-/** What to do about a costly habit: a rule when one can check it, else a line in the next review. */
+/** What to do about a habit whose trades lost money: a rule when one can check it, else a line in the next review. */
 export function HabitAction({
 	row,
 	rule,

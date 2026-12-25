@@ -12,8 +12,16 @@ describe("returnPath", () => {
 		"/trades/12?symbol=GBPUSD&page=2#fills",
 		"/settings/accounts?entries=funding",
 		"/trades?next=https://evil.test",
+		"/trades?symbol=%E0%B8%97&x=a%2Fb#a%2Fb",
+		"/trades/a%20b",
 	])("keeps %s", (path) => {
 		expect(returnPath(path)).toBe(path);
+	});
+
+	it("encodes Thai text in the search", () => {
+		expect(returnPath("/trades?notes=ทอง")).toBe(
+			"/trades?notes=%E0%B8%97%E0%B8%AD%E0%B8%87",
+		);
 	});
 
 	it.each([
@@ -27,6 +35,9 @@ describe("returnPath", () => {
 		"%2F%2Fevil.test",
 		"/%2Fevil.test",
 		"/%5Cevil.test",
+		"/%09/evil.test",
+		"/%0d%5Cevil.test",
+		"/.%2F%2Fevil.test",
 		"/trades/..//evil.test",
 		"javascript:alert(1)",
 		"trades",
@@ -43,6 +54,7 @@ describe("returnPath", () => {
 		"/sign-in?next=/trades",
 		"/two-factor",
 		"/%73ign-in",
+		"/%2e%2fsign-in",
 		"/SIGN-IN",
 		"/%",
 		"/api/auth/x",

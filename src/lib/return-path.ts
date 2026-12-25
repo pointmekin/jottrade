@@ -10,6 +10,14 @@ const APP = "https://app.invalid";
 const NOT_A_RETURN =
 	/^\/(?:$|(?:sign-in|sign-up|forgot-password|reset-password|two-factor|api)(?:\/|$))/i;
 
+/** The address as the browser reads it. Undefined for a place outside the app, or no page to return to. */
+function insideApp(value: string) {
+	if (!URL.canParse(value, APP)) return undefined;
+	const url = new URL(value, APP);
+	const isOutside = url.origin !== APP || url.pathname.startsWith("//");
+	return isOutside || NOT_A_RETURN.test(url.pathname) ? undefined : url;
+}
+
 /** The router opens an encoded address as the plain one. A broken encoding is no page. */
 function decoded(pathname: string) {
 	try {
@@ -22,16 +30,13 @@ function decoded(pathname: string) {
 /**
  * The page that a signed-out visitor asked for, when it is an address inside this app.
  * The browser reads "//host", "/\host" and "/<tab>/host" as another site, so the address is
- * read in the same way first, and the result is checked again.
+ * read in the same way first, and its decoded form is checked again.
  */
 export function returnPath(value: unknown): string | undefined {
 	if (typeof value !== "string" || !value.startsWith("/")) return undefined;
-	if (!URL.canParse(value, APP)) return undefined;
-	const { origin, pathname, search, hash } = new URL(value, APP);
-	if (origin !== APP || pathname.startsWith("//")) return undefined;
-	const plain = decoded(pathname);
-	if (/^\/[/\\]/.test(plain) || NOT_A_RETURN.test(plain)) return undefined;
-	const path = pathname + search + hash;
+	const url = insideApp(value);
+	if (!url || !insideApp(decoded(url.pathname))) return undefined;
+	const path = url.pathname + url.search + url.hash;
 	return path === SIGNED_IN_HOME ? undefined : path;
 }
 

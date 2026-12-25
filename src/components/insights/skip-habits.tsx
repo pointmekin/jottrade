@@ -44,7 +44,7 @@ function LineKey({
 	);
 }
 
-/** The result with and without the trades of one or more costly habits. */
+/** The result with and without the trades of one or more habits that lost money. */
 export function SkipHabits({ data }: { data: HabitInsights }) {
 	const currency = useCurrency();
 	const costly = data.habits.filter(isFinding);
