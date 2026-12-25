@@ -226,6 +226,18 @@ describe("mark as early exit", () => {
 		);
 	});
 
+	it("says when the mark was not saved", async () => {
+		vi.mocked(saveTradeMistake).mockRejectedValue(new Error("Try later."));
+		show();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Mark as early exit" }),
+		);
+		expect((await screen.findByRole("alert")).textContent).toBe(
+			"The mistake was not saved. Try later.",
+		);
+		expect(screen.queryByText(/Marked as early exit/)).toBeNull();
+	});
+
 	it("does not replace another mistake", async () => {
 		show({ mistake: "Revenge Trading" });
 		await screen.findByText(/after you left/);

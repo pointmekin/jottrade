@@ -36,21 +36,31 @@ const CAPTION_ROOM: Record<ChartSize, string> = {
 
 /** Offered when the price went on to the target. Only the trader sets it, and can take it back. */
 function EarlyExit({ trade }: { trade: Trade }) {
-	const { chosen, choose } = useTradeMistake(trade);
+	const { chosen, choose, error, isOffline } = useTradeMistake(trade);
 	const isMarked = mistakeLabel(chosen) === mistakeLabel(EARLY_EXIT);
 	// A trade has one mistake. The offer must not replace the one that the trader chose.
-	if (chosen && !isMarked) return null;
+	const isOffered = !chosen || isMarked;
+	const markedText = isOffline
+		? "Not saved yet. You are offline."
+		: "Marked as early exit.";
 	return (
 		<span className="inline-flex flex-wrap items-center gap-x-2">
-			{isMarked && "Marked as early exit."}
-			<Button
-				variant="link"
-				size="sm"
-				className="px-0 text-sm"
-				onClick={() => choose(isMarked ? "" : EARLY_EXIT)}
-			>
-				{isMarked ? "Undo" : "Mark as early exit"}
-			</Button>
+			{isMarked && markedText}
+			{isOffered && (
+				<Button
+					variant="link"
+					size="sm"
+					className="px-0 text-sm"
+					onClick={() => choose(isMarked ? "" : EARLY_EXIT)}
+				>
+					{isMarked ? "Undo" : "Mark as early exit"}
+				</Button>
+			)}
+			{error && (
+				<span role="alert" className="text-warning">
+					The mistake was not saved. {error.message}
+				</span>
+			)}
 		</span>
 	);
 }
