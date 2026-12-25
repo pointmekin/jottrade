@@ -140,6 +140,13 @@ describe.skipIf(!verifyUrl)("find trades on the seeded database", () => {
 		expect(list.total).toBe(9);
 	});
 
+	it("finds the gold symbols by the name gold", async () => {
+		expect((await find("gold")).symbols).toEqual([
+			{ symbol: "XAUUSDm", count: 9 },
+		]);
+		expect((await find("Gold london")).trades).toHaveLength(1);
+	});
+
 	it("matches notes in English and Thai, and the strategy", async () => {
 		expect((await find("LONDON")).trades).toHaveLength(1);
 		expect((await find("แท่งเทียน")).trades).toMatchObject([

@@ -85,8 +85,10 @@ export function AppSidebar() {
 
 	return (
 		<Sidebar collapsible="icon" className="group-data-[side=left]:border-r-0">
-			<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2">
-				{!isCollapsed && (
+			<div className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-2 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:pt-3.5">
+				{isCollapsed ? (
+					<BrandMark />
+				) : (
 					<p className="flex min-w-0 items-center gap-[7px] pl-2 text-base font-semibold text-sidebar-accent-foreground">
 						<BrandMark />
 						<span className="truncate">JotTrade</span>

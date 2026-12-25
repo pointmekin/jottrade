@@ -20,6 +20,12 @@ function BrokerAutoSync() {
 	return null;
 }
 
+function ToSignIn({ from }: { from?: string }) {
+	// The address changes to /sign-in while this is still on the page, so the first one counts.
+	const [next] = useState(() => returnPath(from));
+	return <Navigate to="/sign-in" search={{ next }} />;
+}
+
 function RouteComponent() {
 	const { data: session, isPending } = authClient.useSession();
 	// The server has no session, so the first client render must match it.
@@ -38,12 +44,7 @@ function RouteComponent() {
 	}
 
 	if (!session) {
-		return (
-			<Navigate
-				to="/sign-in"
-				search={{ next: hadSession ? undefined : returnPath(href) }}
-			/>
-		);
+		return <ToSignIn from={hadSession ? undefined : href} />;
 	}
 
 	return (

@@ -83,6 +83,27 @@ describe("AccountEntriesPanel", () => {
 		);
 	});
 
+	it("asks before it deletes an entry", async () => {
+		mocks.getCashFlows.mockResolvedValue([
+			entry(1, AccountEntryKind.Deposit, 500),
+		]);
+		mocks.deleteCashFlow.mockResolvedValue({ success: true });
+		renderPanel(AccountEntriesView.Funding, euro);
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Delete entry" }),
+		);
+		expect(
+			screen.getByRole("alertdialog", { name: "Delete this deposit?" }),
+		).toHaveProperty("textContent", expect.stringContaining("€500.00"));
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(mocks.deleteCashFlow).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByRole("button", { name: "Delete entry" }));
+		fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+		await waitFor(() => expect(mocks.deleteCashFlow).toHaveBeenCalledTimes(1));
+	});
+
 	it("uses the active account without an account, and does not call a failed load empty", async () => {
 		mocks.getCashFlows.mockRejectedValueOnce(new Error("offline"));
 		mocks.getCashFlows.mockResolvedValue([]);
