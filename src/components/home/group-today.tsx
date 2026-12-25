@@ -29,11 +29,8 @@ function Today({
 			<HoverDetail
 				detail={
 					<>
-						{accounts.map(({ name, today }) => (
-							<p
-								key={today.dayKey + name}
-								className="flex justify-between gap-3"
-							>
+						{accounts.map(({ id, name, today }) => (
+							<p key={id} className="flex justify-between gap-3">
 								<span className="min-w-0 break-words">{name}</span>
 								<span className="shrink-0">
 									{formatMoney(todayResult(today), currency, { signed: true })}
@@ -46,9 +43,9 @@ function Today({
 			>
 				<TodayFigure total={todayResult(total)} currency={currency} />
 			</HoverDetail>
-			{limits.map((line) => (
-				<p key={line} className="text-base break-words text-warning">
-					{line}
+			{limits.map(({ id, text }) => (
+				<p key={id} className="text-base break-words text-warning">
+					{text}
 				</p>
 			))}
 			<TodayNote
@@ -79,6 +76,7 @@ export function GroupTodayRow({ group }: { group: AccountGroup }) {
 				{(todays) => (
 					<Today
 						accounts={todays.map(({ portfolioId, today }) => ({
+							id: portfolioId,
 							name: names.get(portfolioId) ?? "",
 							today,
 						}))}

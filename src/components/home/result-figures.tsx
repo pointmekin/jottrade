@@ -69,7 +69,7 @@ function dropFigure(
 		);
 	if (isFiltered)
 		detail.push(
-			"It is the drop of the filtered trades. Insights has the one of the account.",
+			`It is the drop of the filtered trades. Insights has the one of ${isGroup ? "all counted accounts" : "the account"}.`,
 		);
 	const amount = isInR ? averageRText(-drop) : money(-drop);
 	return { label: "Deepest drop", value: drop === 0 ? "None" : amount, detail };

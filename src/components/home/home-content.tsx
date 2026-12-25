@@ -16,7 +16,8 @@ import { ScopeNotice } from "./scope-notice";
 import { TodayRow } from "./today-row";
 import { WorthALook } from "./worth-a-look";
 
-const COLUMNS = "grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_18.75rem]";
+const COLUMNS =
+	"grid grid-cols-[minmax(0,1fr)] gap-x-10 lg:grid-cols-[minmax(0,1fr)_18.75rem]";
 
 /** Home of an account with trades: today first, then the chosen days. */
 export function HomeContent({

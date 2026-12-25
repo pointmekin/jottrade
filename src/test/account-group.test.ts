@@ -8,6 +8,7 @@ import {
 	groupClock,
 	groupCurrencies,
 	groupWeekStart,
+	hasSeveralClocks,
 	leftOutText,
 } from "@/lib/account-group";
 import { toScopeQuery } from "@/lib/journal-search";
@@ -115,6 +116,17 @@ describe("the day of a group", () => {
 				new Date("2026-12-10T22:01:00Z"),
 			),
 		).toEqual({ timeZone: "America/New_York", dayEndsAt: 17 });
+	});
+
+	it("says that days differ only when they can", () => {
+		const bangkok = { reviewTimezone: "Asia/Bangkok", dayEndsAt: 5 };
+		// Midnight is the midnight of the device, whatever the zone of the account.
+		const midnight = { reviewTimezone: "UTC", dayEndsAt: 0 };
+		expect(hasSeveralClocks([bangkok, bangkok])).toBe(false);
+		expect(
+			hasSeveralClocks([midnight, { ...midnight, reviewTimezone: null }]),
+		).toBe(false);
+		expect(hasSeveralClocks([bangkok, midnight])).toBe(true);
 	});
 
 	it("starts the week as all accounts do, else on Monday", () => {

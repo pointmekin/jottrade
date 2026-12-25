@@ -20,6 +20,7 @@ const DEFAULT_PORT = 3101;
 const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
+	"src/test/all-accounts.integration.test.ts",
 	"src/test/trade-neighbours.integration.test.ts",
 	"src/test/trade-list.integration.test.ts",
 	"src/test/strategy-isolation.integration.test.ts",

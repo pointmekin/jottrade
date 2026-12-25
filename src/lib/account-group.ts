@@ -111,6 +111,17 @@ export function groupClock(
 	return clock;
 }
 
+/** Accounts with other hours or time zones, so one moment can be on two days. */
+export const hasSeveralClocks = (
+	accounts: Pick<GroupAccount, "reviewTimezone" | "dayEndsAt">[],
+) =>
+	new Set(
+		accounts.map((account) => {
+			const { timeZone, dayEndsAt } = screenClock(account);
+			return `${timeZone} ${dayEndsAt}`;
+		}),
+	).size > 1;
+
 const MONDAY = 1;
 
 /** The first day of the week when every account has the same one, else Monday. */

@@ -5,6 +5,7 @@ import { AccountKind } from "@/lib/account";
 import {
 	type AccountGroup,
 	countedText,
+	hasSeveralClocks,
 	LeftOutReason,
 	leftOutText,
 } from "@/lib/account-group";
@@ -82,6 +83,9 @@ export function CountedAccounts({
 				<span className="min-w-0 break-words">
 					Left out: {leftOutText(group.leftOut)}.
 				</span>
+			)}
+			{hasSeveralClocks(group.accounts) && (
+				<span>Days and times are those of each account.</span>
 			)}
 			<DemoSwitch group={group} />
 		</section>

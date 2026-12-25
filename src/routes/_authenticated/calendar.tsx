@@ -145,7 +145,7 @@ function MonthAndDay({
 	const isReady = !calendar.isLoading && !calendar.isError;
 
 	return (
-		<div className="grid gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<section aria-label="Month" className="min-w-0">
 				<MonthHeader
 					year={year}

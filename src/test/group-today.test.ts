@@ -40,12 +40,14 @@ describe("today of all accounts", () => {
 		const open = { count: 1, pricedCount: 1 };
 		const total = addTodays([
 			{
+				id: 1,
 				name: "A",
 				today: today(0.1, {
 					open: { ...open, result: 5, readAt: "2026-12-10T11:00:00Z" },
 				}),
 			},
 			{
+				id: 2,
 				name: "B",
 				today: today(0.2, {
 					open: { ...open, result: 1, readAt: "2026-12-10T10:00:00Z" },
@@ -64,17 +66,17 @@ describe("today of all accounts", () => {
 		expect(
 			limitLines(
 				[
-					{ name: "Far", today: today(0, rulesWith(100, 20)) },
-					{ name: "Near", today: today(0, rulesWith(100, 80)) },
-					{ name: "Reached", today: today(0, rulesWith(100, 120)) },
-					{ name: "Free", today: today(-500) },
+					{ id: 1, name: "Far", today: today(0, rulesWith(100, 20)) },
+					{ id: 2, name: "Near", today: today(0, rulesWith(100, 80)) },
+					{ id: 3, name: "Reached", today: today(0, rulesWith(100, 120)) },
+					{ id: 4, name: "Free", today: today(-500) },
 				],
 				"USD",
 				NOW,
 			),
 		).toEqual([
-			"Near: $20.00 left before its daily limit.",
-			"Reached: Daily loss limit reached.",
+			{ id: 2, text: "Near: $20.00 left before its daily limit." },
+			{ id: 3, text: "Reached: Daily loss limit reached." },
 		]);
 	});
 });
