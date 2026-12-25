@@ -173,3 +173,30 @@ A position is one trading idea with one or more fills (issue #17). The code is i
 - **Reviews.** A position with fills is in the daily or weekly review of each period that has one of its fills. The review P&L counts the exits in the period, with the same rounding rest as the cash view. The closed count, win rate and payoff count the position once, in the period of its final exit. A trade without fills keeps the day rule: closed trades by exit, other trades by entry.
 - **Grouped broker rows.** The user can group imported closed rows of one account, symbol and side into one position (`src/lib/position-grouping.ts`). Each row becomes one entry fill and one exit fill. The exit fill keeps the net P&L that the broker reported for the row, so the position net P&L is the sum of the broker net P&L; it is not calculated again from prices. The rows stay unchanged as legs and leave all statistics. Grouping does not change the account total or any day total. It lowers the trade count and changes win rate and payoff, because the rows count as one idea. The app suggests a group only for rows with the same open time and open price, and never groups without a click.
 - **Reconcile.** `scripts/reconcile-metrics.ts` checks that each position with fills has `execution_count` fill rows and that its exit P&L adds up to the stored net P&L to the cent (null while open). It prints "N of M positions with fills match their stored totals".
+
+## Candles around a trade
+
+The code is in `src/lib/candle-facts.ts` and `src/lib/trade-candles.ts` (issue #144). These facts only describe a trade. No total, review, export or rule reads them. A fact that the candles do not prove is not shown.
+
+- **Source.** The broker that made the trade, for the same instrument. JotTrade never fills a gap and never draws a price that the broker did not send.
+- **Price of a candle.**
+  - Exness has separate bid and ask candles. A long closes at the bid and a short closes at the ask, so JotTrade reads the bid for a long and the ask for a short. The exit, the stop and the target are on the same price as the candles. The entry is on the other price, so its dot can lie outside the candle by the spread.
+  - Binance has the last traded price.
+- **Candle size.** The smallest size that covers the trade with at most 48 candles, from 1 minute to 1 week. The chart starts 16 candles before the entry and ends 24 candles after the exit. A trade that is longer than 160 weeks has no candles.
+- **First and last candle.** The candle of the first entry and the candle of the last exit also hold prices from outside the trade.
+  - *Certain* prices: the exit fills, and the candles that lie completely between the first entry and the last exit.
+  - *Possible* prices: these and the first and the last candle.
+  - A fill time on the edge of a candle can have lost its seconds, so the candle that starts there counts as possible only.
+- **Best and worst price while in.** The highest and the lowest price for a long, and the opposite for a short. Each shows only when the certain and the possible value are equal. For an open trade the text says until when.
+- **Kept of the move** = (average exit − average entry) ÷ (best price − average entry), in the direction of the trade, rounded down. Only for a closed trade with a gain in price.
+  - The certain and the possible best price give two values. When they are equal, the sentence has one number. When they differ by 10 points or less, the sentence says "at least" with the lower one. Otherwise there is no sentence.
+  - It is not "planned R kept": it compares with the best price that the market gave, not with the target. Fees are not in it.
+  - With several entries there is no sentence when the best price came before the last entry, because the average entry did not exist at that time.
+- **Never in profit.** No possible price was better than the average entry. Only for a closed trade.
+- **Target after the exit.** The price reached the target line of the trade in a candle that started after the last exit. The sentence gives the time from the exit to the end of that candle, so it says "within". It does not show when:
+  - an exit or a certain price already reached the target;
+  - the price reached the stop or the moved stop first, or in the same candle, because the trade would have closed there;
+  - the target comes later than the 24 candles after the exit.
+- **Checks before any sentence.** Each fill must have a candle. Each exit must lie in its candle, or outside it by at most the height of the candle. Without this the broker and the journal do not agree, and there are no facts.
+- **Gaps.** A gap stays empty on the chart, and the text names the longest one. Binance futures never close, so a gap there is missing data and there are no facts. Exness instruments close at the weekend and have minutes without a price, so a gap there is normal. Exness does not document how it marks a gap.
+- **Open trade.** The last candle is not finished. The chart says until when its prices are, and reads them again after 1 to 15 minutes.

@@ -110,6 +110,13 @@ export const candlesSchema = z.object({
 	candles: z.array(z.object({ time, bid: candleSide, ask: candleSide })),
 });
 
+const price = z.number().positive();
+export const candleHistorySchema = z.object({
+	candles: z.array(
+		z.object({ time, open: price, high: price, low: price, close: price }),
+	),
+});
+
 export const errorSchema = z.object({
 	code: z.number().optional(),
 	error_message: z.string().optional(),

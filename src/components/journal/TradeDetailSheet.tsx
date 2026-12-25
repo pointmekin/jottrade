@@ -11,11 +11,11 @@ import { cn } from "@/lib/utils";
 import { GroupedPosition, GroupedRowNotice } from "./grouped-position";
 import { PositionTimeline } from "./position-timeline";
 import { SimilarTrades } from "./similar-trades";
+import { TradeChart } from "./trade-chart";
 import { TradeFacts } from "./trade-facts";
 import { TradeImages } from "./trade-images";
 import { TradeMistakes } from "./trade-mistakes";
 import { TradePlaybookCheck } from "./trade-playbook-check";
-import { TradePriceLine } from "./trade-price-line";
 import { TradeResult } from "./trade-result";
 import { TradeReviewAnnotation } from "./trade-review-annotation";
 import { TradeRiskDetails } from "./trade-risk-details";
@@ -49,7 +49,7 @@ export function TradeDetailContent({
 			<div className="min-w-0">
 				<GroupedRowNotice trade={trade} />
 				<TradeResult trade={trade} />
-				<TradePriceLine trade={trade} />
+				<TradeChart trade={trade} className="mt-6" />
 			</div>
 			<aside
 				aria-label="Your journal"

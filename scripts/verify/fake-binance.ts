@@ -2,6 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import Decimal from "decimal.js";
+import { candlesOf, type PricePath, pathThrough } from "./fake-candles";
 
 /** Test values only. They come from fixed texts, so no key is in the repository. */
 const fakeKey = (text: string) =>
@@ -55,6 +56,10 @@ export class FakeBinance {
 	wallet = new Map<string, Decimal>();
 	/** Set to answer every request with this error. */
 	failure?: { status: number; code: number };
+	/** Set to answer only the public candle requests with this error. */
+	candleFailure?: { status: number; code: number };
+	/** The last price of a symbol over time. */
+	paths: Record<string, PricePath> = {};
 	/** Symbols that Binance removed: it answers "Invalid symbol" for them. */
 	delisted = new Set<string>();
 	/** The mark price of a symbol, by default its entry price. Null leaves the price out of the answer. */
@@ -201,6 +206,45 @@ function inRange<T extends { time: number }>(
 		.slice(0, Number(query.get("limit")));
 }
 
+const INTERVAL_MINUTES: Record<string, number> = {
+	"1m": 1,
+	"3m": 3,
+	"5m": 5,
+	"15m": 15,
+	"30m": 30,
+	"1h": 60,
+	"2h": 120,
+	"4h": 240,
+	"1d": 1440,
+	"1w": 10_080,
+};
+
+/** Prices are public at Binance, so these requests have no key and no signature. */
+function publicCandles(account: FakeBinance, query: URLSearchParams) {
+	if (account.candleFailure)
+		throw new FakeError(
+			account.candleFailure.status,
+			account.candleFailure.code,
+		);
+	const path = account.paths[query.get("symbol") ?? ""];
+	const size = INTERVAL_MINUTES[query.get("interval") ?? ""] * 60_000;
+	if (!path || !size) throw new FakeError(400, -1121);
+	return candlesOf(
+		path,
+		size,
+		Number(query.get("startTime")),
+		Number(query.get("endTime")) + 1,
+	).map((one) => [
+		one.time,
+		String(one.open),
+		String(one.high),
+		String(one.low),
+		String(one.close),
+		"1.000",
+		one.time + size - 1,
+	]);
+}
+
 function answer(account: FakeBinance, { pathname, searchParams }: URL) {
 	const symbol = searchParams.get("symbol") ?? "";
 	switch (pathname) {
@@ -237,7 +281,7 @@ function answer(account: FakeBinance, { pathname, searchParams }: URL) {
 }
 
 /** A local Futures API. It reads `account` on each request, so a test can change it. */
-export async function startFakeBinance(account: FakeBinance) {
+export async function startFakeBinance(account: FakeBinance, port = 0) {
 	const server = createServer((request, response) => {
 		const send = (status: number, body: object) =>
 			response
@@ -246,6 +290,13 @@ export async function startFakeBinance(account: FakeBinance) {
 				.end(JSON.stringify(body).replace(/"tranId":"(\d+)"/g, '"tranId":$1'));
 		try {
 			const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+			if (
+				url.pathname === "/fapi/v1/klines" &&
+				!url.searchParams.has("signature")
+			) {
+				send(200, publicCandles(account, url.searchParams));
+				return;
+			}
 			checkSignature(request, url);
 			if (account.failure)
 				throw new FakeError(account.failure.status, account.failure.code);
@@ -257,11 +308,11 @@ export async function startFakeBinance(account: FakeBinance) {
 		}
 	});
 	await new Promise<void>((resolve) =>
-		server.listen(0, "127.0.0.1", () => resolve()),
+		server.listen(port, "127.0.0.1", () => resolve()),
 	);
-	const { port } = server.address() as AddressInfo;
+	const address = server.address() as AddressInfo;
 	return {
-		url: `http://127.0.0.1:${port}`,
+		url: `http://127.0.0.1:${address.port}`,
 		stop: () => {
 			server.closeAllConnections();
 			server.close();
@@ -285,5 +336,23 @@ export function sampleBinance(now = Date.now()) {
 	account.trade({ ...eth, at: ago(48), quantity: 1, price: 3020 });
 	account.trade({ ...eth, at: ago(5), quantity: 0.5, price: 3100 });
 	account.marks.set("ETHUSDT", "3150.5");
+	account.paths = {
+		BTCUSDT: pathThrough([
+			[ago(120), 98_500],
+			[ago(100), 100_000],
+			[ago(99), 102_000],
+			[ago(95), 101_200],
+			[ago(90), 103_000],
+			[ago(89), 105_000],
+			[ago(80), 104_000],
+		]),
+		ETHUSDT: pathThrough([
+			[ago(52), 3010],
+			[ago(50), 3000],
+			[ago(48), 3020],
+			[ago(5), 3100],
+			[ago(0), 3150.5],
+		]),
+	};
 	return account;
 }

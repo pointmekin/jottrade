@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { TradeChart } from "@/components/journal/trade-chart";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradeReviewAnnotation } from "@/components/journal/trade-review-annotation";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import type { Review } from "@/hooks/use-review-editor";
 import { formatMoney } from "@/lib/currency";
 import { toDayKey } from "@/lib/date";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
+import { ChartSize } from "@/lib/price-chart";
 import type { ReviewTradeSnapshot } from "@/lib/review";
 import {
 	changesSince,
@@ -20,6 +22,7 @@ import {
 	mistakeOf,
 	TRADE_SIDE_LABEL,
 	TRADE_STATUS_LABEL,
+	type Trade,
 	type TradeSide,
 	TradeStatus,
 } from "@/lib/trade";
@@ -51,11 +54,14 @@ function stateText(trade: ReviewTradeSnapshot) {
 
 function TradeInReview({
 	trade,
+	record,
 	review,
 	currency,
 	children,
 }: {
 	trade: ReviewTradeSnapshot;
+	/** The trade as the journal has it now. It can be gone after the review. */
+	record: (Trade & { portfolioId: number }) | undefined;
 	review: Review;
 	currency: string;
 	children: ReactNode;
@@ -65,8 +71,11 @@ function TradeInReview({
 	const facts = `${side}, ${openedText(trade.entryDate, review)}`;
 	const isPartial = result !== null && !closedInReview(trade);
 	return (
-		<li aria-label={`${trade.symbol} ${facts}`} className="space-y-2">
-			<div className="flex min-h-6 items-baseline justify-between gap-3">
+		<li
+			aria-label={`${trade.symbol} ${facts}`}
+			className="gap-x-6 gap-y-2 max-sm:space-y-2 sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr]"
+		>
+			<div className="flex min-h-6 items-baseline justify-between gap-3 sm:col-start-2">
 				<p className="min-w-0 break-words">
 					<Link
 						to="/trades/$tradeId"
@@ -90,7 +99,10 @@ function TradeInReview({
 					</span>
 				)}
 			</div>
-			{children}
+			<div className="sm:col-start-1 sm:row-span-2 sm:row-start-1">
+				{record && <TradeChart trade={record} size={ChartSize.Small} />}
+			</div>
+			<div className="min-w-0 space-y-2 sm:col-start-2">{children}</div>
 		</li>
 	);
 }
@@ -165,6 +177,7 @@ export function ReviewTrades({
 						<TradeInReview
 							key={trade.id}
 							trade={trade}
+							record={record}
 							review={review}
 							currency={currency}
 						>

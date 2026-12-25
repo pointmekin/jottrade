@@ -167,6 +167,11 @@ async function seedUser() {
 		currency: "USD",
 		readAt: new Date(),
 	});
+	await db.insert(schema.tradeCandles).values({
+		tradeId: trade.id,
+		connectionId: connection.id,
+		request: "fixture",
+	});
 	await db
 		.insert(schema.userOnboarding)
 		.values({ userId })
@@ -217,6 +222,7 @@ async function rowCounts({ userId, tradeId, reviewId, connectionId }: Fixture) {
 	await count("review_source_cash_flows", "review_id", reviewId);
 	await count("broker_deals", "connection_id", connectionId);
 	await count("broker_position_prices", "connection_id", connectionId);
+	await count("trade_candles", "trade_id", tradeId);
 	return counts;
 }
 

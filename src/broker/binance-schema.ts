@@ -69,3 +69,9 @@ export type BinanceFill = z.infer<typeof fillsSchema>[number];
 export const candlesSchema = z.array(
 	z.tuple([z.number(), decimal]).rest(z.unknown()),
 );
+
+const price = z.coerce.number().positive();
+/** The open time, then open, high, low and close. The rest is volume. */
+export const candleHistorySchema = z.array(
+	z.tuple([z.number(), price, price, price, price]).rest(z.unknown()),
+);

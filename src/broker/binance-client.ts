@@ -3,13 +3,14 @@ import type { z } from "zod";
 import {
 	accountSchema,
 	balancesSchema,
+	candleHistorySchema,
 	candlesSchema,
 	errorSchema,
 	fillsSchema,
 	incomeSchema,
 	positionsSchema,
 } from "./binance-schema";
-import { BrokerError, wait } from "./broker-error";
+import { BrokerError, BrokerErrorCause, wait } from "./broker-error";
 import type { BrokerKey } from "./credentials";
 import type { HistoryRange } from "./exness-client";
 
@@ -45,7 +46,8 @@ function toError(status: number, code: number | undefined): BrokerError {
 		);
 	if (status === 403)
 		return new BrokerError("Binance blocked the request from this server.");
-	if (status === 429 || status === 418) return new BrokerError(LIMITED);
+	if (status === 429 || status === 418)
+		return new BrokerError(LIMITED, false, BrokerErrorCause.RateLimit);
 	if (status >= 500) return new BrokerError(UNAVAILABLE);
 	const reason = code ?? `HTTP ${status}`;
 	return new BrokerError(`Binance refused the request (${reason}).`);
@@ -205,3 +207,51 @@ export function createBinanceClient(key: BrokerKey) {
 	};
 }
 export type BinanceClient = ReturnType<typeof createBinanceClient>;
+
+const CANDLE_TIMEOUT_MS = 5000;
+/** Candles stop well before the weight that makes a sync wait. */
+const CANDLE_WEIGHT = 1200;
+let candlesResumeAt = 0;
+
+/** Public prices of the futures market, oldest first. The request holds no key and nothing about the account. */
+export async function readBinanceCandles(
+	symbol: string,
+	interval: string,
+	range: HistoryRange,
+) {
+	if (Date.now() < candlesResumeAt)
+		throw new BrokerError(LIMITED, false, BrokerErrorCause.RateLimit);
+	const query = new URLSearchParams({
+		symbol,
+		interval,
+		startTime: String(range.from.getTime()),
+		endTime: String(range.to.getTime() - 1),
+		limit: String(PAGE_SIZE),
+	});
+	const response = await fetch(`${apiOrigin()}/fapi/v1/klines?${query}`, {
+		headers: { "User-Agent": "JotTrade/1.0" },
+		redirect: "error",
+		signal: AbortSignal.timeout(CANDLE_TIMEOUT_MS),
+	}).catch(() => {
+		throw new BrokerError(UNAVAILABLE);
+	});
+	const weight = Number(response.headers.get("x-mbx-used-weight-1m"));
+	const isLimited = response.status === 429 || response.status === 418;
+	if (isLimited || weight > CANDLE_WEIGHT)
+		candlesResumeAt = Date.now() + MINUTE_MS;
+	const body: unknown = await response.json().catch(() => null);
+	if (!response.ok) {
+		const code = errorSchema.safeParse(body).data?.code;
+		if (code === INVALID_SYMBOL)
+			throw new BrokerError(
+				`Binance does not know ${symbol}.`,
+				false,
+				BrokerErrorCause.NoData,
+			);
+		throw toError(response.status, code);
+	}
+	const parsed = candleHistorySchema.safeParse(body);
+	if (!parsed.success)
+		throw new BrokerError("Binance sent candles that JotTrade cannot read.");
+	return parsed.data;
+}

@@ -32,6 +32,9 @@ vi.mock("@/components/journal/trade-review-annotation", () => ({
 	),
 }));
 vi.mock("@/server/getTrades", () => ({ getTradeById: vi.fn() }));
+vi.mock("@/server/candleActions", () => ({
+	getTradeCandles: () => new Promise(() => {}),
+}));
 vi.mock("@/server/positionActions", () => ({}));
 vi.mock("@/server/strategyActions", () => ({ getStrategies: async () => [] }));
 vi.mock("@/server/tradeActions", () => ({}));

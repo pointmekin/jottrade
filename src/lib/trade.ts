@@ -48,13 +48,15 @@ export const TRADE_CONFIDENCE_LABEL: Record<TradeConfidence, string> = {
 export const confidenceLabel = (value: string) =>
 	TRADE_CONFIDENCE_LABEL[value as TradeConfidence] ?? value;
 
+export const EARLY_EXIT = "Early Exit";
+
 const MISTAKE_NAMES = [
 	["FOMO", "FOMO"],
 	["Chased", "Chased"],
 	["Revenge Trading", "Revenge trading"],
 	["Oversize Position", "Oversized"],
 	["Averaged down", "Averaged down"],
-	["Early Exit", "Early exit"],
+	[EARLY_EXIT, "Early exit"],
 	["Late Exit", "Late exit"],
 	["No Trading Plan", "No trading plan"],
 	["Moved Stop Loss", "Moved stop"],

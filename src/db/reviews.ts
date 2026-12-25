@@ -62,6 +62,7 @@ export async function reviewAccount(userId: string, portfolioId: number) {
 /** The fields of a trade that the review can change, with the revision they need. */
 const toRecord = (trade: typeof trades.$inferSelect) => ({
 	id: trade.id,
+	portfolioId: trade.portfolioId,
 	symbol: trade.symbol,
 	side: trade.side,
 	status: trade.status,
@@ -69,6 +70,12 @@ const toRecord = (trade: typeof trades.$inferSelect) => ({
 	exitDate: trade.exitDate,
 	entryPrice: trade.entryPrice,
 	exitPrice: trade.exitPrice,
+	initialStopPrice: trade.initialStopPrice,
+	managementStopPrice: trade.managementStopPrice,
+	initialTargetPrice: trade.initialTargetPrice,
+	targetPrice: trade.targetPrice,
+	executionCount: trade.executionCount,
+	brokerSource: trade.brokerSource,
 	quantity: trade.quantity,
 	netPnl: trade.netPnl,
 	returnPercent: trade.returnPercent,
