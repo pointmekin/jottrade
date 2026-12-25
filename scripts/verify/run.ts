@@ -52,6 +52,7 @@ const DATABASE_TESTS = [
 	"src/test/review-next-action.integration.test.ts",
 	"src/test/review-promise.integration.test.ts",
 	"src/test/account-balances.integration.test.ts",
+	"src/test/balance-at-entry.integration.test.ts",
 	"src/test/account-history.integration.test.ts",
 	"src/test/broker-sync.integration.test.ts",
 	"src/test/binance-sync.integration.test.ts",
