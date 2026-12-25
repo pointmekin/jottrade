@@ -154,7 +154,11 @@ function toAnswer({ chart }: Plan, stored: StoredCandles): CandleAnswer {
 	};
 }
 
-async function readFromBroker(plan: Plan, claimedAt: Date) {
+async function readFromBroker(
+	plan: Plan,
+	claimedAt: Date,
+	stored: StoredCandles | null,
+) {
 	const { connection, symbol, chart, request } = plan;
 	try {
 		const readAt = new Date();
@@ -175,6 +179,15 @@ async function readFromBroker(plan: Plan, claimedAt: Date) {
 				return [];
 			throw error;
 		});
+		if (!candles.length && stored?.candles.length) {
+			// The stored candles prove that this time has prices, so the empty answer is not final.
+			await saveCandles(request, claimedAt, {
+				candles: stored.candles,
+				readAt: stored.readAt,
+				expiresAt: new Date(readAt.getTime() + MAX_FRESH_MS),
+			});
+			return toAnswer(plan, stored);
+		}
 		await saveCandles(request, claimedAt, {
 			candles,
 			readAt,
@@ -224,7 +237,7 @@ export async function loadTradeCandles(
 	const claimedAt = await claimCandleRead(request);
 	if (!claimedAt) return orStored({ status: CandleStatus.Waiting });
 	return (
-		(await readFromBroker(plan, claimedAt)) ??
+		(await readFromBroker(plan, claimedAt, stored)) ??
 		orStored({ status: CandleStatus.Failed })
 	);
 }
