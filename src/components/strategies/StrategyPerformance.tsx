@@ -12,7 +12,7 @@ import { useStrategyPerformance } from "@/hooks/use-insights";
 import { formatMoney } from "@/lib/currency";
 import { averageRText, FEW_TRADES, isFew } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
-import { MetricVariant, UNAVAILABLE } from "@/lib/metric";
+import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import type { StrategyPerformanceResult } from "@/server/strategyActions";
 import { StrategyAdherence } from "./strategy-adherence";
@@ -29,13 +29,11 @@ function Figures({
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Closed trades"
 				value={all.count}
 				sub={isFew(all.count) ? `${record}. ${FEW_TRADES}` : record}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Win rate"
 				value={
 					all.winRate === null ? UNAVAILABLE : `${all.winRate.toFixed(1)}%`
@@ -49,7 +47,6 @@ function Figures({
 				}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Average trade"
 				value={money(all.avgPnl)}
 				sub={
@@ -57,7 +54,6 @@ function Figures({
 				}
 			/>
 			<MetricCard
-				variant={MetricVariant.Cell}
 				label="Result"
 				value={money(all.totalPnl)}
 				sub="Sum of closed trades"

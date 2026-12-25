@@ -1,11 +1,3 @@
-export const MetricVariant = {
-	Cell: "cell",
-	Card: "card",
-	Compact: "compact",
-} as const;
-
-export type MetricVariant = (typeof MetricVariant)[keyof typeof MetricVariant];
-
 export const MetricTone = {
 	Neutral: "neutral",
 	Positive: "positive",
