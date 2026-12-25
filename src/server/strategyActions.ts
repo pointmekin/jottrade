@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { loadTradeChecks } from "@/db/account-history";
+import { loadTradeChecks, withNotes } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedStrategyScope } from "@/db/closed-scope";
+import { loadStrategyChecks } from "@/db/playbook-checks";
 import { strategies } from "@/db/schema";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { summarizeAdherence } from "@/lib/group-summary";
@@ -41,9 +42,14 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 	.handler(async ({ data: { strategyId, ...scope }, context }) => {
 		const { userId } = context;
 		const resolved = await resolveAccounts(userId, scope);
-		const [closed, checks, [strategy]] = await Promise.all([
+		const [closed, checks, playbookChecks, [strategy]] = await Promise.all([
 			loadClosedStrategyScope(userId, scope, strategyId),
 			loadTradeChecks(userId, resolved),
+			loadStrategyChecks(
+				userId,
+				resolved.map(({ portfolioId }) => portfolioId),
+				strategyId,
+			),
 			db
 				.select({ criteria: strategies.criteria })
 				.from(strategies)
@@ -51,6 +57,7 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 					and(eq(strategies.id, strategyId), eq(strategies.userId, userId)),
 				),
 		]);
+		const latest = await withNotes(userId, latestTrades(closed, LATEST_TRADES));
 		return {
 			...summarizeAdherence(
 				closed.map(({ id, netPnl }) => ({
@@ -62,9 +69,12 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 			conditions: conditionResults(
 				strategy?.criteria ?? [],
 				strategyId,
-				closed,
+				closed.map(({ id, netPnl }) => ({
+					netPnl,
+					playbookCheck: playbookChecks.get(id) ?? null,
+				})),
 			),
-			latest: latestTrades(closed, LATEST_TRADES).map(toListedTrade),
+			latest: latest.map(toListedTrade),
 			spread: spreadOfR(closed),
 			bySymbol: insightGroups(
 				closed,

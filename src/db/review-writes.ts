@@ -78,7 +78,9 @@ async function writeReview(
 			sql`select id from portfolios where id=${data.portfolioId} and user_id=${userId} order by id for update`,
 		),
 		db.execute(
-			sql`select id from trades where portfolio_id=${data.portfolioId} and user_id=${userId} order by id for update`,
+			// Locks every trade: an edit that moves one into the period must finish first.
+			// The count keeps the ids of the whole account out of the reply.
+			sql`select count(*) from (select id from trades where portfolio_id=${data.portfolioId} and user_id=${userId} order by id for update) locked`,
 		),
 		db.execute(
 			sql`select id from cash_flows where portfolio_id=${data.portfolioId} and user_id=${userId} order by id for update`,
