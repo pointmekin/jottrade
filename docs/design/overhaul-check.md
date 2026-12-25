@@ -85,14 +85,14 @@ No route and no feature is removed. These parts of the old design are gone, beca
 | `ui/calendar.tsx`, `ui/slider.tsx`, `ui/card.tsx` | No import in the app, the tests or the scripts |
 | `react-day-picker`, `@radix-ui/react-slider`, `web-vitals` | Only those files, or nothing, imported them |
 | The side panel and the parts of the old sign-in pages | The new frame replaces them |
-| `.toolbar`, `.page-section`, the chart colours 1 to 3 and three colour tokens | No use in `src/` |
+| `.toolbar`, `.page-section`, the chart colours 1 to 3 and four colour tokens | No use in `src/` |
 | `promo/stills/` | Frames of the old video that nothing links |
 | The product video in the README | It shows the old design. Pictures replace it |
 
 ## Kept
 
 - `promo/` still holds the old product video and its source. Nothing links to them. The owner decides if a new video replaces it.
-- `getRuleToday` and the other server functions that an older open page can call.
+- `getRuleToday`, which a page that was open before the release of the new Home still calls.
 
 ## Known exceptions
 

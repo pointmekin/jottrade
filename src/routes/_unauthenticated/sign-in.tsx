@@ -54,10 +54,13 @@ function SignIn() {
 				},
 				{
 					onSuccess: (ctx) => {
-						noteSignOut(false);
-						if (ctx.data?.twoFactorRedirect)
+						// The session starts after the code.
+						if (ctx.data?.twoFactorRedirect) {
 							router.navigate({ to: "/two-factor", search: { next } });
-						else router.navigate({ href: next ?? SIGNED_IN_HOME });
+							return;
+						}
+						noteSignOut(false);
+						router.navigate({ href: next ?? SIGNED_IN_HOME });
 					},
 					onError: (ctx) => {
 						flow.fail(ctx.error.message || SIGN_IN_FAILED);

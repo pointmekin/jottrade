@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
-// The public pages have no commands, so they do not load them.
 const THEME_STORAGE_KEY = "vite-ui-theme";
 const DEFAULT_THEME = "dark";
 
