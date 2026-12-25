@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const OWN_DAY = [
 	/\b(toDayKey|toDateString|isSameDay)\b/,
 	/\b(start|end)Of(Day|Week|Month|Year)\b/,
-	/\bisToday\b.* from "date-fns"/,
+	/\b(isToday|format)\b.* from "date-fns"/,
 	/date_trunc\('(day|week|month|year)'/i,
 	/at time zone '/i,
 ];
@@ -22,6 +22,13 @@ const ALLOWED: Record<string, string> = {
 		"the date on the calendar next to a time",
 	"src/components/journal/risk-figures.tsx":
 		"the time of a price, in the form that uses the clock of the device",
+	"src/components/calendar/day-panel.tsx": "the name of a day key",
+	"src/components/calendar/month-day.tsx": "the name of a day key",
+	"src/components/calendar/month-header.tsx": "the name of a month",
+	"src/components/journal/import-history.tsx": "when a file was imported",
+	"src/components/journal/trade-playbook-check.tsx":
+		"when the trader saved the check",
+	"src/components/profile/session-settings.tsx": "when a device signed in",
 	"src/components/journal/trade-draft-notice.tsx":
 		"when this device saved a draft",
 };

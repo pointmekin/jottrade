@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { DeviceTimeHint } from "@/components/journal/device-time-hint";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -78,6 +79,7 @@ export function TradeRiskCorrectionForm({
 				</p>
 				<fieldset disabled={save.isPending} className="space-y-4">
 					<TradeEntryFields form={form} />
+					<DeviceTimeHint portfolioId={trade.portfolioId} />
 					<RiskFields
 						values={values}
 						currency={account?.currency ?? snapshot?.accountCurrency ?? "USD"}

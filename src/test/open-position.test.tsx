@@ -11,6 +11,9 @@ import {
 
 const position = vi.hoisted(() => ({ data: null as unknown }));
 const syncNow = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({ timeZone: "Asia/Bangkok", dayEndsAt: 5 }),
+}));
 vi.mock("@/hooks/use-broker", () => ({
 	useOpenPosition: () => ({ data: position.data, isPending: false }),
 	useSyncBroker: () => ({ isPending: false, mutate: syncNow }),

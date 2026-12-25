@@ -113,6 +113,7 @@ function AccountEntries({
 			)}
 			{!query.isError && (
 				<AccountEntryList
+					portfolioId={accountId}
 					entries={entries}
 					currency={currency}
 					emptyLabel={isAdjustment ? "adjustments" : "funding entries"}

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
+import { DeviceTimeHint } from "@/components/journal/device-time-hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -176,6 +177,7 @@ export function AccountEntryForm({
 						value={draft.occurredAt}
 						onChange={(event) => patch({ occurredAt: event.target.value })}
 					/>
+					<DeviceTimeHint portfolioId={accountId} />
 				</div>
 				<div className="grid gap-2">
 					<Label htmlFor={`${id}-note`}>Note</Label>

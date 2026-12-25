@@ -1,4 +1,5 @@
 import { FoldedFields } from "@/components/folded-fields";
+import { DeviceTimeHint } from "@/components/journal/device-time-hint";
 import { RiskFields } from "@/components/journal/trade-risk-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,17 +119,24 @@ export function TradeFields({
 					/>
 				}
 			/>
-			<CommandCloseFields id={id} draft={draft} onChange={onChange} />
+			<CommandCloseFields
+				id={id}
+				portfolioId={portfolioId}
+				draft={draft}
+				onChange={onChange}
+			/>
 		</>
 	);
 }
 
 function CommandCloseFields({
 	id,
+	portfolioId,
 	draft,
 	onChange,
 }: {
 	id: string;
+	portfolioId?: number;
 	draft: TradeDraft;
 	onChange: (patch: Partial<TradeDraft>) => void;
 }) {
@@ -162,6 +170,7 @@ function CommandCloseFields({
 						onChange={(value) => onChange({ [name]: value })}
 					/>
 				))}
+				<DeviceTimeHint portfolioId={portfolioId} />
 			</section>
 		</FoldedFields>
 	);

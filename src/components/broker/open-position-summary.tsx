@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOpenPosition } from "@/hooks/use-broker";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { useNow } from "@/hooks/use-now";
 import { Broker } from "@/lib/broker";
 import { formatMoney } from "@/lib/currency";
@@ -15,19 +16,22 @@ import { describeGap } from "@/lib/price-gap-text";
 import { cn } from "@/lib/utils";
 
 function PriceLine({
+	portfolioId,
 	price,
 	readAt,
 	symbol,
 }: {
+	portfolioId: number;
 	price: string;
 	readAt: string;
 	symbol: string;
 }) {
+	const { timeZone } = useDayClock(portfolioId);
 	const age = describePriceAge(readAt, useNow());
 	return (
 		<span className="tabular-nums">
 			Price {formatInstrumentPrice(price, symbol)}
-			{` at ${formatEntryDate(readAt)}`}
+			{` at ${formatEntryDate(readAt, timeZone)}`}
 			{age && ` (${age})`}
 		</span>
 	);
@@ -89,6 +93,7 @@ export function OpenPositionSummary({
 			<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
 				{data.price !== null && data.readAt !== null && (
 					<PriceLine
+						portfolioId={trade.portfolioId}
 						price={data.price}
 						readAt={data.readAt}
 						symbol={trade.symbol}

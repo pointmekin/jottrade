@@ -11,6 +11,7 @@ import { ImportKind } from "@/lib/import-batch";
 import { formatEntryDate } from "@/lib/journal-format";
 import { QueryKey } from "@/lib/query-keys";
 import { plural } from "@/lib/risk-rule-format";
+import { deviceClock } from "@/lib/trading-day";
 import { getImportHistory } from "@/server/importActions";
 import { BalanceCheck } from "./balance-check";
 
@@ -32,7 +33,8 @@ export function BrokerConnectionDetails({
 			{account && <AccountFigures account={account} />}
 			<p className="text-xs text-muted-foreground">
 				{facts.join(", ")}
-				{account && `, figures from ${formatEntryDate(account.capturedAt)}`}
+				{account &&
+					`, figures from ${formatEntryDate(account.capturedAt, deviceClock().timeZone)}`}
 			</p>
 			<BalanceCheck connection={connection} />
 			<RecentSyncs connection={connection} />
@@ -105,7 +107,7 @@ function RecentSyncs({
 							className="inline-flex min-h-[30px] items-center gap-3 hover:underline pointer-coarse:min-h-10"
 						>
 							<span className="text-muted-foreground">
-								{formatEntryDate(sync.createdAt)}
+								{formatEntryDate(sync.createdAt, deviceClock().timeZone)}
 							</span>
 							{sync.kind === ImportKind.Trades
 								? plural(sync.summary.rows, "trade")

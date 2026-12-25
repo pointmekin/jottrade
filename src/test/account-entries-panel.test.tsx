@@ -18,6 +18,9 @@ const mocks = vi.hoisted(() => ({
 }));
 const euro = vi.hoisted(() => ({ id: 2, name: "Euro", currency: "EUR" }));
 
+vi.mock("@/hooks/use-day-clock", () => ({
+	useDayClock: () => ({ timeZone: "Asia/Bangkok", dayEndsAt: 5 }),
+}));
 vi.mock("@/server/cashFlowActions", () => mocks);
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({

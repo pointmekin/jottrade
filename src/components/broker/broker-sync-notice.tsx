@@ -6,6 +6,7 @@ import { useBrokerConnections, useSyncBroker } from "@/hooks/use-broker";
 import { BROKER_INFO } from "@/lib/broker";
 import { needsDecision, reviewRows } from "@/lib/broker-connection";
 import { formatEntryDate } from "@/lib/journal-format";
+import { deviceClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { BrokerReviewDialog } from "./broker-review-dialog";
 
@@ -36,7 +37,8 @@ export function BrokerSyncNotice() {
 				<span className="text-warning">{connection.lastError}</span>
 			) : (
 				<span>
-					Synced with {name} {formatEntryDate(connection.lastSyncedAt)}
+					Synced with {name}{" "}
+					{formatEntryDate(connection.lastSyncedAt, deviceClock().timeZone)}
 				</span>
 			)}
 			{undecided > 0 && (

@@ -131,16 +131,37 @@ describe("the setting of the end of the day", () => {
 		expect(note()).toBeNull();
 	});
 
-	it("does not save without a time zone", () => {
-		renderForm({ timezone: null });
-		fireEvent.change(screen.getByLabelText("IANA timezone"), {
-			target: { value: "" },
+	it("does not send an hour that the trader did not change", async () => {
+		renderForm({ dayEndsAt: 5 });
+		fireEvent.change(screen.getByLabelText("Week starts on"), {
+			target: { value: "0" },
 		});
-		expect(save().disabled).toBe(true);
-		expect(
-			screen.getByText(/^Your trading day needs a time zone/),
-		).toBeTruthy();
+		fireEvent.click(save());
+		await waitFor(() =>
+			expect(mocks.updateReviewPreferences).toHaveBeenCalledWith({
+				data: {
+					portfolioId: 1,
+					timezone: device,
+					weekStartsOn: 0,
+					dayEndsAt: undefined,
+				},
+			}),
+		);
 	});
+
+	it.each(["", "+07:00", "Mars/Base"])(
+		'does not save with the time zone "%s"',
+		(zone) => {
+			renderForm({ timezone: null });
+			fireEvent.change(screen.getByLabelText("IANA timezone"), {
+				target: { value: zone },
+			});
+			expect(save().disabled).toBe(true);
+			expect(
+				screen.getByText(/^Your trading day needs a time zone/),
+			).toBeTruthy();
+		},
+	);
 });
 
 describe("a review with the day of before", () => {

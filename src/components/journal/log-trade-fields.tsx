@@ -77,11 +77,13 @@ export function AccountField({
 /** A trade is mostly logged on its day, so only the time shows until another day is chosen. */
 function OpenedField({
 	form,
+	portfolioId,
 	value,
 	isDayShown,
 	onShowDay,
 }: {
 	form: CaptureForm;
+	portfolioId: number | undefined;
 	value: string;
 	isDayShown: boolean;
 	onShowDay: () => void;
@@ -96,7 +98,7 @@ function OpenedField({
 					label="Opened"
 					type="datetime-local"
 				/>
-				<DeviceTimeHint />
+				<DeviceTimeHint portfolioId={portfolioId} />
 			</div>
 		);
 	return (
@@ -132,7 +134,7 @@ function OpenedField({
 						}
 					/>
 					<FormMessage />
-					<DeviceTimeHint />
+					<DeviceTimeHint portfolioId={portfolioId} />
 				</FormItem>
 			)}
 		/>
@@ -170,6 +172,7 @@ export function LogTradeCore({
 			/>
 			<OpenedField
 				form={form}
+				portfolioId={account?.id}
 				value={values.entryDate}
 				isDayShown={isDayShown}
 				onShowDay={() => {

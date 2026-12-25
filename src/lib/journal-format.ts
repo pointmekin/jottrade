@@ -1,14 +1,13 @@
 import { wallClock } from "./date";
 import { UNAVAILABLE } from "./metric";
-import { deviceClock } from "./trading-day";
 
 export const toNumber = (value: string | null | undefined) =>
 	value ? Number(value) : null;
 
-/** "Dec 24, 01:00" on the clock of the zone. Without a zone, on the clock of this device. */
+/** "Dec 24, 01:00" on the clock of the zone. */
 export function formatEntryDate(
 	value: Date | string | null | undefined,
-	timeZone = deviceClock().timeZone,
+	timeZone: string,
 ) {
 	if (!value) return UNAVAILABLE;
 	const date = new Date(value);

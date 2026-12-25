@@ -170,7 +170,7 @@ export function DayRuleBreaks({ breaks }: { breaks: RuleBreak[] }) {
 			<h3 className="text-sm font-medium">Rules broken</h3>
 			<ul className="mt-1 space-y-1 text-sm text-muted-foreground">
 				{breaks.map((item) => (
-					<li key={`${item.kind}-${item.tradeId}`}>
+					<li key={`${item.kind}-v${item.version}-${item.tradeId}`}>
 						{item.tradeId ? (
 							<Link
 								to="/trades/$tradeId"
