@@ -66,6 +66,9 @@ vi.mock("@/components/journal/trade-review-annotation", () => ({
 vi.mock("@/components/journal/trade-mistakes", () => ({
 	TradeMistakes: () => <p>Mistakes of the trade</p>,
 }));
+vi.mock("@/components/journal/trade-chart", () => ({
+	TradeChart: () => null,
+}));
 vi.mock("@/server/importActions", () => ({ getImportBatch: vi.fn() }));
 vi.mock("@/hooks/use-review-autosave", () => ({
 	useReviewAutosave: () => ({

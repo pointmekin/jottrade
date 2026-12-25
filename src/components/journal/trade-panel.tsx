@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
 import type { JournalSearch } from "@/lib/journal-search";
+import { ChartSize } from "@/lib/price-chart";
 import { QueryKey } from "@/lib/query-keys";
 import { TRADE_SIDE_LABEL, type Trade } from "@/lib/trade";
 import { toTradeListSearch } from "@/lib/trade-list";
 import { tradeTimeText } from "@/lib/trade-time";
 import { getTradeById } from "@/server/getTrades";
+import { TradeChart } from "./trade-chart";
 import { TradeFactList } from "./trade-facts";
 import { TradeListNav } from "./trade-list-nav";
 import { TradeMistakes } from "./trade-mistakes";
@@ -47,6 +49,7 @@ function PanelContent({
 				<TradeResult trade={trade} />
 				<p className="text-sm text-muted-foreground">{tradeTimeText(trade)}</p>
 			</div>
+			<TradeChart trade={trade} size={ChartSize.Panel} />
 			<TradeReviewAnnotation tradeId={trade.id} />
 			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />

@@ -84,6 +84,26 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 		"Synced with Exness",
 	);
 
+	await open(page, "/trades?status=CLOSED");
+	await openTradePage(page, tradeRow(page, "EURUSD"));
+	const chart = page.getByRole("region", { name: "Price chart of EURUSD" });
+	await expect(chart).toHaveAccessibleName(
+		"Price chart of EURUSD. Exness, 3-minute candles, bid price",
+	);
+	const candle = chart.getByRole("slider", { name: "Candle" });
+	await candle.press("Home");
+	await expect(candle).toHaveAttribute("aria-valuenow", "1");
+	await expect(candle).toHaveAttribute("aria-valuetext", /Open 1\.09/);
+	await expect(page.getByText(/reached your target within/)).toBeVisible();
+	await page.getByRole("button", { name: "Show as text" }).click();
+	await expect(page.getByText("Price in that time")).toBeVisible();
+	const mistake = page.getByRole("button", { name: "Early exit", exact: true });
+	await expect(mistake).toHaveAttribute("aria-pressed", "false");
+	await page.getByRole("button", { name: "Mark as early exit" }).click();
+	await expect(mistake).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(mistake).toHaveAttribute("aria-pressed", "false");
+
 	await open(page, "/trades?status=OPEN");
 	await openTradePage(page, tradeRow(page, "EURUSD"));
 	const position = page.getByRole("region", { name: "Open position" });
@@ -196,6 +216,13 @@ test("a user connects Binance and sees each position as one trade", async ({
 	await expect(
 		page.getByRole("region", { name: "Binance sync" }),
 	).toContainText("Synced with Binance");
+
+	await openTradePage(page, tradeRow(page, "BTCUSDT"));
+	await expect(
+		page.getByRole("region", {
+			name: "Price chart of BTCUSDT. Binance, 15-minute candles, last price",
+		}),
+	).toBeVisible();
 
 	await open(page, "/trades?status=OPEN");
 	await openTradePage(page, tradeRow(page, "ETHUSDT"));

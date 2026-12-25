@@ -68,6 +68,7 @@ Key server modules include:
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `savedViewActions.ts` for saved analysis views.
+- `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
 
 Every server function starts with `createServerFn(...).middleware([authMiddleware])` (`src/server/auth-middleware.ts`) and reads the user from `context.userId`. A POST validates its input with `.validator()`. A test in `src/test/server-boundaries.test.ts` enforces these rules; see "Server boundaries" in [docs/quality-gate.md](docs/quality-gate.md). Pure logic (metrics, CSV parsing, search params) lives in `src/lib/` with tests in `src/test/`.
@@ -84,7 +85,7 @@ The core tables are:
 - `import_batches` and `import_identities`, which record reconciled import batches.
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
-- `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position.
+- `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
 
 Migrations live in `drizzle/`.
 

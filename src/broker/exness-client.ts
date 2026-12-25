@@ -1,9 +1,10 @@
 import type { z } from "zod";
-import { BrokerError, wait } from "./broker-error";
+import { BrokerError, BrokerErrorCause, wait } from "./broker-error";
 import type { BrokerKey } from "./credentials";
 import {
 	accessPointSchema,
 	accountSchema,
+	candleHistorySchema,
 	candlesSchema,
 	conditionsSchema,
 	dealsPageSchema,
@@ -36,6 +37,10 @@ const KEY_MESSAGES: Record<string, string> = {
 	ACCOUNT_NOT_FOUND:
 		"Exness did not find this account number. Check the number and the accounts of the key.",
 };
+const NO_DATA_ERRORS = new Set([
+	"MARKET_INSTRUMENT_NOT_FOUND",
+	"REQUEST_INVALID_TIME_RANGE",
+]);
 const UNAVAILABLE = "Exness did not answer. Try again in a few minutes.";
 
 function toError(status: number, body: unknown): BrokerError {
@@ -49,10 +54,16 @@ function toError(status: number, body: unknown): BrokerError {
 	if (status === 429)
 		return new BrokerError(
 			"Exness limits how often this account can sync. Try again in a minute.",
+			false,
+			BrokerErrorCause.RateLimit,
 		);
 	if (status >= 500) return new BrokerError(UNAVAILABLE);
 	const reason = name || `HTTP ${status}`;
-	return new BrokerError(`Exness refused the request (${reason}).`);
+	return new BrokerError(
+		`Exness refused the request (${reason}).`,
+		false,
+		NO_DATA_ERRORS.has(name) ? BrokerErrorCause.NoData : null,
+	);
 }
 
 /** The signed headers go only to Exness, whatever host the discovery answer names. */
@@ -85,7 +96,12 @@ function gatewayOrigin(): string {
 }
 
 /** `isExtra` is for data that a sync can miss: it fails fast and does not wait for a rate limit. */
-type GetOptions = { attempt?: number; isExtra?: boolean };
+type GetOptions = {
+	attempt?: number;
+	isExtra?: boolean;
+	/** One time limit for the search of the server address and the request together. */
+	signal?: AbortSignal;
+};
 
 export type HistoryRange = { from: Date; to: Date };
 
@@ -99,12 +115,13 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		origin: string,
 		path: string,
 		schema: T,
-		{ attempt = 0, isExtra = false }: GetOptions = {},
+		{ attempt = 0, isExtra = false, signal }: GetOptions = {},
 	): Promise<z.infer<T>> {
 		const response = await fetch(origin + path, {
 			headers: signedGetHeaders(key.apiKey, privateKey, path),
 			redirect: "error",
-			signal: AbortSignal.timeout(isExtra ? EXTRA_TIMEOUT_MS : TIMEOUT_MS),
+			signal:
+				signal ?? AbortSignal.timeout(isExtra ? EXTRA_TIMEOUT_MS : TIMEOUT_MS),
 		}).catch(() => {
 			if (!isExtra) accessPoints.delete(accessPointKey);
 			throw new BrokerError(UNAVAILABLE);
@@ -193,6 +210,26 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			return (
 				last && { time: last.time, bid: last.bid.close, ask: last.ask.close }
 			);
+		},
+		/** The candles that open from `from` until before `to`, oldest first. It asks once and does not wait for a rate limit. */
+		async candles(
+			symbol: string,
+			{ timeframe, price }: { timeframe: string; price: "bid" | "ask" },
+			range: HistoryRange,
+		) {
+			const query = new URLSearchParams({
+				instrument: symbol,
+				price_type: price,
+				timeframe,
+				from: range.from.toISOString(),
+				to: range.to.toISOString(),
+			});
+			const { candles } = await trader(
+				`/v1/market-data/accounts/${accountId}/candles?${query}`,
+				candleHistorySchema,
+				{ isExtra: true, signal: AbortSignal.timeout(EXTRA_TIMEOUT_MS) },
+			);
+			return candles;
 		},
 		conditions: (symbol: string, options?: GetOptions) =>
 			trader(

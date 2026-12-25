@@ -2,6 +2,7 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { readPrivateKey } from "@/broker/exness-signature";
+import { candlesOf, type PricePath, pathThrough } from "./fake-candles";
 
 /** Test values only. The seed comes from a fixed text, so no key is in the repository. */
 export const FAKE_API_KEY = "fake-exness-key-0001";
@@ -42,6 +43,10 @@ export type FakeAccount = {
 	contracts: Record<string, { size: string; quote: string }>;
 	/** The newest candle of an instrument. Without one, the answer has no candles. */
 	quotes: Record<string, { bid: number; ask: number; time?: Date }>;
+	/** The bid of an instrument over time. The ask is `spread` higher. Without one, Exness does not know the instrument. */
+	paths: Record<string, { bid: PricePath; spread: number }>;
+	/** Set to wait this long before each candle answer. */
+	candleDelayMs?: number;
 	/** Set to answer only the candle requests with this Exness error. */
 	candleFailure?: { status: number; name: string };
 	/** Set to answer only the contract requests with this Exness error. */
@@ -160,12 +165,57 @@ const snapshot = (account: FakeAccount) => ({
 	})),
 });
 
+const MINUTE_MS = 60_000;
+const TIMEFRAME_MINUTES: Record<string, number> = {
+	M1: 1,
+	M3: 3,
+	M5: 5,
+	M15: 15,
+	M30: 30,
+	H1: 60,
+	H2: 120,
+	H4: 240,
+	D1: 1440,
+	W1: 10_080,
+};
+const MAX_CANDLES = 1000;
+
+function candleHistory(account: FakeAccount, query: URLSearchParams) {
+	const from = Date.parse(query.get("from") ?? "");
+	const to = Date.parse(query.get("to") ?? "");
+	const size = TIMEFRAME_MINUTES[query.get("timeframe") ?? ""] * MINUTE_MS;
+	const side = query.get("price_type");
+	if (
+		Number.isNaN(to - from) ||
+		to <= from ||
+		!size ||
+		(side !== "bid" && side !== "ask")
+	)
+		throw new FakeError(400, "REQUEST_INVALID_PARAMETERS");
+	if (to - from > MAX_CANDLES * size)
+		throw new FakeError(400, "REQUEST_INVALID_COUNT");
+	const known = account.paths[query.get("instrument") ?? ""];
+	if (!known) throw new FakeError(404, "MARKET_INSTRUMENT_NOT_FOUND");
+	const path: PricePath = (at) => {
+		const bid = known.bid(at);
+		return bid !== null && side === "ask" ? bid + known.spread : bid;
+	};
+	return {
+		candles: candlesOf(path, size, from, to).map((one) => ({
+			...one,
+			time: new Date(one.time).toISOString(),
+			volume: 1,
+		})),
+	};
+}
+
 function candles(account: FakeAccount, query: URLSearchParams) {
 	if (account.candleFailure)
 		throw new FakeError(
 			account.candleFailure.status,
 			account.candleFailure.name,
 		);
+	if (query.has("to")) return candleHistory(account, query);
 	const isValid =
 		query.get("timeframe") === "M1" &&
 		query.get("price_type") === "both" &&
@@ -233,12 +283,17 @@ function answer(account: FakeAccount, url: URL) {
 }
 
 /** A local Exness Trader API. It reads `account` on each request, so a test can change it. */
-export async function startFakeExness(account: FakeAccount) {
+export async function startFakeExness(account: FakeAccount, port = 0) {
 	const server = createServer((request, response) => {
+		const isSlow = account.candleDelayMs && request.url?.includes("/candles");
 		const send = (status: number, body: object) =>
-			response
-				.writeHead(status, { "content-type": "application/json" })
-				.end(JSON.stringify(body));
+			setTimeout(
+				() =>
+					response
+						.writeHead(status, { "content-type": "application/json" })
+						.end(JSON.stringify(body)),
+				isSlow ? account.candleDelayMs : 0,
+			);
 		try {
 			checkSignature(request);
 			if (account.failure)
@@ -252,11 +307,11 @@ export async function startFakeExness(account: FakeAccount) {
 		}
 	});
 	await new Promise<void>((resolve) =>
-		server.listen(0, "127.0.0.1", () => resolve()),
+		server.listen(port, "127.0.0.1", () => resolve()),
 	);
-	const { port } = server.address() as AddressInfo;
+	const address = server.address() as AddressInfo;
 	return {
-		url: `http://127.0.0.1:${port}`,
+		url: `http://127.0.0.1:${address.port}`,
 		stop: () => {
 			server.closeAllConnections();
 			server.close();
@@ -279,6 +334,21 @@ export function sampleAccount(now = Date.now()): FakeAccount {
 			XAUUSD: { size: "100", quote: "USD" },
 		},
 		quotes: { EURUSD: { bid: 1.103, ask: 1.1032 } },
+		// The first long leaves at 1.105 and the price then goes on to its target of 1.11.
+		paths: {
+			EURUSD: {
+				spread: 0.0002,
+				bid: pathThrough([
+					[ago(74), 1.0985],
+					[ago(72), 1.0998],
+					[ago(70), 1.105],
+					[ago(69), 1.1115],
+					[ago(60), 1.104],
+					[ago(5), 1.1018],
+					[ago(0), 1.103],
+				]),
+			},
+		},
 		deals: [
 			{ id: "1", time: ago(96), type: "balance", profit: "1000" },
 			{

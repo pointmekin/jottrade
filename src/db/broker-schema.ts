@@ -17,7 +17,8 @@ import {
 } from "@/lib/broker-connection";
 import type { LedgerDeal } from "@/lib/broker-ledger";
 import type { PriceGap } from "@/lib/open-position";
-import { portfolios, user } from "./trading-schema";
+import type { Candle } from "@/lib/trade-candles";
+import { portfolios, trades, user } from "./trading-schema";
 
 export const brokerConnections = pgTable(
 	"broker_connections",
@@ -44,6 +45,8 @@ export const brokerConnections = pgTable(
 		lastError: text("last_error"),
 		// A lease, so two tabs or the cron job do not sync one account at the same time.
 		syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
+		// No chart reads candles through this connection before this time, so charts leave the rate limit to the sync.
+		candlesAfter: timestamp("candles_after", { withTimezone: true }),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),
@@ -103,4 +106,28 @@ export const brokerPositionPrices = pgTable(
 		readAt: timestamp("read_at", { withTimezone: true }).notNull(),
 	},
 	(t) => [primaryKey({ columns: [t.connectionId, t.ticket] })],
+);
+
+// The candles around one trade. The key is the trade, never the symbol: the prices of a broker
+// can differ between accounts, so candles of one account must not show on the trade of another.
+export const tradeCandles = pgTable(
+	"trade_candles",
+	{
+		tradeId: integer("trade_id")
+			.primaryKey()
+			.references(() => trades.id, { onDelete: "cascade" }),
+		connectionId: integer("connection_id")
+			.notNull()
+			.references(() => brokerConnections.id, { onDelete: "cascade" }),
+		// What was asked for: instrument, price, size and time. Another request makes the row old.
+		request: text("request").notNull(),
+		// Null while the first read runs. Empty when the broker has no candles.
+		candles: jsonb("candles").$type<Candle[]>(),
+		readAt: timestamp("read_at", { withTimezone: true }),
+		// Null when the candles are final.
+		expiresAt: timestamp("expires_at", { withTimezone: true }),
+		// A lease, so two visits at the same time do not both read.
+		claimedAt: timestamp("claimed_at", { withTimezone: true }),
+	},
+	(t) => [index("idx_trade_candles_connection").on(t.connectionId)],
 );
