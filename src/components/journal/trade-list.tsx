@@ -41,6 +41,13 @@ interface TradeListProps {
 	onPeek?: (tradeId: number) => void;
 }
 
+/** While a page loads, the total is the one of the page before, which can be old. */
+const isPastEnd = (
+	page: number,
+	lastPage: number,
+	{ isTurning }: TradeListProps["list"],
+) => page > lastPage && !isTurning;
+
 /** One of: loading, failed, no trades yet, no matches, or the trades. */
 export function TradeList(props: TradeListProps) {
 	const { search, list } = props;
@@ -75,7 +82,7 @@ export function TradeList(props: TradeListProps) {
 		);
 	}
 	const lastPage = Math.ceil(data.total / data.pageSize);
-	if (search.page > lastPage)
+	if (isPastEnd(search.page, lastPage, list))
 		return (
 			<Navigate to="/trades" search={{ ...search, page: lastPage }} replace />
 		);
@@ -90,6 +97,7 @@ export function TradeList(props: TradeListProps) {
 
 function LoadedList({
 	search,
+	list,
 	selection,
 	openId,
 	onPeek,
@@ -101,15 +109,23 @@ function LoadedList({
 	const clockOf = useClockOf();
 	const accountOf = useTradeAccount();
 	const review = useReviewLink(clock);
-	const sort = tradeSortSchema.parse(search);
 	const pageIds = data.trades.map(({ id }) => id);
 	const setPage = (page: number) => navigate({ search: { ...search, page } });
+	const pages = {
+		total: data.total,
+		page: data.page,
+		pageSize: data.pageSize,
+		// A second press while a page loads goes on from the page that loads.
+		askedPage: search.page,
+		onPageChange: setPage,
+		onPageIntent: list.prefetchPage,
+	};
 	const isPageSelected = pageIds.every((id) => selection.selectedIds.has(id));
 	return (
 		<>
-			{!isDaySort(sort) && (
+			{!isDaySort(data.sort) && (
 				<p className="py-1 text-sm text-muted-foreground">
-					Sorted by {describeTradeSort(sort)}.{" "}
+					Sorted by {describeTradeSort(data.sort)}.{" "}
 					<Button
 						variant="link"
 						className="h-auto px-0 pointer-coarse:h-auto pointer-coarse:px-0"
@@ -123,31 +139,40 @@ function LoadedList({
 					</Button>
 				</p>
 			)}
-			<JournalTable
-				trades={data.trades}
-				summary={data}
-				currency={currency}
-				clockOf={clockOf}
-				accountOf={accountOf}
-				sort={sort}
-				onSortChange={(field: TradeSortField) =>
-					navigate({
-						search: { ...search, ...nextTradeSort(sort, field), page: 1 },
-					})
-				}
-				selection={selection}
-				review={review}
-				openId={openId}
-				onPeek={onPeek}
-			/>
+			{list.isTurning && list.isOffline && (
+				<output className="block py-1 text-sm text-muted-foreground">
+					You are offline. The list changes when you are online again.
+				</output>
+			)}
+			<div
+				aria-busy={list.isTurning}
+				className={cn(
+					list.isTurning &&
+						"opacity-50 transition-opacity delay-200 duration-150 motion-reduce:duration-0",
+				)}
+			>
+				<JournalTable
+					trades={data.trades}
+					summary={data}
+					currency={currency}
+					clockOf={clockOf}
+					accountOf={accountOf}
+					sort={data.sort}
+					onSortChange={(field: TradeSortField) => {
+						const asked = tradeSortSchema.parse(search);
+						navigate({
+							search: { ...search, ...nextTradeSort(asked, field), page: 1 },
+						});
+					}}
+					selection={selection}
+					review={review}
+					openId={openId}
+					onPeek={onPeek}
+				/>
+			</div>
 			{selection.isSelecting && (
 				<div className="mt-2 flex justify-center text-sm">
-					<ListPages
-						total={data.total}
-						page={data.page}
-						pageSize={data.pageSize}
-						onPageChange={setPage}
-					/>
+					<ListPages {...pages} />
 				</div>
 			)}
 			<div
@@ -172,9 +197,9 @@ function LoadedList({
 					/>
 				) : (
 					<TradeListFooter
-						list={data}
+						summary={data.closedSummary}
 						currency={currency}
-						onPageChange={setPage}
+						pages={pages}
 					/>
 				)}
 			</div>
