@@ -1,6 +1,6 @@
-import { Link, type LinkProps } from "@tanstack/react-router";
+import { Link, type LinkProps, useHydrated } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,14 @@ export function AuthField({
 	minLength?: number;
 }) {
 	const hintId = `${id}-hint`;
+	const inputRef = useRef<HTMLInputElement>(null);
+	const { value } = input;
+	// React sends no event for text that the visitor typed before hydration, and
+	// the next render would delete it.
+	useEffect(() => {
+		const typed = inputRef.current?.value;
+		if (typed && typed !== value) onChange(typed);
+	}, [value, onChange]);
 	return (
 		<div className="space-y-1.5">
 			<div className="flex items-center justify-between gap-3">
@@ -35,6 +43,7 @@ export function AuthField({
 				{labelAction}
 			</div>
 			<Input
+				ref={inputRef}
 				id={id}
 				onChange={(event) => onChange(event.target.value)}
 				aria-describedby={hint ? hintId : undefined}
@@ -53,18 +62,23 @@ export function AuthField({
 
 export function AuthSubmit({
 	isPending,
+	isReady = true,
 	label,
 	pendingLabel,
 }: {
 	isPending: boolean;
+	isReady?: boolean;
 	label: string;
 	pendingLabel: string;
 }) {
+	// Before hydration the browser would submit the form itself, reload the page
+	// and lose the text. A disabled submit button also stops the Enter key.
+	const isHydrated = useHydrated();
 	return (
 		<Button
 			type="submit"
 			size="lg"
-			disabled={isPending}
+			disabled={isPending || !isReady || !isHydrated}
 			className={cn("w-full", isPending && "disabled:opacity-100")}
 			aria-busy={isPending}
 		>
