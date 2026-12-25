@@ -52,7 +52,8 @@ vi.mock("@/db", async () => {
 	};
 });
 vi.mock("@/lib/auth", () => ({ requireUserId: async () => transport.userId }));
-vi.mock("@/lib/gcp", () => ({
+vi.mock("@/lib/gcp", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	publicObjectUrl: (name: string) => `https://fixture.invalid/${name}`,
 }));
 vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
@@ -317,8 +318,10 @@ describe.skipIf(!integrationUrl)(
 				.rows;
 			const rows = (await pool.query("select * from trades")).rows;
 			if (reviewResult.status === "fulfilled") {
-				expect(links).toHaveLength(1);
-				expect(rows).toHaveLength(1);
+				// The save tries again when the undo wins, and then the period has no trade.
+				expect(links.map((link) => link.trade_id)).toEqual(
+					rows.map((row) => row.id),
+				);
 			} else {
 				expect(links).toHaveLength(0);
 			}

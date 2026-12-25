@@ -21,7 +21,7 @@ import {
 	getTradeReviewAnnotation,
 	saveTradeReviewAnnotation,
 } from "@/server/tradeReviewActions";
-import { REVIEW_TEST_SCHEMA } from "./review-database-fixture";
+import { resetSchema } from "./feature-integration-fixture";
 
 const transport = vi.hoisted(() => ({
 	query: vi.fn(),
@@ -116,10 +116,9 @@ describe.skipIf(!connectionString)(
 		});
 		beforeEach(async () => {
 			transport.userId = "u1";
-			await pool.query("drop schema public cascade; create schema public;");
-			await pool.query(REVIEW_TEST_SCHEMA);
+			await resetSchema(pool);
 			await pool.query(
-				`insert into "user" values('u1'),('u2');insert into portfolios(id,user_id,name,review_timezone) values(1,'u1','A','Asia/Bangkok'),(2,'u1','B','UTC'),(3,'u2','Other','UTC');`,
+				`insert into "user"(id,name,email) values('u1','One','u1@example.invalid'),('u2','Two','u2@example.invalid');insert into portfolios(id,user_id,name,review_timezone) values(1,'u1','A','Asia/Bangkok'),(2,'u1','B','UTC'),(3,'u2','Other','UTC');`,
 			);
 		});
 		afterAll(async () => {

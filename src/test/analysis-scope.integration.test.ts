@@ -362,7 +362,7 @@ describe.skipIf(!url)("one analysis scope on migrated PostgreSQL", () => {
 		expect(february.calendar).toEqual({ count: 1, netPnl: 40 });
 	});
 
-	it("keeps an open trade with a stale exit time in its entry month", async () => {
+	it("ignores the stale exit time of an open trade: Trades lists it from its entry on, the calendar shows it once", async () => {
 		const month = async (year: number, monthNumber: number) => {
 			const from = new Date(Date.UTC(year, monthNumber - 1, 1));
 			const to = new Date(Date.UTC(year, monthNumber, 1));
@@ -393,8 +393,9 @@ describe.skipIf(!url)("one analysis scope on migrated PostgreSQL", () => {
 			};
 		};
 
+		expect(await month(2025, 12)).toEqual({ journal: 0, calendar: 0 });
 		expect(await month(2026, 1)).toEqual({ journal: 1, calendar: 1 });
-		expect(await month(2026, 2)).toEqual({ journal: 0, calendar: 0 });
+		expect(await month(2026, 2)).toEqual({ journal: 1, calendar: 0 });
 	});
 
 	it("opens the same closed count and net P&L as each strategy and symbol bar", async () => {
