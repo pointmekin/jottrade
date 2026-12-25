@@ -73,7 +73,9 @@ function ScopedImportBatchZone({
 	const commit = useMutation({
 		mutationFn: commitImport,
 		onSuccess: (receipt) => {
-			setBatch((staged) => staged && { ...staged, ...receipt });
+			setBatch({ ...receipt, rows: [], outcomes: [] });
+			stage.reset();
+			repair.reset();
 			invalidateTradeQueries(queryClient);
 			invalidateAccountEntryQueries(queryClient);
 			toast.success(
