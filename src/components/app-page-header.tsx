@@ -16,6 +16,7 @@ interface AppPageHeaderProps {
 	/** The filters that decide what the page is about. */
 	filters?: ReactNode;
 	isLogTradeOpen?: boolean;
+	onLogTradeClose?: () => void;
 }
 
 /** The page bar: where you are, what is filtered, and Log trade. */
@@ -24,6 +25,7 @@ export function AppPageHeader({
 	back,
 	filters,
 	isLogTradeOpen,
+	onLogTradeClose,
 }: AppPageHeaderProps) {
 	const openFind = useCommandPaletteStore((state) => state.setIsOpen);
 	return (
@@ -56,7 +58,10 @@ export function AppPageHeader({
 				>
 					<Search />
 				</Button>
-				<LogTradeButton defaultOpen={isLogTradeOpen} />
+				<LogTradeButton
+					defaultOpen={isLogTradeOpen}
+					onClose={onLogTradeClose}
+				/>
 			</div>
 		</header>
 	);

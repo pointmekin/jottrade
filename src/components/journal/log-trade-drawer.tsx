@@ -21,15 +21,27 @@ export function LogTradeDrawer({
 	initialDraft,
 	trigger,
 	disabled,
+	onClose,
 }: {
 	defaultOpen: boolean;
 	initialDraft?: TradeCaptureDraft;
 	trigger?: ReactNode;
 	disabled?: boolean;
+	onClose?: () => void;
 }) {
 	const [isOpen, setIsOpen] = useState(defaultOpen);
+	// A link can ask for the panel while its page is already open.
+	const [wasAsked, setWasAsked] = useState(defaultOpen);
+	if (defaultOpen !== wasAsked) {
+		setWasAsked(defaultOpen);
+		if (defaultOpen) setIsOpen(true);
+	}
+	const handleOpenChange = (next: boolean) => {
+		setIsOpen(next);
+		if (!next) onClose?.();
+	};
 	const isDesktop = !useIsMobile();
-	const close = () => setIsOpen(false);
+	const close = () => handleOpenChange(false);
 	const { data: session } = authClient.useSession();
 	const { activeAccount } = useAccounts();
 	const hasDraft = useHasTradeDraft(session?.user.id, activeAccount?.id);
@@ -37,7 +49,7 @@ export function LogTradeDrawer({
 	return (
 		<Drawer
 			open={isOpen}
-			onOpenChange={setIsOpen}
+			onOpenChange={handleOpenChange}
 			direction={isDesktop ? "right" : "bottom"}
 		>
 			<DrawerTrigger asChild>
@@ -58,7 +70,8 @@ export function LogTradeDrawer({
 			<DrawerContent
 				aria-describedby={undefined}
 				className={cn(
-					"bg-popover text-popover-foreground",
+					// Vaul draws more panel past the edge, which shows beside a panel with a margin.
+					"bg-popover text-popover-foreground after:hidden",
 					isDesktop
 						? "inset-y-2 right-2 w-[432px] max-w-[calc(100%-1rem)] rounded-xl border border-border shadow-lg"
 						: "inset-0 h-dvh",

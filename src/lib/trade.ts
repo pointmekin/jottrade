@@ -48,7 +48,7 @@ export const TRADE_CONFIDENCE_LABEL: Record<TradeConfidence, string> = {
 export const confidenceLabel = (value: string) =>
 	TRADE_CONFIDENCE_LABEL[value as TradeConfidence] ?? value;
 
-const MISTAKE_LABEL = new Map([
+const MISTAKE_NAMES = [
 	["FOMO", "FOMO"],
 	["Chased", "Chased"],
 	["Revenge Trading", "Revenge trading"],
@@ -58,10 +58,10 @@ const MISTAKE_LABEL = new Map([
 	["Late Exit", "Late exit"],
 	["No Trading Plan", "No trading plan"],
 	["Moved Stop Loss", "Moved stop"],
-]);
+] as const;
 
 /** The values of `trades.mistake`. A stored value never changes; `mistakeLabel` gives its name. */
-export const MISTAKES = [...MISTAKE_LABEL.keys()];
+export const MISTAKES: string[] = MISTAKE_NAMES.map(([value]) => value);
 
 /** The old form stored this value for "None". */
 const NO_MISTAKE = "__none__";
@@ -69,9 +69,18 @@ const NO_MISTAKE = "__none__";
 export const mistakeOf = (value: string | null | undefined) =>
 	value && value !== NO_MISTAKE ? value : "";
 
-/** The name of a mistake on every page. An import can hold a word that is not on the list. */
+/** An import can hold the value or the name in other letters. */
+const NAME_OF_MISTAKE = new Map(
+	MISTAKE_NAMES.flatMap(([value, name]) => [
+		[value.toLowerCase(), name],
+		[name.toLowerCase(), name],
+	]),
+);
+
+/** The name of a mistake on every page. A word that is not on the list keeps its letters, after a capital. */
 export const mistakeLabel = (value: string) =>
-	MISTAKE_LABEL.get(value) ?? value;
+	NAME_OF_MISTAKE.get(value.toLowerCase()) ??
+	value.charAt(0).toUpperCase() + value.slice(1);
 
 export type Trade = {
 	id: number;

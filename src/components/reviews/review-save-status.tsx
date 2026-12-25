@@ -59,9 +59,10 @@ export function ReviewSaveStatus({
 			)}
 			{status === "conflict" && (
 				<div className="space-y-2">
-					<pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded border p-2">
-						Server text: {serverText || "Empty"}
-					</pre>
+					<p>Server text:</p>
+					<p className="max-h-40 overflow-auto whitespace-pre-wrap rounded border p-2 text-pen">
+						{serverText || <span className="text-muted-foreground">Empty</span>}
+					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button size="sm" variant="outline" onClick={reload}>
 							Reload server text

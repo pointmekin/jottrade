@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { reviewChanges } from "@/lib/review-discrepancies";
+import { reviewText } from "@/lib/review-prompts";
 import { cn } from "@/lib/utils";
 import { ReviewSaveStatus } from "./review-save-status";
 
@@ -39,7 +40,7 @@ function SaveNotices({
 					reload={() => {
 						void autosave.reload();
 					}}
-					serverText={JSON.stringify(autosave.serverFields, null, 2)}
+					serverText={reviewText(autosave.serverFields)}
 				/>
 			)}
 			{isPendingAfterFinish && (
@@ -52,9 +53,7 @@ function SaveNotices({
 				<Button
 					variant="outline"
 					onClick={() =>
-						navigator.clipboard.writeText(
-							JSON.stringify(autosave.fields, null, 2),
-						)
+						navigator.clipboard.writeText(reviewText(autosave.fields))
 					}
 				>
 					Copy review text

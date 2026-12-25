@@ -9,8 +9,10 @@ import { authClient } from "@/lib/auth-client";
 /** Log trade in the page bar. N presses it, so focus returns here when the panel closes. */
 export function LogTradeButton({
 	defaultOpen = false,
+	onClose,
 }: {
 	defaultOpen?: boolean;
+	onClose?: () => void;
 }) {
 	const { data: session } = authClient.useSession();
 	const { activeAccount } = useAccounts();
@@ -27,6 +29,7 @@ export function LogTradeButton({
 		>
 			<LogTradeDrawer
 				defaultOpen={defaultOpen}
+				onClose={onClose}
 				trigger={
 					<>
 						<Plus className="md:hidden" />

@@ -14,7 +14,7 @@ export function TradeListNav({
 	if (isError)
 		return (
 			<Button variant="ghost" size="sm" onClick={() => refetch()}>
-				Your list did not load. Try again
+				List not loaded. Try again
 			</Button>
 		);
 	if (!data) return null;

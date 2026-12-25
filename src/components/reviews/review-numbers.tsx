@@ -139,9 +139,7 @@ function ReviewSources({
 										</pre>
 									</details>
 								)}
-								{flow.note && (
-									<p className="text-muted-foreground">{flow.note}</p>
-								)}
+								{flow.note && <p className="text-pen">{flow.note}</p>}
 							</li>
 						))}
 					</ul>

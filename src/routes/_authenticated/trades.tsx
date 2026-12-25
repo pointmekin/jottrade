@@ -99,12 +99,22 @@ function TradesPage() {
 	const setFilters = (filters: JournalFilters) =>
 		navigate({ search: { ...search, ...filters, page: 1 } });
 	const portfolioId = list.account?.id;
+	// The address asks for the panel once, so the same link can open it again.
+	const forgetLogTrade = () => {
+		if (search.intent === undefined) return;
+		navigate({
+			search: (prev) => ({ ...prev, intent: undefined }),
+			replace: true,
+			resetScroll: false,
+		});
+	};
 
 	return (
 		<div className="app-page [--panel-top:8.25rem]">
 			<AppPageHeader
 				title="Trades"
 				isLogTradeOpen={search.intent === JournalIntent.Log}
+				onLogTradeClose={forgetLogTrade}
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
 			/>
 			<PeriodStrip

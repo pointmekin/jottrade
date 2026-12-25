@@ -44,6 +44,15 @@ export const findWords = (text: string) => [
 	...new Set(text.trim().toLowerCase().split(/\s+/).filter(Boolean)),
 ];
 
+/** A name that a trader uses and a symbol does not hold. */
+const SYMBOL_OF_NAME = new Map([["gold", "xau"]]);
+
+/** What to look for in a symbol: the text, and the code of an instrument with that name. */
+export function symbolTexts(text: string) {
+	const code = SYMBOL_OF_NAME.get(text.trim().toLowerCase());
+	return code ? [text, code] : [text];
+}
+
 function firstMatch(text: string, words: string[]) {
 	const lower = text.toLowerCase();
 	const found = words

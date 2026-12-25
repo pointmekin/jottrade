@@ -77,7 +77,9 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 		? MISTAKES
 		: [
 				...(stored ? [stored] : []),
-				...MISTAKES.filter((word) => mistakeLabel(word) !== stored),
+				...MISTAKES.filter(
+					(word) => mistakeLabel(word) !== mistakeLabel(stored),
+				),
 			];
 	return (
 		<div>

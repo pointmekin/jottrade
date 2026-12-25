@@ -28,6 +28,9 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 	"use no memo";
 
 	const qc = useQueryClient();
+	const nameId = useId();
+	const nameErrorId = useId();
+	const descriptionId = useId();
 	const riskGuidanceId = useId();
 	const {
 		register,
@@ -73,19 +76,25 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 			className="space-y-4"
 		>
 			<div className="space-y-1">
-				<Label>Name</Label>
+				<Label htmlFor={nameId}>Name</Label>
 				<Input
+					id={nameId}
+					aria-invalid={Boolean(errors.name)}
+					aria-describedby={errors.name ? nameErrorId : undefined}
 					{...register("name")}
 					className="bg-background"
 					placeholder="e.g. Breakout"
 				/>
 				{errors.name && (
-					<p className="text-xs text-warning">{errors.name.message}</p>
+					<p id={nameErrorId} className="text-xs text-warning">
+						{errors.name.message}
+					</p>
 				)}
 			</div>
 			<div className="space-y-1">
-				<Label>Description</Label>
+				<Label htmlFor={descriptionId}>Description</Label>
 				<Textarea
+					id={descriptionId}
 					{...register("description")}
 					className="bg-background"
 					rows={3}
