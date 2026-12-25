@@ -60,8 +60,10 @@ export function ReviewResults({
 			: formatMoney(Number(value), currency, { signed: true });
 	const total = results.tradingPnl === null ? null : Number(results.tradingPnl);
 	const won = wonInReview(trades);
-	const lost = trades.filter(
-		(trade) => closedInReview(trade) && Number(trade.netPnl) < 0,
+	const closed = trades.filter(closedInReview);
+	const lost = closed.filter((trade) => Number(trade.netPnl) < 0).length;
+	const breakeven = closed.filter(
+		(trade) => trade.netPnl !== null && Number(trade.netPnl) === 0,
 	).length;
 	const period = unit === "day" ? "on this day" : "in this week";
 	const rows = moneyRows(results);
@@ -83,6 +85,12 @@ export function ReviewResults({
 					<Figure label="Trades">
 						{`${won} won, `}
 						<span className="whitespace-nowrap">{`${lost} lost`}</span>
+						{breakeven > 0 && (
+							<>
+								{", "}
+								<span className="whitespace-nowrap">{`${breakeven} breakeven`}</span>
+							</>
+						)}
 					</Figure>
 					<Figure label="Win rate">
 						{results.winRate === null
