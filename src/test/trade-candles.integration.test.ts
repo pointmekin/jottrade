@@ -310,6 +310,30 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		});
 	});
 
+	it("keeps the rest after a rate limit when a read that started before it fails", async () => {
+		const { trades, connectionId } = await connect();
+		account.candleFailure = { status: 503, name: "INTERNAL" };
+		account.candleDelayMs = 2000;
+		const slowRead = read(trades[0].id);
+		await vi.waitFor(
+			() =>
+				expect(
+					requests().some((url) => url.pathname.endsWith("/candles")),
+				).toBe(true),
+			4000,
+		);
+		account.candleFailure = { status: 429, name: "REQUEST_RATE_LIMIT" };
+		account.candleDelayMs = 0;
+		await endRest(connectionId);
+		await read(trades[2].id);
+		await slowRead;
+		const [{ candlesAfter }] = await db
+			.select()
+			.from(schema.brokerConnections)
+			.where(orm.eq(schema.brokerConnections.id, connectionId));
+		expect(candlesAfter?.getTime()).toBeGreaterThan(Date.now() + 50_000);
+	});
+
 	it("shows the old candles when a new read fails", async () => {
 		const { trades, connectionId } = await connect();
 		const open = trades[2];
