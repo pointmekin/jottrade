@@ -98,16 +98,29 @@ const AFTER_CANDLES = 24;
 /** A longer trade than this many weeks has no chart, so one chart never has more than 202 candles. */
 const MAX_TRADE_WEEKS = 160;
 
-/** The candle size and the time around a trade. `to` can be in the future. Null for a trade that is too long. */
-export function candleRange(start: number, end: number) {
+const firstCandle = (start: number, size: CandleSize) =>
+	(Math.floor(start / size) - BEFORE_CANDLES) * size;
+
+/**
+ * The candle size and the time around a trade. `to` can be in the future. A broker keeps small
+ * candles for a limited time, so an old trade gets the smallest size that is still there.
+ * Null for a trade that is too long.
+ */
+export function candleRange(
+	start: number,
+	end: number,
+	hasCandles: (size: CandleSize, from: number) => boolean = () => true,
+) {
 	const held = Math.max(0, end - start);
 	const size =
-		Object.values(CandleSize).find((one) => held / one <= TRADE_CANDLES) ??
-		CandleSize.OneWeek;
+		Object.values(CandleSize).find(
+			(one) =>
+				held / one <= TRADE_CANDLES && hasCandles(one, firstCandle(start, one)),
+		) ?? CandleSize.OneWeek;
 	if (held / size > MAX_TRADE_WEEKS) return null;
 	return {
 		size,
-		from: (Math.floor(start / size) - BEFORE_CANDLES) * size,
+		from: firstCandle(start, size),
 		to: (Math.floor(end / size) + 1 + AFTER_CANDLES) * size,
 	};
 }
@@ -125,3 +138,26 @@ export const coversTime = (
 	size: number,
 	time: number,
 ): boolean => start <= time && time < start + size;
+
+/**
+ * True when each fill lies in the prices around its time. The candles beside it count too, and
+ * the price can be outside them by their height: the entry is on the other side of the spread,
+ * and another account type has another spread.
+ */
+export const agreesWithFills = ({
+	candles,
+	size,
+	fills,
+}: Pick<TradeCandles, "candles" | "size" | "fills">) =>
+	fills.every((fill) => {
+		const at = Date.parse(fill.at);
+		const near = candles.filter(
+			([start]) => start > at - 2 * size && start <= at + size,
+		);
+		if (!near.length) return false;
+		const high = Math.max(...near.map((one) => one[2]));
+		const low = Math.min(...near.map((one) => one[3]));
+		const slack = high - low;
+		const price = Number(fill.price);
+		return price <= high + slack && price >= low - slack;
+	});

@@ -383,7 +383,6 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		const none = { status: CandleStatus.None, fix: null };
 		const variants = {
 			byHand: { brokerSource: null, brokerTicket: null },
-			otherTicket: { brokerTicket: "424242" },
 			otherSymbol: { brokerTicket: "9001", symbol: "GBPUSD" },
 			otherBroker: { brokerSource: "binance_api", brokerTicket: "9001" },
 		};

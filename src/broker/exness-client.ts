@@ -9,6 +9,7 @@ import {
 	conditionsSchema,
 	dealsPageSchema,
 	errorSchema,
+	instrumentsSchema,
 	limitsSchema,
 	ordersPageSchema,
 	snapshotSchema,
@@ -26,6 +27,8 @@ const DEFAULT_HISTORY_DAYS = 30;
 
 /** Exness limits discovery and asks each client to keep the address of an account. */
 const accessPoints = new Map<string, string>();
+/** The names change rarely, so one read serves all charts of an account. */
+const instrumentNames = new Map<string, string[]>();
 
 const KEY_MESSAGES: Record<string, string> = {
 	AUTH_INVALID_API_KEY:
@@ -106,7 +109,58 @@ type GetOptions = {
 	signal?: AbortSignal;
 };
 
+const withoutSuffix = (name: string) => name.replace(/[a-z]$/, "");
+
+/**
+ * The name that this account has for an instrument of the journal. The journal has capitals only,
+ * and an account type can have a suffix: EURUSDm is EURUSDM there, and EURUSD on another account type.
+ */
+export function findInstrument(names: string[], symbol: string) {
+	const named = (wanted: string) =>
+		names.find((name) => withoutSuffix(name) === wanted);
+	return (
+		names.find((name) => name.toUpperCase() === symbol) ??
+		named(symbol) ??
+		named(symbol.replace(/[MC]$/, ""))
+	);
+}
+
+async function instrumentOf(
+	account: string,
+	symbol: string,
+	read: () => Promise<z.infer<typeof instrumentsSchema>>,
+) {
+	const names = instrumentNames.get(account) ?? (await read()).instruments;
+	instrumentNames.set(account, names);
+	return findInstrument(names, symbol) ?? symbol;
+}
+
 export type HistoryRange = { from: Date; to: Date };
+
+type CandleKind = { timeframe: string; price: "bid" | "ask" };
+
+const candleQuery = (
+	instrument: string,
+	{ timeframe, price }: CandleKind,
+	range: HistoryRange,
+) =>
+	new URLSearchParams({
+		instrument,
+		price_type: price,
+		timeframe,
+		from: range.from.toISOString(),
+		to: range.to.toISOString(),
+	});
+
+const lastQuoteQuery = (instrument: string) =>
+	new URLSearchParams({
+		instrument,
+		price_type: "both",
+		timeframe: "M1",
+		from: new Date().toISOString(),
+		// Exness counts back from `from` for a negative number.
+		count: "-1",
+	});
 
 export function createExnessClient(key: BrokerKey, accountId: string) {
 	const gateway = gatewayOrigin();
@@ -196,14 +250,7 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			trader(`/v1/trading/accounts/${accountId}/snapshot`, snapshotSchema),
 		/** The bid and the ask at the end of the newest one-minute candle. Undefined when there is none. */
 		async lastQuote(symbol: string) {
-			const query = new URLSearchParams({
-				instrument: symbol,
-				price_type: "both",
-				timeframe: "M1",
-				from: new Date().toISOString(),
-				// Exness counts back from `from` for a negative number.
-				count: "-1",
-			});
+			const query = lastQuoteQuery(symbol);
 			const { candles } = await trader(
 				`/v1/market-data/accounts/${accountId}/candles?${query}`,
 				candlesSchema,
@@ -215,22 +262,22 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 			);
 		},
 		/** The candles that open from `from` until before `to`, oldest first. It asks once and does not wait for a rate limit. */
-		async candles(
-			symbol: string,
-			{ timeframe, price }: { timeframe: string; price: "bid" | "ask" },
-			range: HistoryRange,
-		) {
-			const query = new URLSearchParams({
-				instrument: symbol,
-				price_type: price,
-				timeframe,
-				from: range.from.toISOString(),
-				to: range.to.toISOString(),
-			});
+		async candles(symbol: string, size: CandleKind, range: HistoryRange) {
+			// One time limit for the name and the candles together.
+			const signal = AbortSignal.timeout(EXTRA_TIMEOUT_MS);
+			const options = { isExtra: true, signal };
+			const instrument = await instrumentOf(accessPointKey, symbol, () =>
+				trader(
+					`/v1/configuration/accounts/${accountId}/instruments`,
+					instrumentsSchema,
+					options,
+				),
+			);
+			const query = candleQuery(instrument, size, range);
 			const { candles } = await trader(
 				`/v1/market-data/accounts/${accountId}/candles?${query}`,
 				candleHistorySchema,
-				{ isExtra: true, signal: AbortSignal.timeout(EXTRA_TIMEOUT_MS) },
+				options,
 			);
 			return candles;
 		},

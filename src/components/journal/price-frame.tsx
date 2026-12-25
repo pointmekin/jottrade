@@ -178,14 +178,13 @@ export function PriceFrame({
 				style={{ height: CHART_HEIGHT[size] }}
 			>
 				<PlanAreas trade={trade} yOf={yOf} span={open} />
-				{isFull &&
-					levels.map((level) => (
-						<div
-							key={level.price}
-							className="absolute right-0 border-t border-dashed border-input"
-							style={{ top: yOf(level.price), left: `${open.from}%` }}
-						/>
-					))}
+				{levels.map((level) => (
+					<div
+						key={level.price}
+						className="absolute right-0 border-t border-dashed border-input"
+						style={{ top: yOf(level.price), left: `${open.from}%` }}
+					/>
+				))}
 				{children}
 				{moments.map((moment) => (
 					<MomentDot
