@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	index,
 	integer,
@@ -38,5 +39,8 @@ export const tradeExecutions = pgTable(
 	(t) => [
 		index("idx_trade_executions_trade").on(t.tradeId, t.executedAt, t.sequence),
 		index("idx_trade_executions_portfolio").on(t.portfolioId, t.executedAt),
+		index("idx_trade_executions_source_trade")
+			.on(t.sourceTradeId)
+			.where(sql`${t.sourceTradeId} IS NOT NULL`),
 	],
 );

@@ -169,6 +169,13 @@
       "when": 1798169211854,
       "tag": "0023_trading_day_end",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798183413597,
+      "tag": "0024_foreign_key_indexes",
+      "breakpoints": true
     }
   ]
 }

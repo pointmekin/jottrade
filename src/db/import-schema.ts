@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	index,
 	integer,
@@ -81,5 +82,13 @@ export const importIdentities = pgTable(
 			t.fingerprint,
 			t.occurrence,
 		),
+		index("idx_import_identities_trade")
+			.on(t.tradeId)
+			.where(sql`${t.tradeId} IS NOT NULL`),
+		index("idx_import_identities_cash_flow")
+			.on(t.cashFlowId)
+			.where(sql`${t.cashFlowId} IS NOT NULL`),
+		index("idx_import_identities_batch").on(t.batchId),
+		index("idx_import_identities_recorded").on(t.recordedRecordId),
 	],
 );
