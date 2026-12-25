@@ -166,6 +166,9 @@ test("a page and a panel that need one account ask for it", async ({
 	await question.getByRole("button", { name: /^New York/ }).click();
 	await expect(accountButton(page, /^New York/)).toBeVisible();
 	await expect(question).toHaveCount(0);
+	await expect(
+		page.getByRole("heading", { name: "Reviews", level: 1 }),
+	).toBeFocused();
 });
 
 test("a delete from all accounts deletes in the account of the trade", async ({

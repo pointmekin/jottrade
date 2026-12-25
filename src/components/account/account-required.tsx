@@ -52,6 +52,11 @@ export function AccountRequired({
 	reason: string;
 }) {
 	const { activeAccount, group, setActiveAccount } = useAccounts();
+	const choose = (account: AccountRecord) => {
+		setActiveAccount(account.id);
+		// The chosen button goes away, so the focus moves to the title of the page.
+		requestAnimationFrame(() => document.querySelector("h1")?.focus());
+	};
 	if (activeAccount) return children(activeAccount);
 	if (!group) return <AccountsPending className={className} />;
 	return (
@@ -60,10 +65,7 @@ export function AccountRequired({
 			<p className="mt-1 mb-2 max-w-prose text-sm text-muted-foreground">
 				{reason} The page opens with the account that you choose.
 			</p>
-			<AccountChoices
-				label="Accounts"
-				onChoose={(account) => setActiveAccount(account.id)}
-			/>
+			<AccountChoices label="Accounts" onChoose={choose} />
 		</section>
 	);
 }
