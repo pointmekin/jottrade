@@ -1,37 +1,76 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { loadAccountHistory, loadMatchingTrades } from "@/db/account-history";
+import { type AccountHistory, loadAccounts } from "@/db/account-history";
+import { resolveAccounts } from "@/db/account-scope";
 import { loadPortfolioCurrency } from "@/db/portfolios";
 import { strategies } from "@/db/schema";
-import { type AnalysisScope, toDateRange } from "@/lib/analysis-scope";
+import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
+import {
+	type AccountAnalysisScope,
+	type AnalysisScope,
+	toDateRange,
+} from "@/lib/analysis-scope";
 import { closedTradesInRange } from "@/lib/analytics";
 import { calculateRealizedR } from "@/lib/trade-risk";
+import { clockOf } from "@/lib/trading-day";
 
-type AccountTrade = Awaited<
-	ReturnType<typeof loadAccountHistory>
->["trades"][number];
+type AccountTrade = AccountHistory["trades"][number];
 
 const closedWithR = (
 	trades: AccountTrade[],
-	scope: AnalysisScope,
+	scope: AccountAnalysisScope,
 	currency: string,
-) =>
-	closedTradesInRange(trades, toDateRange(scope)).map((trade) => ({
+) => {
+	const clock = clockOf(scope);
+	return closedTradesInRange(trades, toDateRange(scope)).map((trade) => ({
 		...trade,
 		r: calculateRealizedR({ ...trade, netPnl: String(trade.netPnl) }, currency),
+		clock,
 	}));
+};
 
 export type ClosedTrade = ReturnType<typeof closedWithR>[number];
 
-/** The closed trades that every Insights page counts, each with its realized R, and the whole account history behind them. */
-export async function loadClosedScope(userId: string, scope: AnalysisScope) {
-	const [history, matching, currency] = await Promise.all([
-		loadAccountHistory(userId, scope.portfolioId),
-		loadMatchingTrades(userId, scope),
-		loadPortfolioCurrency(userId, scope.portfolioId),
+/** The one currency of a scope. A group has no account in another currency. */
+export const loadScopeCurrency = async (
+	userId: string,
+	portfolioId: AccountScope,
+) =>
+	isAccountGroup(portfolioId)
+		? portfolioId.currency
+		: loadPortfolioCurrency(userId, portfolioId);
+
+/** The closed trades that every Insights page counts, each with its realized R, and each account with the whole history behind them. */
+export const loadClosedScope = async (userId: string, scope: AnalysisScope) =>
+	loadClosedAccounts(
+		userId,
+		scope.portfolioId,
+		await resolveAccounts(userId, scope),
+	);
+
+/** The same for accounts that `resolveAccounts` already made from the scope. */
+export async function loadClosedAccounts(
+	userId: string,
+	portfolioId: AccountScope,
+	resolved: AccountAnalysisScope[],
+) {
+	const [loaded, currency] = await Promise.all([
+		loadAccounts(userId, resolved),
+		loadScopeCurrency(userId, portfolioId),
 	]);
-	const closed = closedWithR(matching ?? history.trades, scope, currency);
-	return { history, closed, currency };
+	const accounts = loaded.map((account) => ({
+		...account,
+		closed: closedWithR(
+			account.matching ?? account.history.trades,
+			account.scope,
+			currency,
+		),
+	}));
+	return {
+		accounts,
+		closed: accounts.flatMap(({ closed }) => closed),
+		currency,
+	};
 }
 
 /** The part of the closed scope that uses one strategy. Under a filter for another strategy, that is nothing. */
@@ -41,11 +80,11 @@ export async function loadClosedStrategyScope(
 	strategyId: number,
 ) {
 	if (scope.setupId !== undefined && scope.setupId !== strategyId) return [];
-	const [matching, currency] = await Promise.all([
-		loadMatchingTrades(userId, { ...scope, setupId: strategyId }),
-		loadPortfolioCurrency(userId, scope.portfolioId),
-	]);
-	return closedWithR(matching ?? [], scope, currency);
+	const { closed } = await loadClosedScope(userId, {
+		...scope,
+		setupId: strategyId,
+	});
+	return closed;
 }
 
 export async function loadStrategyNames(userId: string) {

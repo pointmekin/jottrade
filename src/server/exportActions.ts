@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { resolveAccounts } from "@/db/account-scope";
 import { loadArchiveTables } from "@/db/journal-archive";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { strategies, trades } from "@/db/schema";
-import { listConditions, tradeOrder } from "@/db/trade-filter";
+import { listOf, tradeOrder } from "@/db/trade-filter";
 import { withTags } from "@/db/trade-tags";
+import { isAccountGroup } from "@/lib/account-scope";
 import { buildArchive } from "@/lib/archive";
 import { exportFileName, tradesToCsv } from "@/lib/csv-export";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -17,13 +19,18 @@ export const exportTradesCsv = createServerFn({ method: "POST" })
 	.validator(sortedTradeFilterSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const account = await requireOwnedPortfolio(userId, data.portfolioId);
+		const accounts = await resolveAccounts(userId, data);
+		const owned = await Promise.all(
+			accounts.map(({ portfolioId }) =>
+				requireOwnedPortfolio(userId, portfolioId),
+			),
+		);
 		const [rows, strategyRows] = await Promise.all([
 			db
 				.select()
 				.from(trades)
-				.where(listConditions(userId, data))
-				.orderBy(...tradeOrder(data)),
+				.where(listOf(userId, accounts))
+				.orderBy(...tradeOrder(data, accounts)),
 			db
 				.select({ id: strategies.id, name: strategies.name })
 				.from(strategies)
@@ -31,10 +38,21 @@ export const exportTradesCsv = createServerFn({ method: "POST" })
 		]);
 		const now = new Date();
 		return {
-			fileName: exportFileName("trades", account.name, now, "csv"),
+			fileName: exportFileName(
+				"trades",
+				isAccountGroup(data.portfolioId)
+					? `all ${data.portfolioId.currency} accounts`
+					: owned[0].name,
+				now,
+				"csv",
+			),
 			csv: tradesToCsv(await withTags(userId, rows), {
-				accountName: account.name,
-				accountCurrency: account.currency ?? DEFAULT_CURRENCY,
+				accounts: new Map(
+					owned.map(({ id, name, currency }) => [
+						id,
+						{ name, currency: currency ?? DEFAULT_CURRENCY },
+					]),
+				),
 				strategyNames: new Map(
 					strategyRows.map((strategy) => [strategy.id, strategy.name]),
 				),

@@ -10,12 +10,15 @@ import {
 import { TradeSide, TradeStatus } from "@/lib/trade";
 
 const context = {
-	accountName: 'Main, "live"',
-	accountCurrency: "USD",
+	accounts: new Map([
+		[7, { name: 'Main, "live"', currency: "USD" }],
+		[8, { name: "Second", currency: "USD" }],
+	]),
 	strategyNames: new Map([[3, "Breakout"]]),
 };
 const trade = (overrides = {}) => ({
 	id: 1,
+	portfolioId: 7,
 	symbol: "EURUSD",
 	side: TradeSide.Long,
 	status: TradeStatus.Closed,
@@ -93,6 +96,13 @@ describe("tradesToCsv", () => {
 	it("marks a trade whose strategy was deleted", () => {
 		const [row] = parse(tradesToCsv([trade({ setupId: 99 })], context));
 		expect(row.strategy).toBe("#99 (deleted)");
+	});
+
+	it("names the account of each trade", () => {
+		const rows = parse(
+			tradesToCsv([trade(), trade({ portfolioId: 8 })], context),
+		);
+		expect(rows.map((row) => row.account)).toEqual(['Main, "live"', "Second"]);
 	});
 
 	it("resolves the strategy name and counts screenshots", () => {

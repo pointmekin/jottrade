@@ -3,9 +3,10 @@ import { and, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadAccountHistory } from "@/db/account-history";
+import { resolveAccounts } from "@/db/account-scope";
 import { readFloatingResults } from "@/db/position-prices";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
-import { listConditions, tradeOrder } from "@/db/trade-filter";
+import { listOf, tradeOrder } from "@/db/trade-filter";
 import {
 	countLists,
 	loadListDays,
@@ -13,6 +14,7 @@ import {
 	withReviews,
 } from "@/db/trade-list";
 import { loadTagsByTrade, withTags } from "@/db/trade-tags";
+import { accountScopeSchema, isAccountGroup } from "@/lib/account-scope";
 import { tradeFilterSchema } from "@/lib/analysis-scope";
 import { ExecutionKind } from "@/lib/position";
 import { computeAccountReturn } from "@/lib/risk-metrics";
@@ -36,7 +38,8 @@ export const getTrades = createServerFn({ method: "GET" })
 	.validator(filterSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const where = listConditions(userId, data);
+		const accounts = await resolveAccounts(userId, data);
+		const where = listOf(userId, accounts);
 		const exits = db
 			.select({
 				tradeId: tradeExecutions.tradeId,
@@ -66,14 +69,20 @@ export const getTrades = createServerFn({ method: "GET" })
 					and(eq(strategies.id, trades.setupId), eq(strategies.userId, userId)),
 				)
 				.where(where)
-				.orderBy(...tradeOrder(data))
+				.orderBy(...tradeOrder(data, accounts))
 				.limit(TRADE_PAGE_SIZE)
 				.offset((data.page - 1) * TRADE_PAGE_SIZE),
-			loadListTotals(userId, data),
-			isDaySort(data) ? loadListDays(userId, data) : [],
+			loadListTotals(userId, accounts),
+			isDaySort(data) ? loadListDays(userId, accounts) : [],
 		]);
-		const clock = clockOf(data);
-		const pageDays = new Set(rows.map((row) => tradeDay(row, clock)));
+		const clocks = new Map(
+			accounts.map((account) => [account.portfolioId, clockOf(account)]),
+		);
+		const pageDays = new Set(
+			rows.map((row) =>
+				tradeDay(row, clocks.get(row.portfolioId) ?? clockOf(data)),
+			),
+		);
 		const [tagged, listDays, floating] = await Promise.all([
 			withTags(userId, rows),
 			withReviews(
@@ -115,11 +124,12 @@ export const getTradeIds = createServerFn({ method: "GET" })
 	.validator(sortedTradeFilterSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
+		const accounts = await resolveAccounts(userId, data);
 		const rows = await db
 			.select({ id: trades.id })
 			.from(trades)
-			.where(listConditions(userId, data))
-			.orderBy(...tradeOrder(data))
+			.where(listOf(userId, accounts))
+			.orderBy(...tradeOrder(data, accounts))
 			.limit(BULK_EDIT_LIMIT + 1);
 		return rows.map((row) => row.id);
 	});
@@ -134,8 +144,9 @@ export const getTradeNeighbours = createServerFn({ method: "GET" })
 		sortedTradeFilterSchema.extend({ id: z.number().int().positive() }),
 	)
 	.handler(async ({ data, context }) => {
+		const accounts = await resolveAccounts(context.userId, data);
 		const comma = sql`, `;
-		const order = sql`(order by ${sql.join(tradeOrder(data), comma)})`;
+		const order = sql`(order by ${sql.join(tradeOrder(data, accounts), comma)})`;
 		const list = db
 			.select({
 				id: trades.id,
@@ -149,7 +160,7 @@ export const getTradeNeighbours = createServerFn({ method: "GET" })
 				total: sql<string>`count(*) over ()`.as("total"),
 			})
 			.from(trades)
-			.where(listConditions(context.userId, data))
+			.where(listOf(context.userId, accounts))
 			.as("list");
 		const [row] = await db.select().from(list).where(eq(list.id, data.id));
 		if (!row) return null;
@@ -163,31 +174,37 @@ export const getTradeNeighbours = createServerFn({ method: "GET" })
 		};
 	});
 
+/** With one account, only a trade of that account. With several, the trade of any account of the user, because a link can name one that is left out. */
 export const getTradeById = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(
 		z.object({
-			portfolioId: z.number().int().positive(),
+			portfolioId: accountScopeSchema,
 			id: z.coerce.number().int().positive(),
 		}),
 	)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const [history, [trade]] = await Promise.all([
-			loadAccountHistory(userId, data.portfolioId),
+		const { portfolioId } = data;
+		const isGroup = isAccountGroup(portfolioId);
+		const [[trade], known] = await Promise.all([
 			db
 				.select()
 				.from(trades)
 				.where(
 					and(
 						eq(trades.id, data.id),
-						eq(trades.portfolioId, data.portfolioId),
+						isGroup ? undefined : eq(trades.portfolioId, portfolioId),
 						eq(trades.userId, userId),
 					),
 				),
+			isGroup ? undefined : loadAccountHistory(userId, portfolioId),
 		]);
 		if (!trade) return null;
-		const tagsByTrade = await loadTagsByTrade(userId, [trade.id]);
+		const [history, tagsByTrade] = await Promise.all([
+			known ?? loadAccountHistory(userId, trade.portfolioId),
+			loadTagsByTrade(userId, [trade.id]),
+		]);
 
 		return {
 			...trade,

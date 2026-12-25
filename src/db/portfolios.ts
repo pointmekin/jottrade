@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { portfolios } from "@/db/schema";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -40,6 +40,12 @@ export async function loadPortfolioCurrency(
 export const lockPortfolio = (userId: string, portfolioId: number) =>
 	db.execute(
 		sql`SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} FOR UPDATE`,
+	);
+
+/** In the order of the ids, so two edits never wait for each other. */
+export const lockPortfolios = (userId: string, portfolioIds: number[]) =>
+	db.execute(
+		sql`SELECT id FROM portfolios WHERE ${and(eq(portfolios.userId, userId), inArray(portfolios.id, portfolioIds))} ORDER BY id FOR UPDATE`,
 	);
 
 /**

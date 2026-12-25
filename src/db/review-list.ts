@@ -31,14 +31,16 @@ export async function loadReviewList(
 		),
 	);
 	const [days, reviews] = await Promise.all([
-		loadCalendarDays(
-			userId,
-			{ portfolioId, ...clock },
+		loadCalendarDays(userId, [
 			{
-				from: from ? tradingDayStart(from, clock) : new Date(0),
-				to: tradingDayStart(end, clock),
+				portfolioId,
+				...clock,
+				range: {
+					from: from ? tradingDayStart(from, clock) : new Date(0),
+					to: tradingDayStart(end, clock),
+				},
 			},
-		),
+		]),
 		db
 			.select({
 				start: reviewPeriods.periodStart,

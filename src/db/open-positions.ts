@@ -14,6 +14,7 @@ export async function loadOpenPositions(userId: string, portfolioId: number) {
 		db
 			.select({
 				id: trades.id,
+				portfolioId: trades.portfolioId,
 				side: trades.side,
 				status: trades.status,
 				entryPrice: trades.entryPrice,

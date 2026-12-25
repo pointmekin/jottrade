@@ -359,6 +359,7 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 					version: 1000,
 					dayKey: "2026-08-05",
 					tradeId: null,
+					portfolioId: ALICE_ACCOUNT,
 				},
 			];
 			expect(await read()).toEqual({ "2026-08-05": breaks });

@@ -48,8 +48,10 @@ describe("sessionWeekdayCells", () => {
 			[
 				trade(1, "2026-03-02T07:59:00Z", 10, { r: 1 }),
 				trade(2, "2026-03-02T17:00:00Z", 10, { r: 3 }),
-			],
-			{ timeZone: "Asia/Bangkok", dayEndsAt: 0 },
+			].map((row) => ({
+				...row,
+				clock: { timeZone: "Asia/Bangkok", dayEndsAt: 0 },
+			})),
 		);
 		expect(cells).toEqual([
 			{ session: TradingSession.Asia, weekday: 1, count: 1, avgR: 1 },

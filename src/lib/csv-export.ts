@@ -4,17 +4,24 @@ import type { Trade } from "@/lib/trade";
 const BOM = "\uFEFF";
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
+type ExportAccount = { name: string; currency: string };
+
 type ExportContext = {
-	accountName: string;
-	accountCurrency: string;
+	/** By id, because a file can hold the trades of several accounts. */
+	accounts: ReadonlyMap<number, ExportAccount>;
 	strategyNames: ReadonlyMap<number, string>;
 };
+
+type ExportTrade = Trade & { portfolioId: number };
 
 type Column = {
 	header: string;
 	/** Text is user-controlled and gets the formula guard; raw values are database decimals and dates. */
 	text: boolean;
-	value: (trade: Trade, context: ExportContext) => string | null | undefined;
+	value: (
+		trade: ExportTrade,
+		context: ExportContext,
+	) => string | null | undefined;
 };
 
 const raw = (header: string, value: Column["value"]): Column => ({
@@ -31,8 +38,14 @@ const iso = (date: Date | null | undefined) => date?.toISOString();
 
 export const TRADE_CSV_COLUMNS: readonly Column[] = [
 	raw("trade_id", (trade) => String(trade.id)),
-	text("account", (_, context) => context.accountName),
-	raw("account_currency", (_, context) => context.accountCurrency),
+	text(
+		"account",
+		(trade, { accounts }) => accounts.get(trade.portfolioId)?.name,
+	),
+	raw(
+		"account_currency",
+		(trade, { accounts }) => accounts.get(trade.portfolioId)?.currency,
+	),
 	text("symbol", (trade) => trade.symbol),
 	raw("side", (trade) => trade.side),
 	raw("status", (trade) => trade.status),
@@ -72,7 +85,10 @@ export function guardFormula(value: string) {
 	return FORMULA_PREFIX.test(value) ? `'${value}` : value;
 }
 
-export function tradesToCsv(trades: readonly Trade[], context: ExportContext) {
+export function tradesToCsv(
+	trades: readonly ExportTrade[],
+	context: ExportContext,
+) {
 	const data = trades.map((trade) =>
 		TRADE_CSV_COLUMNS.map((column) => {
 			const value = column.value(trade, context) ?? "";

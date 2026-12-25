@@ -28,6 +28,7 @@ const september = {
 function row(overrides: Partial<CalendarTradeRow>): CalendarTradeRow {
 	return {
 		id: 1,
+		portfolioId: 7,
 		symbol: "EURUSD",
 		side: TradeSide.Long,
 		status: TradeStatus.Closed,
@@ -284,7 +285,7 @@ describe("ruleBreaksByDay", () => {
 			sourceTradeIds: [9],
 			imported: false,
 		};
-		expect(ruleBreaksByDay([violation], UTC_DAY)).toEqual({
+		expect(ruleBreaksByDay([violation], UTC_DAY, 7)).toEqual({
 			"2026-09-10": [
 				{
 					version: violation.version,
@@ -293,15 +294,20 @@ describe("ruleBreaksByDay", () => {
 					limit: 3,
 					actual: 4,
 					tradeId: null,
+					portfolioId: 7,
 				},
 			],
 		});
 		expect(
 			Object.keys(
-				ruleBreaksByDay([violation], {
-					timeZone: "Asia/Bangkok",
-					dayEndsAt: 0,
-				}),
+				ruleBreaksByDay(
+					[violation],
+					{
+						timeZone: "Asia/Bangkok",
+						dayEndsAt: 0,
+					},
+					7,
+				),
 			),
 		).toEqual(["2026-09-11"]);
 	});
@@ -326,6 +332,7 @@ describe("ruleBreaksByDay", () => {
 				daily("2026-03-10T19:00:00.000Z", "2026-03-11"),
 			],
 			{ timeZone: "Asia/Bangkok", dayEndsAt: 5 },
+			7,
 		);
 		expect(Object.keys(days)).toEqual(["2026-03-10"]);
 		expect(days["2026-03-10"].map((item) => item.dayKey)).toEqual([

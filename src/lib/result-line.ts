@@ -1,6 +1,6 @@
 import { type EquityPoint, realizedAt } from "./analytics";
 import type { InsightTrade } from "./insight-groups";
-import { type DayClock, tradingDay } from "./trading-day";
+import { tradingDay, type WithClock } from "./trading-day";
 
 /** What the journal adds to one day of the result line. */
 export type JournalDay = {
@@ -12,15 +12,14 @@ export type JournalDay = {
 };
 
 export function journalDays(
-	trades: (InsightTrade & { notes: string | null })[],
-	clock: DayClock,
+	trades: (InsightTrade & WithClock & { notes: string | null })[],
 ): JournalDay[] {
 	const days = new Map<string, JournalDay>();
 	const inOrder = [...trades].sort(
 		(a, b) => realizedAt(a).getTime() - realizedAt(b).getTime() || a.id - b.id,
 	);
 	for (const trade of inOrder) {
-		const day = tradingDay(realizedAt(trade), clock);
+		const day = tradingDay(realizedAt(trade), trade.clock);
 		const known = days.get(day) ?? { day, r: 0, noteCount: 0, firstNote: null };
 		const note = trade.notes?.trim() || null;
 		days.set(day, {

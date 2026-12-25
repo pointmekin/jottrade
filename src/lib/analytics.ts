@@ -59,7 +59,7 @@ const isBefore = (date: Date, from: Date | null) =>
 const isAfter = (date: Date, to: Date | null) =>
 	to !== null && date.getTime() > to.getTime();
 
-const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+export const finite = (value: number) => (Number.isFinite(value) ? value : 0);
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
@@ -162,6 +162,21 @@ function buildEquityCurve(
 	return curve;
 }
 
+/** The figures that come from the results alone, for one account or for several together. */
+export function countResults(pnls: number[]) {
+	const group = summarizeGroup(pnls);
+	const grossProfit = sum(pnls.filter((pnl) => pnl > 0));
+	const grossLoss = -sum(pnls.filter((pnl) => pnl < 0));
+	return {
+		winRate: group.winRate,
+		profitFactor: grossLoss > 0 ? grossProfit / grossLoss : null,
+		totalTrades: group.count,
+		winningTrades: group.wins,
+		losingTrades: group.losses,
+		breakevenTrades: group.breakeven,
+	};
+}
+
 /**
  * The curve starts from the balance carried into the window, so a deposit
  * raises the balance without counting as a profit.
@@ -197,9 +212,6 @@ export function summarizeTrades(
 		flows.adjustmentsByDay,
 		flows.depositsByDay,
 	);
-	const group = summarizeGroup(pnls);
-	const grossProfit = sum(pnls.filter((pnl) => pnl > 0));
-	const grossLoss = -sum(pnls.filter((pnl) => pnl < 0));
 	const activeTrades = records.filter(
 		(trade) =>
 			trade.status === TradeStatus.Open && !isAfter(trade.entryDate, range.to),
@@ -214,12 +226,7 @@ export function summarizeTrades(
 				sum(cashInRange.map((item) => finite(item.amount))) + flows.adjustments,
 			),
 			activeTrades,
-			winRate: group.winRate,
-			profitFactor: grossLoss > 0 ? grossProfit / grossLoss : null,
-			totalTrades: group.count,
-			winningTrades: group.wins,
-			losingTrades: group.losses,
-			breakevenTrades: group.breakeven,
+			...countResults(pnls),
 		},
 		equityCurve,
 	};

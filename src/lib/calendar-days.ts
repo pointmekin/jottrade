@@ -10,6 +10,7 @@ import { type DayClock, tradingDay } from "./trading-day";
 
 export type CalendarTrade = {
 	id: number;
+	portfolioId: number;
 	symbol: string;
 	side: TradeSide;
 	status: TradeStatus | null;
@@ -37,7 +38,7 @@ export type CalendarDay = {
 
 export type CalendarTradeRow = Pick<
 	CalendarTrade,
-	"id" | "symbol" | "side" | "status" | "netPnl" | "notes"
+	"id" | "portfolioId" | "symbol" | "side" | "status" | "netPnl" | "notes"
 > & {
 	entryDate: Date;
 	exitDate: Date | null;
@@ -121,6 +122,24 @@ export function groupTradesByDay(
 			exits: netPnl === null ? [] : [{ at, amount: netPnl }],
 			...(isClosed && { isWon: (netPnl ?? 0) > 0 }),
 		});
+	}
+	return days;
+}
+
+/** The same days of several accounts together. */
+export function mergeDays(accounts: Record<string, CalendarDay>[]) {
+	const [first = {}] = accounts;
+	if (accounts.length < 2) return first;
+	const days: Record<string, CalendarDay> = {};
+	for (const [key, day] of accounts.flatMap((own) => Object.entries(own))) {
+		const known = days[key];
+		days[key] = known
+			? {
+					netPnl: known.netPnl + day.netPnl,
+					tradeCount: known.tradeCount + day.tradeCount,
+					trades: [...known.trades, ...day.trades],
+				}
+			: day;
 	}
 	return days;
 }
@@ -275,21 +294,32 @@ export function defaultDay(
 export type RuleBreak = Pick<
 	RuleViolation,
 	"kind" | "limit" | "actual" | "tradeId" | "version" | "dayKey"
->;
+> & { portfolioId: number };
 
 export type RuleBreaks = Record<string, RuleBreak[]>;
 
 /** Uses the day of the calendar, so a flag stands on the day of the trade or the exit that broke the rule. */
-export function ruleBreaksByDay(violations: RuleViolation[], clock: DayClock) {
+export function ruleBreaksByDay(
+	violations: RuleViolation[],
+	clock: DayClock,
+	portfolioId: number,
+) {
 	const days: RuleBreaks = {};
 	for (const violation of violations) {
 		const { kind, limit, actual, tradeId, version, dayKey } = violation;
 		const key = tradingDay(new Date(violation.at), clock);
 		days[key] = [
 			...(days[key] ?? []),
-			{ kind, limit, actual, tradeId, version, dayKey },
+			{ kind, limit, actual, tradeId, version, dayKey, portfolioId },
 		];
 	}
+	return days;
+}
+
+export function mergeBreaks(accounts: RuleBreaks[]) {
+	const days: RuleBreaks = {};
+	for (const [key, breaks] of accounts.flatMap((own) => Object.entries(own)))
+		days[key] = [...(days[key] ?? []), ...breaks];
 	return days;
 }
 

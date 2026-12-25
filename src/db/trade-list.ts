@@ -10,30 +10,40 @@ import {
 	sum,
 } from "drizzle-orm";
 import { db } from "@/db";
+import { resolveEach } from "@/db/account-scope";
 import { reviewPeriods, tradeExecutions, trades } from "@/db/schema";
 import {
+	inAnyAccount,
 	isUnclosed,
-	listConditions,
+	listOf,
 	scopeDateBound,
 	tradeScopeDate,
 } from "@/db/trade-filter";
-import { zonedDay } from "@/db/trading-day-sql";
-import type { TradeFilter } from "@/lib/analysis-scope";
+import { accountDay } from "@/db/trading-day-sql";
+import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
+import type { AccountFilter, TradeFilter } from "@/lib/analysis-scope";
 import { ExecutionKind } from "@/lib/position";
 import { ReviewKind, ReviewStatus } from "@/lib/review";
 import { TradeStatus } from "@/lib/trade";
 import type { ListDay } from "@/lib/trade-list";
-import { clockOf, type DayClock } from "@/lib/trading-day";
 
 const countWhere = (condition: SQL | undefined) =>
 	sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
 
 /** Counts and the closed result of the whole list, not of one page. */
-export async function loadListTotals(userId: string, filter: TradeFilter) {
+export async function loadListTotals(
+	userId: string,
+	accounts: AccountFilter[],
+) {
 	const isClosed = eq(trades.status, TradeStatus.Closed);
-	const isBefore = filter.dateFrom
-		? sql`${tradeScopeDate} < ${scopeDateBound(filter.dateFrom)}`
-		: sql`false`;
+	const isBefore = inAnyAccount(accounts, ({ portfolioId, dateFrom }) =>
+		dateFrom
+			? and(
+					eq(trades.portfolioId, portfolioId),
+					sql`${tradeScopeDate} < ${scopeDateBound(dateFrom)}`,
+				)
+			: sql`false`,
+	);
 	const countOf = (status: TradeStatus) =>
 		countWhere(eq(trades.status, status));
 	const earlierOf = (status: TradeStatus) =>
@@ -51,7 +61,7 @@ export async function loadListTotals(userId: string, filter: TradeFilter) {
 			pendingEarlier: earlierOf(TradeStatus.Pending),
 		})
 		.from(trades)
-		.where(listConditions(userId, filter));
+		.where(listOf(userId, accounts));
 	return {
 		total: row.total,
 		closedSummary: { count: row.closed, netPnl: Number(row.netPnl ?? 0) },
@@ -61,7 +71,7 @@ export async function loadListTotals(userId: string, filter: TradeFilter) {
 }
 
 /** The part of a position that closed on a day before its last exit. Calendar counts it on that day. */
-const earlierExits = (clock: DayClock) =>
+const earlierExits = (accounts: AccountFilter[]) =>
 	db
 		.select({ sum: sum(tradeExecutions.realizedPnl) })
 		.from(tradeExecutions)
@@ -70,30 +80,26 @@ const earlierExits = (clock: DayClock) =>
 				eq(tradeExecutions.tradeId, trades.id),
 				eq(tradeExecutions.kind, ExecutionKind.Exit),
 				lt(
-					zonedDay(tradeExecutions.executedAt, clock),
-					zonedDay(tradeScopeDate, clock),
+					accountDay(tradeExecutions.executedAt, accounts),
+					accountDay(tradeScopeDate, accounts),
 				),
 			),
 		);
 
 /** The total of each day over every page, because a day can cross a page. */
-export async function loadListDays(userId: string, filter: TradeFilter) {
-	const clock = clockOf(filter);
+export async function loadListDays(userId: string, accounts: AccountFilter[]) {
 	const rows = db
 		.select({
-			day: zonedDay(tradeScopeDate, clock).as("day"),
+			day: accountDay(tradeScopeDate, accounts).as("day"),
 			netPnl:
 				sql<string>`case when ${trades.status} = ${TradeStatus.Closed} then ${trades.netPnl} end`.as(
 					"day_net_pnl",
 				),
-			earlier: sql<string | null>`(${earlierExits(clock)})`.as("earlier"),
+			earlier: sql<string | null>`(${earlierExits(accounts)})`.as("earlier"),
 		})
 		.from(trades)
 		.where(
-			and(
-				listConditions(userId, filter),
-				not(sql`coalesce(${isUnclosed}, false)`),
-			),
+			and(listOf(userId, accounts), not(sql`coalesce(${isUnclosed}, false)`)),
 		)
 		.as("rows");
 	return db
@@ -107,28 +113,30 @@ export async function loadListDays(userId: string, filter: TradeFilter) {
 		.groupBy(rows.day);
 }
 
-/** The days on one page, with the reviews that are complete. */
+/** The days on one page, with the reviews that are complete. A review belongs to one account, so several accounts have none. */
 export async function withReviews(
 	userId: string,
-	portfolioId: number,
+	portfolioId: AccountScope,
 	days: Awaited<ReturnType<typeof loadListDays>>,
 ): Promise<Record<string, ListDay>> {
 	if (!days.length) return {};
-	const reviews = await db
-		.select({ day: reviewPeriods.periodStart })
-		.from(reviewPeriods)
-		.where(
-			and(
-				eq(reviewPeriods.userId, userId),
-				eq(reviewPeriods.portfolioId, portfolioId),
-				eq(reviewPeriods.kind, ReviewKind.Daily),
-				eq(reviewPeriods.status, ReviewStatus.Complete),
-				inArray(
-					reviewPeriods.periodStart,
-					days.map(({ day }) => day),
-				),
-			),
-		);
+	const reviews = isAccountGroup(portfolioId)
+		? []
+		: await db
+				.select({ day: reviewPeriods.periodStart })
+				.from(reviewPeriods)
+				.where(
+					and(
+						eq(reviewPeriods.userId, userId),
+						eq(reviewPeriods.portfolioId, portfolioId),
+						eq(reviewPeriods.kind, ReviewKind.Daily),
+						eq(reviewPeriods.status, ReviewStatus.Complete),
+						inArray(
+							reviewPeriods.periodStart,
+							days.map(({ day }) => day),
+						),
+					),
+				);
 	const reviewed = new Set(reviews.map(({ day }) => day));
 	return Object.fromEntries(
 		days.map((row) => [
@@ -144,14 +152,15 @@ export async function withReviews(
 }
 
 /** How many trades each filter gives, in one read. */
-export async function countLists(userId: string, filters: TradeFilter[]) {
-	if (!filters.length) return [];
+export async function countLists(userId: string, requests: TradeFilter[]) {
+	if (!requests.length) return [];
+	const filters = await resolveEach(userId, requests);
 	const [row] = await db
 		.select(
 			Object.fromEntries(
-				filters.map((filter, index) => [
+				filters.map((accounts, index) => [
 					`filter${index}`,
-					countWhere(listConditions(userId, filter)),
+					countWhere(listOf(userId, accounts)),
 				]),
 			),
 		)

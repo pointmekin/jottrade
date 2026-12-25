@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { loadTradeChecks } from "@/db/account-history";
+import { resolveAccounts } from "@/db/account-scope";
 import {
 	type ClosedTrade,
+	loadClosedAccounts,
 	loadClosedScope,
 	loadStrategyNames,
 } from "@/db/closed-scope";
@@ -64,8 +66,6 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 			loadClosedScope(context.userId, data),
 			loadStrategyNames(context.userId),
 		]);
-		const { timeZone } = data;
-
 		return {
 			closedTrades: closed.length,
 			withR: closed.filter((trade) => trade.r !== null).length,
@@ -92,7 +92,7 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 			byWeekday: orderedGroups(
 				closed,
 				MONDAY_FIRST,
-				(trade) => String(tradingWeekday(realizedAt(trade), data)),
+				(trade) => String(tradingWeekday(realizedAt(trade), trade.clock)),
 				(key) => WEEKDAY_NAMES[Number(key)],
 			),
 			bySide: insightGroups(
@@ -102,10 +102,10 @@ export const getPerformanceInsights = createServerFn({ method: "GET" })
 			).sort(byResult),
 			byEntryHour: insightGroups(
 				closed,
-				(trade) => String(zonedHour(trade.entryDate, timeZone)),
+				(trade) => String(zonedHour(trade.entryDate, trade.clock.timeZone)),
 				(key) => hourLabel(Number(key)),
 			).sort((a, b) => Number(a.key) - Number(b.key)),
-			cells: sessionWeekdayCells(closed, data),
+			cells: sessionWeekdayCells(closed),
 			spread: spreadOfR(closed),
 			streaks: longestStreaks(closed),
 			held: {
@@ -125,9 +125,11 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(analysisScopeSchema)
 	.handler(async ({ data, context }) => {
-		const [{ history, closed, currency }, checks] = await Promise.all([
-			loadClosedScope(context.userId, data),
-			loadTradeChecks(context.userId, data.portfolioId),
+		const { userId } = context;
+		const resolved = await resolveAccounts(userId, data);
+		const [{ accounts, closed, currency }, checks] = await Promise.all([
+			loadClosedAccounts(userId, data.portfolioId, resolved),
+			loadTradeChecks(userId, resolved),
 		]);
 		const usesStrategies = closed.some((trade) => trade.setupId !== null);
 		const trades = closed.map((trade) => ({
@@ -137,16 +139,26 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 				usesStrategies,
 			}),
 		}));
+		/** The trades before a trade are those of its own account. */
 		const groupsOf = (
 			order: HabitGroup[],
-			groupOf: (id: number) => HabitGroup | undefined,
-		) =>
-			orderedGroups(
+			groupsIn: (
+				account: (typeof accounts)[number],
+			) => (id: number) => HabitGroup | undefined,
+		) => {
+			const groupOf = new Map(
+				accounts.map((account) => [
+					account.scope.portfolioId,
+					groupsIn(account),
+				]),
+			);
+			return orderedGroups(
 				closed,
 				order,
-				(trade) => groupOf(trade.id),
+				(trade) => groupOf.get(trade.portfolioId)?.(trade.id),
 				(key) => HABIT_GROUP_LABEL[key],
 			);
+		};
 
 		return {
 			closedTrades: closed.length,
@@ -154,18 +166,19 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 			usualRisk: medianRisk(closed, currency),
 			habits: habitGroups(trades),
 			trades: trades.map((trade) => ({
-				day: tradingDay(realizedAt(trade), data),
+				day: tradingDay(realizedAt(trade), trade.clock),
 				netPnl: trade.netPnl,
 				habits: trade.habits,
 			})),
-			sequence: groupsOf(SEQUENCE_GROUPS, sequenceGroups(history.trades)),
-			dayOrder: groupsOf(
-				DAY_ORDER_GROUPS,
-				dayOrderGroups(history.trades, data),
+			sequence: groupsOf(SEQUENCE_GROUPS, ({ history }) =>
+				sequenceGroups(history.trades),
+			),
+			dayOrder: groupsOf(DAY_ORDER_GROUPS, ({ history, scope }) =>
+				dayOrderGroups(history.trades, scope),
 			),
 			waits: groupsOf(
 				WAIT_WINDOWS.map(({ group }) => group),
-				waitGroups(history.trades),
+				({ history }) => waitGroups(history.trades),
 			),
 		};
 	});

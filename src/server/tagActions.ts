@@ -2,11 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { resolveAccounts } from "@/db/account-scope";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { tags } from "@/db/schema";
 import { bulkEditTrades as applyBulkEdit } from "@/db/trade-bulk-edit";
 import { listTags } from "@/db/trade-tags";
 import { isUniqueViolation } from "@/db/unique-violation";
+import { isAccountGroup } from "@/lib/account-scope";
 import { bulkEditSchema, TagColor, tagNameSchema } from "@/lib/trade-tag";
 import { authMiddleware } from "./auth-middleware";
 
@@ -98,6 +100,13 @@ export const bulkEditTrades = createServerFn({ method: "POST" })
 	.validator(bulkEditSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		await requireOwnedPortfolio(userId, data.portfolioId);
-		return applyBulkEdit(userId, data);
+		const { portfolioId, ...edit } = data;
+		if (!isAccountGroup(portfolioId))
+			await requireOwnedPortfolio(userId, portfolioId);
+		const accounts = await resolveAccounts(userId, { portfolioId });
+		if (!accounts.length) throw new Error("Account not found.");
+		return applyBulkEdit(userId, {
+			...edit,
+			portfolioIds: accounts.map((account) => account.portfolioId),
+		});
 	});

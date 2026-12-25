@@ -1,20 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import {
-	loadAccountHistory,
-	loadMatchingTrades,
-	loadTradeChecks,
-} from "@/db/account-history";
-import { loadPortfolioCurrency } from "@/db/portfolios";
+import { loadTradeChecks } from "@/db/account-history";
+import { resolveAccounts } from "@/db/account-scope";
+import { loadClosedAccounts } from "@/db/closed-scope";
 import { strategies } from "@/db/schema";
 import { loadTagsByTrade } from "@/db/trade-tags";
+import { isAccountGroup } from "@/lib/account-scope";
+import { mergeCurves } from "@/lib/account-totals";
 import { analysisScopeSchema, toDateRange } from "@/lib/analysis-scope";
-import {
-	closedTradesInRange,
-	realizedAt,
-	summarizeTrades,
-} from "@/lib/analytics";
+import { realizedAt, summarizeTrades } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
 import {
 	countChecked,
@@ -24,7 +19,12 @@ import {
 	summarizeGroups,
 	summarizeTagGroups,
 } from "@/lib/group-summary";
-import { sessionFindings, sizingAfterLoss, tagFindings } from "@/lib/insights";
+import {
+	compareSizing,
+	sessionFindings,
+	tagFindings,
+	tradesAfterLoss,
+} from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
 import { PLAN_ADHERENCE_LABEL, PlanAdherence } from "@/lib/playbook-check";
 import {
@@ -32,6 +32,7 @@ import {
 	computeMaxDrawdown,
 	computePayoffRatio,
 	computeSharpe,
+	type SharpeResult,
 } from "@/lib/risk-metrics";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
@@ -41,36 +42,64 @@ import { authMiddleware } from "./auth-middleware";
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const TOP_GROUPS = 10;
 
+const NO_SHARPE: SharpeResult = { value: null, days: 0 };
+
+/**
+ * The figures that need the balance. A return on the balance has no clear
+ * meaning for several accounts, because an account without its deposits would
+ * change it. So a group has only the fall in money, on the line of all accounts.
+ */
+function balanceRisk(
+	accounts: Awaited<ReturnType<typeof loadClosedAccounts>>["accounts"],
+	isGroup: boolean,
+) {
+	const curves = accounts.map(({ scope, history }) =>
+		summarizeTrades(
+			history.trades,
+			history.cashFlows,
+			toDateRange(scope),
+			scope,
+		),
+	);
+	const equityCurve = mergeCurves(
+		curves.map(({ stats, equityCurve: points }) => ({
+			opening: stats.openingBalance,
+			points,
+		})),
+	);
+	const maxDrawdown = computeMaxDrawdown(equityCurve);
+	if (isGroup)
+		return {
+			sharpe: NO_SHARPE,
+			maxDrawdown: { ...maxDrawdown, percent: null },
+		};
+	const [{ scope }] = accounts;
+	const { to } = toDateRange(scope);
+	const now = new Date();
+	const windowEnd = to && to < now ? to : now;
+	return {
+		sharpe: computeSharpe(equityCurve, tradingDay(windowEnd, scope)),
+		maxDrawdown,
+	};
+}
+
 export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(analysisScopeSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const range = toDateRange(data);
-		const [history, matching, userStrategies, checks, currency] =
+		const resolved = await resolveAccounts(userId, data);
+		const [{ accounts, closed, currency }, userStrategies, checks] =
 			await Promise.all([
-				loadAccountHistory(userId, data.portfolioId),
-				loadMatchingTrades(userId, data),
+				loadClosedAccounts(userId, data.portfolioId, resolved),
 				db.select().from(strategies).where(eq(strategies.userId, userId)),
-				loadTradeChecks(userId, data.portfolioId),
-				loadPortfolioCurrency(userId, data.portfolioId),
+				loadTradeChecks(userId, resolved),
 			]);
-
-		const closed = closedTradesInRange(matching ?? history.trades, range);
 		const pnlOf = (trade: (typeof closed)[number]) => trade.netPnl;
-		const { equityCurve } = summarizeTrades(
-			history.trades,
-			history.cashFlows,
-			range,
-			data,
-		);
-		const now = new Date();
-		const windowEnd = range.to && range.to < now ? range.to : now;
 
 		const riskMetrics = {
 			closedTrades: closed.length,
-			sharpe: computeSharpe(equityCurve, tradingDay(windowEnd, data)),
-			maxDrawdown: computeMaxDrawdown(equityCurve),
+			...balanceRisk(accounts, isAccountGroup(data.portfolioId)),
 			payoff: computePayoffRatio(closed),
 			avgHoldTimeHours: computeAvgHoldTime(closed),
 		};
@@ -97,7 +126,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 
 		const dayGroups = summarizeGroups(
 			closed,
-			(trade) => tradingWeekday(realizedAt(trade), data),
+			(trade) => tradingWeekday(realizedAt(trade), trade.clock),
 			pnlOf,
 		);
 		const byDayOfWeek = MONDAY_FIRST.map((day) => ({
@@ -109,7 +138,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 		const byHour = Array.from(
 			summarizeGroups(
 				closed,
-				(trade) => zonedHour(trade.entryDate, data.timeZone),
+				(trade) => zonedHour(trade.entryDate, trade.clock.timeZone),
 				pnlOf,
 			),
 		)
@@ -158,7 +187,15 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 		const findings = {
 			scope: { count: scopeSummary.count, avgPnl: scopeSummary.avgPnl },
 			tags: tagFindings(byTag, scopeSummary),
-			sizing: sizingAfterLoss(history.trades, closed, currency),
+			sizing: compareSizing(
+				new Set(
+					accounts.flatMap(({ history }) => [
+						...tradesAfterLoss(history.trades),
+					]),
+				),
+				closed,
+				currency,
+			),
 			sessions: sessionFindings(closed, scopeSummary),
 		};
 
