@@ -36,8 +36,8 @@ test("a user turns on two-factor, signs in with a recovery code and turns it off
 	await page.context().clearCookies();
 	await open(page, "/sign-in");
 	await page.getByLabel("Email").fill(email);
-	await page.getByLabel("Password").fill(PASSWORD);
-	await page.getByRole("button", { name: "Sign In", exact: true }).click();
+	await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	await expect(page).toHaveURL(/\/two-factor$/);
 	await page.getByRole("button", { name: "Use a recovery code" }).click();
 	await page.getByLabel("Recovery code").fill(codes[0]);

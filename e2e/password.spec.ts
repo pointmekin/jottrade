@@ -5,7 +5,7 @@ import { expect, open, test } from "./support";
 
 const PASSWORD = "jottrade-old-password";
 const NEW_PASSWORD = "jottrade-new-password";
-const SENT = "If an account exists for this email, we sent a reset link.";
+const SENT = /^If an account exists for this email, we sent a reset link\./;
 
 // Production has no email key in the verify run, so the server does not send
 // or log the link. The spec reads the token from the disposable database.
@@ -66,8 +66,8 @@ test("a user resets a forgotten password with the emailed link", async ({
 	await page.getByRole("link", { name: "Back to sign in" }).click();
 
 	await page.getByLabel("Email").fill(email);
-	await page.getByLabel("Password").fill(NEW_PASSWORD);
-	await page.getByRole("button", { name: "Sign In", exact: true }).click();
+	await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 

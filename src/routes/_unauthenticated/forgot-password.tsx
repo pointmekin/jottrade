@@ -1,13 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2, Mail } from "lucide-react";
 import { useId, useState } from "react";
-import { IconField } from "@/components/auth/auth-page-parts";
-import {
-	FormError,
-	FormNotice,
-	PasswordPageLayout,
-} from "@/components/auth/password-page-layout";
-import { Button } from "@/components/ui/button";
+import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/_unauthenticated/forgot-password")({
@@ -41,44 +35,37 @@ function ForgotPassword() {
 		}
 	};
 
+	const footer = <AuthLink to="/sign-in">Back to sign in</AuthLink>;
+	if (sent)
+		return (
+			<AuthPage
+				title="Check your email"
+				description="If an account exists for this email, we sent a reset link. It works for 1 hour."
+				footer={footer}
+			/>
+		);
 	return (
-		<PasswordPageLayout
+		<AuthPage
 			title="Reset your password"
-			description="Enter the email of your account. We send a link to set a new password."
+			description="We send a link to the email of your account."
+			error={error}
+			footer={footer}
 		>
-			{sent ? (
-				<FormNotice>
-					If an account exists for this email, we sent a reset link.
-				</FormNotice>
-			) : (
-				<>
-					{error && <FormError message={error} />}
-					<form onSubmit={handleSubmit} className="space-y-4">
-						<IconField
-							id={emailId}
-							label="Email"
-							icon={Mail}
-							type="email"
-							autoComplete="email"
-							placeholder="you@example.com"
-							value={email}
-							onChange={setEmail}
-						/>
-						<Button
-							type="submit"
-							size="lg"
-							disabled={loading}
-							className="mt-2 w-full"
-						>
-							{loading ? (
-								<Loader2 className="h-4 w-4 animate-spin" />
-							) : (
-								"Send reset link"
-							)}
-						</Button>
-					</form>
-				</>
-			)}
-		</PasswordPageLayout>
+			<form onSubmit={handleSubmit} className="space-y-4">
+				<AuthField
+					id={emailId}
+					label="Email"
+					type="email"
+					autoComplete="email"
+					value={email}
+					onChange={setEmail}
+				/>
+				<AuthSubmit
+					isPending={loading}
+					label="Send reset link"
+					pendingLabel="Sending…"
+				/>
+			</form>
+		</AuthPage>
 	);
 }

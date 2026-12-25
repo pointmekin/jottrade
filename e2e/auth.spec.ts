@@ -15,10 +15,8 @@ test("a protected page sends a signed-out visitor to sign in", async ({
 }) => {
 	await open(page, "/trades");
 
-	await expect(page).toHaveURL(/\/sign-in$/);
-	await expect(
-		page.getByRole("heading", { name: "Welcome back" }),
-	).toBeVisible();
+	await expect(page).toHaveURL(/\/sign-in\?next=%2Ftrades/);
+	await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("sign in with email keeps the session after a reload", async ({
@@ -26,8 +24,8 @@ test("sign in with email keeps the session after a reload", async ({
 }) => {
 	await open(page, "/sign-in");
 	await page.getByLabel("Email").fill(SeedUser.Alice);
-	await page.getByLabel("Password").fill(SEED_PASSWORD);
-	await page.getByRole("button", { name: "Sign In", exact: true }).click();
+	await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
 	await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 	await page.reload();
@@ -43,12 +41,12 @@ test("a wrong password shows an error and does not sign in", async ({
 }) => {
 	await open(page, "/sign-in");
 	await page.getByLabel("Email").fill(SeedUser.Alice);
-	await page.getByLabel("Password").fill("not-the-password");
-	await page.getByRole("button", { name: "Sign In", exact: true }).click();
+	await page.getByLabel("Password", { exact: true }).fill("not-the-password");
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
 	await expect(page.getByText(/invalid email or password/i)).toBeVisible();
 	await open(page, "/trades");
-	await expect(page).toHaveURL(/\/sign-in$/);
+	await expect(page).toHaveURL(/\/sign-in\?next=%2Ftrades/);
 });
 
 test("a user cannot open another user's trade", async ({

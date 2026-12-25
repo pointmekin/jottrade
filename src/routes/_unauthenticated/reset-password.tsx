@@ -1,16 +1,11 @@
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
-import { Loader2, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { z } from "zod";
-import { IconField } from "@/components/auth/auth-page-parts";
-import {
-	FormError,
-	FormNotice,
-	PasswordPageLayout,
-} from "@/components/auth/password-page-layout";
+import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
-import { newPasswordError } from "@/lib/password";
+import { newPasswordError, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 // Better Auth redirects from the email link with `token`, or with
 // `error=INVALID_TOKEN` when the token expired or was used.
@@ -63,75 +58,62 @@ function ResetPassword() {
 		}
 	};
 
-	if (isInvalidLink) {
+	if (isInvalidLink)
 		return (
-			<PasswordPageLayout
+			<AuthPage
 				title="This link does not work"
-				description="The reset link expired or was already used."
+				description="It expired or was already used."
+				footer={<AuthLink to="/sign-in">Back to sign in</AuthLink>}
 			>
-				<Link
-					to="/forgot-password"
-					className="text-sm font-medium text-foreground underline"
-				>
-					Request a new link
-				</Link>
-			</PasswordPageLayout>
+				<Button asChild size="lg" className="w-full">
+					<Link to="/forgot-password">Request a new link</Link>
+				</Button>
+			</AuthPage>
 		);
-	}
 
-	if (isDone) {
+	if (isDone)
 		return (
-			<PasswordPageLayout
-				title="Password reset"
-				description="Sign in with your new password."
+			<AuthPage
+				title="Your password changed"
+				description="Other devices are signed out."
+				footer={null}
 			>
-				<FormNotice>
-					Your password changed. Other devices are signed out.
-				</FormNotice>
-			</PasswordPageLayout>
+				<Button asChild size="lg" className="w-full">
+					<Link to="/sign-in">Sign in</Link>
+				</Button>
+			</AuthPage>
 		);
-	}
 
 	return (
-		<PasswordPageLayout
+		<AuthPage
 			title="Set a new password"
-			description="Use at least 8 characters."
+			error={error}
+			footer={<AuthLink to="/sign-in">Back to sign in</AuthLink>}
 		>
-			{error && <FormError message={error} />}
 			<form onSubmit={handleSubmit} className="space-y-4">
-				<IconField
+				<AuthField
 					id={passwordId}
 					label="New password"
-					icon={Lock}
 					type="password"
 					autoComplete="new-password"
-					placeholder="••••••••"
 					value={password}
 					onChange={setPassword}
+					hint={`Use at least ${PASSWORD_MIN_LENGTH} characters.`}
 				/>
-				<IconField
+				<AuthField
 					id={confirmId}
 					label="Confirm new password"
-					icon={Lock}
 					type="password"
 					autoComplete="new-password"
-					placeholder="••••••••"
 					value={confirm}
 					onChange={setConfirm}
 				/>
-				<Button
-					type="submit"
-					size="lg"
-					disabled={loading}
-					className="mt-2 w-full"
-				>
-					{loading ? (
-						<Loader2 className="h-4 w-4 animate-spin" />
-					) : (
-						"Reset password"
-					)}
-				</Button>
+				<AuthSubmit
+					isPending={loading}
+					label="Reset password"
+					pendingLabel="Saving…"
+				/>
 			</form>
-		</PasswordPageLayout>
+		</AuthPage>
 	);
 }

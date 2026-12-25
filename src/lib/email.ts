@@ -1,3 +1,5 @@
+import { passwordResetEmail } from "./password-reset-email";
+
 const RESEND_URL = "https://api.resend.com/emails";
 // Better Auth waits for the send only for a known email. A slow Resend must
 // not make that response much slower, because the delay shows that the
@@ -32,13 +34,7 @@ export async function sendPasswordResetEmail(
 		body: JSON.stringify({
 			from,
 			to: [to],
-			subject: "Reset your JotTrade password",
-			text: [
-				"Use this link to set a new JotTrade password:",
-				url,
-				"The link expires in 1 hour and works one time.",
-				"If you did not ask for a password reset, ignore this email.",
-			].join("\n\n"),
+			...passwordResetEmail(url),
 		}),
 	});
 	if (!response.ok) {

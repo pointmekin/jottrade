@@ -1,15 +1,13 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { KeyRound, Loader2 } from "lucide-react";
+import { createFileRoute, useRouter, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { IconField } from "@/components/auth/auth-page-parts";
-import {
-	FormError,
-	PasswordPageLayout,
-} from "@/components/auth/password-page-layout";
+import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { returnSearchSchema, SIGNED_IN_HOME } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_unauthenticated/two-factor")({
+	validateSearch: returnSearchSchema,
 	component: TwoFactorChallenge,
 });
 
@@ -20,14 +18,9 @@ const EXPIRED_CODES = new Set([
 	"TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
 ]);
 
-const TWO_FACTOR_ASIDE = {
-	heading: "Confirm that it is you.",
-	description: "Your account uses two-factor authentication.",
-	steps: ["Password", "Code", "Home"],
-};
-
 function TwoFactorChallenge() {
 	const router = useRouter();
+	const { next } = useSearch({ from: "/_unauthenticated/two-factor" });
 	const codeId = useId();
 	const [code, setCode] = useState("");
 	const [useRecoveryCode, setUseRecoveryCode] = useState(false);
@@ -44,7 +37,7 @@ function TwoFactorChallenge() {
 				? await authClient.twoFactor.verifyBackupCode(body)
 				: await authClient.twoFactor.verifyTotp(body);
 			if (!error) {
-				await router.navigate({ to: "/home" });
+				await router.navigate({ href: next ?? SIGNED_IN_HOME });
 				return;
 			}
 			if (error.code && EXPIRED_CODES.has(error.code)) {
@@ -65,43 +58,40 @@ function TwoFactorChallenge() {
 	};
 
 	return (
-		<PasswordPageLayout
+		<AuthPage
 			title="Two-factor authentication"
 			description={
 				useRecoveryCode
 					? "Enter one of your recovery codes. Each code works one time."
 					: "Enter the 6-digit code from your authenticator app."
 			}
-			aside={TWO_FACTOR_ASIDE}
+			error={error}
+			footer={<AuthLink to="/sign-in">Back to sign in</AuthLink>}
 		>
-			{error && <FormError message={error} />}
 			<form onSubmit={handleSubmit} className="space-y-4">
-				<IconField
+				<AuthField
 					id={codeId}
 					label={useRecoveryCode ? "Recovery code" : "Authentication code"}
-					icon={KeyRound}
 					type="text"
 					autoComplete="one-time-code"
-					placeholder={useRecoveryCode ? "xxxxx-xxxxx" : "123456"}
 					value={code}
 					onChange={setCode}
 				/>
-				<Button
-					type="submit"
-					size="lg"
-					disabled={loading}
-					className="mt-2 w-full"
-				>
-					{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify"}
-				</Button>
+				<AuthSubmit
+					isPending={loading}
+					label="Verify"
+					pendingLabel="Verifying…"
+				/>
 			</form>
-			<button
+			<Button
 				type="button"
+				variant="ghost"
+				size="lg"
 				onClick={switchMethod}
-				className="mt-4 block text-xs font-medium text-foreground underline"
+				className="mt-2 w-full"
 			>
 				{useRecoveryCode ? "Use your authenticator app" : "Use a recovery code"}
-			</button>
-		</PasswordPageLayout>
+			</Button>
+		</AuthPage>
 	);
 }
