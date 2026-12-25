@@ -57,6 +57,8 @@ const DATABASE_TESTS = [
 	"src/test/account-history.integration.test.ts",
 	"src/test/broker-sync.integration.test.ts",
 	"src/test/binance-sync.integration.test.ts",
+	"src/test/broker-match-loading.integration.test.ts",
+	"src/test/broker-sync-race.integration.test.ts",
 	"src/test/trade-candles.integration.test.ts",
 ];
 // Blank optional integrations, so a developer's .env never reaches the run.
