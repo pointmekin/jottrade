@@ -31,7 +31,7 @@ function SignIn() {
 	const { next } = useSearch({ from: "/_unauthenticated/sign-in" });
 	const emailId = useId();
 	const passwordId = useId();
-	const flow = useAuthStatus();
+	const flow = useAuthStatus({ isSessionPending: isPending });
 
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -82,7 +82,7 @@ function SignIn() {
 				</>
 			}
 		>
-			{isPending || session ? (
+			{session ? (
 				<AuthFormSkeleton fields={2} />
 			) : (
 				<>
@@ -114,6 +114,7 @@ function SignIn() {
 							/>
 							<AuthSubmit
 								isPending={flow.status === AuthStatus.Email}
+								isReady={flow.isReady}
 								label="Sign in"
 								pendingLabel="Signing in…"
 							/>

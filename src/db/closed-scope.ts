@@ -29,7 +29,13 @@ const closedWithR = (
 	const clock = clockOf(scope);
 	return closedTradesInRange(trades, toDateRange(scope)).map((trade) => ({
 		...trade,
-		r: calculateRealizedR({ ...trade, netPnl: String(trade.netPnl) }, currency),
+		// Without `Required`, a column that the history does not read would only make each R null.
+		r: calculateRealizedR(
+			{ ...trade, netPnl: String(trade.netPnl) } satisfies Required<
+				Parameters<typeof calculateRealizedR>[0]
+			>,
+			currency,
+		),
 		clock,
 	}));
 };
