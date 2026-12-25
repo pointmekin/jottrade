@@ -64,12 +64,17 @@ vi.mock("@/hooks/use-trade-list", () => ({
 vi.mock("@/components/journal/FilterBar", () => ({
 	FilterBar: ({
 		onFiltersChange,
+		children,
 	}: {
 		onFiltersChange: (filters: object) => void;
+		children: ReactNode;
 	}) => (
-		<button type="button" onClick={() => onFiltersChange({ symbol: "SPY" })}>
-			Filter SPY
-		</button>
+		<>
+			<button type="button" onClick={() => onFiltersChange({ symbol: "SPY" })}>
+				Filter SPY
+			</button>
+			{children}
+		</>
 	),
 }));
 
@@ -310,6 +315,26 @@ describe("journal page", () => {
 		mocks.list = {};
 		view.rerender(<JournalPage />);
 		expect(isBusy()).toBe("false");
+	});
+
+	it("marks the order of the shown rows in the menu while another order loads", () => {
+		mocks.list = { isTurning: true };
+		const view = renderJournal({ sort: "symbol", dir: "asc" });
+		const checked = () => {
+			fireEvent.keyDown(
+				view.getByRole("button", { name: "Columns and order" }),
+				{ key: "Enter" },
+			);
+			const items = view
+				.getAllByRole("menuitemradio", { checked: true })
+				.map(({ textContent }) => textContent);
+			fireEvent.keyDown(view.getByRole("menu"), { key: "Escape" });
+			return items;
+		};
+		expect(checked()).toEqual(["Day", "Newest first"]);
+		mocks.list = { data: { ...DATA, sort: { sort: "symbol", dir: "asc" } } };
+		view.rerender(<JournalPage />);
+		expect(checked()).toEqual(["Symbol", "A to Z"]);
 	});
 
 	it("says why a page does not load when the trader is offline", () => {
