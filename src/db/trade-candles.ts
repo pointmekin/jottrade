@@ -37,6 +37,7 @@ export async function loadCandleTrade(userId: string, tradeId: number) {
 			? [trade]
 			: db
 					.select({
+						id: trades.id,
 						symbol: trades.symbol,
 						brokerSource: trades.brokerSource,
 						brokerTicket: trades.brokerTicket,

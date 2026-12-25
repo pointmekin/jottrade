@@ -11,6 +11,7 @@ import {
 	vi,
 } from "vitest";
 import { Broker } from "@/lib/broker";
+import { BrokerConnectionStatus } from "@/lib/broker-connection";
 import { CandleFix, CandleStatus } from "@/lib/trade-candles";
 import { checkTarget } from "../../scripts/db/target";
 import {
@@ -36,6 +37,7 @@ vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
 describe.skipIf(!verifyUrl)("the candles of a trade from a file", () => {
 	let broker: typeof import("@/server/brokerActions");
 	let candles: typeof import("@/server/candleActions");
+	let positions: typeof import("@/server/positionActions");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
 	let orm: typeof import("drizzle-orm");
@@ -57,6 +59,7 @@ describe.skipIf(!verifyUrl)("the candles of a trade from a file", () => {
 		orm = await import("drizzle-orm");
 		broker = await import("@/server/brokerActions");
 		candles = await import("@/server/candleActions");
+		positions = await import("@/server/positionActions");
 	});
 	beforeEach(async () => {
 		account = sampleAccount();
@@ -124,6 +127,7 @@ describe.skipIf(!verifyUrl)("the candles of a trade from a file", () => {
 				...change,
 			})
 			.where(orm.eq(schema.trades.id, tradeId));
+		return portfolioId;
 	}
 	const read = (tradeId: number) =>
 		candles.getTradeCandles({ data: { tradeId } });
@@ -161,6 +165,62 @@ describe.skipIf(!verifyUrl)("the candles of a trade from a file", () => {
 		const { id } = await connect();
 		await moveToFileAccount(id, { entryPrice: "1.2000" });
 		expect(await read(id)).toEqual({ status: CandleStatus.None, fix: null });
+	});
+
+	it("uses another connection when Exness refused the key of this account", async () => {
+		const { id, portfolioId } = await connect();
+		const ownPortfolioId = await moveToFileAccount(id);
+		const [active] = await db
+			.select()
+			.from(schema.brokerConnections)
+			.where(orm.eq(schema.brokerConnections.portfolioId, portfolioId));
+		await db.insert(schema.brokerConnections).values({
+			...active,
+			id: undefined,
+			portfolioId: ownPortfolioId,
+			externalAccountId: "70000002",
+			status: BrokerConnectionStatus.KeyRejected,
+		});
+		expect((await read(id)).status).toBe(CandleStatus.Ready);
+	});
+
+	it("shows a grouped position when the ledger has only some of its legs", async () => {
+		const trade = await connect();
+		const { id, portfolioId, exitDate } = trade;
+		await db
+			.update(schema.trades)
+			.set({ importHash: "leg-1" })
+			.where(orm.eq(schema.trades.id, id));
+		const [other] = await db
+			.insert(schema.trades)
+			.values({
+				...trade,
+				id: undefined,
+				clientDraftId: null,
+				importHash: "leg-2",
+				brokerTicket: "8001",
+				entryDate: new Date(Number(exitDate) - 3_600_000),
+				entryPrice: "1.1024",
+			})
+			.returning({ id: schema.trades.id });
+		const { tradeId } = await positions.groupImportedTrades({
+			data: { portfolioId, tradeIds: [id, other.id] },
+		});
+		expect((await read(tradeId)).status).toBe(CandleStatus.Ready);
+		// The ledger has the first leg, so an edited price of that leg is still refused.
+		await db
+			.update(schema.tradeExecutions)
+			.set({ price: "1.1001" })
+			.where(
+				orm.and(
+					orm.eq(schema.tradeExecutions.tradeId, tradeId),
+					orm.eq(schema.tradeExecutions.price, "1.1"),
+				),
+			);
+		expect(await read(tradeId)).toEqual({
+			status: CandleStatus.None,
+			fix: null,
+		});
 	});
 
 	it("does not use the connection of another user", async () => {
