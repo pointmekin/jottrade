@@ -7,10 +7,12 @@ import {
 import { ChevronRight } from "lucide-react";
 import { AppPageHeader } from "@/components/app-page-header";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { pageTitle } from "@/lib/page-title";
 import { settingsPages } from "@/lib/settings-pages";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+	head: pageTitle("Settings"),
 	component: SettingsLayout,
 	ssr: false,
 });

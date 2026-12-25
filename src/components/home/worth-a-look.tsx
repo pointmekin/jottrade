@@ -30,7 +30,7 @@ function WorkItem({
 			<Link
 				to="/trades"
 				search={{ ...scope, ...search }}
-				className="text-sm underline-offset-4 hover:underline"
+				className="inline-flex min-h-6 items-center text-sm underline-offset-4 hover:underline"
 			>
 				{`${row.name}: ${formatMoney(row.totalPnl, currency, { signed: true })} over ${plural(row.count, "trade")}.`}
 			</Link>

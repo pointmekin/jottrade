@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
+import { pageTitle } from "@/lib/page-title";
 import { QueryKey } from "@/lib/query-keys";
 import { TRADE_SIDE_LABEL } from "@/lib/trade";
 import type { TradeListSearch } from "@/lib/trade-list";
@@ -23,6 +24,7 @@ import { getTradeById } from "@/server/getTrades";
 export const Route = createFileRoute("/_authenticated/trades_/$tradeId")({
 	// Passes the address of the list through unchanged. `tradeListOf` reads it with the rules of the list.
 	validateSearch: (search: TradeListSearch): TradeListSearch => search,
+	head: pageTitle("Trade"),
 	component: TradePage,
 });
 

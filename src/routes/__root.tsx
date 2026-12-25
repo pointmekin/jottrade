@@ -11,6 +11,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { lazy, Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
+import { NotFound } from "@/components/not-found";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -73,6 +74,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 	}),
 
 	shellComponent: RootDocument,
+	notFoundComponent: NotFound,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -101,9 +103,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<SidebarProvider>
 					{!shouldHideSidebar && (
 						<>
-							<div className="hidden md:block">
+							<aside aria-label="Sidebar" className="hidden md:block">
 								<AppSidebar />
-							</div>
+							</aside>
 							<BottomNav />
 						</>
 					)}

@@ -12,10 +12,12 @@ import { FilterChips } from "@/components/journal/filter-chips";
 import { NoTradesYet } from "@/components/journal/trade-list-states";
 import { OnboardingChecklist } from "@/components/onboarding/onboarding-checklist";
 import { dashboardSearchSchema, SCOPE_SEARCH_KEYS } from "@/lib/journal-search";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authenticated/home")({
 	validateSearch: dashboardSearchSchema,
 	search: { middlewares: [retainSearchParams(SCOPE_SEARCH_KEYS)] },
+	head: pageTitle("Home"),
 	component: HomePage,
 });
 

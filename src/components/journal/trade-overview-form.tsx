@@ -43,35 +43,34 @@ const overviewSchema = z.object({
 });
 type OverviewValues = z.infer<typeof overviewSchema>;
 
-function FieldGroup({
+function Field({
 	label,
 	className,
 	children,
 }: {
 	label: string;
 	className?: string;
-	children: ReactNode;
+	children: (id: string) => ReactNode;
 }) {
-	const labelId = useId();
+	const id = useId();
 	return (
-		<fieldset
-			aria-labelledby={labelId}
-			className={cn("min-w-0 space-y-1.5", className)}
-		>
-			<Label id={labelId} className="text-xs text-muted-foreground">
+		<div className={cn("min-w-0 space-y-1.5", className)}>
+			<Label htmlFor={id} className="text-xs text-muted-foreground">
 				{label}
 			</Label>
-			{children}
-		</fieldset>
+			{children(id)}
+		</div>
 	);
 }
 
 function OptionSelect({
+	id,
 	value,
 	onChange,
 	placeholder,
 	options,
 }: {
+	id: string;
 	value: string;
 	onChange: (value: string) => void;
 	placeholder: string;
@@ -79,7 +78,7 @@ function OptionSelect({
 }) {
 	return (
 		<Select value={value} onValueChange={onChange}>
-			<SelectTrigger className="w-full border-input bg-background">
+			<SelectTrigger id={id} className="w-full border-input bg-background">
 				<SelectValue placeholder={placeholder} />
 			</SelectTrigger>
 			<SelectContent>
@@ -163,70 +162,94 @@ export function TradeOverviewForm({
 		>
 			<UnsavedFactsDialog isUnsaved={isDirty} />
 			<div className="grid grid-cols-2 gap-3">
-				<FieldGroup label="Strategy">
-					<OptionSelect
-						value={watch("setupId") ?? NO_STRATEGY}
-						onChange={(value) =>
-							setValue("setupId", value, { shouldDirty: true })
-						}
-						placeholder="Select strategy"
-						options={[
-							{ value: NO_STRATEGY, label: "None" },
-							...strategies
-								.filter((s) => !s.archivedAt || s.id === trade.setupId)
-								.map((s) => ({ value: String(s.id), label: strategyLabel(s) })),
-						]}
-					/>
-				</FieldGroup>
-				<FieldGroup label="Confidence">
-					<OptionSelect
-						value={watch("confidence") ?? ""}
-						onChange={(value) =>
-							setValue("confidence", value as TradeConfidence, {
-								shouldDirty: true,
-							})
-						}
-						placeholder="Select confidence"
-						options={Object.values(TradeConfidence).map((value) => ({
-							value,
-							label: TRADE_CONFIDENCE_LABEL[value],
-						}))}
-					/>
-				</FieldGroup>
+				<Field label="Strategy">
+					{(id) => (
+						<OptionSelect
+							id={id}
+							value={watch("setupId") ?? NO_STRATEGY}
+							onChange={(value) =>
+								setValue("setupId", value, { shouldDirty: true })
+							}
+							placeholder="Select strategy"
+							options={[
+								{ value: NO_STRATEGY, label: "None" },
+								...strategies
+									.filter((s) => !s.archivedAt || s.id === trade.setupId)
+									.map((s) => ({
+										value: String(s.id),
+										label: strategyLabel(s),
+									})),
+							]}
+						/>
+					)}
+				</Field>
+				<Field label="Confidence">
+					{(id) => (
+						<OptionSelect
+							id={id}
+							value={watch("confidence") ?? ""}
+							onChange={(value) =>
+								setValue("confidence", value as TradeConfidence, {
+									shouldDirty: true,
+								})
+							}
+							placeholder="Select confidence"
+							options={Object.values(TradeConfidence).map((value) => ({
+								value,
+								label: TRADE_CONFIDENCE_LABEL[value],
+							}))}
+						/>
+					)}
+				</Field>
 			</div>
 			<div className="grid grid-cols-2 gap-3">
-				<FieldGroup label="Entry price">
-					<Input
-						{...register("entryPrice")}
-						readOnly={Boolean(trade.initialRiskSnapshot)}
-						className={INPUT_CLASS}
-					/>
-				</FieldGroup>
-				<FieldGroup label="Exit price">
-					<Input {...register("exitPrice")} className={INPUT_CLASS} />
-				</FieldGroup>
-				<FieldGroup label="Exit date (UTC)" className="col-span-2">
-					<Input
-						type="datetime-local"
-						{...register("exitDate")}
-						className={INPUT_CLASS}
-					/>
-				</FieldGroup>
-				<FieldGroup label="Quantity">
-					<Input {...register("quantity")} className={INPUT_CLASS} />
-				</FieldGroup>
-				<FieldGroup label="Fees">
-					<Input {...register("fees")} className={INPUT_CLASS} />
-				</FieldGroup>
-				<FieldGroup label="Planned target price">
-					<Input
-						type="number"
-						min="0"
-						step="any"
-						{...register("targetPrice")}
-						className={INPUT_CLASS}
-					/>
-				</FieldGroup>
+				<Field label="Entry price">
+					{(id) => (
+						<Input
+							id={id}
+							{...register("entryPrice")}
+							readOnly={Boolean(trade.initialRiskSnapshot)}
+							className={INPUT_CLASS}
+						/>
+					)}
+				</Field>
+				<Field label="Exit price">
+					{(id) => (
+						<Input id={id} {...register("exitPrice")} className={INPUT_CLASS} />
+					)}
+				</Field>
+				<Field label="Exit date (UTC)" className="col-span-2">
+					{(id) => (
+						<Input
+							id={id}
+							type="datetime-local"
+							{...register("exitDate")}
+							className={INPUT_CLASS}
+						/>
+					)}
+				</Field>
+				<Field label="Quantity">
+					{(id) => (
+						<Input id={id} {...register("quantity")} className={INPUT_CLASS} />
+					)}
+				</Field>
+				<Field label="Fees">
+					{(id) => (
+						<Input id={id} {...register("fees")} className={INPUT_CLASS} />
+					)}
+				</Field>
+				<Field label="Planned target price">
+					{(id) => (
+						<Input
+							id={id}
+							type="number"
+							min="0"
+							step="any"
+							{...register("targetPrice")}
+							className={INPUT_CLASS}
+						/>
+					)}
+				</Field>
 			</div>
 			{trade.initialRiskSnapshot && (
 				<p className="text-xs text-muted-foreground">
@@ -236,18 +259,24 @@ export function TradeOverviewForm({
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>
 				<div className="grid grid-cols-2 gap-3">
-					<FieldGroup label="Management stop price">
-						<Input
-							{...register("managementStopPrice")}
-							className={INPUT_CLASS}
-						/>
-					</FieldGroup>
-					<FieldGroup label="Exit FX rate">
-						<Input
-							{...register("exitQuoteToAccountRate")}
-							className={INPUT_CLASS}
-						/>
-					</FieldGroup>
+					<Field label="Management stop price">
+						{(id) => (
+							<Input
+								id={id}
+								{...register("managementStopPrice")}
+								className={INPUT_CLASS}
+							/>
+						)}
+					</Field>
+					<Field label="Exit FX rate">
+						{(id) => (
+							<Input
+								id={id}
+								{...register("exitQuoteToAccountRate")}
+								className={INPUT_CLASS}
+							/>
+						)}
+					</Field>
 				</div>
 			</FoldedFields>
 			{save.error && (

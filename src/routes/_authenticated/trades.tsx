@@ -27,6 +27,7 @@ import {
 	SCOPE_SEARCH_KEYS,
 	toPeriodSearch,
 } from "@/lib/journal-search";
+import { pageTitle } from "@/lib/page-title";
 import { rowLinkOf, tradePage } from "@/lib/trade-list";
 import { tradeSortSchema } from "@/lib/trade-sort";
 
@@ -45,6 +46,7 @@ export const Route = createFileRoute("/_authenticated/trades")({
 				replace: true,
 			});
 	},
+	head: pageTitle("Trades"),
 	component: TradesPage,
 });
 

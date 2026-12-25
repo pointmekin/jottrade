@@ -175,7 +175,7 @@ export function TradeImages({
 						: "border-border hover:bg-hover",
 				)}
 			>
-				<input {...getInputProps()} />
+				<input {...getInputProps()} aria-label="Screenshot files" />
 				<Upload className="mx-auto mb-2.5 h-5 w-5 text-muted-foreground" />
 				<p className="text-sm font-medium">
 					{dropzoneLabel(isUploading, isDragActive)}

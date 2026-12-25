@@ -22,6 +22,7 @@ import { useOnboarding } from "@/hooks/use-onboarding";
 import { defaultDay } from "@/lib/calendar-days";
 import { toDayKey } from "@/lib/date";
 import { SCOPE_SEARCH_KEYS, scopeSearchSchema } from "@/lib/journal-search";
+import { pageTitle } from "@/lib/page-title";
 import { reviewDaySchema } from "@/lib/review-period";
 
 const calendarSearchSchema = scopeSearchSchema.extend({
@@ -34,6 +35,7 @@ const calendarSearchSchema = scopeSearchSchema.extend({
 export const Route = createFileRoute("/_authenticated/calendar")({
 	validateSearch: calendarSearchSchema,
 	search: { middlewares: [retainSearchParams(SCOPE_SEARCH_KEYS)] },
+	head: pageTitle("Calendar"),
 	component: CalendarPage,
 });
 
