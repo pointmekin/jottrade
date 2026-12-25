@@ -87,7 +87,10 @@ export type AccountHistory = Awaited<ReturnType<typeof loadAccountHistory>>;
  * attribute filter. The caller applies the period, so open positions carried
  * into it still count.
  */
-async function loadMatchingTrades(userId: string, accounts: AccountFilter[]) {
+export async function loadMatchingTrades(
+	userId: string,
+	accounts: AccountFilter[],
+) {
 	const [filter] = accounts;
 	if (!filter || !isTradeAttributeFiltered(filter)) return undefined;
 	const rows = await db

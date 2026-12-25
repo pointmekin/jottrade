@@ -54,18 +54,20 @@ export function FirstAccountDialog({
 	onOpenChange,
 }: FirstAccountDialogProps) {
 	const queryClient = useQueryClient();
-	const { activeAccount, setActiveAccount } = useAccounts();
+	const { accounts, activeAccount, group, setActiveAccount } = useAccounts();
+	// With "All accounts" the form names the default account, which it sets up.
+	const account = activeAccount ?? accounts.find((item) => item.isDefault);
 	// The dialog has no DialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
 	const form = useForm<FirstAccountInput>({
 		resolver: zodResolver(firstAccountSchema),
 		values: {
-			name: activeAccount?.name ?? "",
-			broker: activeAccount?.description ?? "",
+			name: account?.name ?? "",
+			broker: account?.description ?? "",
 			currency: (SUPPORTED_CURRENCIES as readonly string[]).includes(
-				activeAccount?.currency ?? "",
+				account?.currency ?? "",
 			)
-				? (activeAccount?.currency as FirstAccountInput["currency"])
+				? (account?.currency as FirstAccountInput["currency"])
 				: DEFAULT_CURRENCY,
 			timezone: browserTimeZone(),
 		},
@@ -73,14 +75,14 @@ export function FirstAccountDialog({
 
 	const saveMutation = useMutation({
 		mutationFn: (values: FirstAccountInput) =>
-			setupFirstAccount({ data: { ...values, accountId: activeAccount?.id } }),
+			setupFirstAccount({ data: { ...values, accountId: account?.id } }),
 		onSuccess: async ({ accountId }) => {
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Accounts] });
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Onboarding] });
 			await queryClient.invalidateQueries({
 				queryKey: [QueryKey.ReviewPreferences],
 			});
-			setActiveAccount(accountId);
+			if (!group) setActiveAccount(accountId);
 			toast.success("Account ready");
 			onOpenChange(false);
 		},
