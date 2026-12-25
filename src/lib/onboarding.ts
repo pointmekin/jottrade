@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SUPPORTED_CURRENCIES } from "./currency";
-import { isValidTimeZone } from "./date";
+import { isNamedTimeZone } from "./date";
 
 export const OnboardingStep = {
 	Account: "account",
@@ -61,7 +61,7 @@ export const firstAccountSchema = z.object({
 	name: z.string().trim().min(1).max(64),
 	broker: z.string().trim().max(120),
 	currency: z.enum(SUPPORTED_CURRENCIES),
-	timezone: z.string().refine(isValidTimeZone, "Invalid IANA timezone"),
+	timezone: z.string().refine(isNamedTimeZone, "Invalid IANA timezone"),
 });
 
 export type FirstAccountInput = z.infer<typeof firstAccountSchema>;

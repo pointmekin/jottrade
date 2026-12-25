@@ -78,6 +78,49 @@ const tallyOf = (
 	kind: RiskRuleKind,
 ) => result.tallies.find((item) => item.kind === kind);
 
+describe("a new end of the day", () => {
+	// 11 March 2026, 11:00 in Bangkok: the day ends at 05:00 from now on.
+	const CHANGE = "2026-03-11T04:00:00Z";
+	const rules = {
+		maxTradesPerDay: 3,
+		dailyLoss: { unit: DailyLossUnit.Amount, value: "100" },
+	};
+	const old = version(rules, "Asia/Bangkok");
+	const next = (dayEndsAt: number, timezone = "Asia/Bangkok") => ({
+		...version(rules, timezone, new Date(CHANGE), 2),
+		dayEndsAt,
+	});
+	const before = ["2026-03-11T02:00:00Z", "2026-03-11T03:00:00Z"].map((at) =>
+		closed(at, -30),
+	);
+	const after = ["2026-03-11T05:00:00Z", "2026-03-11T06:00:00Z"].map((at) =>
+		closed(at, -30),
+	);
+	const check = (versions: (typeof old)[], trades: ComplianceTrade[]) =>
+		evaluateCompliance(history({ versions, trades }), ALL);
+
+	it("leaves the checks from before the change as they are, on the same day too", () => {
+		expect(check([old], before).violations).toEqual([]);
+		const { violations, tallies } = check(
+			[old, next(5)],
+			[...before, ...after],
+		);
+		expect(violations.map((item) => item.version)).toEqual([2, 2]);
+		expect(tallies).toMatchObject([
+			{ kind: RiskRuleKind.DailyLoss, pass: 1, violated: 1 },
+			{ kind: RiskRuleKind.DailyTradeCount, pass: 1, violated: 1 },
+		]);
+	});
+
+	it("counts as before when both days end at midnight", () => {
+		const { violations } = check(
+			[old, next(0, "Asia/Tokyo")],
+			[...before, ...after],
+		);
+		expect(violations.map((item) => item.version).sort()).toEqual([1, 1, 2, 2]);
+	});
+});
+
 describe("evaluateCompliance", () => {
 	it("checks nothing with no version", () => {
 		const result = evaluateCompliance(

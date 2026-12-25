@@ -127,6 +127,15 @@ test.describe("on a device in another time zone", () => {
 		test.slow();
 		await signUpWithNightTrade(page, 5);
 		await expectNightOnTuesday(page);
+		await open(page, "/home?period=all");
+		await expect(
+			page.getByRole("link", { name: /NIGHT/ }).first(),
+		).toBeVisible();
+		await expect(page.getByText("Mar 10").first()).toBeVisible();
+		await open(page, "/insights/performance?period=all");
+		await page.getByRole("button", { name: /^Risk figures/ }).click();
+		await expect(page.getByText("Clock hours in Asia/Bangkok")).toBeVisible();
+		await expect(page.getByRole("row", { name: /01:00 trades/ })).toBeVisible();
 	});
 
 	test("the setting says which pages use which zone when the day ends at midnight", async ({

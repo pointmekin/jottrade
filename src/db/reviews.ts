@@ -20,7 +20,7 @@ import {
 } from "@/lib/review-execution-fingerprint";
 import { reviewPeriod } from "@/lib/review-period";
 import { tradeDay } from "@/lib/trade-list";
-import { type DayClock, tradingDay } from "@/lib/trading-day";
+import { tradingDay } from "@/lib/trading-day";
 import { reviewImportHistory } from "./review-import-history";
 import { promiseOf } from "./review-promise";
 import {
@@ -180,20 +180,38 @@ export async function loadReviewSources(
 		results: summarizeReview(tradeSnapshots, flowSnapshots),
 	};
 }
-async function daysOfTrades(userId: string, ids: number[], clock: DayClock) {
+/** The days on which the trades of a draft count now, when these days are not in the review. */
+async function daysOfTrades(
+	userId: string,
+	ids: number[],
+	{ before, now }: { before: ReviewWindow; now: ReviewWindow },
+) {
 	if (!ids.length) return [];
-	const rows = await db
-		.select({
-			status: trades.status,
-			entryDate: trades.entryDate,
-			exitDate: trades.exitDate,
-		})
-		.from(trades)
-		.where(and(eq(trades.userId, userId), inArray(trades.id, ids)));
+	const [rows, allFills] = await Promise.all([
+		db
+			.select({
+				id: trades.id,
+				status: trades.status,
+				entryDate: trades.entryDate,
+				exitDate: trades.exitDate,
+				netPnl: trades.netPnl,
+			})
+			.from(trades)
+			.where(and(eq(trades.userId, userId), inArray(trades.id, ids))),
+		fillsByTrade(userId, ids),
+	]);
+	const clock = reviewClock(now);
 	const days = new Map<string, number>();
 	for (const row of rows) {
-		const day = tradeDay(row, clock);
-		days.set(day, (days.get(day) ?? 0) + 1);
+		const fills = allFills.get(row.id);
+		// Only the fills that the draft had: a position can have others on other days.
+		const own = fills
+			? reviewFills(row, fills, before).map(({ executedAt }) =>
+					tradingDay(new Date(executedAt), clock),
+				)
+			: [tradeDay(row, clock)];
+		for (const day of new Set(own))
+			if (!isReviewDay(day, now)) days.set(day, (days.get(day) ?? 0) + 1);
 	}
 	return [...days]
 		.map(([day, count]) => ({ day, trades: count }))
@@ -245,15 +263,12 @@ export async function readReview(userId: string, scope: ReviewScope) {
 		promiseRead,
 		linksRead,
 	]);
-	const sourceIds = new Set(sources.trades.map(({ id }) => id));
 	const movedDays =
 		existing && followsAccountDay(existing, account.clock)
 			? await daysOfTrades(
 					userId,
-					tradeLinks
-						.map((link) => link.tradeId)
-						.filter((id) => !sourceIds.has(id)),
-					account.clock,
+					tradeLinks.map((link) => link.tradeId),
+					{ before: existing, now: window },
 				)
 			: [];
 	const importChanges = await reviewImportHistory(

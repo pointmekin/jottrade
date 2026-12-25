@@ -63,6 +63,10 @@ export function isValidTimeZone(timeZone: string): boolean {
 	}
 }
 
+/** Not "+07:00": PostgreSQL counts the sign of an offset the other way round. */
+export const isNamedTimeZone = (timeZone: string) =>
+	/^[a-z]/i.test(timeZone) && isValidTimeZone(timeZone);
+
 /** The civil YYYY-MM-DD of an instant. A screen asks `tradingDay` instead, which knows when the day ends. */
 export function toDayKey(date: Date, timeZone = "UTC"): string {
 	const parts = dayParts(date, timeZone);

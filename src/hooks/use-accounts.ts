@@ -26,7 +26,7 @@ export function useAccounts() {
 		queryKey: [QueryKey.Accounts, userId],
 		queryFn: loadAccounts,
 		enabled: !!userId,
-		staleTime: 10 * 60 * 1000,
+		staleTime: 60_000,
 	});
 
 	const activeId = useAccountStore((state) =>

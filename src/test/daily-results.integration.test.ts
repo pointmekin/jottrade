@@ -352,7 +352,13 @@ describe.skipIf(!verifyUrl)("daily results on the seeded database", () => {
 			const read = (symbol?: string) =>
 				calendar.getCalendarRuleBreaks({ data: monthOf(8, UTC_DAY, symbol) });
 			const breaks = [
-				{ kind: "daily_loss", limit: 100, actual: 120, tradeId: null },
+				{
+					kind: "daily_loss",
+					limit: 100,
+					actual: 120,
+					version: 1000,
+					tradeId: null,
+				},
 			];
 			expect(await read()).toEqual({ "2026-08-05": breaks });
 			expect(await read(SYMBOL)).toEqual({ "2026-08-05": breaks });

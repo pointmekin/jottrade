@@ -274,7 +274,7 @@ export function defaultDay(
 
 export type RuleBreak = Pick<
 	RuleViolation,
-	"kind" | "limit" | "actual" | "tradeId"
+	"kind" | "limit" | "actual" | "tradeId" | "version"
 >;
 
 export type RuleBreaks = Record<string, RuleBreak[]>;
@@ -282,9 +282,12 @@ export type RuleBreaks = Record<string, RuleBreak[]>;
 /** Uses the day of the calendar, so a flag stands on the day of the trade or the exit that broke the rule. */
 export function ruleBreaksByDay(violations: RuleViolation[], clock: DayClock) {
 	const days: RuleBreaks = {};
-	for (const { at, kind, limit, actual, tradeId } of violations) {
+	for (const { at, kind, limit, actual, tradeId, version } of violations) {
 		const key = tradingDay(new Date(at), clock);
-		days[key] = [...(days[key] ?? []), { kind, limit, actual, tradeId }];
+		days[key] = [
+			...(days[key] ?? []),
+			{ kind, limit, actual, tradeId, version },
+		];
 	}
 	return days;
 }

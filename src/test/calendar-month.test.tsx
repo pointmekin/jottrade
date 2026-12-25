@@ -87,8 +87,20 @@ const data = groupTradesByDay(
 );
 const ruleBreaks: RuleBreaks = {
 	"2026-09-10": [
-		{ kind: RiskRuleKind.DailyTradeCount, limit: 1, actual: 2, tradeId: null },
-		{ kind: RiskRuleKind.Cooldown, limit: 30, actual: 1, tradeId: 2 },
+		{
+			version: 1,
+			kind: RiskRuleKind.DailyTradeCount,
+			limit: 1,
+			actual: 2,
+			tradeId: null,
+		},
+		{
+			version: 1,
+			kind: RiskRuleKind.Cooldown,
+			limit: 30,
+			actual: 1,
+			tradeId: 2,
+		},
 	],
 };
 

@@ -22,6 +22,8 @@ import {
 	accountClock,
 	clockKey,
 	type DayClock,
+	isSameClock,
+	MIDNIGHT,
 	tradingDay,
 	tradingDayStart,
 } from "./trading-day";
@@ -268,6 +270,23 @@ function indexByDay(
 	return { keyOf, days };
 }
 
+/**
+ * When the end of the day changed after a version, else Infinity. Its last day
+ * stops there, so later trades do not change a check made before the change.
+ */
+function dayChangeAfter(versions: RuleVersion[], version: RuleVersion) {
+	const clock = accountClock(version);
+	const changes = versions.filter((item) => {
+		const next = accountClock(item);
+		return (
+			item.version > version.version &&
+			!isSameClock(clock, next) &&
+			(clock.dayEndsAt !== MIDNIGHT || next.dayEndsAt !== MIDNIGHT)
+		);
+	});
+	return Math.min(...changes.map((item) => item.effectiveFrom.getTime()));
+}
+
 /** One group per day and per clock of the versions; the latest event of the day picks the version. */
 function dayGroups(
 	history: ComplianceHistory,
@@ -295,7 +314,13 @@ function dayGroups(
 			trades: index.days.get(dayKey) ?? [],
 		});
 	}
-	return [...groups.values()];
+	return [...groups.values()].map((group) => {
+		const end = dayChangeAfter(history.versions, group.version);
+		return {
+			...group,
+			trades: group.trades.filter((trade) => eventAt(trade).getTime() < end),
+		};
+	});
 }
 
 const entryAt = (trade: ComplianceTrade) => trade.entryDate;

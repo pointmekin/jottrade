@@ -286,7 +286,13 @@ describe("ruleBreaksByDay", () => {
 		};
 		expect(ruleBreaksByDay([violation], UTC_DAY)).toEqual({
 			"2026-09-10": [
-				{ kind: "daily_trade_count", limit: 3, actual: 4, tradeId: null },
+				{
+					version: violation.version,
+					kind: "daily_trade_count",
+					limit: 3,
+					actual: 4,
+					tradeId: null,
+				},
 			],
 		});
 		expect(

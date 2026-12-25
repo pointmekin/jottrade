@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import { nextDayKey } from "@/lib/date";
+import { ExecutionKind } from "@/lib/position";
 import { EMPTY_REVIEW_FIELDS, ReviewKind, ReviewStatus } from "@/lib/review";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
@@ -306,6 +307,48 @@ describe.skipIf(!verifyUrl)("a change of the end of the trading day", () => {
 			dayEndsAtSnapshot: 5,
 		});
 		expect(done.period?.resultSnapshot?.tradePnl).toBe("20");
+	});
+
+	it("names the day of the exit that moved, for a position with partial exits", async () => {
+		const [position] = await db
+			.insert(schema.trades)
+			.values({
+				userId: ALICE,
+				portfolioId,
+				symbol: "PARTIAL",
+				side: TradeSide.Long,
+				status: TradeStatus.Closed,
+				entryDate: new Date("2026-03-09T03:00:00Z"),
+				exitDate: new Date("2026-03-13T03:00:00Z"),
+				quantity: "2",
+				netPnl: "30",
+				executionCount: 3,
+			})
+			.returning({ id: schema.trades.id });
+		// In Bangkok: Monday 10:00, Wednesday 01:00, Friday 10:00.
+		await db.insert(schema.tradeExecutions).values(
+			[
+				["2026-03-09T03:00:00Z", ExecutionKind.Entry, "2", null],
+				["2026-03-10T18:00:00Z", ExecutionKind.Exit, "1", "10"],
+				["2026-03-13T03:00:00Z", ExecutionKind.Exit, "1", "20"],
+			].map(([at, kind, quantity, realizedPnl], sequence) => ({
+				userId: ALICE,
+				portfolioId,
+				tradeId: position.id,
+				kind: kind as ExecutionKind,
+				executedAt: new Date(at as string),
+				quantity: quantity as string,
+				realizedPnl,
+				price: "1",
+				sequence,
+			})),
+		);
+		await write(WEDNESDAY, { text: "Partial." });
+		expect(ids(await open(WEDNESDAY))).toContain(position.id);
+		await setDay(FIVE);
+		const draft = await open(WEDNESDAY);
+		expect(ids(draft)).not.toContain(position.id);
+		expect(draft.movedDays).toEqual([{ day: TUESDAY, trades: 2 }]);
 	});
 
 	it("does not finish a review with other trades than the page showed", async () => {

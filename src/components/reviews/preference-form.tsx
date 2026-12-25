@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { hourLabel, isValidTimeZone, previousDayKey } from "@/lib/date";
+import { hourLabel, isNamedTimeZone, previousDayKey } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { invalidateTradingDayQueries } from "@/lib/query-keys";
 import {
@@ -97,7 +97,7 @@ export function PreferenceForm({
 	const [week, setWeek] = useState<0 | 1>(weekStartsOn === 0 ? 0 : 1);
 	const queryClient = useQueryClient();
 	const next = { timeZone: zone.trim(), dayEndsAt: dayEnd };
-	const isZoneValid = next.timeZone !== "" && isValidTimeZone(next.timeZone);
+	const isZoneValid = next.timeZone !== "" && isNamedTimeZone(next.timeZone);
 	const mutation = useMutation({
 		mutationFn: () =>
 			updateReviewPreferences({
@@ -105,7 +105,8 @@ export function PreferenceForm({
 					portfolioId,
 					timezone: next.timeZone,
 					weekStartsOn: week,
-					dayEndsAt: dayEnd,
+					// Another tab can have saved a new hour, so an hour that nobody touched is not sent.
+					dayEndsAt: dayEnd === saved.dayEndsAt ? undefined : dayEnd,
 				},
 			}),
 		onSuccess: ({ rulesVersion }) => {

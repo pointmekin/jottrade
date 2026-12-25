@@ -24,6 +24,7 @@ import {
 	reviewRows,
 } from "@/lib/broker-connection";
 import { formatEntryDate } from "@/lib/journal-format";
+import { deviceClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { BrokerConnectionDetails } from "./broker-connection-details";
 import { BrokerReviewDialog } from "./broker-review-dialog";
@@ -109,7 +110,7 @@ function stateOf(connection: BrokerConnectionView): {
 		return { label: "Balance does not match", needsAttention: true };
 	return {
 		label: lastSyncedAt
-			? `Synced ${formatEntryDate(lastSyncedAt)}`
+			? `Synced ${formatEntryDate(lastSyncedAt, deviceClock().timeZone)}`
 			: "Not synced yet",
 		needsAttention: false,
 	};

@@ -1,11 +1,12 @@
-import { format } from "date-fns";
 import { Pencil } from "lucide-react";
 import { EmptyField } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
+import { wallClock } from "@/lib/date";
 import { DeleteEntryDialog } from "./delete-entry-dialog";
 
 const SKELETON_KEYS = ["entry-1", "entry-2", "entry-3", "entry-4"];
@@ -33,12 +34,14 @@ function AccountEntriesSkeleton() {
 }
 
 function AccountEntryItem({
+	portfolioId,
 	entry,
 	currency,
 	isDeleting,
 	onEdit,
 	onDelete,
 }: {
+	portfolioId: number;
 	entry: AccountEntryRecord;
 	currency: string;
 	isDeleting: boolean;
@@ -46,7 +49,12 @@ function AccountEntryItem({
 	onDelete: () => void;
 }) {
 	const amount = formatMoney(entry.amount, currency, { signed: true });
-	const occurredAt = format(new Date(entry.occurredAt), "dd MMM yyyy, HH:mm");
+	const { timeZone } = useDayClock(portfolioId);
+	const { day, month, year, time } = wallClock(
+		new Date(entry.occurredAt),
+		timeZone,
+	);
+	const occurredAt = `${day.padStart(2, "0")} ${month} ${year}, ${time}`;
 	return (
 		<li className="flex items-center justify-between gap-4 py-3">
 			<div className="min-w-0">
@@ -83,6 +91,7 @@ function AccountEntryItem({
 }
 
 export function AccountEntryList({
+	portfolioId,
 	entries,
 	currency,
 	emptyLabel,
@@ -90,6 +99,7 @@ export function AccountEntryList({
 	onEdit,
 	onDelete,
 }: {
+	portfolioId: number;
 	/** Undefined while they load. */
 	entries: AccountEntryRecord[] | undefined;
 	currency: string;
@@ -109,6 +119,7 @@ export function AccountEntryList({
 			{entries.map((entry) => (
 				<AccountEntryItem
 					key={entry.id}
+					portfolioId={portfolioId}
 					entry={entry}
 					currency={currency}
 					isDeleting={isDeleting}
