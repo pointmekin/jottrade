@@ -8,9 +8,9 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { lazy, Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
-import { CommandPalette } from "@/components/command-palette/command-palette";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -18,6 +18,13 @@ import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
+
+// The public pages have no commands, so they do not load them.
+const CommandPalette = lazy(() =>
+	import("@/components/command-palette/command-palette").then((module) => ({
+		default: module.CommandPalette,
+	})),
+);
 
 const THEME_STORAGE_KEY = "vite-ui-theme";
 const DEFAULT_THEME = "dark";
@@ -60,6 +67,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{ rel: "stylesheet", href: appCss },
 			{ rel: "manifest", href: "/manifest.webmanifest" },
 			{ rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+			{ rel: "icon", href: "/icons/icon.svg", type: "image/svg+xml" },
 			{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
 		],
 	}),
@@ -104,7 +112,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						storageKey={THEME_STORAGE_KEY}
 					>
 						{!shouldHideSidebar && (
-							<CommandPalette open={isFindOpen} onOpenChange={setIsFindOpen} />
+							<Suspense>
+								<CommandPalette
+									open={isFindOpen}
+									onOpenChange={setIsFindOpen}
+								/>
+							</Suspense>
 						)}
 						<div
 							className={cn(
