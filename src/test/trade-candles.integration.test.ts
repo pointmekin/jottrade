@@ -343,15 +343,19 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 			});
 		}
 		expect(requests()).toEqual([]);
-		// The edit form has no seconds.
+		// The edit form has no seconds, so the chart takes the times of the broker.
+		const moved = (date: Date | null) => new Date(Number(date) + 40_000);
 		await db
 			.update(schema.trades)
 			.set({
 				...trade,
-				entryDate: new Date(Math.floor(entryDate.getTime() / 60_000) * 60_000),
+				entryDate: moved(entryDate),
+				exitDate: moved(trade.exitDate),
 			})
 			.where(orm.eq(schema.trades.id, id));
-		expect((await read(id)).status).toBe(CandleStatus.Ready);
+		expect((await readChart(id)).fills.map((fill) => fill.at)).toEqual(
+			[entryDate, trade.exitDate].map((date) => date?.toISOString()),
+		);
 	});
 
 	it("uses no source for a trade that its connection did not make", async () => {
