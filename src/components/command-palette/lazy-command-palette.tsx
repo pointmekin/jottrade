@@ -14,10 +14,10 @@ const CommandPalette = lazy(() =>
 /** Remembers the shortcut until the palette is here, which then opens and takes over the keys. */
 function ShortcutOnly() {
 	const { data: session } = authClient.useSession();
-	const setIsOpen = useCommandPaletteStore((store) => store.setIsOpen);
+	const { isOpen, setIsOpen } = useCommandPaletteStore();
 	useCommandShortcut({
 		enabled: Boolean(session),
-		onToggle: () => setIsOpen(true),
+		onToggle: () => setIsOpen(!isOpen),
 	});
 	return null;
 }
@@ -36,6 +36,8 @@ function PaletteFailed() {
 /** Find or ask, loaded after the page. */
 export function LazyCommandPalette() {
 	const { isOpen, setIsOpen } = useCommandPaletteStore();
+	// The public pages have no palette, so it does not wait there for the next person.
+	useEffect(() => () => setIsOpen(false), [setIsOpen]);
 	// Hydration would wait for the code and show no fallback, so the shortcut would be lost.
 	if (!useHydrated()) return null;
 	return (

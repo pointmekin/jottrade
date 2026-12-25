@@ -1,6 +1,11 @@
-import { createFileRoute, useRouter, useSearch } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	useRouter,
+	useSearch,
+} from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
+import { AuthField, AuthSubmit } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -74,9 +79,13 @@ function TwoFactorChallenge() {
 			}
 			error={error}
 			footer={
-				<AuthLink to="/sign-in" search={{ next }}>
+				<Link
+					to="/sign-in"
+					search={{ next }}
+					className="text-foreground underline"
+				>
 					Back to sign in
-				</AuthLink>
+				</Link>
 			}
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
