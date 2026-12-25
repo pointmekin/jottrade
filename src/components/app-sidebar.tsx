@@ -1,7 +1,8 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import { Crosshair, PanelLeft, PanelLeftClose, Search } from "lucide-react";
+import { PanelLeft, PanelLeftClose, Search } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { AccountSwitcher } from "@/components/account/account-switcher";
+import { BrandMark } from "@/components/brand-mark";
 import {
 	Sidebar,
 	SidebarContent,
@@ -87,7 +88,7 @@ export function AppSidebar() {
 			<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2">
 				{!isCollapsed && (
 					<p className="flex min-w-0 items-center gap-[7px] pl-2 text-base font-semibold text-sidebar-accent-foreground">
-						<Crosshair className="size-4 shrink-0" strokeWidth={1.5} />
+						<BrandMark />
 						<span className="truncate">JotTrade</span>
 					</p>
 				)}
