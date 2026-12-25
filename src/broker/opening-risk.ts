@@ -96,9 +96,10 @@ export async function saveOpeningRisk(
 		const risk = openingRisk(item, contracts, receipt.sourceCurrency);
 		const tradeId = recordIds.get(item.rowNumber);
 		if (!risk || !tradeId) return [];
+		// The import undo compares `editRevision`, so this write cannot raise it.
 		return db
 			.update(trades)
-			.set(risk)
+			.set({ ...risk, reviewedEditRevision: null })
 			.where(
 				and(
 					eq(trades.id, tradeId),

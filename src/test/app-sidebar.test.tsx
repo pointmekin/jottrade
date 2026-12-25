@@ -96,7 +96,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 
 const queue = vi.hoisted(() => ({ total: 2 }));
 vi.mock("@/hooks/use-review-queue", () => ({
-	useReviewQueue: () => ({ data: queue }),
+	useReviewQueueCount: () => ({ data: queue.total }),
 }));
 vi.mock("@/hooks/use-account-warnings", () => ({
 	useAccountWarnings: () => new Map(),

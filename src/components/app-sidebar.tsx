@@ -12,7 +12,7 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { useReviewQueue } from "@/hooks/use-review-queue";
+import { useReviewQueueCount } from "@/hooks/use-review-queue";
 import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { type NavItem, pageItems, settingsItem } from "@/lib/nav-items";
 
@@ -68,7 +68,7 @@ function SidebarLink({
 
 /** The closed trades that wait for a review, as the Reviews page counts them. */
 function ReviewsDue() {
-	const total = useReviewQueue().data?.total;
+	const total = useReviewQueueCount().data;
 	if (!total) return null;
 	return (
 		<span className="text-xs text-faint group-data-[collapsible=icon]:hidden">
