@@ -14,6 +14,7 @@ Install with `bun install --frozen-lockfile` (the lockfile is `bun.lock`; CI use
 - `npm run typecheck` runs `tsc --noEmit`.
 - `npm run lint:sonar` runs the SonarJS rules (the SonarLint analyzer) through ESLint.
 - `npm run doctor` runs React Doctor on the whole project.
+- `npm run icons` draws the favicon and the app icons from `src/lib/brand-mark.ts`.
 - `npm run quality` runs the quality gate. See "Quality gate".
 - `npm run verify` runs the critical-flow checks: a disposable seeded database, the production build, a client bundle check, database isolation tests and the Playwright suite in `e2e/`. Run `npx playwright install chromium` once first.
 - `npm run db:setup`, `db:server`, `db:dev:migrate`, `db:seed`, `db:reset`, `db:drop`, `db:check`, and `db:list` manage the isolated local database. They refuse unsafe targets. See [docs/development-database.md](docs/development-database.md).

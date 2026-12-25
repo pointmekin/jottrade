@@ -92,7 +92,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 ## Icons
 
 - 16px with a 1.5 stroke, Lucide shapes. In navigation, on icon-only buttons, before "add" actions, and for the tick and the flag. Never beside a heading.
-- The mark is two trade bars and a pen dot: up, down, and what you wrote about it. It is a proposal until you approve it.
+- The mark is two trade bars and a pen dot: up, down, and what you wrote about it. `src/lib/brand-mark.ts` holds the shape, and `npm run icons` draws the icon files from it.
 
 ## Words
 

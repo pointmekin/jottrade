@@ -2,9 +2,17 @@
 
 JotTrade is a private trading journal. You record or import trades, track funding and adjustments per trading account, review days and weeks, and read performance metrics.
 
-Watch the 45-second product video, recorded with fictional demo data:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+  <img alt="Home: today, the result of the period and the last trades" src="docs/images/home-light.png">
+</picture>
 
-https://github.com/user-attachments/assets/2eb31ea2-20ed-4d17-b907-4d37eae191fd
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/trades-dark.png">
+  <img alt="Trades: the list by day, with one trade and its note at the side" src="docs/images/trades-light.png">
+</picture>
+
+The pictures use synthetic data.
 
 - Product features, routes and verification: [docs/feature-map.md](docs/feature-map.md)
 - Architecture and agent rules: [AGENTS.md](AGENTS.md)
