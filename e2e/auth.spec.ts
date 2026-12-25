@@ -102,15 +102,40 @@ test("sign-in keeps the text and the return address of a visitor who is faster t
 	expect(problems).toEqual([]);
 });
 
-test("a sign-in that ends before the first session check opens the app", async ({
-	page,
-}) => {
-	const release = await hold(page, "**/api/auth/get-session");
+for (const { path, submit } of [
+	{ path: "/sign-in", submit: "Sign in" },
+	{ path: "/sign-up", submit: "Create account" },
+])
+	test(`${path} locks its buttons for a signed-in visitor during a slow session check`, async ({
+		page,
+	}) => {
+		await signIn(page, SeedUser.Alice);
+		const release = await hold(page, "**/api/auth/get-session");
+		const check = page.waitForRequest("**/api/auth/get-session");
+		await open(page, path);
+		// The scripts are ready when the page asks for the session.
+		await check;
+
+		await page.getByLabel("Email").fill(SeedUser.Bob);
+		await expect(
+			page.getByRole("button", { name: submit, exact: true }),
+		).toBeDisabled();
+		await expect(
+			page.getByRole("button", { name: /with Google$/ }),
+		).toBeDisabled();
+
+		release();
+		await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+	});
+
+test("a failed session check does not lock a visitor out", async ({ page }) => {
+	await page.route(
+		"**/api/auth/get-session",
+		(route) => route.fulfill({ status: 500 }),
+		{ times: 1 },
+	);
 	await open(page, "/sign-in?next=%2Ftrades");
-	const signedIn = page.waitForResponse("**/api/auth/sign-in/email");
 	await signInWithForm(page);
-	await signedIn;
-	release();
 
 	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
 });

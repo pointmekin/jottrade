@@ -62,10 +62,12 @@ export function AuthField({
 
 export function AuthSubmit({
 	isPending,
+	isReady = true,
 	label,
 	pendingLabel,
 }: {
 	isPending: boolean;
+	isReady?: boolean;
 	label: string;
 	pendingLabel: string;
 }) {
@@ -76,7 +78,7 @@ export function AuthSubmit({
 		<Button
 			type="submit"
 			size="lg"
-			disabled={isPending || !isHydrated}
+			disabled={isPending || !isReady || !isHydrated}
 			className={cn("w-full", isPending && "disabled:opacity-100")}
 			aria-busy={isPending}
 		>

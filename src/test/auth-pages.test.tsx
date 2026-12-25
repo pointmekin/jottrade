@@ -54,6 +54,10 @@ const signUpRoute = (
 ).options;
 const SignUp = signUpRoute.component;
 
+const { SESSION_CHECK_LIMIT_MS } = await import(
+	"@/components/auth/use-auth-status"
+);
+
 const GOOGLE_BUTTON = /Sign in with Google|Redirecting to Google/;
 
 function isDisabled(element: HTMLElement) {
@@ -236,6 +240,43 @@ describe("session check", () => {
 			email: "a@b.co",
 			password: "password123",
 		});
+	});
+
+	it.each([
+		["sign-in", SignIn, /^Sign (in|in with Google)$/],
+		["sign-up", SignUp, /^(Create account|Sign up with Google)$/],
+	])(
+		"locks the %s buttons until the session check ends, then keeps them open",
+		(_, Page, name) => {
+			mocks.session.isPending = true;
+			const view = render(<Page />);
+			const buttons = screen.getAllByRole("button", { name });
+			expect(buttons).toHaveLength(2);
+			expect(buttons.every(isDisabled)).toBe(true);
+			expect(isDisabled(screen.getByLabelText("Email"))).toBe(false);
+
+			mocks.session.isPending = false;
+			view.rerender(<Page />);
+			expect(buttons.some(isDisabled)).toBe(false);
+
+			// A return to the tab checks the session again.
+			mocks.session.isPending = true;
+			view.rerender(<Page />);
+			expect(buttons.some(isDisabled)).toBe(false);
+		},
+	);
+
+	it("opens the buttons when the session check never answers", () => {
+		vi.useFakeTimers();
+		mocks.session.isPending = true;
+		render(<SignUp />);
+		const submit = screen.getByRole("button", { name: "Create account" });
+
+		act(() => vi.advanceTimersByTime(SESSION_CHECK_LIMIT_MS - 1));
+		expect(isDisabled(submit)).toBe(true);
+		act(() => vi.advanceTimersByTime(1));
+		expect(isDisabled(submit)).toBe(false);
+		vi.useRealTimers();
 	});
 
 	it("shows placeholders to a signed-in visitor until the app opens", () => {

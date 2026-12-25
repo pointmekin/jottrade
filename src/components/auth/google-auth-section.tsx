@@ -1,4 +1,3 @@
-import { useHydrated } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -43,7 +42,6 @@ export function GoogleAuthSection({
 	next?: string;
 }) {
 	const pending = flow.status === AuthStatus.Google;
-	const isHydrated = useHydrated();
 
 	const handleClick = async () => {
 		if (flow.busy) return;
@@ -68,7 +66,7 @@ export function GoogleAuthSection({
 				size="lg"
 				className={cn("w-full", pending && "bg-accent disabled:opacity-100")}
 				onClick={handleClick}
-				disabled={flow.busy || !isHydrated}
+				disabled={flow.busy || !flow.isReady}
 				aria-busy={pending}
 			>
 				{pending ? <Loader2 className="animate-spin" /> : <GoogleMark />}

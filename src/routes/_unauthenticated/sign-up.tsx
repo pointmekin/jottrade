@@ -42,7 +42,7 @@ function SignUp() {
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
-	const flow = useAuthStatus();
+	const flow = useAuthStatus({ isSessionPending: isPending });
 
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -125,6 +125,7 @@ function SignUp() {
 							/>
 							<AuthSubmit
 								isPending={flow.status === AuthStatus.Email}
+								isReady={flow.isReady}
 								label="Create account"
 								pendingLabel="Creating account…"
 							/>
