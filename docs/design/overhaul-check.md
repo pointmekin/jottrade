@@ -98,4 +98,5 @@ No route and no feature is removed. These parts of the old design are gone, beca
 
 - While a menu is open, axe reports the page behind it (hidden, with links in it) and the missing `main`. The menu holds the focus, so nobody reaches that content.
 - The account menu and the list of Find or ask hold a status line for screen readers. The ARIA rules allow only items there. Screen readers read it.
+- On Home, Tab stops once at the end of the page on an empty focus guard of the dialog library. One more press goes on.
 - There is no "Skip to content" link. The landmarks and headings give the same way past the sidebar.
