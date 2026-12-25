@@ -20,12 +20,12 @@ export const exportTradesCsv = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const accounts = await resolveAccounts(userId, data);
-		const owned = await Promise.all(
-			accounts.map(({ portfolioId }) =>
-				requireOwnedPortfolio(userId, portfolioId),
+		const [owned, rows, strategyRows] = await Promise.all([
+			Promise.all(
+				accounts.map(({ portfolioId }) =>
+					requireOwnedPortfolio(userId, portfolioId),
+				),
 			),
-		);
-		const [rows, strategyRows] = await Promise.all([
 			db
 				.select()
 				.from(trades)
