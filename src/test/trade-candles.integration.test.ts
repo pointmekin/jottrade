@@ -274,13 +274,21 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		expect((await readChart(short.id)).price).toBe(CandlePrice.Ask);
 	});
 
-	it("lets the source rest after a failure, then reads again", async () => {
+	it("lets the source rest after a failure, and other charts wait for it", async () => {
 		const { trades, connectionId } = await connect();
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
 		account.candleFailure = { status: 503, name: "INTERNAL" };
 		expect(await read(trades[0].id)).toEqual({ status: CandleStatus.Failed });
 		const sent = requests().length;
-		expect((await read(trades[0].id)).status).toBe(CandleStatus.Failed);
+		expect((await read(trades[2].id)).status).toBe(CandleStatus.Waiting);
 		expect(requests()).toHaveLength(sent);
+		expect(log.mock.calls).toEqual([
+			[
+				`Candle read failed: EXNESS connection ${connectionId}, 3-minute candles`,
+				"/v1/market-data/accounts/:id/candles: HTTP 503 INTERNAL",
+			],
+		]);
+		log.mockRestore();
 		account.candleFailure = undefined;
 		await endRest(connectionId);
 		expect((await read(trades[0].id)).status).toBe(CandleStatus.Ready);

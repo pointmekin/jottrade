@@ -16,6 +16,7 @@ import { ExecutionKind } from "@/lib/position";
 import { TradeStatus } from "@/lib/trade";
 import {
 	agreesWithFills,
+	CANDLE_SIZE_NAME,
 	type Candle,
 	type CandleAnswer,
 	type CandleFill,
@@ -41,7 +42,8 @@ const MIN_FRESH_MS = CandleSize.OneMinute;
 const MAX_FRESH_MS = CandleSize.FifteenMinutes;
 const EMPTY_FRESH_MS = CandleSize.OneDay;
 const REST_AFTER_LIMIT_MS = 60_000;
-const REST_AFTER_FAILURE_MS = 10_000;
+/** Below MAX_TURN_MS, so one failed chart makes the other charts of its connection wait, not fail. */
+const REST_AFTER_FAILURE_MS = 3000;
 /** A longer rest than this is a problem at the source, not the turn of another chart. */
 const MAX_TURN_MS = 5000;
 /** How old a trade can be for a new connection. Binance needs the fills, and this is a day less than it keeps them. */
@@ -207,6 +209,10 @@ async function readFromBroker(
 	} catch (error) {
 		await releaseCandleRead(request, claimedAt);
 		if (!(error instanceof BrokerError)) throw error;
+		console.error(
+			`Candle read failed: ${chart.broker} connection ${connection.id}, ${CANDLE_SIZE_NAME[chart.size]} candles`,
+			error.detail ?? error.message,
+		);
 		await restCandleSource(
 			connection.id,
 			error.reason === BrokerErrorCause.RateLimit
@@ -239,11 +245,16 @@ export async function loadTradeCandles(
 	)
 		return orStored(keyAnswer(chart.broker));
 	const slot = await takeCandleSlot(connection.id);
-	if (!slot.isTaken)
+	if (!slot.isTaken) {
+		const isResting = slot.waitMs > MAX_TURN_MS;
+		if (isResting)
+			console.warn(
+				`Candle read skipped: ${chart.broker} connection ${connection.id} rests for ${Math.ceil(slot.waitMs / 1000)} s after a rate limit`,
+			);
 		return orStored({
-			status:
-				slot.waitMs > MAX_TURN_MS ? CandleStatus.Failed : CandleStatus.Waiting,
+			status: isResting ? CandleStatus.Failed : CandleStatus.Waiting,
 		});
+	}
 	const claimedAt = await claimCandleRead(request);
 	if (!claimedAt) return orStored({ status: CandleStatus.Waiting });
 	return (

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readBinanceCandles } from "@/broker/binance-client";
-import { BrokerErrorCause } from "@/broker/broker-error";
+import { BrokerError, BrokerErrorCause } from "@/broker/broker-error";
 import { createExnessClient, findInstrument } from "@/broker/exness-client";
 import {
 	type FakeBinance,
@@ -78,6 +78,62 @@ describe("Exness candles", () => {
 			String(url).includes("/candles"),
 		);
 		expect(asked).toHaveLength(1);
+	});
+
+	it("asks once for the address and the instruments when charts load together", async () => {
+		account.answerDelayMs = 100;
+		const start = Date.now();
+		await Promise.all([read("bid"), read("ask"), read("bid")]);
+		// Exness limits the candle requests too, so they leave one after the other.
+		expect(Date.now() - start).toBeGreaterThan(1000);
+		const asked = (path: string) =>
+			fetchSpy.mock.calls.filter(([url]) => String(url).includes(path));
+		expect(asked("/access-point")).toHaveLength(1);
+		expect(asked("/instruments")).toHaveLength(1);
+		expect(asked("/candles")).toHaveLength(3);
+	});
+
+	it("reads the instruments again after that request failed", async () => {
+		account.failure = { status: 503, name: "SYSTEM_TEMPORARY_UNAVAILABLE" };
+		await expect(read("bid")).rejects.toBeInstanceOf(BrokerError);
+		account.failure = undefined;
+		expect(await read("bid")).toHaveLength(10);
+	});
+
+	it("gives a new server time for its first three requests", async () => {
+		account.answerDelayMs = 1800;
+		account.candleDelayMs = 1800;
+		expect(await read("bid")).toHaveLength(10);
+	}, 15_000);
+
+	it.each([
+		[
+			{ status: 400, name: "REQUEST_INVALID_COUNT" },
+			"HTTP 400 REQUEST_INVALID_COUNT",
+		],
+		[
+			{ status: 503, name: "SYSTEM_TEMPORARY_UNAVAILABLE" },
+			"HTTP 503 SYSTEM_TEMPORARY_UNAVAILABLE",
+		],
+	])(
+		"names the request and the answer of %j, without the account",
+		async (failure, answer) => {
+			account.candleFailure = failure;
+			await expect(read("bid")).rejects.toMatchObject({
+				detail: `/v1/market-data/accounts/:id/candles: ${answer}`,
+			});
+		},
+	);
+
+	it("names a time limit and a lost connection", async () => {
+		fetchSpy.mockRejectedValueOnce(new DOMException("late", "TimeoutError"));
+		await expect(read("bid")).rejects.toMatchObject({
+			detail: "/v1/trading/access-point: TimeoutError",
+		});
+		exness.stop();
+		await expect(read("bid")).rejects.toMatchObject({
+			detail: expect.stringMatching(/^\/v1\/trading\/access-point: E[A-Z]+$/),
+		});
 	});
 
 	it("says when Exness does not know the instrument", async () => {

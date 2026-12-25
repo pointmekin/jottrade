@@ -1,5 +1,10 @@
 import type { z } from "zod";
-import { BrokerError, BrokerErrorCause, wait } from "./broker-error";
+import {
+	BrokerError,
+	BrokerErrorCause,
+	noAnswerReason,
+	wait,
+} from "./broker-error";
 import type { BrokerKey } from "./credentials";
 import {
 	accessPointSchema,
@@ -19,6 +24,8 @@ import { readPrivateKey, signedGetHeaders } from "./exness-signature";
 const DEFAULT_GATEWAY = "https://api.exness.com";
 const TIMEOUT_MS = 20_000;
 const EXTRA_TIMEOUT_MS = 5000;
+/** A new server needs three requests for its first candles. Keep this below LEASE_MS in src/db/trade-candles.ts. */
+const CANDLES_TIMEOUT_MS = 12_000;
 /** Exness allows two history requests per second for each account. */
 const HISTORY_GAP_MS = 550;
 const RATE_LIMIT_WAITS_MS = [1500, 3000, 6000];
@@ -27,8 +34,10 @@ const DEFAULT_HISTORY_DAYS = 30;
 
 /** Exness limits discovery and asks each client to keep the address of an account. */
 const accessPoints = new Map<string, string>();
-/** The names change rarely, so one read serves all charts of an account. */
-const instrumentNames = new Map<string, string[]>();
+/** The names change rarely, so one read serves all charts of an account, also the charts that load during it. */
+const instrumentReads = new Map<string, Promise<string[]>>();
+/** The charts that waited for one read of the names must not ask for their candles all together. */
+const nextCandlesAt = new Map<string, number>();
 
 const KEY_MESSAGES: Record<string, string> = {
 	AUTH_INVALID_API_KEY:
@@ -70,6 +79,24 @@ function toError(status: number, body: unknown): BrokerError {
 		false,
 		NO_DATA_ERRORS.has(name) ? BrokerErrorCause.NoData : null,
 	);
+}
+
+/** The answer in words for the server log. Only a name in the Exness format goes in it. */
+function answerText(status: number, body: unknown): string {
+	const parsed = errorSchema.safeParse(body).data;
+	const name = parsed?.error_message ?? "";
+	if (/^[A-Z_]+$/.test(name)) return `HTTP ${status} ${name}`;
+	return `HTTP ${status}${parsed?.cloudflare_error ? " from Cloudflare" : ""}`;
+}
+
+const refusedError = (step: string, status: number, body: unknown) =>
+	toError(status, body).withDetail(`${step}: ${answerText(status, body)}`);
+
+function unreadableError(step: string, body: unknown, { issues }: z.ZodError) {
+	const place = body === null ? "no JSON" : issues[0]?.path.join(".");
+	return new BrokerError(
+		`Exness sent data that JotTrade cannot read (${place}).`,
+	).withDetail(`${step}: unreadable answer (${place})`);
 }
 
 /** The signed headers go only to Exness, whatever host the discovery answer names. */
@@ -125,14 +152,23 @@ export function findInstrument(names: string[], symbol: string) {
 	);
 }
 
-async function instrumentOf(
+function instrumentsOf(
 	account: string,
-	symbol: string,
 	read: () => Promise<z.infer<typeof instrumentsSchema>>,
 ) {
-	const names = instrumentNames.get(account) ?? (await read()).instruments;
-	instrumentNames.set(account, names);
-	return findInstrument(names, symbol) ?? symbol;
+	const running = instrumentReads.get(account);
+	if (running) return running;
+	const names = read().then(({ instruments }) => instruments);
+	instrumentReads.set(account, names);
+	names.catch(() => instrumentReads.delete(account));
+	return names;
+}
+
+function candlesTurn(account: string) {
+	const now = Date.now();
+	const at = Math.max(now, nextCandlesAt.get(account) ?? 0);
+	nextCandlesAt.set(account, at + HISTORY_GAP_MS);
+	return wait(at - now);
 }
 
 export type HistoryRange = { from: Date; to: Date };
@@ -174,14 +210,17 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		schema: T,
 		{ attempt = 0, isExtra = false, signal }: GetOptions = {},
 	): Promise<z.infer<T>> {
+		const step = path.split("?")[0].replace(accountId, ":id");
 		const response = await fetch(origin + path, {
 			headers: signedGetHeaders(key.apiKey, privateKey, path),
 			redirect: "error",
 			signal:
 				signal ?? AbortSignal.timeout(isExtra ? EXTRA_TIMEOUT_MS : TIMEOUT_MS),
-		}).catch(() => {
+		}).catch((error: unknown) => {
 			if (!isExtra) accessPoints.delete(accessPointKey);
-			throw new BrokerError(UNAVAILABLE);
+			throw new BrokerError(UNAVAILABLE).withDetail(
+				`${step}: ${noAnswerReason(error)}`,
+			);
 		});
 		const body: unknown = await response.json().catch(() => null);
 		const retryWait = RATE_LIMIT_WAITS_MS.at(attempt);
@@ -192,12 +231,9 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		// Exness can move an account, so the next request asks for its address again.
 		if (!isExtra && (response.status === 404 || response.status >= 500))
 			accessPoints.delete(accessPointKey);
-		if (!response.ok) throw toError(response.status, body);
+		if (!response.ok) throw refusedError(step, response.status, body);
 		const parsed = schema.safeParse(body);
-		if (!parsed.success)
-			throw new BrokerError(
-				`Exness sent data that JotTrade cannot read (${parsed.error.issues[0]?.path.join(".")}).`,
-			);
+		if (!parsed.success) throw unreadableError(step, body, parsed.error);
 		return parsed.data;
 	}
 
@@ -263,17 +299,19 @@ export function createExnessClient(key: BrokerKey, accountId: string) {
 		},
 		/** The candles that open from `from` until before `to`, oldest first. It asks once and does not wait for a rate limit. */
 		async candles(symbol: string, size: CandleKind, range: HistoryRange) {
-			// One time limit for the name and the candles together.
-			const signal = AbortSignal.timeout(EXTRA_TIMEOUT_MS);
+			// One time limit for the address, the name and the candles together.
+			const signal = AbortSignal.timeout(CANDLES_TIMEOUT_MS);
 			const options = { isExtra: true, signal };
-			const instrument = await instrumentOf(accessPointKey, symbol, () =>
+			const names = await instrumentsOf(accessPointKey, () =>
 				trader(
 					`/v1/configuration/accounts/${accountId}/instruments`,
 					instrumentsSchema,
 					options,
 				),
 			);
+			const instrument = findInstrument(names, symbol) ?? symbol;
 			const query = candleQuery(instrument, size, range);
+			await candlesTurn(accessPointKey);
 			const { candles } = await trader(
 				`/v1/market-data/accounts/${accountId}/candles?${query}`,
 				candleHistorySchema,
