@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import {
 	findClientLeaks,
+	findPrerenderProblems,
 	missingServerMarkers,
 	readBundle,
 } from "./client-bundle";
@@ -30,6 +31,7 @@ const problems = [
 			`${serverDir} does not contain the marker "${marker}". Update SERVER_ONLY_MARKERS.`,
 	),
 	...findClientLeaks(client, process.env),
+	...findPrerenderProblems(client),
 ];
 
 if (problems.length > 0) {

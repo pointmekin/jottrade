@@ -37,10 +37,10 @@ export function useSaveTrade({
 				},
 			});
 		},
-		onSuccess: async ({ ruleCheck }) => {
+		onSuccess: ({ ruleCheck }) => {
 			notifyStored(ruleCheck);
 			draft.logged();
-			await invalidateTradeQueries(client);
+			void invalidateTradeQueries(client);
 			const isElsewhere = account && account.id !== activeAccount?.id;
 			toast.success(
 				isElsewhere

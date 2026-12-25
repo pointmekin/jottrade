@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { describe, expect, it } from "vitest";
 import {
+	type ExportTrade,
 	exportFileName,
 	guardFormula,
 	slugify,
@@ -16,7 +17,7 @@ const context = {
 	]),
 	strategyNames: new Map([[3, "Breakout"]]),
 };
-const trade = (overrides = {}) => ({
+const trade = (overrides: Partial<ExportTrade> = {}): ExportTrade => ({
 	id: 1,
 	portfolioId: 7,
 	symbol: "EURUSD",
@@ -29,7 +30,21 @@ const trade = (overrides = {}) => ({
 	quantity: "0.20",
 	netPnl: "-12.3400",
 	returnPercent: null,
+	fees: null,
+	initialStopPrice: null,
+	initialTargetPrice: null,
+	initialRiskAmount: null,
+	initialRiskPercent: null,
 	setupId: 3,
+	confidence: null,
+	mistake: null,
+	tags: [],
+	reviewedAt: null,
+	brokerSource: null,
+	brokerTicket: null,
+	brokerProfit: null,
+	brokerCommission: null,
+	brokerSwap: null,
 	notes: 'line one\nline two, with "quotes" and ไทย 日本',
 	screenshots: ["https://x/1.png"],
 	...overrides,

@@ -185,32 +185,21 @@ export async function legacyRecordHash(
 		].join("|"),
 	);
 }
-export function candidateMatches(
-	source: BrokerRecord,
+/** The ticket of a stored trade. An older import kept it only in the notes. */
+export const storedTicket = (trade: BrokerTrade, notes: string | null) =>
+	trade.brokerTicket ??
+	/^Ticket: ([^|]+) \|/.exec(notes ?? "")?.[1]?.trim() ??
+	null;
+export function isSamePosition(
+	source: BrokerAdjustment,
 	existing: BrokerRecord,
 	notes: string | null,
 ): boolean {
-	if (source.kind !== existing.kind) return false;
-	if (
-		source.kind === ImportKind.Trades &&
-		existing.kind === ImportKind.Trades
-	) {
-		const ticket =
-			existing.brokerTicket ??
-			/^Ticket: ([^|]+) \|/.exec(notes ?? "")?.[1]?.trim();
-		if (!ticket) return source.symbol === existing.symbol;
-		return ticket === source.brokerTicket;
-	}
-	if (
-		source.kind === ImportKind.Adjustments &&
-		existing.kind === ImportKind.Adjustments
-	) {
-		const position = source.brokerAdjustment?.positionId;
-		return Boolean(
-			position &&
-				(existing.brokerAdjustment?.positionId === position ||
-					notes?.includes(`Position ${position} ·`)),
-		);
-	}
-	return false;
+	const position = source.brokerAdjustment?.positionId;
+	return Boolean(
+		position &&
+			existing.kind === ImportKind.Adjustments &&
+			(existing.brokerAdjustment?.positionId === position ||
+				notes?.includes(`Position ${position} ·`)),
+	);
 }
