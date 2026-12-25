@@ -74,9 +74,11 @@ describe("open position on the trade page", () => {
 	it("shows the result and the price, and the age once it is more than one minute", () => {
 		show(priced);
 		expect(screen.getByText("+$25.25")).toBeTruthy();
-		expect(screen.getByText(/^Price 3150\.5/).textContent).not.toContain("old");
+		expect(screen.getByText(/^Price 3,150\.50/).textContent).not.toContain(
+			"old",
+		);
 		act(() => vi.advanceTimersByTime(45_000));
-		expect(screen.getByText(/^Price 3150\.5/).textContent).toContain(
+		expect(screen.getByText(/^Price 3,150\.50/).textContent).toContain(
 			"1 minute old",
 		);
 	});
@@ -112,14 +114,14 @@ describe("open position on the trade page", () => {
 		[PriceGap.NoResult, /could not get the data for a result from Exness/],
 	])("shows an Exness price without a result: %s", (gap, text) => {
 		show({ ...priced, broker: Broker.Exness, floatingResult: null, gap });
-		expect(screen.getByText(/^Price 3150\.5/)).toBeTruthy();
+		expect(screen.getByText(/^Price 3,150\.50/)).toBeTruthy();
 		expect(screen.getByText(text)).toBeTruthy();
 		expect(screen.queryByText(/JotTrade calculates this/)).toBeNull();
 	});
 
 	it("keeps the price when only the result is missing", () => {
 		show({ ...priced, floatingResult: null, gap: PriceGap.OtherCurrency });
-		expect(screen.getByText(/^Price 3150\.5/)).toBeTruthy();
+		expect(screen.getByText(/^Price 3,150\.50/)).toBeTruthy();
 		expect(screen.getByText(/not in USD/)).toBeTruthy();
 		expect(screen.queryByText(/\$/)).toBeNull();
 	});

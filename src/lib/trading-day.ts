@@ -41,7 +41,7 @@ export function tradingDay(at: Date, { timeZone, dayEndsAt }: DayClock) {
 }
 
 /** The first instant at which the clock of a zone shows a wall time, or a later one when the clock skips it. */
-function instantOf(wallTime: number, timeZone: string) {
+export function instantOf(wallTime: number, timeZone: string) {
 	const reaches = (at: number) =>
 		at + zoneOffsetMs(new Date(at), timeZone) >= wallTime;
 	const offsets = [-DAY_MS, DAY_MS].map((near) =>

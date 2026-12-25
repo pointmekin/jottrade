@@ -4,7 +4,6 @@ import {
 	expect,
 	open,
 	openImport,
-	openTradeDetails,
 	openTradePage,
 	SEED_PASSWORD,
 	SeedUser,
@@ -73,17 +72,16 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.getByRole("button", { name: "Columns and order" }).click();
 	await page.getByRole("menuitemcheckbox", { name: "More columns" }).click();
-	await expect(eurusd.getByText("1.1 USD", { exact: true })).toBeVisible();
-	await expect(eurusd.getByText("1.105 USD", { exact: true })).toBeVisible();
+	await expect(eurusd.getByText("1.1000 USD", { exact: true })).toBeVisible();
+	await expect(eurusd.getByText("1.1050 USD", { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole("columnheader", { name: "Entry", exact: true }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 375, height: 812 });
 	await openTradePage(page, gbpusd);
-	await openTradeDetails(page);
-	const fills = page.getByRole("listitem").filter({ hasText: "Price" });
-	await expect(fills.getByText("1.3 USD", { exact: true })).toBeVisible();
-	await expect(fills.getByText("1.295 USD", { exact: true })).toBeVisible();
+	const trade = page.getByRole("region", { name: "The trade" });
+	await expect(trade.getByText("1.3000 USD", { exact: true })).toBeVisible();
+	await expect(trade.getByText("1.2950 USD", { exact: true })).toBeVisible();
 });
 
 test("a CSV from another broker gets specific guidance", async ({ page }) => {
@@ -132,7 +130,6 @@ test("a partial close groups into one position only after the user confirms", as
 
 	await open(page, "/trades?period=all&symbol=AUDUSD");
 	await openTradePage(page, audusd);
-	await openTradeDetails(page);
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
 	await page.getByRole("button", { name: "Ungroup" }).click();
 	await page

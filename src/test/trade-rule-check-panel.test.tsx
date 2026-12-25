@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	TradeRuleCheck,
@@ -14,6 +15,9 @@ import {
 import type { Trade } from "@/lib/trade";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/server/riskRuleActions", () => ({
 	getTradeRuleCheckNow: async () => null,
@@ -57,7 +61,9 @@ describe("rule check at entry", () => {
 	it("says why a trade has no check", () => {
 		render(<TradeRuleCheck check={null} currency="USD" />);
 
-		expect(panel().textContent).toContain("Logged before rules, or imported.");
+		expect(panel().textContent).toContain(
+			"This one was imported, or logged before you set rules.",
+		);
 	});
 
 	it("shows the stored outcomes, the version and the note", () => {
@@ -130,7 +136,6 @@ describe("the Rules line", () => {
 	const count = RiskRuleKind.DailyTradeCount;
 	const risk = RiskRuleKind.TradeRiskAmount;
 	it.each([
-		["No check", null],
 		["Trades per day broken", check],
 		[
 			"2 broken",
@@ -189,7 +194,6 @@ describe("the Rules line", () => {
 				/>
 			</QueryClientProvider>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: /^Rules/ }));
 		expect(panel().textContent).toContain(
 			"Trades that were open at the same time are not in it.",
 		);

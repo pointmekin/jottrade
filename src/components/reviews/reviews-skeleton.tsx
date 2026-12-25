@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 const QUEUE_ROWS = ["one", "two", "three", "four"];
-const TRADES = ["one", "two"];
+const PANELS = ["trades", "text"];
 
 export function QueueRowsSkeleton() {
 	return (
@@ -22,27 +22,13 @@ export function ReviewsSkeleton() {
 		<output
 			aria-busy="true"
 			aria-label="Loading review"
-			className="mx-auto block w-full max-w-[39rem]"
+			className="mx-auto mt-2 block w-full max-w-[54rem] space-y-4"
 		>
-			<Skeleton className="h-[18px] w-40" />
-			<div className="mt-6 space-y-7">
-				<div className="space-y-2">
-					<Skeleton className="h-[18px] w-32" />
-					<Skeleton className="h-9 w-full" />
-				</div>
-				<div className="space-y-6">
-					{TRADES.map((key) => (
-						<div key={key} className="space-y-2">
-							<Skeleton className="h-[18px] w-48" />
-							<Skeleton className="h-9 w-full" />
-						</div>
-					))}
-				</div>
-				<div className="space-y-2">
-					<Skeleton className="h-[18px] w-56" />
-					<Skeleton className="h-14 w-full" />
-				</div>
-			</div>
+			<Skeleton className="h-40 w-full rounded-lg" />
+			{PANELS.map((key) => (
+				<Skeleton key={key} className="h-80 w-full rounded-lg" />
+			))}
+			<Skeleton className="h-20 w-full rounded-lg" />
 		</output>
 	);
 }

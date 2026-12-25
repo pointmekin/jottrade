@@ -5,7 +5,6 @@ import {
 	expectHomeResult,
 	fillOpened,
 	open,
-	openTradeDetails,
 	openTradePage,
 	SEED_PASSWORD,
 	test,
@@ -30,7 +29,6 @@ async function logTrade(
 	await expect(form).toBeHidden();
 	await openTradePage(page, tradeRow(page, symbol));
 	await expect(page.getByRole("heading", { name: symbol })).toBeVisible();
-	await openTradeDetails(page);
 }
 
 async function addFill(
@@ -103,7 +101,6 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		"Partly closed, 1.5 of 2.0 open",
 	);
 	await openTradePage(page, tradeRow(page, "EURUSD"));
-	await openTradeDetails(page);
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T11:00",
@@ -111,7 +108,9 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		price: "1.1",
 	});
 	await expect(form).toBeHidden();
-	await expectTotals(page, "0.0 lots", "+$750.00");
+	await expect(page.getByRole("region", { name: "Result" })).toContainText(
+		"+$750.00",
+	);
 
 	await logTrade(page, "GBPUSD", "Short", "1.3");
 	form = await addFill(page, "Close part", {

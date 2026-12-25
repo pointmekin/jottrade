@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
-import { useForm } from "react-hook-form";
+import { type UseFormRegister, useForm } from "react-hook-form";
 import { z } from "zod";
 import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
@@ -14,20 +14,20 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { NO_STRATEGY } from "@/lib/journal-search";
-import { strategyLabel } from "@/lib/playbook";
-import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
+import { useDayClock } from "@/hooks/use-day-clock";
+import { zoneOffsetMs } from "@/lib/date";
+import { invalidateTradeQueries } from "@/lib/query-keys";
 import {
 	TRADE_CONFIDENCE_LABEL,
 	type Trade,
 	TradeConfidence,
 } from "@/lib/trade";
+import { instantOf } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
-import { getStrategies } from "@/server/strategyActions";
 import { updateTrade } from "@/server/tradeActions";
 import { UnsavedFactsDialog } from "./unsaved-facts-dialog";
 
-const INPUT_CLASS = "border-input bg-background text-sm";
+const INPUT_CLASS = "border-input bg-field text-sm";
 
 const overviewSchema = z.object({
 	entryPrice: z.string(),
@@ -39,7 +39,6 @@ const overviewSchema = z.object({
 	quantity: z.string(),
 	fees: z.string().optional(),
 	confidence: z.enum(TradeConfidence).optional(),
-	setupId: z.string().optional(),
 });
 type OverviewValues = z.infer<typeof overviewSchema>;
 
@@ -78,7 +77,7 @@ function OptionSelect({
 }) {
 	return (
 		<Select value={value} onValueChange={onChange}>
-			<SelectTrigger id={id} className="w-full border-input bg-background">
+			<SelectTrigger id={id} className="w-full border-input bg-field">
 				<SelectValue placeholder={placeholder} />
 			</SelectTrigger>
 			<SelectContent>
@@ -96,17 +95,24 @@ function OptionSelect({
 	);
 }
 
-const valuesOf = (trade: Trade): OverviewValues => ({
+/** What the clock of the account showed, in the form of a date field. */
+const zonedInput = (date: Date | null | undefined, timeZone: string) =>
+	date
+		? new Date(date.getTime() + zoneOffsetMs(date, timeZone))
+				.toISOString()
+				.slice(0, 16)
+		: "";
+
+const valuesOf = (trade: Trade, timeZone: string): OverviewValues => ({
 	entryPrice: trade.entryPrice ?? "",
 	targetPrice: trade.targetPrice ?? "",
 	exitPrice: trade.exitPrice ?? "",
-	exitDate: trade.exitDate?.toISOString().slice(0, 16) ?? "",
+	exitDate: zonedInput(trade.exitDate, timeZone),
 	exitQuoteToAccountRate: trade.exitQuoteToAccountRate ?? "",
 	managementStopPrice: trade.managementStopPrice ?? "",
 	quantity: trade.quantity ?? "",
 	fees: trade.fees ?? "",
 	confidence: trade.confidence ?? undefined,
-	setupId: trade.setupId?.toString() ?? NO_STRATEGY,
 });
 
 export function TradeOverviewForm({
@@ -121,10 +127,7 @@ export function TradeOverviewForm({
 	"use no memo";
 
 	const queryClient = useQueryClient();
-	const { data: strategies = [] } = useQuery({
-		queryKey: [QueryKey.Strategies],
-		queryFn: () => getStrategies(),
-	});
+	const { timeZone } = useDayClock(trade.portfolioId);
 	const {
 		register,
 		handleSubmit,
@@ -133,19 +136,22 @@ export function TradeOverviewForm({
 		formState: { isDirty },
 	} = useForm<OverviewValues>({
 		resolver: zodResolver(overviewSchema),
-		values: valuesOf(trade),
+		values: valuesOf(trade, timeZone),
+		// The strategy or a tag can save while the form is open. The typed values stay.
+		resetOptions: { keepDirtyValues: true },
 	});
+	const hasFills = Boolean(trade.executionCount);
+	const isImported = Boolean(trade.importHash || trade.brokerSource);
 	const save = useMutation({
-		mutationFn: ({ setupId, ...values }: OverviewValues) =>
+		mutationFn: (values: OverviewValues) =>
 			updateTrade({
 				data: {
 					id: trade.id,
 					expectedRevision: trade.editRevision,
 					...values,
 					exitDate: values.exitDate
-						? overviewExitDate(values.exitDate, trade.exitDate)
+						? overviewExitDate(values.exitDate, trade.exitDate, timeZone)
 						: undefined,
-					setupId: setupId === NO_STRATEGY ? null : Number(setupId),
 				},
 			}),
 		onSuccess: async () => {
@@ -162,27 +168,6 @@ export function TradeOverviewForm({
 		>
 			<UnsavedFactsDialog isUnsaved={isDirty} />
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Strategy">
-					{(id) => (
-						<OptionSelect
-							id={id}
-							value={watch("setupId") ?? NO_STRATEGY}
-							onChange={(value) =>
-								setValue("setupId", value, { shouldDirty: true })
-							}
-							placeholder="Select strategy"
-							options={[
-								{ value: NO_STRATEGY, label: "None" },
-								...strategies
-									.filter((s) => !s.archivedAt || s.id === trade.setupId)
-									.map((s) => ({
-										value: String(s.id),
-										label: strategyLabel(s),
-									})),
-							]}
-						/>
-					)}
-				</Field>
 				<Field label="Confidence">
 					{(id) => (
 						<OptionSelect
@@ -203,41 +188,9 @@ export function TradeOverviewForm({
 				</Field>
 			</div>
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Entry price">
-					{(id) => (
-						<Input
-							id={id}
-							{...register("entryPrice")}
-							readOnly={Boolean(trade.initialRiskSnapshot)}
-							className={INPUT_CLASS}
-						/>
-					)}
-				</Field>
-				<Field label="Exit price">
-					{(id) => (
-						<Input id={id} {...register("exitPrice")} className={INPUT_CLASS} />
-					)}
-				</Field>
-				<Field label="Exit date (UTC)" className="col-span-2">
-					{(id) => (
-						<Input
-							id={id}
-							type="datetime-local"
-							{...register("exitDate")}
-							className={INPUT_CLASS}
-						/>
-					)}
-				</Field>
-				<Field label="Quantity">
-					{(id) => (
-						<Input id={id} {...register("quantity")} className={INPUT_CLASS} />
-					)}
-				</Field>
-				<Field label="Fees">
-					{(id) => (
-						<Input id={id} {...register("fees")} className={INPUT_CLASS} />
-					)}
-				</Field>
+				{!hasFills && (
+					<PriceFields trade={trade} timeZone={timeZone} register={register} />
+				)}
 				<Field label="Planned target price">
 					{(id) => (
 						<Input
@@ -251,10 +204,21 @@ export function TradeOverviewForm({
 					)}
 				</Field>
 			</div>
-			{trade.initialRiskSnapshot && (
+			{hasFills && (
+				<p className="text-sm text-muted-foreground">
+					Prices, times, size and fees come from the fills of this trade.
+				</p>
+			)}
+			{!hasFills && isImported && (
+				<p className="text-sm text-muted-foreground">
+					Your broker reported the result of this trade. It stays the same when
+					you change a price or the size here.
+				</p>
+			)}
+			{!hasFills && trade.initialRiskSnapshot && (
 				<p className="text-xs text-muted-foreground">
-					Entry price is part of the original plan. Use Correct original plan to
-					change it.
+					Entry price is part of the plan at entry. Use Correct stop and target
+					to change it.
 				</p>
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>
@@ -268,15 +232,17 @@ export function TradeOverviewForm({
 							/>
 						)}
 					</Field>
-					<Field label="Exit FX rate">
-						{(id) => (
-							<Input
-								id={id}
-								{...register("exitQuoteToAccountRate")}
-								className={INPUT_CLASS}
-							/>
-						)}
-					</Field>
+					{!hasFills && (
+						<Field label="Exit FX rate">
+							{(id) => (
+								<Input
+									id={id}
+									{...register("exitQuoteToAccountRate")}
+									className={INPUT_CLASS}
+								/>
+							)}
+						</Field>
+					)}
 				</div>
 			</FoldedFields>
 			{save.error && (
@@ -301,12 +267,71 @@ export function TradeOverviewForm({
 	);
 }
 
+/** The facts that a fill holds, for a trade that has none of its own. */
+function PriceFields({
+	trade,
+	timeZone,
+	register,
+}: {
+	trade: Trade;
+	timeZone: string;
+	register: UseFormRegister<OverviewValues>;
+}) {
+	// React Compiler caches register("field") on the stable register identity.
+	"use no memo";
+
+	return (
+		<>
+			<Field label="Entry price">
+				{(id) => (
+					<Input
+						id={id}
+						{...register("entryPrice")}
+						readOnly={Boolean(trade.initialRiskSnapshot)}
+						className={INPUT_CLASS}
+					/>
+				)}
+			</Field>
+			<Field label="Exit price">
+				{(id) => (
+					<Input id={id} {...register("exitPrice")} className={INPUT_CLASS} />
+				)}
+			</Field>
+			<Field label={`Exit date (${timeZone})`} className="col-span-2">
+				{(id) => (
+					<Input
+						id={id}
+						type="datetime-local"
+						{...register("exitDate")}
+						className={INPUT_CLASS}
+					/>
+				)}
+			</Field>
+			<Field label="Quantity">
+				{(id) => (
+					<Input id={id} {...register("quantity")} className={INPUT_CLASS} />
+				)}
+			</Field>
+			<Field label="Fees">
+				{(id) => (
+					<Input id={id} {...register("fees")} className={INPUT_CLASS} />
+				)}
+			</Field>
+		</>
+	);
+}
+
 function hasAdvancedValues(trade: Trade) {
 	return Boolean(trade.managementStopPrice || trade.exitQuoteToAccountRate);
 }
 
-function overviewExitDate(value: string, stored: Date | null | undefined) {
-	if (stored && value === stored.toISOString().slice(0, 16))
+function overviewExitDate(
+	value: string,
+	stored: Date | null | undefined,
+	timeZone: string,
+) {
+	// The field has no seconds, so a time that did not change keeps the stored ones.
+	if (stored && value === zonedInput(stored, timeZone))
 		return stored.toISOString();
-	return new Date(`${value}Z`).toISOString();
+	return instantOf(Date.parse(`${value}Z`), timeZone).toISOString();
 }

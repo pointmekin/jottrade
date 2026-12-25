@@ -4,7 +4,12 @@ import {
 	type ReviewResultSnapshot,
 	ReviewStatus,
 } from "@/lib/review";
-import { reviewRows, rowOfReview, withChosen } from "@/lib/review-list";
+import {
+	neighbourStart,
+	reviewRows,
+	rowOfReview,
+	withChosen,
+} from "@/lib/review-list";
 import {
 	reviewHeading,
 	reviewRowLabel,
@@ -197,5 +202,22 @@ describe("the suggested promise", () => {
 		expect(
 			suggestPromise([{ mistake: "Own words", result: -5 }], [], options),
 		).toBeNull();
+	});
+});
+
+describe("the arrows", () => {
+	const rows = ["2026-10-14", "2026-09-28"].map((start) => ({
+		start,
+		endExclusive: start,
+		netPnl: 1,
+		isDue: false,
+	}));
+	it("go to the nearest day of the list, and stop at its ends", () => {
+		expect(neighbourStart(rows, "2026-09-28", 1)).toBe("2026-10-14");
+		expect(neighbourStart(rows, "2026-10-14", -1)).toBe("2026-09-28");
+		expect(neighbourStart(rows, "2026-10-01", -1)).toBe("2026-09-28");
+		expect(neighbourStart(rows, "2026-10-14", 1)).toBeUndefined();
+		expect(neighbourStart(rows, "2026-08-03", 1)).toBeUndefined();
+		expect(neighbourStart([], "2026-08-03", 1)).toBeUndefined();
 	});
 });

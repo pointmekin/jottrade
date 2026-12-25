@@ -54,7 +54,9 @@ test("a note stays after the next trade, the way back and a reload", async ({
 	// Goes on before the pause that saves the note.
 	await arrows.getByRole("button", { name: "Next trade" }).click();
 	await expect(arrows).toContainText("2 of 4");
-	await expect(note).toHaveValue(/^Ticket: /);
+	// The text of the import is a line under the note, not a part of it.
+	await expect(note).toHaveValue("");
+	await expect(panel.getByText(/^From your broker: Ticket /)).toBeVisible();
 	await expect(table).toContainText("Waited for the retest.");
 
 	await arrows.getByRole("button", { name: "Previous trade" }).click();

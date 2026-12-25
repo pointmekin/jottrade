@@ -328,9 +328,21 @@ export const deleteTrade = createServerFn({ method: "POST" })
 				),
 			)
 			.returning({ id: trades.id });
-		if (!deleted.length)
+		if (!deleted.length) {
+			const [kept] = await db
+				.select({
+					isInReview: sql<boolean>`EXISTS (SELECT 1 FROM review_source_trades WHERE trade_id=${trades.id})`,
+				})
+				.from(trades)
+				.where(and(eq(trades.id, data.id), eq(trades.userId, userId)));
+			if (!kept) throw new Error("This trade is not in your journal any more.");
+			if (kept.isInReview)
+				throw new Error(
+					"This trade is part of a saved review, so you cannot delete it.",
+				);
 			throw new Error(
-				"Trade was removed, belongs to a persisted review, or is a grouped position. Ungroup a grouped position first.",
+				"This trade is a grouped position. Ungroup it first, then delete it.",
 			);
+		}
 		return { success: true };
 	});

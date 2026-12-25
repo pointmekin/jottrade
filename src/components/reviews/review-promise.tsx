@@ -1,8 +1,10 @@
 import { Check, X } from "lucide-react";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { ReviewKind, type ReviewPromise } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
+import { cn } from "@/lib/utils";
 
 function sourceText({ kind, periodStart, periodEndExclusive }: ReviewPromise) {
 	if (!kind || !periodStart || !periodEndExclusive)
@@ -18,7 +20,10 @@ function Answer({ kept }: { kept: boolean }) {
 	const Icon = kept ? Check : X;
 	return (
 		<span className="flex items-center gap-1.5 text-foreground">
-			<Icon aria-hidden strokeWidth={1.5} className="size-4" />
+			<Icon
+				aria-hidden
+				className={cn("size-4", kept ? "text-success" : "text-destructive")}
+			/>
 			{kept ? "Kept it" : "Did not"}
 		</span>
 	);
@@ -40,49 +45,53 @@ export function ReviewPromiseAnswer({
 	const choose = (next: boolean | null) =>
 		answer.mutate({ promiseReviewId: promise.reviewId, kept: next });
 	return (
-		<section aria-label="Last promise">
-			<div className="flex min-h-[30px] flex-wrap items-center justify-between gap-x-4 text-sm text-muted-foreground">
-				<p>{sourceText(promise)}</p>
-				<div className="-mr-2.5 flex items-center pointer-coarse:-mr-3.5">
-					{kept === null && !isComplete && (
-						<>
-							<Button variant="ghost" onClick={() => choose(true)}>
-								Kept it
+		<Panel
+			heading="h3"
+			label="Last promise"
+			title="Did you keep your last promise?"
+			description={sourceText(promise)}
+			actions={
+				kept !== null && (
+					<div className="flex min-h-[30px] items-center gap-2 text-sm">
+						<Answer kept={kept} />
+						{!isComplete && (
+							<Button
+								variant="outline"
+								disabled={answer.isPending}
+								onClick={() => choose(null)}
+							>
+								Undo
 							</Button>
-							<Button variant="ghost" onClick={() => choose(false)}>
-								Did not
-							</Button>
-						</>
-					)}
-					{kept !== null && (
-						<div className="flex items-center gap-1 pr-2.5 has-[button]:pr-0">
-							<Answer kept={kept} />
-							{!isComplete && (
-								<Button
-									variant="ghost"
-									disabled={answer.isPending}
-									onClick={() => choose(null)}
-								>
-									Undo
-								</Button>
-							)}
-						</div>
-					)}
-				</div>
-			</div>
+						)}
+					</div>
+				)
+			}
+		>
 			<p className="text-base break-words whitespace-pre-wrap text-pen">
 				{promise.text}
 			</p>
+			{kept === null && !isComplete && (
+				<div className="mt-3 flex items-center gap-2">
+					<Button variant="outline" onClick={() => choose(true)}>
+						<Check aria-hidden className="text-success" />
+						Kept it
+					</Button>
+					<Button variant="outline" onClick={() => choose(false)}>
+						<X aria-hidden className="text-destructive" />
+						Did not
+					</Button>
+				</div>
+			)}
 			{answer.isPaused && (
-				<output className="mt-1 block text-sm text-warning">
+				<output className="mt-2 block text-sm text-warning">
 					You are offline. The answer is not saved yet.
 				</output>
 			)}
 			{answer.isError && (
-				<p role="alert" className="mt-1 text-sm text-warning">
+				<p role="alert" className="mt-2 text-sm text-warning">
 					The answer was not saved. {answer.error.message}
 				</p>
 			)}
-		</section>
+		</Panel>
 	);
 }

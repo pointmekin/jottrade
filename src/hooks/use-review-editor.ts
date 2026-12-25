@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useReviewAutosave } from "@/hooks/use-review-autosave";
-import { QueryKey } from "@/lib/query-keys";
+import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
 import {
 	type ReviewFields,
 	ReviewKind,
@@ -159,13 +159,8 @@ export function useReviewEditor(review: Review, scope: ReviewScope) {
 				},
 			});
 		},
-		onSuccess: () =>
-			refresh([
-				QueryKey.ReviewPeriod,
-				QueryKey.ReviewList,
-				QueryKey.Trades,
-				QueryKey.Onboarding,
-			]),
+		// The trades of a day become reviewed with it.
+		onSuccess: () => invalidateTradeQueries(queryClient),
 	});
 
 	const reopen = useMutation({

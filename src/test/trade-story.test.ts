@@ -79,6 +79,16 @@ describe("the sentence on the exit", () => {
 		);
 	});
 
+	it("believes the broker when an order filled at another price", () => {
+		const notes = "Ticket: 1 | Reason: sl";
+		expect(exitSentence({ ...long, exitPrice: "95.1", notes })).toBe(
+			"Your stop closed this trade.",
+		);
+		expect(
+			exitSentence({ ...long, exitPrice: "95.1", notes: "sl was hit" }),
+		).not.toContain("Your stop closed");
+	});
+
 	it("says nothing without an exit, also when an open trade holds an exit price", () => {
 		expect(exitSentence({ ...long, exitPrice: null })).toBeNull();
 		expect(exitSentence({ ...long, status: TradeStatus.Open })).toBeNull();

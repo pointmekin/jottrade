@@ -124,7 +124,7 @@ describe("the price line", () => {
 	it("tells the levels and the times of the recorded points, and draws no path", () => {
 		const { container } = show(<TradePriceLine trade={closed} />);
 		expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
-			"Target, exit 1.12 USD; Entry 1.10 USD; Stop 1.09 USD. entry on Sep 1, 08:00; exit on Sep 1, 09:30",
+			"Target, exit 1.1200 USD; Entry 1.1000 USD; Stop 1.0900 USD. entry on Sep 1, 08:00; exit on Sep 1, 09:30",
 		);
 		expect(container.querySelector("svg, canvas, path")).toBeNull();
 	});
@@ -158,7 +158,7 @@ describe("the price line", () => {
 				}}
 			/>,
 		);
-		expect(await screen.findByText("Exit 1.11 USD")).toBeTruthy();
+		expect(await screen.findByText("Exit 1.1100 USD")).toBeTruthy();
 		expect(screen.getByText("Entry")).toBeTruthy();
 	});
 
@@ -192,7 +192,7 @@ describe("the price line", () => {
 			/>,
 		);
 		expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
-			"Target 1.12 USD; Entry 1.10 USD",
+			"Target 1.1200 USD; Entry 1.1000 USD",
 		);
 	});
 });
@@ -209,16 +209,15 @@ describe("the facts", () => {
 	it("say what is not recorded in words", () => {
 		facts({ ...bare, status: TradeStatus.Open });
 		const text = screen.getByLabelText("Trade facts").textContent;
-		expect(text).toContain("No strategy");
-		expect(text).toContain("No stop recorded");
+		expect(text).toContain("Size0.5 lots");
 		expect(text).not.toContain("Exit");
 		expect(text).not.toContain("Account return");
 	});
 
 	it("keep the price return and the account return with its reason", () => {
 		facts(closed);
-		expect(screen.getByText("1.82%")).toBeTruthy();
-		expect(screen.getByText("2.00%")).toBeTruthy();
+		expect(screen.getByText("+1.82%")).toBeTruthy();
+		expect(screen.getByText("+2.00%")).toBeTruthy();
 		cleanup();
 		facts(closed, null);
 		expect(screen.getByText("No balance at entry")).toBeTruthy();

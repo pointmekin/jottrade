@@ -260,8 +260,9 @@ function withinText(ms: number) {
 
 function keptText({ kept }: CandleFacts) {
 	if (!kept) return null;
-	if (kept.percent === 100) return "Kept the whole move while in.";
-	return `Kept ${kept.isExact ? "" : "at least "}${kept.percent}% of the move while in.`;
+	if (kept.percent === 100)
+		return "You kept the whole move of the time that the trade was open.";
+	return `You kept ${kept.isExact ? "" : "at least "}${kept.percent}% of the best move while the trade was open.`;
 }
 
 const targetText = ({ targetWithinMs }: CandleFacts) =>

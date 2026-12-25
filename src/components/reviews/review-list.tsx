@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -8,6 +9,7 @@ import { useCurrency } from "@/hooks/use-currency";
 import type { ReviewListQuery } from "@/hooks/use-review-list";
 import { useReviewQueue } from "@/hooks/use-review-queue";
 import { formatMoney } from "@/lib/currency";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind } from "@/lib/review";
 import { type ReviewRow, withChosen } from "@/lib/review-list";
 import { reviewDaySchema, reviewRowLabel } from "@/lib/review-period";
@@ -63,7 +65,7 @@ function RowLink({
 				</span>
 			)}
 			{row.netPnl !== null && (
-				<span className="ml-auto text-muted-foreground">
+				<span className={cn("ml-auto", METRIC_TONE_CLASS[toneOf(row.netPnl)])}>
 					{formatMoney(row.netPnl, currency, {
 						signed: true,
 						maximumFractionDigits: 0,
@@ -153,13 +155,14 @@ export function ReviewQueueButton({ onOpen }: { onOpen: () => void }) {
 	const total = useReviewQueue().data?.total;
 	return (
 		<Button
-			variant="ghost"
-			className="w-full justify-start px-2 pointer-coarse:px-2"
+			variant="outline"
+			className="w-full justify-between px-2.5 pointer-coarse:px-3"
 			onClick={onOpen}
 		>
 			{total === undefined
 				? "Trades to review"
 				: `${plural(total, "trade")} to review`}
+			<ChevronRight aria-hidden className="text-faint" />
 		</Button>
 	);
 }
@@ -184,6 +187,7 @@ export function ReviewList({
 	/** After a row is pressed. */
 	onChoose?: () => void;
 }) {
+	const dateId = useId();
 	const unit = kind === ReviewKind.Weekly ? "week" : "day";
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -193,22 +197,40 @@ export function ReviewList({
 				value={kind}
 				onChange={onKindChange}
 			/>
-			<Input
-				type="date"
-				aria-label="Date"
-				value={chosen.start}
-				onChange={(event) => {
-					if (reviewDaySchema.safeParse(event.target.value).success)
-						onDayChange(event.target.value);
-				}}
-			/>
-			<nav
-				aria-label={`Your ${unit}s`}
-				className="min-h-0 flex-1 overflow-y-auto"
+			<label
+				htmlFor={dateId}
+				className="flex items-center gap-2 pl-2 text-sm text-muted-foreground"
 			>
+				<span className="shrink-0">Go to</span>
+				<Input
+					type="date"
+					id={dateId}
+					aria-label="Go to date"
+					value={chosen.start}
+					onChange={(event) => {
+						if (reviewDaySchema.safeParse(event.target.value).success)
+							onDayChange(event.target.value);
+					}}
+				/>
+			</label>
+			<nav aria-label={`Your ${unit}s`} className="min-h-0 overflow-y-auto">
 				<ListRows {...rows} kind={kind} chosen={chosen} unit={unit} />
 			</nav>
-			<ReviewQueueButton onOpen={onOpenQueue} />
+			{rows.query.data?.some((row) => row.isDue) && (
+				<p
+					aria-hidden="true"
+					className="flex items-center gap-2 px-2 text-xs text-muted-foreground"
+				>
+					<span className="size-1.5 rounded-full bg-warning" />
+					Needs a review
+				</p>
+			)}
+			<div className="space-y-1">
+				<ReviewQueueButton onOpen={onOpenQueue} />
+				<p className="px-2 text-xs text-muted-foreground">
+					From all dates, the oldest first
+				</p>
+			</div>
 		</div>
 	);
 }

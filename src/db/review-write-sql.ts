@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
 import { reviewClock } from "@/lib/review";
+import { closedInReview } from "@/lib/review-trades";
 import { TradeStatus } from "@/lib/trade";
+import { executionFingerprintSql } from "./review-fingerprint-sql";
 import type { readReview } from "./reviews";
 import { zonedDay } from "./trading-day-sql";
 
@@ -47,5 +49,18 @@ export function reviewSourceWrites(review: LoadedReview, complete: boolean) {
  update review_source_trades set included_in_snapshot = false where ${complete} and review_id in(select id from saved) and trade_id not in(select id from jsonb_to_recordset(${JSON.stringify(tradeRecords)}::jsonb) as source(id integer)) returning trade_id
  ), excluded_flows as (
  update review_source_cash_flows set included_in_snapshot = false where ${complete} and review_id in(select id from saved) and cash_flow_id not in(select id from jsonb_to_recordset(${JSON.stringify(flowRecords)}::jsonb) as source(id integer)) returning cash_flow_id
+ )`;
+}
+
+/** A finished day also reviews its closed trades. A trade that is reviewed and did not change stays as it is. */
+export function reviewedTradesWrite(
+	userId: string,
+	portfolioId: number,
+	{ sources }: LoadedReview,
+	isMarking: boolean,
+) {
+	const ids = sources.trades.filter(closedInReview).map(({ id }) => id);
+	return sql`reviewed_trades as (
+ update trades set reviewed_at=now(),reviewed_execution_fingerprint=${executionFingerprintSql},reviewed_edit_revision=edit_revision+1,annotation_revision=annotation_revision+1,edit_revision=edit_revision+1 where ${isMarking} and exists(select 1 from saved) and user_id=${userId} and portfolio_id=${portfolioId} and status=${TradeStatus.Closed} and id in(select value::int from jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)) and (reviewed_at is null or reviewed_execution_fingerprint is distinct from ${executionFingerprintSql}) returning id
  )`;
 }

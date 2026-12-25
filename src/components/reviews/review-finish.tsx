@@ -1,8 +1,10 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
+import { ReviewKind } from "@/lib/review";
 import { reviewChanges } from "@/lib/review-discrepancies";
 import { reviewText } from "@/lib/review-prompts";
+import { closedInReview } from "@/lib/review-trades";
 import { cn } from "@/lib/utils";
 import { ReviewSaveStatus } from "./review-save-status";
 
@@ -26,7 +28,7 @@ function SaveNotices({
 	return (
 		<div
 			className={cn(
-				"mt-6 space-y-2 empty:hidden",
+				"mt-3 space-y-2 empty:hidden",
 				isUrgent &&
 					"sticky bottom-16 z-10 rounded-md border border-edge bg-background p-3 md:bottom-3",
 			)}
@@ -73,7 +75,7 @@ function ReviewNotices({
 }) {
 	const error = finish.error ?? reopen.error;
 	return (
-		<div className="mt-4 space-y-2 text-sm empty:hidden">
+		<div className="mt-3 space-y-2 text-sm empty:hidden">
 			{review.currency !== review.liveCurrency && (
 				<p role="alert">
 					Saved currency: {review.currency}. Current account currency:{" "}
@@ -102,49 +104,58 @@ function ReviewNotices({
 	);
 }
 
+/** What the button does, so the trader knows it before they press it. */
+function finishText({ sources }: Review, kind: ReviewKind) {
+	const closed = sources.trades.filter(closedInReview).length;
+	const effects = "This saves the numbers and locks your text";
+	const reopening = "You can reopen the review later.";
+	if (kind === ReviewKind.Weekly)
+		return `${effects}. It does not mark the trades of the week as reviewed. ${reopening}`;
+	if (closed === 0) return `${effects}. ${reopening}`;
+	const marked =
+		closed === 1 ? "the closed trade" : `the ${closed} closed trades`;
+	return `${effects}, and marks ${marked} as reviewed. ${reopening}`;
+}
+
 export function ReviewFinish({
 	review,
+	kind,
 	editor,
 	hasEdited,
-	numbers,
 }: {
 	review: Review;
+	kind: ReviewKind;
 	editor: ReviewEditorState;
 	hasEdited: boolean;
-	numbers: {
-		id: string;
-		label: string;
-		isOpen: boolean;
-		onOpenChange: (isOpen: boolean) => void;
-	};
 }) {
 	const { isComplete, autosave, finish, reopen } = editor;
 	const reviewId = review.period?.id;
 	return (
-		<>
-			<SaveNotices
-				autosave={autosave}
-				isComplete={isComplete}
-				hasEdited={hasEdited}
-			/>
-			<ReviewNotices review={review} editor={editor} />
-			<div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+		<div className="rounded-lg border border-edge bg-card p-4">
+			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+				<div className="min-w-0 flex-1 basis-64 space-y-0.5">
+					<p className="flex items-center gap-1.5 font-medium">
+						{isComplete && (
+							<Check aria-hidden className="size-4 text-success" />
+						)}
+						{isComplete ? "This review is finished" : "Are you done?"}
+					</p>
+					<p className="text-sm text-pretty text-muted-foreground">
+						{isComplete
+							? "The text and the numbers are locked. Reopen the review to change them."
+							: finishText(review, kind)}
+					</p>
+				</div>
 				{isComplete ? (
-					<div className="flex items-center gap-2">
-						<span className="flex items-center gap-1.5 text-sm">
-							<Check aria-hidden strokeWidth={1.5} className="size-4" />
-							Reviewed
-						</span>
-						<Button
-							variant="ghost"
-							disabled={reopen.isPending || reviewId === undefined}
-							onClick={() => {
-								if (reviewId !== undefined) reopen.mutate(reviewId);
-							}}
-						>
-							Reopen review
-						</Button>
-					</div>
+					<Button
+						variant="outline"
+						disabled={reopen.isPending || reviewId === undefined}
+						onClick={() => {
+							if (reviewId !== undefined) reopen.mutate(reviewId);
+						}}
+					>
+						Reopen review
+					</Button>
 				) : (
 					<Button
 						disabled={
@@ -154,19 +165,17 @@ export function ReviewFinish({
 						}
 						onClick={() => finish.mutate()}
 					>
+						<Check aria-hidden />
 						{finish.isPending ? "Finishing..." : "Finish review"}
 					</Button>
 				)}
-				<Button
-					variant="ghost"
-					className="-mr-2.5 pointer-coarse:-mr-3.5"
-					aria-expanded={numbers.isOpen}
-					aria-controls={numbers.id}
-					onClick={() => numbers.onOpenChange(!numbers.isOpen)}
-				>
-					{numbers.label}
-				</Button>
 			</div>
-		</>
+			<SaveNotices
+				autosave={autosave}
+				isComplete={isComplete}
+				hasEdited={hasEdited}
+			/>
+			<ReviewNotices review={review} editor={editor} />
+		</div>
 	);
 }

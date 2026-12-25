@@ -10,7 +10,11 @@ import {
 } from "@/lib/review";
 import { reviewPeriod } from "@/lib/review-period";
 import { type DayClock, isSameClock, tradingDay } from "@/lib/trading-day";
-import { reviewSignatureCheck, reviewSourceWrites } from "./review-write-sql";
+import {
+	reviewedTradesWrite,
+	reviewSignatureCheck,
+	reviewSourceWrites,
+} from "./review-write-sql";
 import { readReview, reviewAccount } from "./reviews";
 
 const SAVE_ATTEMPTS = 3;
@@ -72,7 +76,7 @@ async function writeReview(
  on conflict(portfolio_id,kind,period_start) do update set intent=excluded.intent,execution=excluded.execution,lesson=excluded.lesson,next_action=excluded.next_action,notes=excluded.notes,commitment_reflection=excluded.commitment_reflection,previous_review_id=case when review_periods.commitment_kept is null then excluded.previous_review_id else review_periods.previous_review_id end,previous_commitment_snapshot=case when review_periods.commitment_kept is null then excluded.previous_commitment_snapshot else review_periods.previous_commitment_snapshot end,status=excluded.status,revision=review_periods.revision+1,updated_at=now(),result_snapshot=coalesce(excluded.result_snapshot,review_periods.result_snapshot),completed_at=excluded.completed_at,timezone_snapshot=case when ${data.complete} then excluded.timezone_snapshot else review_periods.timezone_snapshot end,day_ends_at_snapshot=case when ${data.complete} then excluded.day_ends_at_snapshot else review_periods.day_ends_at_snapshot end
  where review_periods.user_id=${userId} and review_periods.revision=${data.expectedRevision} and review_periods.status=${ReviewStatus.Draft}
  returning id,revision
- ), ${reviewSourceWrites(review, data.complete)} select revision from saved`;
+ ), ${reviewSourceWrites(review, data.complete)}, ${reviewedTradesWrite(userId, data.portfolioId, review, data.complete && data.kind === ReviewKind.Daily)} select revision from saved`;
 	const result = await db.batch([
 		db.execute(
 			sql`select id from portfolios where id=${data.portfolioId} and user_id=${userId} order by id for update`,

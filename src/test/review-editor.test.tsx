@@ -91,21 +91,13 @@ afterEach(() => {
 function renderEditor(
 	review: ComponentProps<typeof ReviewEditor>["review"],
 	kind: ReviewKind = ReviewKind.Daily,
-	isNumbersOpen = true,
 ) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
 	return render(
 		<QueryClientProvider client={client}>
-			<ReviewEditor
-				review={review}
-				userId="u1"
-				portfolioId={1}
-				kind={kind}
-				isNumbersOpen={isNumbersOpen}
-				onNumbersOpenChange={vi.fn()}
-			/>
+			<ReviewEditor review={review} userId="u1" portfolioId={1} kind={kind} />
 		</QueryClientProvider>,
 	);
 }
@@ -240,15 +232,14 @@ const compliance = (
 });
 
 describe("rule violations in the review", () => {
-	const section = () =>
-		screen.findByRole("region", { name: "Rule violations" });
+	const section = () => screen.findByRole("region", { name: "Broken rules" });
 
 	it("lists the violations of the review day with links to the source trades", async () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(compliance());
 		renderEditor(openReview(DAY));
 
 		const found = await section();
-		expect(found.textContent).toContain("Rule violations this day (2)");
+		expect(found.textContent).toContain("Broken rules this day (2)");
 		expect(found.textContent).toContain("Trades per day: 4 of 3");
 		expect(found.textContent).toContain("Risk per trade: $150.00 of $100.00");
 		expect(
@@ -274,7 +265,7 @@ describe("rule violations in the review", () => {
 		renderEditor(openReview(DAY));
 
 		expect((await section()).textContent).toContain(
-			"Rule violations this day (0)No violations.",
+			"Broken rules this day (0)No broken rules.",
 		);
 	});
 
@@ -284,11 +275,9 @@ describe("rule violations in the review", () => {
 
 		await waitFor(() => expect(getRuleCompliance).toHaveBeenCalled());
 		await waitFor(() =>
-			expect(
-				screen.queryByRole("region", { name: "Rule violations" }),
-			).toBeNull(),
+			expect(screen.queryByRole("region", { name: "Broken rules" })).toBeNull(),
 		);
-		expect(screen.queryByText(/Rule violations/)).toBeNull();
+		expect(screen.queryByText(/Broken rules/)).toBeNull();
 	});
 
 	it("counts each rule in the weekly review and links the week in Insights", async () => {
@@ -296,9 +285,9 @@ describe("rule violations in the review", () => {
 		renderEditor(openReview(WEEK), ReviewKind.Weekly);
 
 		const found = await section();
-		expect(found.textContent).toContain("Rule violations this week (2)");
-		expect(found.textContent).toContain("Trades per day: 1 violated");
-		expect(found.textContent).toContain("Risk per trade: 1 violated");
+		expect(found.textContent).toContain("Broken rules this week (2)");
+		expect(found.textContent).toContain("Trades per day: broken 1 time");
+		expect(found.textContent).toContain("Risk per trade: broken 1 time");
 		expect(
 			within(found)
 				.getByRole("link", { name: "Open the week in Insights" })
@@ -370,35 +359,61 @@ describe("the review column", () => {
 
 	it("shows every saved answer of an old review with no extra step", () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(null);
-		renderEditor(
-			completed({ fields: written }) as unknown as Shown,
-			ReviewKind.Daily,
-			false,
-		);
+		renderEditor(completed({ fields: written }) as unknown as Shown);
 		for (const [field, label] of Object.entries(LABELS))
 			expect(answerOf(label)?.value).toBe(
 				written[field as keyof typeof written],
 			);
-		expect(screen.queryByRole("button", { name: "Another prompt" })).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: "Add another question" }),
+		).toBeNull();
 	});
 
-	it("keeps a prompt with no answer behind Another prompt in a draft", () => {
+	it("keeps a prompt with no answer behind Add another question in a draft", () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(null);
-		renderEditor(openReview(DAY), ReviewKind.Daily, false);
+		renderEditor(openReview(DAY));
 		expect(answerOf(LABELS.intent)).toBeTruthy();
 		expect(answerOf(LABELS.nextAction)).toBeTruthy();
 		// The draft on this device has text here.
 		expect(answerOf(LABELS.notes)?.value).toBe("Pending local draft");
 		expect(answerOf(LABELS.lesson)).toBeNull();
-		expect(screen.getByRole("button", { name: "Another prompt" })).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Add another question" }),
+		).toBeTruthy();
 	});
 
-	it("opens the results and the source records from The day in numbers", () => {
+	it("shows the numbers with no extra step, and says what the finish does", () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(null);
-		renderEditor(openReview(DAY), ReviewKind.Daily, false);
-		const button = screen.getByRole("button", { name: "The day in numbers" });
-		expect(button.getAttribute("aria-expanded")).toBe("false");
-		expect(screen.queryByText("Source records")).toBeNull();
+		const open = openReview(DAY);
+		const closed = (id: number, netPnl: string) => ({
+			id,
+			symbol: "EURUSD",
+			side: "LONG",
+			status: "CLOSED",
+			entryDate: "2026-10-09T13:25:00.000Z",
+			exitDate: "2026-10-09T15:00:00.000Z",
+			netPnl,
+			notes: null,
+		});
+		const trades = [closed(7, "120.40"), closed(8, "-20.40")];
+		renderEditor({
+			...open,
+			sources: {
+				...open.sources,
+				trades,
+				results: summarizeReview(trades as never, []),
+			},
+		} as unknown as Shown);
+		const numbers = screen.getByRole("region", { name: "The day in numbers" });
+		expect(numbers.textContent).toContain("Result+$100.00");
+		expect(numbers.textContent).toContain("1 won, 1 lost");
+		expect(numbers.textContent).toContain("50%");
+		expect(numbers.textContent).toContain("What these numbers count: 2 trades");
+		// There are none, so they do not take room.
+		expect(numbers.textContent).not.toContain("deposits");
+		expect(
+			screen.getByText(/marks the 2 closed trades as reviewed/),
+		).toBeTruthy();
 	});
 
 	it("locks the text while the review finishes, and not while it waits for the network", () => {
@@ -420,11 +435,11 @@ describe("the review column", () => {
 			answerOf(LABELS.intent)?.readOnly,
 		];
 		finishing.isPending = true;
-		renderEditor(review, ReviewKind.Daily, false);
+		renderEditor(review);
 		expect(isLocked()).toEqual([true, true]);
 		cleanup();
 		finishing.isPaused = true;
-		renderEditor(review, ReviewKind.Daily, false);
+		renderEditor(review);
 		expect(isLocked()).toEqual([false, false]);
 		Object.assign(finishing, { isPending: false, isPaused: false });
 	});
@@ -454,8 +469,6 @@ describe("the review column", () => {
 				},
 				tradeLinks: [{ includedInSnapshot: true, snapshot: frozen }],
 			}) as unknown as Shown,
-			ReviewKind.Daily,
-			false,
 		);
 		const trade = screen.getByRole("listitem", { name: /^EURUSD/ });
 		expect(trade.textContent).toContain("Long, 09:25");

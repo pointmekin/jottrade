@@ -13,5 +13,5 @@ export function formatEntryDate(
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return "Invalid date";
 	const { month, day, time } = wallClock(date, timeZone);
-	return `${month} ${day.padStart(2, "0")}, ${time}`;
+	return `${month} ${day}, ${time}`;
 }

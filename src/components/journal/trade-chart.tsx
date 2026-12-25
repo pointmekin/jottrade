@@ -30,7 +30,7 @@ type OwnedTrade = Trade & { portfolioId: number };
 
 /** Kept free from the start, so nothing moves when the candles come. */
 const CAPTION_ROOM: Record<ChartSize, string> = {
-	[ChartSize.Full]: "min-h-[116px] sm:min-h-16",
+	[ChartSize.Full]: "min-h-24 sm:min-h-12",
 	[ChartSize.Panel]: "min-h-20",
 	[ChartSize.Small]: "min-h-8",
 };
@@ -123,13 +123,12 @@ function CandleCaption({
 					{facts.targetWithinMs !== null && <EarlyExit trade={trade} />}
 				</p>
 			)}
-			<div className="flex flex-wrap items-center gap-x-3 text-xs text-faint">
+			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-muted-foreground">
 				<span>{source}</span>
 				{size === ChartSize.Full && (
 					<Button
-						variant="link"
+						variant="outline"
 						size="sm"
-						className="px-0 text-muted-foreground"
 						aria-expanded={isInWords}
 						aria-controls={wordsId}
 						onClick={() => setIsInWords(!isInWords)}

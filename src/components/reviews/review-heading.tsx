@@ -1,25 +1,24 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Review } from "@/hooks/use-review-editor";
-import { formatMoney } from "@/lib/currency";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
-import { frozenTrades, wonInReview } from "@/lib/review-trades";
-import { plural } from "@/lib/risk-rule-format";
 
 /** The day or week, and the way to the ones around it. On a phone the date opens the list. */
 export function ReviewHeading({
 	title,
 	unit,
+	isReviewed,
 	onOpenList,
 	onStep,
 }: {
 	title: string;
 	unit: "day" | "week";
+	/** Undefined while it loads, and for a day with nothing to review. */
+	isReviewed: boolean | undefined;
 	onOpenList: () => void;
 	onStep: (direction: 1 | -1) => void;
 }) {
 	return (
-		<div className="mx-auto flex w-full min-w-0 max-w-[39rem] items-center justify-between gap-2">
+		<div className="mx-auto flex w-full min-w-0 max-w-[54rem] items-center justify-between gap-2">
 			<h2 className="min-w-0 text-xl font-medium tracking-[-0.01em]">
 				<span className="hidden md:inline">{title}</span>
 				<button
@@ -36,9 +35,15 @@ export function ReviewHeading({
 					/>
 				</button>
 			</h2>
+			{isReviewed !== undefined && (
+				<Badge variant={isReviewed ? "success" : "warning"} className="mr-auto">
+					{isReviewed && <Check aria-hidden className="size-3" />}
+					{isReviewed ? "Reviewed" : "Not reviewed yet"}
+				</Badge>
+			)}
 			<div className="flex shrink-0 items-center gap-1">
 				<Button
-					variant="ghost"
+					variant="outline"
 					size="icon"
 					aria-label={`Previous ${unit}`}
 					onClick={() => onStep(-1)}
@@ -46,7 +51,7 @@ export function ReviewHeading({
 					<ChevronLeft strokeWidth={1.5} />
 				</Button>
 				<Button
-					variant="ghost"
+					variant="outline"
 					size="icon"
 					aria-label={`Next ${unit}`}
 					onClick={() => onStep(1)}
@@ -55,41 +60,5 @@ export function ReviewHeading({
 				</Button>
 			</div>
 		</div>
-	);
-}
-
-/** One line: the result of the trades, how many there were, and how many won. */
-export function ReviewResultLine({
-	review,
-	isComplete,
-	currency,
-}: {
-	review: Review;
-	isComplete: boolean;
-	currency: string;
-}) {
-	const trades = isComplete
-		? frozenTrades(review.tradeLinks)
-		: review.sources.trades;
-	if (trades.length === 0)
-		return <p className="text-sm text-muted-foreground">No trades</p>;
-	const results =
-		(isComplete && review.period?.resultSnapshot) || review.sources.results;
-	const netPnl = results.tradePnl === null ? null : Number(results.tradePnl);
-	const counts = [
-		plural(trades.length, "trade"),
-		results.closedTradeCount > 0 && `${wonInReview(trades)} won`,
-	];
-	return (
-		<p className="text-sm text-muted-foreground">
-			{netPnl === null ? (
-				"Result not known"
-			) : (
-				<span className={METRIC_TONE_CLASS[toneOf(netPnl)]}>
-					{formatMoney(netPnl, currency, { signed: true })}
-				</span>
-			)}{" "}
-			{counts.filter(Boolean).join(", ")}
-		</p>
 	);
 }

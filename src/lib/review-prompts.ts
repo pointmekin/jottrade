@@ -1,6 +1,6 @@
 import { REVIEW_FIELDS, type ReviewFields } from "./review";
 
-/** The prompts behind "Another prompt". */
+/** The prompts behind "Add another question". */
 export const OTHER_PROMPTS = {
 	commitmentReflection: "How did the last promise go?",
 	execution: "What followed or broke the plan?",

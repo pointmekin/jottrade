@@ -1,7 +1,11 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { REVIEW_QUEUE_PAGE_SIZE } from "@/lib/review";
+import {
+	EMPTY_REVIEW_FIELDS,
+	REVIEW_QUEUE_PAGE_SIZE,
+	ReviewKind,
+} from "@/lib/review";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { BulkTradeAction } from "@/lib/trade-tag";
@@ -74,6 +78,7 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 	let paged: number;
 	let empty: number;
 	let revisions: number;
+	let finished: number;
 	let theirs: number;
 
 	const insert = (portfolioId: number, values: Partial<NewTrade>[]) =>
@@ -139,10 +144,13 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 				{ userId: ME, name: "Paged" },
 				{ userId: ME, name: "Empty" },
 				{ userId: ME, name: "Revisions" },
+				{ userId: ME, name: "Finished", reviewTimezone: "UTC" },
 				{ userId: OTHER, name: "Theirs" },
 			])
 			.returning({ id: schema.portfolios.id });
-		[mine, paged, empty, revisions, theirs] = accounts.map(({ id }) => id);
+		[mine, paged, empty, revisions, finished, theirs] = accounts.map(
+			({ id }) => id,
+		);
 		await insert(mine, EDGE_TRADES);
 		await insert(
 			paged,
@@ -153,6 +161,10 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 
 	afterAll(async () => {
 		if (!db) return;
+		// A trade that a review holds cannot be deleted.
+		await db
+			.delete(schema.reviewPeriods)
+			.where(eq(schema.reviewPeriods.userId, ME));
 		await db.delete(schema.user).where(eq(schema.user.id, ME));
 		await db.delete(schema.user).where(eq(schema.user.id, OTHER));
 	});
@@ -232,6 +244,73 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 			.set({ netPnl: "99" })
 			.where(eq(trades.id, first.id));
 		expect(await count(mine)).toBe(1);
+	});
+
+	it("reviews the closed trades of a day when its review is finished", async () => {
+		const { trades } = schema;
+		const { readReview } = await import("@/db/reviews");
+		const { reopenReview, saveReview } = await import("@/db/review-writes");
+		const at = (day: number) => new Date(Date.UTC(2026, 1, day, 10));
+		const [closed, stillOpen, nextDay, theirDay] = [
+			...(await insert(finished, [
+				{ entryDate: at(2), exitDate: at(3) },
+				{ entryDate: at(3), exitDate: null, status: TradeStatus.Open },
+				{ entryDate: at(3), exitDate: at(4) },
+			])),
+			...(await insert(empty, [{ entryDate: at(3), exitDate: at(3) }])),
+		];
+		const scope = {
+			portfolioId: finished,
+			kind: ReviewKind.Daily,
+			start: "2026-02-03",
+		};
+		const save = async (complete: boolean) => {
+			const review = await readReview(ME, scope);
+			return saveReview(ME, {
+				...scope,
+				expectedRevision: review.revision,
+				fields: EMPTY_REVIEW_FIELDS,
+				complete,
+			});
+		};
+		const stateOf = async (id: number) => {
+			const [row] = await db.select().from(trades).where(eq(trades.id, id));
+			return row;
+		};
+		await save(false);
+		expect(await count(finished)).toBe(2);
+
+		await save(true);
+		expect(await count(finished)).toBe(1);
+		const reviewed = await stateOf(closed.id);
+		expect(reviewed.reviewedAt).toBeInstanceOf(Date);
+		expect(reviewed.reviewedExecutionFingerprint).toBe(
+			await currentExecutionFingerprint(closed),
+		);
+		for (const { id } of [stillOpen, nextDay, theirDay])
+			expect((await stateOf(id)).reviewedAt).toBeNull();
+
+		// The trade did not change, so a second finish does not write it.
+		const { period } = await readReview(ME, scope);
+		await reopenReview(
+			ME,
+			finished,
+			period?.id as number,
+			period?.revision as number,
+		);
+		await save(true);
+		expect((await stateOf(closed.id)).editRevision).toBe(reviewed.editRevision);
+
+		// The review of a week does not show the trades, so it does not review them.
+		const week = { ...scope, kind: ReviewKind.Weekly, start: "2026-02-02" };
+		await saveReview(ME, {
+			...week,
+			expectedRevision: 0,
+			fields: EMPTY_REVIEW_FIELDS,
+			complete: true,
+		});
+		expect(await count(finished)).toBe(1);
+		await db.delete(trades).where(eq(trades.id, theirDay.id));
 	});
 
 	it("does not compute a fingerprint for a trade that nobody wrote after its review", async () => {

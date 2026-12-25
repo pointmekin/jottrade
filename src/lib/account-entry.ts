@@ -7,6 +7,12 @@ export const AccountEntryKind = {
 export type AccountEntryKind =
 	(typeof AccountEntryKind)[keyof typeof AccountEntryKind];
 
+export const ACCOUNT_ENTRY_LABEL: Record<AccountEntryKind, string> = {
+	[AccountEntryKind.Deposit]: "Deposit",
+	[AccountEntryKind.Withdrawal]: "Withdrawal",
+	[AccountEntryKind.Adjustment]: "Adjustment",
+};
+
 export type AccountEntryRecord = {
 	id: number;
 	occurredAt: string;

@@ -164,7 +164,7 @@ export function assertInitialPlanPreserved(
 				: String(supplied) === String(old);
 		if (!matches)
 			throw new Error(
-				"Use Correct original plan to change entry facts on a trade with a saved plan.",
+				"Use Correct stop and target to change entry facts on a trade with a saved plan.",
 			);
 	}
 }

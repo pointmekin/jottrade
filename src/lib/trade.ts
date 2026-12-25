@@ -62,6 +62,19 @@ const MISTAKE_NAMES = [
 	["Moved Stop Loss", "Moved stop"],
 ] as const;
 
+/** What each mistake means, for a trader who does not know the word. */
+const MEANING_OF_MISTAKE: Record<string, string> = {
+	FOMO: "You entered because you were afraid to miss the move.",
+	Chased: "You entered after the price had already moved away.",
+	"Revenge trading": "You traded to win back a loss.",
+	Oversized: "The size was larger than your plan.",
+	"Averaged down": "You added to a losing trade.",
+	"Early exit": "You closed before your plan said so.",
+	"Late exit": "You stayed after your plan said to close.",
+	"No trading plan": "You had no reason or plan before the entry.",
+	"Moved stop": "You moved the stop to avoid the loss.",
+} satisfies Record<(typeof MISTAKE_NAMES)[number][1], string>;
+
 /** The values of `trades.mistake`. A stored value never changes; `mistakeLabel` gives its name. */
 export const MISTAKES: string[] = MISTAKE_NAMES.map(([value]) => value);
 
@@ -83,6 +96,10 @@ const NAME_OF_MISTAKE = new Map(
 export const mistakeLabel = (value: string) =>
 	NAME_OF_MISTAKE.get(value.toLowerCase()) ??
 	value.charAt(0).toUpperCase() + value.slice(1);
+
+/** Undefined for a word that is not on the list. */
+export const mistakeMeaning = (value: string): string | undefined =>
+	MEANING_OF_MISTAKE[mistakeLabel(value)];
 
 export type Trade = {
 	id: number;

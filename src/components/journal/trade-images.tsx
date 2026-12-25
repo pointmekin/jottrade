@@ -1,15 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
-import { Upload, X } from "lucide-react";
-import { useState } from "react";
-import { useDropzone } from "react-dropzone";
+import { Upload } from "lucide-react";
+import { useId, useState } from "react";
+import { ErrorCode, type FileRejection, useDropzone } from "react-dropzone";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import type { Trade } from "@/lib/trade";
 import { cn } from "@/lib/utils";
-import {
-	deleteTradeImage,
-	getSignedUploadUrl,
-	saveTradeImage,
-} from "@/server/imageActions";
+import { getSignedUploadUrl, saveTradeImage } from "@/server/imageActions";
+import { TradeScreenshot } from "./trade-screenshot";
 
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -83,6 +80,13 @@ function useImageUploads(tradeId: number, onChange: () => void) {
 	return { pending, add, retry: run, remove };
 }
 
+function rejectionText(code: string | undefined) {
+	if (code === ErrorCode.FileTooLarge) return "it is larger than 10 MB";
+	if (code === ErrorCode.TooManyFiles)
+		return `you can add ${MAX_IMAGES} files at a time`;
+	return "it is not a JPEG, PNG, WebP or GIF image";
+}
+
 function dropzoneLabel(isUploading: boolean, isDragActive: boolean) {
 	if (isUploading) return "Uploading…";
 	if (isDragActive) return "Drop images here";
@@ -101,14 +105,14 @@ function PendingUploadRow({
 	const name = upload.file.name;
 	if (upload.status === UploadStatus.Uploading) {
 		return (
-			<li className="flex min-h-11 items-center gap-3 border border-border px-3 py-2 text-sm">
+			<li className="flex min-h-11 items-center gap-3 rounded-md border border-edge px-3 py-2 text-sm">
 				<span className="min-w-0 flex-1 truncate">{name}</span>
 				<output className="text-muted-foreground">Uploading</output>
 			</li>
 		);
 	}
 	return (
-		<li className="flex flex-wrap items-center gap-2 border border-border px-3 py-2 text-sm">
+		<li className="flex flex-wrap items-center gap-2 rounded-md border border-edge px-3 py-2 text-sm">
 			<div className="min-w-0 flex-1">
 				<p className="truncate">{name}</p>
 				<p role="alert" className="text-xs text-warning">
@@ -144,14 +148,14 @@ export function TradeImages({
 	trade: Trade;
 	onChange: () => void;
 }) {
+	const limitsId = useId();
 	const uploads = useImageUploads(trade.id, onChange);
-	const remove = useMutation({
-		mutationFn: (url: string) =>
-			deleteTradeImage({ data: { tradeId: trade.id, url } }),
-		onSuccess: onChange,
-	});
+	const [rejected, setRejected] = useState<FileRejection[]>([]);
 	const { getRootProps, getInputProps, isDragActive } = useDropzone({
-		onDrop: uploads.add,
+		onDrop: (accepted, refused) => {
+			setRejected(refused);
+			void uploads.add(accepted);
+		},
 		accept: IMAGE_TYPES,
 		maxSize: MAX_IMAGE_BYTES,
 		maxFiles: MAX_IMAGES,
@@ -162,28 +166,39 @@ export function TradeImages({
 	);
 
 	return (
-		<section className="space-y-3" aria-label="Screenshots">
-			<h2 className="flex min-h-[30px] items-center text-sm font-medium">
-				Screenshots
-			</h2>
+		<Panel
+			title="Screenshots"
+			description="Keep the chart as you saw it, next to your note."
+			className="space-y-3"
+		>
 			<div
-				{...getRootProps()}
+				{...getRootProps({
+					role: "button",
+					"aria-describedby": limitsId,
+				})}
 				className={cn(
-					"cursor-pointer rounded-md border border-dashed px-6 py-5 text-center transition-colors",
-					isDragActive
-						? "border-input bg-hover"
-						: "border-border hover:bg-hover",
+					"cursor-pointer rounded-md border border-dashed border-input bg-field px-4 py-4 text-center transition-colors",
+					isDragActive ? "border-ring bg-pressed" : "hover:bg-pressed",
 				)}
 			>
 				<input {...getInputProps()} aria-label="Screenshot files" />
-				<Upload className="mx-auto mb-2.5 h-5 w-5 text-muted-foreground" />
+				<Upload className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
 				<p className="text-sm font-medium">
 					{dropzoneLabel(isUploading, isDragActive)}
 				</p>
-				<p className="mt-1 text-xs text-muted-foreground">
+				<p id={limitsId} className="mt-1 text-xs text-muted-foreground">
 					JPEG, PNG, WebP or GIF. Up to 10 files, 10 MB each.
 				</p>
 			</div>
+			{rejected.length > 0 && (
+				<div role="alert" className="text-sm text-warning">
+					{rejected.map(({ file, errors }) => (
+						<p
+							key={file.name}
+						>{`${file.name} was not added: ${rejectionText(errors[0]?.code)}.`}</p>
+					))}
+				</div>
+			)}
 			{uploads.pending.length > 0 && (
 				<ul className="grid grid-cols-1 gap-2">
 					{uploads.pending.map((upload) => (
@@ -197,30 +212,18 @@ export function TradeImages({
 				</ul>
 			)}
 			{screenshots.length > 0 && (
-				<div className="grid grid-cols-2 gap-2">
-					{screenshots.map((url) => (
-						<div
+				<ul className="grid grid-cols-2 gap-2">
+					{screenshots.map((url, index) => (
+						<TradeScreenshot
 							key={url}
-							className="group relative overflow-hidden border border-border bg-muted"
-						>
-							<img
-								src={url}
-								alt="Trade screenshot"
-								className="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-105"
-							/>
-							<div className="absolute inset-0 bg-black/0 transition-colors duration-200 group-hover:bg-black/30" />
-							<button
-								type="button"
-								aria-label="Delete screenshot"
-								onClick={() => remove.mutate(url)}
-								className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-md bg-black/70 opacity-0 transition-opacity duration-200 group-hover:opacity-100 hover:bg-black/90 focus-visible:opacity-100 pointer-coarse:opacity-100 max-sm:opacity-100 sm:size-7"
-							>
-								<X className="h-3 w-3 text-white" />
-							</button>
-						</div>
+							tradeId={trade.id}
+							url={url}
+							name={`Screenshot ${index + 1}`}
+							onDeleted={onChange}
+						/>
 					))}
-				</div>
+				</ul>
 			)}
-		</section>
+		</Panel>
 	);
 }

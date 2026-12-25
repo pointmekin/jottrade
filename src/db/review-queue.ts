@@ -45,6 +45,8 @@ export async function readReviewQueue(scope: ReviewQueueScope, page: number) {
 		.select({
 			id: trades.id,
 			symbol: trades.symbol,
+			side: trades.side,
+			netPnl: trades.netPnl,
 			realizedAt,
 			reviewedAt: trades.reviewedAt,
 			total: sql<number>`count(*) over ()`.mapWith(Number),

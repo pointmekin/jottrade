@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { MetricLabel } from "@/components/metric-label";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
@@ -9,7 +11,11 @@ import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { toNumber } from "@/lib/journal-format";
 import { strategyLabel } from "@/lib/playbook";
-import { formatQuantity, positionSummary } from "@/lib/position";
+import {
+	formatQuantity,
+	isSimpleImport,
+	positionSummary,
+} from "@/lib/position";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import { TRADE_CONFIDENCE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
@@ -17,12 +23,16 @@ import { heldText, knownPrices } from "@/lib/trade-story";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeDialog } from "./DeleteTradeDialog";
 import { TradeOverviewForm } from "./trade-overview-form";
+import { TradePath } from "./trade-path";
 
+/** Beside the list, a row. On the page of a trade, a cell with its name on top. */
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
 	return (
-		<div className="flex min-h-7 items-center justify-between gap-3">
+		<div className="flex min-h-7 items-center justify-between gap-3 group-data-cells/facts:block">
 			<dt className="shrink-0 text-muted-foreground">{label}</dt>
-			<dd className="min-w-0 break-words text-right">{children}</dd>
+			<dd className="min-w-0 break-words text-right group-data-cells/facts:mt-0.5 group-data-cells/facts:text-left group-data-cells/facts:text-base">
+				{children}
+			</dd>
 		</div>
 	);
 }
@@ -62,6 +72,9 @@ function useOpenPart(trade: Trade) {
 	return summary.closed > 0 ? summary : null;
 }
 
+const signedPercent = (value: number) =>
+	`${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+
 function Returns({
 	trade,
 	accountReturn,
@@ -86,7 +99,7 @@ function Returns({
 			>
 				{priceReturn === null
 					? "Needs an entry and an exit"
-					: `${priceReturn.toFixed(2)}%`}
+					: signedPercent(priceReturn)}
 			</Fact>
 			<Fact
 				label={
@@ -103,7 +116,7 @@ function Returns({
 			>
 				{accountReturn.percent === null
 					? "No balance at entry"
-					: `${accountReturn.percent.toFixed(2)}%`}
+					: signedPercent(accountReturn.percent)}
 			</Fact>
 		</>
 	);
@@ -127,7 +140,26 @@ function RiskLabel({ trade, currency }: { trade: Trade; currency: string }) {
 	);
 }
 
-/** Every fact of the trade page. Without the account return, only the six that fit beside the list. */
+/** The page of a trade shows these in its own way, as a path from the entry to the exit. */
+function PriceFacts({ trade }: { trade: Trade }) {
+	const isClosed = trade.status === TradeStatus.Closed;
+	const held = isClosed ? heldText(trade.entryDate, trade.exitDate) : null;
+	return (
+		<>
+			<Fact label="Entry">
+				{formatInstrumentPrice(trade.entryPrice, trade.symbol)}
+			</Fact>
+			{isClosed && (
+				<Fact label="Exit">
+					{formatInstrumentPrice(trade.exitPrice, trade.symbol)}
+				</Fact>
+			)}
+			{held && <Fact label="Held">{held}</Fact>}
+		</>
+	);
+}
+
+/** Every fact of the trade page, where the entry and the exit have their own place. Without the account return, only the six that fit beside the list. */
 export function TradeFactList({
 	trade,
 	accountReturn,
@@ -142,12 +174,16 @@ export function TradeFactList({
 	const quantity = toNumber(trade.quantity);
 	const fees = toNumber(trade.fees);
 	const isClosed = trade.status === TradeStatus.Closed;
-	const held = isClosed ? heldText(trade.entryDate, trade.exitDate) : null;
 	const size =
 		quantity === null ? "Not recorded" : `${formatQuantity(quantity)} ${unit}`;
 	return (
-		<dl aria-label="Trade facts">
-			<Fact label="Strategy">{strategy}</Fact>
+		<dl
+			aria-label="Trade facts"
+			data-cells={accountReturn ? "" : undefined}
+			className="group/facts data-cells:grid data-cells:grid-cols-2 data-cells:gap-x-5 data-cells:gap-y-4 data-cells:sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
+		>
+			{/* The page of a trade has its own section for the strategy, the prices and the risk. */}
+			{!accountReturn && <Fact label="Strategy">{strategy}</Fact>}
 			{accountReturn && trade.confidence && (
 				<Fact label="Confidence">
 					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
@@ -158,18 +194,12 @@ export function TradeFactList({
 					? `${formatQuantity(openPart.open)} of ${formatQuantity(openPart.entered)} ${unit} open`
 					: size}
 			</Fact>
-			<Fact label="Entry">
-				{formatInstrumentPrice(trade.entryPrice, trade.symbol)}
-			</Fact>
-			{isClosed && (
-				<Fact label="Exit">
-					{formatInstrumentPrice(trade.exitPrice, trade.symbol)}
+			{!accountReturn && <PriceFacts trade={trade} />}
+			{!accountReturn && (
+				<Fact label={<RiskLabel trade={trade} currency={currency} />}>
+					<RiskFact trade={trade} currency={currency} />
 				</Fact>
 			)}
-			{held && <Fact label="Held">{held}</Fact>}
-			<Fact label={<RiskLabel trade={trade} currency={currency} />}>
-				<RiskFact trade={trade} currency={currency} />
-			</Fact>
 			{openPart && (
 				<Fact label="Result so far">
 					{formatMoney(openPart.realizedPnl, currency, { signed: true })}
@@ -177,6 +207,9 @@ export function TradeFactList({
 			)}
 			{accountReturn && Boolean(fees) && (
 				<Fact label="Fees">{formatMoney(fees ?? 0, currency)}</Fact>
+			)}
+			{accountReturn && isSimpleImport(trade) && (
+				<Fact label="Fills">1 entry, 1 exit</Fact>
 			)}
 			{accountReturn && isClosed && (
 				<Returns
@@ -189,7 +222,7 @@ export function TradeFactList({
 	);
 }
 
-/** The facts as a short list. "Edit facts" replaces it with the form, in the same place. */
+/** What happened, from the entry to the exit. "Edit facts" replaces it with the form, in the same place. */
 export function TradeFacts({
 	trade,
 	accountReturn,
@@ -202,17 +235,29 @@ export function TradeFacts({
 	const [isEditing, setIsEditing] = useState(false);
 	if (isEditing)
 		return (
-			<TradeOverviewForm trade={trade} onClose={() => setIsEditing(false)} />
+			<Panel title="Edit the trade">
+				<TradeOverviewForm trade={trade} onClose={() => setIsEditing(false)} />
+			</Panel>
 		);
 	return (
-		<div>
-			<TradeFactList trade={trade} accountReturn={accountReturn} />
-			<div className="mt-3 -ml-2.5 flex flex-wrap gap-1">
-				<Button variant="ghost" onClick={() => setIsEditing(true)}>
-					Edit facts
-				</Button>
-				<DeleteTradeDialog trade={trade} onDeleted={onDeleted} />
+		<Panel
+			title="The trade"
+			actions={
+				<>
+					<Button variant="outline" onClick={() => setIsEditing(true)}>
+						<Pencil aria-hidden />
+						Edit facts
+					</Button>
+					<DeleteTradeDialog trade={trade} onDeleted={onDeleted} />
+				</>
+			}
+		>
+			<div className="space-y-5">
+				<TradePath trade={trade} />
+				<div className="border-t border-edge pt-4">
+					<TradeFactList trade={trade} accountReturn={accountReturn} />
+				</div>
 			</div>
-		</div>
+		</Panel>
 	);
 }

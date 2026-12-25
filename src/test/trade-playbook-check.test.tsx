@@ -80,10 +80,9 @@ async function renderWith(data: Loaded, answer: string) {
 		</QueryClientProvider>,
 	);
 	const line = await screen.findByRole("button", {
-		name: `Playbook ${answer}`,
+		name: `Did you follow your strategy? ${answer}`,
 	});
-	expect(line.getAttribute("aria-expanded")).toBe("false");
-	fireEvent.click(line);
+	expect(line.getAttribute("aria-expanded")).toBe("true");
 }
 
 describe("TradePlaybookCheck", () => {

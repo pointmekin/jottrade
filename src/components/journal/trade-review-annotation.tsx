@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { ReviewSaveStatus } from "@/components/reviews/review-save-status";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,14 +13,26 @@ import {
 	showSavedNote,
 } from "@/lib/query-keys";
 import { type RevisionedFields, reviewDraftKey } from "@/lib/review-draft";
-import { cn } from "@/lib/utils";
+import { joinNote, splitNote } from "@/lib/trade-note";
 import {
 	getTradeReviewAnnotation,
 	saveTradeReviewAnnotation,
 } from "@/server/tradeReviewActions";
+import { TradeReviewStatus } from "./trade-review-status";
 
 type Annotation = Awaited<ReturnType<typeof getTradeReviewAnnotation>>;
-export function TradeReviewAnnotation({ tradeId }: { tradeId: number }) {
+
+/** The note of a trade. With `children`, they follow the note, and the review of the trade closes the form. */
+export function TradeReviewAnnotation({
+	tradeId,
+	hasReview = true,
+	children,
+}: {
+	tradeId: number;
+	/** False on a page that finishes the review of the whole day. */
+	hasReview?: boolean;
+	children?: ReactNode;
+}) {
 	const { activeAccount } = useAccounts();
 	const { data: session } = authClient.useSession();
 	const portfolioId = activeAccount?.id;
@@ -35,18 +47,24 @@ export function TradeReviewAnnotation({ tradeId }: { tradeId: number }) {
 	});
 	if (query.isError)
 		return (
-			<p role="alert">
-				Your note could not be loaded.{" "}
-				<Button variant="outline" onClick={() => query.refetch()}>
-					Retry
-				</Button>
-			</p>
+			<div className="space-y-5">
+				<p role="alert" className="text-sm">
+					Your note could not be loaded.{" "}
+					<Button variant="outline" onClick={() => query.refetch()}>
+						Retry
+					</Button>
+				</p>
+				{children}
+			</div>
 		);
 	if (!query.data || !userId || !portfolioId)
 		return (
-			<div aria-busy="true">
-				<p className="text-sm text-muted-foreground">Your note</p>
-				<Skeleton className="mt-1 h-24 w-full" />
+			<div className="space-y-5">
+				<div aria-busy="true">
+					<p className="text-sm font-medium">Your note</p>
+					<Skeleton className="mt-2 h-24 w-full" />
+				</div>
+				{children}
 			</div>
 		);
 	return (
@@ -56,7 +74,10 @@ export function TradeReviewAnnotation({ tradeId }: { tradeId: number }) {
 			portfolioId={portfolioId}
 			tradeId={tradeId}
 			annotation={query.data}
-		/>
+			hasReview={hasReview}
+		>
+			{children}
+		</AnnotationEditor>
 	);
 }
 function AnnotationEditor({
@@ -64,15 +85,17 @@ function AnnotationEditor({
 	portfolioId,
 	tradeId,
 	annotation,
+	hasReview,
+	children,
 }: {
 	userId: string;
 	portfolioId: number;
 	tradeId: number;
 	annotation: Annotation;
+	hasReview: boolean;
+	children: ReactNode;
 }) {
 	const queryClient = useQueryClient();
-	// Read once, so the box does not disappear while the first words are typed.
-	const [wasWritten] = useState(annotation.fields.notes !== "");
 	const [hasEdited, setHasEdited] = useState(false);
 	const scope = { portfolioId, id: tradeId };
 	const reload = useCallback(
@@ -125,81 +148,80 @@ function AnnotationEditor({
 		reload,
 	);
 	const review = useMutation({
-		mutationFn: () =>
-			saveTradeReviewAnnotation({
+		mutationFn: async () => {
+			// The note can still wait for its save when the trader presses the button.
+			const settled = await autosave.settle();
+			if (settled.status !== "saved")
+				throw new Error("Your note is not saved yet. Save it, then try again.");
+			return saveTradeReviewAnnotation({
 				data: {
 					...scope,
-					expectedRevision: autosave.revision,
-					notes: autosave.fields.notes,
+					expectedRevision: settled.revision,
+					notes: settled.fields.notes,
 					review: annotation.reviewed ? "REOPEN" : "COMPLETE",
 					expectedFingerprint: annotation.fingerprint,
 				},
-			}),
+			});
+		},
 		onSuccess: () => invalidateTradeQueries(queryClient),
 	});
+	const { importText, words, source } = splitNote(autosave.fields.notes);
+	const noteId = `trade-notes-${tradeId}`;
 	return (
-		<section className="space-y-2" aria-label="Your note">
-			<label
-				className="block text-sm text-muted-foreground"
-				htmlFor={`trade-notes-${tradeId}`}
-			>
-				Your note
-			</label>
-			<Textarea
-				id={`trade-notes-${tradeId}`}
-				value={autosave.fields.notes}
-				maxLength={20000}
-				className={cn(
-					"min-h-24",
-					wasWritten &&
-						"min-h-16 border-transparent bg-transparent hover:border-input",
-				)}
-				placeholder="What did you see, and what did you do?"
-				onChange={(event) => {
-					setHasEdited(true);
-					autosave.edit({ notes: event.target.value });
-				}}
-				onBlur={() => {
-					void autosave.flush();
-				}}
-			/>
-			{(hasEdited || autosave.status !== "saved") && (
-				<ReviewSaveStatus
-					{...autosave}
-					retry={() => {
+		<div className="space-y-5">
+			<section className="space-y-2" aria-label="Your note">
+				<label className="block text-sm font-medium" htmlFor={noteId}>
+					Your note
+				</label>
+				<Textarea
+					id={noteId}
+					value={words}
+					maxLength={20000 - importText.length - 2}
+					className="min-h-24"
+					placeholder="What did you see, and what did you do?"
+					onChange={(event) => {
+						setHasEdited(true);
+						autosave.edit({ notes: joinNote(importText, event.target.value) });
+					}}
+					onBlur={() => {
 						void autosave.flush();
 					}}
-					reload={() => {
-						void autosave.reload();
-					}}
-					serverText={autosave.serverFields.notes}
+				/>
+				{source && (
+					<p className="text-xs text-muted-foreground">
+						{`From your broker: ${source}.`}
+					</p>
+				)}
+				{(hasEdited || autosave.status !== "saved") && (
+					<ReviewSaveStatus
+						{...autosave}
+						retry={() => {
+							void autosave.flush();
+						}}
+						reload={() => {
+							void autosave.reload();
+						}}
+						serverText={autosave.serverFields.notes}
+					/>
+				)}
+				{autosave.status === "storage-error" && (
+					<Button
+						variant="outline"
+						onClick={() => navigator.clipboard.writeText(autosave.fields.notes)}
+					>
+						Copy your note
+					</Button>
+				)}
+			</section>
+			{children}
+			{hasReview && (
+				<TradeReviewStatus
+					isReviewed={annotation.reviewed}
+					isDisabled={review.isPending}
+					error={review.error?.message}
+					onToggle={() => review.mutate()}
 				/>
 			)}
-			{autosave.status === "storage-error" && (
-				<Button
-					variant="outline"
-					onClick={() => navigator.clipboard.writeText(autosave.fields.notes)}
-				>
-					Copy your note
-				</Button>
-			)}
-			<div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-				<span>{annotation.reviewed ? "Reviewed" : "Not reviewed yet"}</span>
-				<Button
-					variant="ghost"
-					size="sm"
-					className="-mr-[7px]"
-					disabled={autosave.status !== "saved" || review.isPending}
-					onClick={() => review.mutate()}
-				>
-					{annotation.reviewed ? "Mark unreviewed" : "Mark reviewed"}
-				</Button>
-			</div>
-			{review.isError && (
-				<p role="alert" className="text-sm text-warning">
-					{review.error.message}
-				</p>
-			)}
-		</section>
+		</div>
 	);
 }

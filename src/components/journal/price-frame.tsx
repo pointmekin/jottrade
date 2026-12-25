@@ -17,7 +17,12 @@ import {
 } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
 
-const LABEL_GAP = 34;
+/** Full has the price under the name. */
+const LABEL_GAP: Record<ChartSize, number> = {
+	[ChartSize.Full]: 34,
+	[ChartSize.Panel]: 0,
+	[ChartSize.Small]: 14,
+};
 
 /** Places in percent of the width. */
 type Span = { from: number; to: number };
@@ -115,21 +120,30 @@ function LevelLabels({
 	levels,
 	moments,
 	symbol,
+	size,
 	yOf,
 }: {
 	levels: PriceLevel[];
 	moments: Moment[];
 	symbol: string;
+	size: ChartSize;
 	yOf: (price: number) => number;
 }) {
-	const height = CHART_HEIGHT[ChartSize.Full];
+	const isFull = size === ChartSize.Full;
+	const height = CHART_HEIGHT[size];
 	const labels = spreadLabels(
 		levels.map((level) => yOf(level.price)),
-		LABEL_GAP,
-		height - CHART_EDGE[ChartSize.Full],
+		LABEL_GAP[size],
+		height - CHART_EDGE[size],
 	);
 	return (
-		<div className="relative w-[100px] shrink-0 text-xs" style={{ height }}>
+		<div
+			className={cn(
+				"relative shrink-0 text-xs",
+				isFull ? "w-[100px]" : "w-[88px]",
+			)}
+			style={{ height }}
+		>
 			{levels.map((level, index) => (
 				<div
 					key={level.price}
@@ -137,11 +151,14 @@ function LevelLabels({
 					style={{ top: labels[index] }}
 				>
 					<div className="whitespace-nowrap text-faint">
-						{levelName(level, moments)}
+						{/* The small chart has room for one word. */}
+						{levelName(level, isFull ? moments : [])}
 					</div>
-					<div className="whitespace-nowrap text-muted-foreground">
-						{formatInstrumentPrice(level.text, symbol)}
-					</div>
+					{isFull && (
+						<div className="whitespace-nowrap text-muted-foreground">
+							{formatInstrumentPrice(level.text, symbol)}
+						</div>
+					)}
 				</div>
 			))}
 		</div>
@@ -196,8 +213,9 @@ export function PriceFrame({
 					/>
 				))}
 			</div>
-			{isFull && (
+			{size !== ChartSize.Panel && (
 				<LevelLabels
+					size={size}
 					levels={levels}
 					moments={moments}
 					symbol={trade.symbol}

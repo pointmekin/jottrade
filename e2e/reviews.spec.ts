@@ -55,11 +55,11 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 	const trade = review.getByRole("listitem", { name: /^REVIEWED Long/ });
 	const finish = review.getByRole("button", { name: "Finish review" });
 	const reopen = review.getByRole("button", { name: "Reopen review" });
-	await expect(review.getByText("1 trade, 1 won")).toBeVisible();
+	await expect(review.getByText("1 won, 0 lost")).toBeVisible();
 	await trade.getByRole("textbox", { name: "Your note" }).fill(NOTE);
 	await review.getByLabel("What was the plan?").fill(PLAN);
 	await review.getByLabel("One thing to do differently tomorrow").fill(PROMISE);
-	const more = review.getByRole("button", { name: "Another prompt" });
+	const more = review.getByRole("button", { name: "Add another question" });
 	await more.click();
 	await page.keyboard.press("Escape");
 	await expect(more).toBeFocused();
@@ -80,6 +80,11 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 	await expect(page.getByRole("textbox", { name: "Your note" })).toHaveValue(
 		NOTE,
 	);
+	// The finished day reviewed its trades too.
+	await expect(page.getByText("Reviewed", { exact: true })).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Mark as not reviewed" }),
+	).toBeVisible();
 
 	// The promise is for tomorrow, so Home of today has no focus yet.
 	await open(page, "/home");
@@ -163,7 +168,7 @@ test("an old address opens its week, and on a phone the date opens the list", as
 	await opener(/^Aug 10 . 16/).click();
 
 	const list = page.getByRole("dialog", { name: "Choose what to review" });
-	const date = list.getByLabel("Date", { exact: true });
+	const date = list.getByLabel("Go to date");
 	const chosen = list.locator("[aria-current]");
 	await expect(date).toHaveValue("2026-08-10");
 	await expect(chosen).toContainText("Aug 10");

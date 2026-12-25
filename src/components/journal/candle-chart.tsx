@@ -56,7 +56,7 @@ type Scale = {
 	yOf: (price: number) => number;
 };
 
-/** Grey only. A gap in the prices stays empty, because each candle sits at its own time. */
+/** Green up, red down. A gap in the prices stays empty, because each candle sits at its own time. */
 function Candles({ chart, xOf, yOf }: Scale & { chart: TradeCandles }) {
 	const width = xOf(chart.from + chart.size) - xOf(chart.from);
 	return (
@@ -70,8 +70,8 @@ function Candles({ chart, xOf, yOf }: Scale & { chart: TradeCandles }) {
 						key={start}
 						className={
 							close >= open
-								? "fill-muted-foreground stroke-muted-foreground"
-								: "fill-input stroke-input"
+								? "fill-candle-up stroke-candle-up"
+								: "fill-candle-down stroke-candle-down"
 						}
 					>
 						<line

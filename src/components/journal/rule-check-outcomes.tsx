@@ -10,6 +10,11 @@ const ICON = {
 	[RuleOutcome.NotSet]: CircleHelp,
 };
 
+const TONE: Partial<Record<RuleOutcome, string>> = {
+	[RuleOutcome.Pass]: "text-success",
+	[RuleOutcome.Violated]: "text-warning",
+};
+
 export function RuleOutcomeList({
 	outcomes,
 	currency,
@@ -30,13 +35,18 @@ export function RuleOutcomeList({
 							strokeWidth={1.5}
 							className={cn(
 								"mt-px size-4 shrink-0 text-faint",
-								result.outcome === RuleOutcome.Violated && "text-warning",
+								TONE[result.outcome],
 							)}
 						/>
 						<span className="min-w-0 flex-1">
 							{ruleLineOf(result, currency, timeZone)}
 						</span>{" "}
-						<span className="shrink-0 text-muted-foreground">
+						<span
+							className={cn(
+								"shrink-0 text-muted-foreground",
+								TONE[result.outcome],
+							)}
+						>
 							{RULE_KEPT_TEXT[result.outcome]}
 						</span>
 					</li>

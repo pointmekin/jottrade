@@ -46,7 +46,11 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await expect(page.getByRole("heading", { name: SYMBOL })).toBeVisible();
 	const tradeUrl = page.url();
 
-	await page.getByRole("button", { name: "Playbook Not checked" }).click();
+	await expect(
+		page.getByRole("button", {
+			name: "Did you follow your strategy? Not checked",
+		}),
+	).toBeVisible();
 	const check = page.getByRole("region", { name: "Playbook check" });
 	await check
 		.getByRole("radiogroup", { name: OLD_RULE })
@@ -55,7 +59,11 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await check.getByRole("button", { name: "Save check" }).click();
 	await expect(check.getByText("Followed plan")).toBeVisible();
 	await page.reload();
-	await page.getByRole("button", { name: "Playbook 1 of 1 met" }).click();
+	await expect(
+		page.getByRole("button", {
+			name: "Did you follow your strategy? 1 of 1 met",
+		}),
+	).toBeVisible();
 	await expect(check.getByText("Followed plan")).toBeVisible();
 	await expect(check.getByText(/1 of 1 followed/)).toBeVisible();
 
@@ -68,9 +76,11 @@ test("a playbook check stays after a reload and keeps its text after a playbook 
 	await expect(page.getByText(`${STRATEGY} is saved.`)).toBeVisible();
 
 	await open(page, tradeUrl);
-	await page
-		.getByRole("button", { name: "Playbook 1 of 1 met, old playbook" })
-		.click();
+	await expect(
+		page.getByRole("button", {
+			name: "Did you follow your strategy? 1 of 1 met, old playbook",
+		}),
+	).toBeVisible();
 	await expect(
 		check.getByText(`Checked against ${STRATEGY} v1. The playbook is now v2.`),
 	).toBeVisible();

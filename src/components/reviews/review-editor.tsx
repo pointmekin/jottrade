@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
+import { Panel } from "@/components/panel";
 import {
 	type Review,
 	type ReviewScope,
 	useReviewEditor,
 } from "@/hooks/use-review-editor";
-import { type ReviewFields, ReviewKind } from "@/lib/review";
+import { REVIEW_FIELDS, type ReviewFields, ReviewKind } from "@/lib/review";
 import {
 	OTHER_PROMPT_KEYS,
 	OTHER_PROMPTS,
@@ -12,7 +13,6 @@ import {
 } from "@/lib/review-prompts";
 import { ReviewDayNotice } from "./review-day-notice";
 import { ReviewFinish } from "./review-finish";
-import { ReviewResultLine } from "./review-heading";
 import { NextPromise } from "./review-next-promise";
 import { ReviewNumbers } from "./review-numbers";
 import { AnotherPrompt } from "./review-other-prompts";
@@ -21,43 +21,31 @@ import { ReviewPrompt } from "./review-prompt";
 import { ReviewTrades } from "./review-trades";
 import { ReviewWeekDays } from "./review-week-days";
 
-/** The numbers open above or below the button, so a long review can hide them. */
-function showTop(id: string) {
-	const panel = document.getElementById(id);
-	const top = panel?.getBoundingClientRect().top ?? 0;
-	if (top < 0 || top > window.innerHeight / 2)
-		panel?.scrollIntoView({ block: "start" });
-}
-
-/** One column: the last promise, the plan, each trade, the next promise. The page gives the grid. */
-export function ReviewEditor({
+/** The questions about the day or week as a whole, with the text of the trader. */
+function ReviewText({
 	review,
-	isNumbersOpen,
-	onNumbersOpenChange,
-	...scope
-}: ReviewScope & {
+	portfolioId,
+	kind,
+	editor,
+	onEdit,
+}: {
 	review: Review;
-	/** Kept by the page, so another day keeps the choice. */
-	isNumbersOpen: boolean;
-	onNumbersOpenChange: (isOpen: boolean) => void;
+	portfolioId: number;
+	kind: ReviewKind;
+	editor: ReturnType<typeof useReviewEditor>;
+	onEdit: () => void;
 }) {
-	const { portfolioId, kind } = scope;
-	const numbersId = useId();
 	const promptsId = useId();
 	const fieldId = (prompt: OtherPrompt) => `${promptsId}-${prompt}`;
-	const editor = useReviewEditor(review, scope);
 	const { isComplete, isFinishing, autosave } = editor;
 	const [opened, setOpened] = useState<OtherPrompt[]>([]);
-	const [hasEdited, setHasEdited] = useState(false);
 	const isWeek = kind === ReviewKind.Weekly;
-	const unit = isWeek ? "week" : "day";
-	const Trades = isWeek ? ReviewWeekDays : ReviewTrades;
-	const currency = isComplete ? review.currency : review.liveCurrency;
 	const fields: ReviewFields = isComplete ? review.fields : autosave.fields;
 	const isReadOnly = isComplete || isFinishing;
+	const written = REVIEW_FIELDS.some((name) => fields[name]);
 
 	const write = (field: keyof ReviewFields, value: string) => {
-		setHasEdited(true);
+		onEdit();
 		autosave.edit({ ...autosave.fields, [field]: value });
 	};
 	// A prompt that had an answer stays on the page while the trader empties it.
@@ -85,94 +73,105 @@ export function ReviewEditor({
 				{...field(prompt)}
 			/>
 		);
+	return (
+		<Panel
+			heading="h3"
+			title={`Look back on the ${isWeek ? "week" : "day"}`}
+			description={
+				isComplete
+					? undefined
+					: "Answer what helps you. Your text saves while you type."
+			}
+			className="space-y-5"
+		>
+			{isComplete && !written && (
+				<p className="text-sm text-muted-foreground">
+					You finished this review without text.
+				</p>
+			)}
+			{(!isComplete || fields.intent) && (
+				<ReviewPrompt
+					label="What was the plan?"
+					placeholder={`Which setups did you want to trade${isWeek ? " this week" : ""}, and with which limits?`}
+					{...field("intent")}
+				/>
+			)}
+			{OTHER_PROMPT_KEYS.map(otherPrompt)}
+			{(!isComplete || fields.nextAction) && (
+				<NextPromise
+					review={review}
+					portfolioId={portfolioId}
+					kind={kind}
+					prompt={field("nextAction")}
+					onUse={(text) => {
+						write("nextAction", text);
+						void autosave.flush();
+					}}
+				/>
+			)}
+			{!isReadOnly && (
+				<AnotherPrompt
+					hidden={OTHER_PROMPT_KEYS.filter((prompt) => !isShown(prompt))}
+					fieldId={fieldId}
+					onOpen={keepOpen}
+				/>
+			)}
+		</Panel>
+	);
+}
+
+/** One column in the order of the work: the numbers, the last promise, each trade, the text, then the finish. */
+export function ReviewEditor({
+	review,
+	...scope
+}: ReviewScope & { review: Review }) {
+	const { portfolioId, kind } = scope;
+	const editor = useReviewEditor(review, scope);
+	const { isComplete, isFinishing, autosave } = editor;
+	const [hasEdited, setHasEdited] = useState(false);
+	const Trades = kind === ReviewKind.Weekly ? ReviewWeekDays : ReviewTrades;
+	const currency = isComplete ? review.currency : review.liveCurrency;
+	const fields: ReviewFields = isComplete ? review.fields : autosave.fields;
+
 	const { promise } = review;
 
 	return (
-		<>
-			<section
-				aria-label="Review"
-				className="mx-auto w-full min-w-0 max-w-[39rem] xl:row-start-2"
-			>
-				<ReviewResultLine
+		<section
+			aria-label="Review"
+			className="mx-auto mt-2 w-full min-w-0 max-w-[54rem] space-y-4"
+		>
+			<ReviewDayNotice review={review} kind={kind} fields={fields} />
+			<ReviewNumbers
+				review={review}
+				isComplete={isComplete}
+				portfolioId={portfolioId}
+				kind={kind}
+			/>
+			{promise?.text && (
+				<ReviewPromiseAnswer
 					review={review}
+					promise={promise}
 					isComplete={isComplete}
-					currency={currency}
+					answer={editor.answer}
 				/>
-				<ReviewDayNotice review={review} kind={kind} fields={fields} />
-				<div className="mt-6 space-y-7">
-					{promise?.text && (
-						<ReviewPromiseAnswer
-							review={review}
-							promise={promise}
-							isComplete={isComplete}
-							answer={editor.answer}
-						/>
-					)}
-					{otherPrompt("commitmentReflection")}
-					{(!isComplete || fields.intent) && (
-						<ReviewPrompt label="What was the plan?" {...field("intent")} />
-					)}
-					{/* The finished review replaces the notes, so a word typed now would disappear. */}
-					<fieldset disabled={isFinishing} className="min-w-0">
-						<Trades
-							review={review}
-							isComplete={isComplete}
-							currency={currency}
-						/>
-					</fieldset>
-					{OTHER_PROMPT_KEYS.filter(
-						(prompt) => prompt !== "commitmentReflection",
-					).map(otherPrompt)}
-					{(!isComplete || fields.nextAction) && (
-						<NextPromise
-							review={review}
-							portfolioId={portfolioId}
-							kind={kind}
-							prompt={field("nextAction")}
-							onUse={(text) => {
-								write("nextAction", text);
-								void autosave.flush();
-							}}
-						/>
-					)}
-					{!isReadOnly && (
-						<AnotherPrompt
-							hidden={OTHER_PROMPT_KEYS.filter((prompt) => !isShown(prompt))}
-							fieldId={fieldId}
-							onOpen={keepOpen}
-						/>
-					)}
-				</div>
-				<ReviewFinish
-					review={review}
-					editor={editor}
-					hasEdited={hasEdited}
-					numbers={{
-						id: numbersId,
-						label: `The ${unit} in numbers`,
-						isOpen: isNumbersOpen,
-						onOpenChange: (isOpen) => {
-							onNumbersOpenChange(isOpen);
-							if (isOpen) requestAnimationFrame(() => showTop(numbersId));
-						},
-					}}
-				/>
-			</section>
-			<aside
-				id={numbersId}
-				aria-label={`The ${unit} in numbers`}
-				hidden={!isNumbersOpen}
-				className="mx-auto mt-8 w-full min-w-0 max-w-[39rem] md:scroll-mt-16 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mt-1"
-			>
-				{isNumbersOpen && (
-					<ReviewNumbers
-						review={review}
-						completed={isComplete}
-						portfolioId={portfolioId}
-						kind={kind}
-					/>
-				)}
-			</aside>
-		</>
+			)}
+			{/* The finished review replaces the notes, so a word typed now would disappear. */}
+			<fieldset disabled={isFinishing} className="min-w-0 empty:hidden">
+				<Trades review={review} isComplete={isComplete} currency={currency} />
+			</fieldset>
+			<ReviewText
+				review={review}
+				portfolioId={portfolioId}
+				kind={kind}
+				editor={editor}
+				onEdit={() => setHasEdited(true)}
+			/>
+			<ReviewFinish
+				review={review}
+				kind={kind}
+				editor={editor}
+				hasEdited={hasEdited}
+			/>
+		</section>
 	);
 }

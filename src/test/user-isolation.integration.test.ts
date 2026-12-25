@@ -188,7 +188,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 			],
 			[
 				trades.deleteTrade({ data: { id: aliceTradeId } }),
-				"Trade was removed, belongs to a persisted review, or is a grouped position. Ungroup a grouped position first.",
+				"This trade is not in your journal any more.",
 			],
 			[
 				accounts.updateAccount({

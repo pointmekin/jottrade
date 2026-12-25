@@ -135,7 +135,7 @@ describe("the columns", () => {
 		]);
 	});
 
-	it("keeps the digits of the broker", () => {
+	it("rounds a price and keeps the digits of a very small one", () => {
 		useTradeColumnsStore.setState({ hasMoreColumns: true });
 		show({
 			trades: [
@@ -147,7 +147,7 @@ describe("the columns", () => {
 			],
 		});
 		const row = within(rowOf("EURUSD Long"));
-		expect(row.getByText("1.09750 USD")).toBeTruthy();
+		expect(row.getByText("1.0975 USD")).toBeTruthy();
 		expect(row.getByText("0.0000000000002 USD")).toBeTruthy();
 	});
 
