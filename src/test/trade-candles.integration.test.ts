@@ -315,16 +315,43 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 		});
 	});
 
-	it("reads again when the trader changes the time of the trade", async () => {
+	it("reads the candles again when they belong to other values of the trade", async () => {
 		const { trades, connectionId } = await connect();
 		const first = await readChart(trades[0].id);
-		await db
-			.update(schema.trades)
-			.set({ exitDate: ago(66) })
-			.where(orm.eq(schema.trades.id, trades[0].id));
+		await setRow(trades[0].id, { request: "EURUSD:bid:other" });
 		await endRest(connectionId);
 		const second = await readChart(trades[0].id);
-		expect(second.to).toBeGreaterThan(first.to);
+		expect(second.readAt).toBeGreaterThan(first.readAt);
+	});
+
+	it("uses no source for a trade that the trader edited", async () => {
+		const { trades } = await connect();
+		const [{ id, entryDate, ...trade }] = trades;
+		const edits = {
+			entryPrice: { entryPrice: "1.1040" },
+			exitPrice: { exitPrice: "1.1051" },
+			exitDate: { exitDate: ago(66) },
+		};
+		for (const [name, change] of Object.entries(edits)) {
+			await db
+				.update(schema.trades)
+				.set({ ...trade, ...change })
+				.where(orm.eq(schema.trades.id, id));
+			expect(await read(id), name).toEqual({
+				status: CandleStatus.None,
+				fix: null,
+			});
+		}
+		expect(requests()).toEqual([]);
+		// The edit form has no seconds.
+		await db
+			.update(schema.trades)
+			.set({
+				...trade,
+				entryDate: new Date(Math.floor(entryDate.getTime() / 60_000) * 60_000),
+			})
+			.where(orm.eq(schema.trades.id, id));
+		expect((await read(id)).status).toBe(CandleStatus.Ready);
 	});
 
 	it("uses no source for a trade that its connection did not make", async () => {
