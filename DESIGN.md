@@ -45,7 +45,7 @@ Protect both. A change that weakens either needs a very good reason.
 1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
 2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, on the bars of a breakdown, and on the bars of the trades that Catch up offers. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
+4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. The two sheets of Trades, the list and the open trade, are the exception: see "Space and density". A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a fill, also when it has text: `field`, or `pen wash` for a note with words in it. Text that opens another page has an underline or a chevron.
@@ -56,7 +56,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## Colour
 
-- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row. The first two are almost the same on purpose.
+- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row and for the band of column heads. The row that is open next to the list is `pressed`, with a bar of `ink` at its left edge. The first two are almost the same on purpose.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
 - `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
@@ -82,7 +82,10 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
 - Empty space below content is fine. Do not add a block to fill it.
-- When a side panel opens, the list keeps its columns and the panel takes the room at the right.
+- Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
+- The list sheet holds what belongs to the list: the search and the filters at the top, then the column heads in a band, the rows and the total. A `line` separates one day from the next, so the eye can follow a row to its result.
+- The columns fill the sheet as in a ledger: when and what at the left, the words in the middle, the money at the right edge above the total. Extra columns come after the money.
+- Search and filters are one group of filled controls. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
 
 ## Charts
 

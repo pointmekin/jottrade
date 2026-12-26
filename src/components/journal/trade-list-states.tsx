@@ -17,7 +17,7 @@ function ListMessage({
 	return (
 		<div
 			role={isAlert ? "alert" : undefined}
-			className="max-w-md space-y-1 pt-6 text-sm"
+			className="max-w-md space-y-1 py-6 text-sm"
 		>
 			<h2 className="text-base font-medium">{title}</h2>
 			<p className="text-muted-foreground">{children}</p>

@@ -177,7 +177,7 @@ function LoadedList({
 			)}
 			<div
 				className={cn(
-					"@container -mx-4 mt-2 bg-background px-4 md:sticky md:bottom-0 md:z-10 md:-mx-7 md:px-7",
+					"@container -mx-4 border-t border-border bg-card px-4 md:sticky md:bottom-0 md:z-10 md:-mx-7 md:px-7",
 					selection.isSelecting &&
 						"sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 md:bottom-0",
 				)}

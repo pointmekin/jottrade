@@ -59,7 +59,7 @@ export function ListMenu({
 				<DropdownMenuTrigger asChild>
 					<Button
 						ref={trigger}
-						variant="ghost"
+						variant="outline"
 						size="icon"
 						aria-label="Columns, order and export"
 					>

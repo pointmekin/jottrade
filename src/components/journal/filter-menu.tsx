@@ -28,7 +28,7 @@ export function OptionCount({ count }: { count?: number }) {
 /** Says that the word opens a menu. The cross takes its place when the filter is set. */
 export const FilterArrow = () => <ChevronDown className="size-3 text-faint" />;
 
-/** Plain text until the filter is set. Then a fill marks it, and a cross clears it. */
+/** A filled choice. An edge, the value and a cross mark a filter that is set. */
 export function FilterPill({
 	label,
 	isSet,
@@ -43,8 +43,9 @@ export function FilterPill({
 	return (
 		<div
 			className={cn(
-				"flex items-center rounded-md transition-colors duration-150",
-				isSet && "bg-secondary [&>button]:text-foreground",
+				"flex items-center rounded-md bg-field transition-colors duration-150 [&>button]:hover:bg-pressed",
+				isSet &&
+					"bg-pressed font-medium ring-1 ring-edge ring-inset [&>button]:text-foreground",
 			)}
 		>
 			{children}
@@ -53,7 +54,7 @@ export function FilterPill({
 					variant="ghost"
 					size="icon-sm"
 					aria-label={`Clear ${label.toLowerCase()} filter`}
-					className="mr-0.5 animate-in fade-in zoom-in-75 duration-150 hover:bg-pressed"
+					className="mr-0.5 animate-in fade-in zoom-in-75 duration-150"
 					onClick={onClear}
 				>
 					<X className="size-3" />

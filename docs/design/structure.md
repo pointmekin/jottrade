@@ -3,7 +3,7 @@
 | Page | Answers | In view | One press away |
 | --- | --- | --- | --- |
 | Home | Can I still trade, and how is it going? | Today and what is left of the limit, the focus, one result line, open positions, one finding, four figures, five trades. Catch up, while trades wait | Notes, drawdown and R on the chart. Stop, target and size of a position. Two more findings |
-| Trades | What did I do? | Time, symbol, strategy, R, result, note | The six filters, saved views, size, entry, exit and time held. A row opens the side panel |
+| Trades | What did I do? | The search and the filters, then time, symbol, strategy, note, reviewed, R, result | Saved views, size, entry, exit and time held. A row opens the trade in a sheet next to the list |
 | One trade | Was it a good trade? | Sections in this order: result and price, your journal (note, mistakes, tags), screenshots, strategy and rules, the trade from entry to exit, fills, stop and target at entry, similar trades | Each playbook condition and rule. The inputs of the risk plan |
 | Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |

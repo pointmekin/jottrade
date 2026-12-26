@@ -30,7 +30,7 @@ const SKELETON_ROWS = Array.from({ length: 12 }, (_, index) => `row-${index}`);
 
 export function JournalTableSkeleton() {
 	return (
-		<div aria-busy="true" className="space-y-[19px] pt-10">
+		<div aria-busy="true" className="space-y-[19px] py-10">
 			<p className="sr-only">Loading trades</p>
 			{SKELETON_ROWS.map((key) => (
 				<Skeleton key={key} className="h-4 w-full" />
@@ -65,7 +65,7 @@ function ColumnHead({
 	return (
 		<TableHead
 			aria-sort={direction && ARIA_SORT[direction]}
-			className={cn("pr-3 pl-0", column.className, "text-faint")}
+			className={cn("pr-3 pl-0", column.className, "text-muted-foreground")}
 		>
 			{field ? (
 				<span className="inline-flex items-center gap-1">
@@ -178,7 +178,10 @@ export function JournalTable({
 		<div className="@container -mx-4 md:-mx-7">
 			<div className="overflow-x-auto">
 				<table aria-label="Trades" className="w-full text-sm">
-					<thead data-column-heads className="hidden @2xl:table-header-group">
+					<thead
+						data-column-heads
+						className="hidden border-b border-border bg-secondary @2xl:table-header-group"
+					>
 						<tr className="group/head">
 							<SelectPageHead trades={trades} selection={selection} />
 							{columns.map((column) => (
@@ -194,7 +197,10 @@ export function JournalTable({
 					</thead>
 					{isDaySort(sort) ? (
 						groups.map((group) => (
-							<tbody key={group.key}>
+							<tbody
+								key={group.key}
+								className="not-first-of-type:border-t not-first-of-type:border-border"
+							>
 								<TradeGroupHeading
 									group={group}
 									summary={summary}

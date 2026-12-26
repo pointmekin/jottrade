@@ -185,3 +185,35 @@ test("the keyboard walks the list with the panel, over the end of a page", async
 	await panel.getByRole("button", { name: "Close trade" }).click();
 	await expect(panel).toHaveCount(0);
 });
+
+for (const width of [1024, 1440, 1920]) {
+	test(`the list and the trade share a window of ${width}px, without an empty band between them`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await signIn(page, SeedUser.Sam);
+		await open(page, "/trades?period=all");
+		await tradeLinks(page).nth(1).click();
+		const panel = tradePanel(page);
+		await expect(panel).toBeVisible();
+		const row = page.getByRole("row").filter({
+			has: page.locator('[data-trade-link][aria-current="true"]'),
+		});
+		// The panel slides in, so its place is read again until it stands still.
+		await expect(async () => {
+			const panelBox = await panel.boundingBox();
+			const rowBox = await row.boundingBox();
+			const resultBox = await row.getByText(/^[+-]\$/).boundingBox();
+			if (!panelBox || !rowBox || !resultBox) throw new Error("Not in view");
+			const listEnd = rowBox.x + rowBox.width;
+			const gap = panelBox.x - listEnd;
+			expect(gap).toBeGreaterThan(8);
+			expect(gap).toBeLessThan(24);
+			expect(listEnd - (resultBox.x + resultBox.width)).toBeLessThan(40);
+			expect(width - (panelBox.x + panelBox.width)).toBeLessThan(40);
+		}).toPass();
+		await expect(
+			panel.getByRole("button", { name: "Mark as reviewed" }),
+		).toBeInViewport({ ratio: 1 });
+	});
+}
