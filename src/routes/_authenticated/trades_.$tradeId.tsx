@@ -17,6 +17,7 @@ import { AccountProvider } from "@/hooks/use-shown-account";
 import { useTradeAccount } from "@/hooks/use-trade-account";
 import { useTradeNeighbours } from "@/hooks/use-trade-neighbours";
 import type { AccountScope } from "@/lib/account-scope";
+import { CATCH_UP } from "@/lib/catch-up";
 import { pageTitle } from "@/lib/page-title";
 import { QueryKey } from "@/lib/query-keys";
 import { TRADE_SIDE_LABEL } from "@/lib/trade";
@@ -24,9 +25,12 @@ import type { TradeListSearch } from "@/lib/trade-list";
 import { tradeTimeText } from "@/lib/trade-time";
 import { getTradeById } from "@/server/getTrades";
 
+/** `from` is there when a card of Catch up opened the trade. */
+type TradePageSearch = TradeListSearch & { from?: typeof CATCH_UP };
+
 export const Route = createFileRoute("/_authenticated/trades_/$tradeId")({
 	// Passes the address of the list through unchanged. `tradeListOf` reads it with the rules of the list.
-	validateSearch: (search: TradeListSearch): TradeListSearch => search,
+	validateSearch: (search: TradePageSearch): TradePageSearch => search,
 	head: pageTitle("Trade"),
 	component: TradePage,
 });
@@ -34,7 +38,9 @@ export const Route = createFileRoute("/_authenticated/trades_/$tradeId")({
 function TradePage() {
 	const navigate = useNavigate({ from: "/trades/$tradeId" });
 	const { tradeId } = useParams({ from: "/_authenticated/trades_/$tradeId" });
-	const search = useSearch({ from: "/_authenticated/trades_/$tradeId" });
+	const { from, ...search } = useSearch({
+		from: "/_authenticated/trades_/$tradeId",
+	});
 	const accounts = useAccounts();
 	const id = Number(tradeId);
 	const isValidId = Number.isInteger(id) && id > 0;
@@ -61,7 +67,11 @@ function TradePage() {
 		<div className="app-page">
 			<AppPageHeader
 				title={data ? `${data.symbol} ${TRADE_SIDE_LABEL[data.side]}` : "Trade"}
-				back={{ to: "/trades", search: listSearch, label: "Back to Trades" }}
+				back={
+					from === CATCH_UP
+						? { to: "/reviews/catch-up", label: "Back to Catch up" }
+						: { to: "/trades", search: listSearch, label: "Back to Trades" }
+				}
 				filters={
 					<div className="flex min-h-[30px] items-center justify-between gap-x-3 text-sm text-muted-foreground md:-ml-2">
 						<span className="min-w-0 break-words">

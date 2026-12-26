@@ -12,6 +12,7 @@ export const QueryKey = {
 	ReviewPeriod: "review-period",
 	ReviewList: "review-list",
 	ReviewQueue: "review-queue",
+	CatchUp: "catch-up",
 	TradeReviewAnnotation: "trade-review-annotation",
 	ReviewPreferences: "review-preferences",
 	DayChangePreview: "day-change-preview",

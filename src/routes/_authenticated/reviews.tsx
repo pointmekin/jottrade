@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { AccountRequired } from "@/components/account/account-required";
 import { AppPageHeader } from "@/components/app-page-header";
+import { CatchUpEntry } from "@/components/catch-up/catch-up-entry";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
 import { PeriodStrip } from "@/components/period/period-strip";
 import { ReviewDueNotice } from "@/components/reviews/review-due-notice";
@@ -192,6 +193,7 @@ function ReviewColumn({
 	const { kind } = state.search;
 	return (
 		<div className="grid min-w-0 content-start gap-y-0.5">
+			<CatchUpEntry className="mb-3 md:hidden" />
 			<ReviewHeading
 				title={reviewHeading(chosen, today)}
 				unit={kind === ReviewKind.Weekly ? "week" : "day"}
@@ -258,6 +260,7 @@ function ReviewsBody({
 		return (
 			<div className="mx-auto max-w-[54rem] space-y-4">
 				<ReviewPreferences />
+				<CatchUpEntry />
 				<ReviewQueueButton onOpen={() => onOpen(Panel.Queue)} />
 			</div>
 		);

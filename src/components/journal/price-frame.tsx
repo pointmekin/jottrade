@@ -22,7 +22,11 @@ const LABEL_GAP: Record<ChartSize, number> = {
 	[ChartSize.Full]: 34,
 	[ChartSize.Panel]: 0,
 	[ChartSize.Small]: 14,
+	[ChartSize.Card]: 28,
 };
+
+/** A card has room for the prices of four levels: stop, entry, exit and target. */
+const CARD_PRICES = 4;
 
 /** Places in percent of the width. */
 type Span = { from: number; to: number };
@@ -121,19 +125,22 @@ function LevelLabels({
 	moments,
 	symbol,
 	size,
+	height,
 	yOf,
 }: {
 	levels: PriceLevel[];
 	moments: Moment[];
 	symbol: string;
 	size: ChartSize;
+	height: number;
 	yOf: (price: number) => number;
 }) {
 	const isFull = size === ChartSize.Full;
-	const height = CHART_HEIGHT[size];
+	const isCard = size === ChartSize.Card;
+	const hasPrices = isFull || (isCard && levels.length <= CARD_PRICES);
 	const labels = spreadLabels(
 		levels.map((level) => yOf(level.price)),
-		LABEL_GAP[size],
+		isCard && !hasPrices ? LABEL_GAP[ChartSize.Small] : LABEL_GAP[size],
 		height - CHART_EDGE[size],
 	);
 	return (
@@ -141,22 +148,28 @@ function LevelLabels({
 			className={cn(
 				"relative shrink-0 text-xs",
 				isFull ? "w-[100px]" : "w-[88px]",
+				isCard && "text-[11px]",
 			)}
 			style={{ height }}
 		>
 			{levels.map((level, index) => (
 				<div
 					key={level.price}
-					className="absolute left-2 -translate-y-1/2 leading-[15px]"
+					className={cn(
+						"absolute left-2 -translate-y-1/2",
+						isCard ? "leading-[13px]" : "leading-[15px]",
+					)}
 					style={{ top: labels[index] }}
 				>
 					<div className="whitespace-nowrap text-faint">
 						{/* The small chart has room for one word. */}
 						{levelName(level, isFull ? moments : [])}
 					</div>
-					{isFull && (
+					{hasPrices && (
 						<div className="whitespace-nowrap text-muted-foreground">
-							{formatInstrumentPrice(level.text, symbol)}
+							{isCard
+								? formatInstrumentPrice(level.text, symbol).split(" ")[0]
+								: formatInstrumentPrice(level.text, symbol)}
 						</div>
 					)}
 				</div>
@@ -174,10 +187,12 @@ export function PriceFrame({
 	yOf,
 	xOf,
 	open,
+	height = CHART_HEIGHT[size],
 	children,
 }: {
 	trade: Trade;
 	size: ChartSize;
+	height?: number;
 	levels: PriceLevel[];
 	moments: Moment[];
 	yOf: (price: number) => number;
@@ -190,10 +205,7 @@ export function PriceFrame({
 	const isFull = size === ChartSize.Full;
 	return (
 		<div className="flex">
-			<div
-				className="relative min-w-0 flex-1"
-				style={{ height: CHART_HEIGHT[size] }}
-			>
+			<div className="relative min-w-0 flex-1" style={{ height }}>
 				<PlanAreas trade={trade} yOf={yOf} span={open} />
 				{levels.map((level) => (
 					<div
@@ -216,6 +228,7 @@ export function PriceFrame({
 			{size !== ChartSize.Panel && (
 				<LevelLabels
 					size={size}
+					height={height}
 					levels={levels}
 					moments={moments}
 					symbol={trade.symbol}

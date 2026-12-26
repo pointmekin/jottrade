@@ -21,6 +21,7 @@ import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import type { RuleToday } from "@/lib/rule-today";
 import { getHomeToday, getReviewFocus } from "@/server/homeActions";
 import { answerReviewPromise } from "@/server/reviewActions";
+import { getReviewQueueCount } from "@/server/reviewQueueActions";
 
 const account = { id: 7, name: "Prop Challenge", currency: "USD" };
 vi.mock("@/hooks/use-accounts", () => ({
@@ -35,6 +36,13 @@ vi.mock("@/server/homeActions", () => ({
 	getHomeTrades: vi.fn(),
 	getOpenPositions: vi.fn(),
 	getReviewFocus: vi.fn(),
+}));
+vi.mock("@/server/reviewQueueActions", () => ({
+	getReviewQueue: vi.fn(),
+	getReviewQueueCount: vi.fn(async () => 0),
+}));
+vi.mock("@/lib/auth-client", () => ({
+	authClient: { useSession: () => ({ data: { user: { id: "user-1" } } }) },
 }));
 vi.mock("@/server/reviewActions", () => ({ answerReviewPromise: vi.fn() }));
 vi.mock("@/server/getAnalytics", () => ({ getAnalytics: vi.fn() }));
@@ -103,6 +111,23 @@ afterEach(() => {
 
 describe("TodayRow", () => {
 	const row = () => screen.findByRole("region", { name: "Today" });
+
+	it("offers the trades without a review in one line, and nothing when none waits", async () => {
+		vi.mocked(getHomeToday).mockResolvedValue(today());
+		const { unmount } = setup(<TodayRow />);
+		await row();
+		await screen.findByText(/240\.00/);
+		expect(screen.queryByRole("link", { name: /to catch up on/ })).toBeNull();
+		unmount();
+
+		vi.mocked(getReviewQueueCount).mockResolvedValueOnce(5);
+		setup(<TodayRow />);
+		expect(
+			(
+				await screen.findByRole("link", { name: "5 trades to catch up on" })
+			).getAttribute("href"),
+		).toBe("/reviews/catch-up");
+	});
 
 	it("adds the open result, and says what is left and what it counts", async () => {
 		vi.mocked(getHomeToday).mockResolvedValue(today());

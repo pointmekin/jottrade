@@ -1,12 +1,12 @@
 import {
-	onlineManager,
 	type Query,
 	useMutation,
 	useMutationState,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { useIsOnline } from "@/hooks/use-is-online";
 import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
 import {
 	isSameMistake,
@@ -18,6 +18,13 @@ import { saveTradeMistake } from "@/server/tradeReviewActions";
 
 /** `mistake` holds all of them, as `trades.mistake` does. */
 type MistakeChange = { expected: string[]; mistake: string };
+
+const mistakeKey = (tradeId: number) => ["trade-mistake", tradeId];
+
+/** Saves in one scope run one after the other, so the review of a trade waits for its mistakes. */
+export const tradeWriteScope = (tradeId: number) => ({
+	id: mistakeKey(tradeId).join(":"),
+});
 
 /** The mistakes of a trade with the saves that still run, so each place that shows it agrees. */
 export function useTradeMistakes(
@@ -31,11 +38,11 @@ export function useTradeMistakes(
 			isShown.current = false;
 		};
 	}, []);
-	const mutationKey = ["trade-mistake", trade.id];
+	const mutationKey = mistakeKey(trade.id);
 	const save = useMutation({
 		mutationKey,
 		// One after the other, so a second press during a save is not lost.
-		scope: { id: mutationKey.join(":") },
+		scope: tradeWriteScope(trade.id),
 		mutationFn: (change: MistakeChange) =>
 			saveTradeMistake({ data: { id: trade.id, ...change } }),
 		onSuccess: async (_, { mistake }) => {
@@ -59,11 +66,7 @@ export function useTradeMistakes(
 		onSettled: () => invalidateTradeQueries(queryClient),
 	});
 	// A save behind another one is paused too, so the pause alone does not mean offline.
-	const isOnline = useSyncExternalStore(
-		(onChange) => onlineManager.subscribe(onChange),
-		() => onlineManager.isOnline(),
-		() => true,
-	);
+	const isOnline = useIsOnline();
 	// Also the saves that started before the trader went to another trade and came back.
 	const waiting = useMutationState({
 		filters: { mutationKey, status: "pending" },
@@ -86,6 +89,7 @@ export function useTradeMistakes(
 		});
 	return {
 		stored: mistakesOf(trade.mistake),
+		chosen,
 		isChosen,
 		toggle,
 		error: save.error,

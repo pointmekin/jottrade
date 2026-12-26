@@ -110,9 +110,11 @@ function describe(
 export function TradePriceLine({
 	trade,
 	size = ChartSize.Full,
+	height,
 }: {
 	trade: Trade & { portfolioId: number };
 	size?: ChartSize;
+	height?: number;
 }) {
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const { moments, now } = useKnownMoments(trade);
@@ -125,6 +127,7 @@ export function TradePriceLine({
 			...moments.map((moment) => moment.price),
 		],
 		size,
+		height,
 	);
 	const first = moments[0]?.at.getTime() ?? 0;
 	const last = moments.at(-1)?.at.getTime() ?? 0;
@@ -142,6 +145,7 @@ export function TradePriceLine({
 			<PriceFrame
 				trade={trade}
 				size={size}
+				height={height}
 				levels={levels}
 				moments={moments}
 				yOf={yOf}

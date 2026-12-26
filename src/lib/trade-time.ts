@@ -1,7 +1,8 @@
 import { toDayKey, wallClock } from "./date";
 import { type Trade, TradeStatus } from "./trade";
 
-function dayText(date: Date, timeZone: string) {
+/** "Tue Dec 22, 15:18" */
+export function dayText(date: Date, timeZone: string) {
 	const { weekday, month, day, year, time } = wallClock(date, timeZone);
 	const isThisYear = year === wallClock(new Date(), timeZone).year;
 	const dayAndYear = isThisYear ? day : `${day} ${year}`;

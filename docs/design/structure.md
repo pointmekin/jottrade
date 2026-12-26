@@ -8,6 +8,7 @@
 | Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
 | Reviews | What did I learn? | Sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
+| Catch up, from Reviews and Home | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
 | Settings | | Accounts, brokers, rules, tags, reviews, appearance, data, security | Recent syncs |
 
 Find or ask (Command K) and Log trade (N) open over any page.
@@ -44,7 +45,7 @@ Three things decide what every number is about, and all three are always on scre
 | Calendar | Calendar |
 | Strategies | Insights, Strategies |
 | Reviews: six prompts | Promise, each trade, plan, next promise. "Add another question" adds the others. Saved answers always show |
-| Reviews: queue of trades below the form | The list of days on the left |
+| Reviews: queue of trades below the form | Catch up, and "Trades to review" below the list of days |
 | Settings: eight sections on one page | Eight pages with a side menu |
 | Profile | Settings, Profile and security |
 
@@ -70,6 +71,7 @@ AI text is set in `ink`, never `pen`.
 ## Phone
 
 - Home, Trades, Calendar, Insights and Reviews in the tab bar. Log trade is the button at the top right. The account name under the page title opens accounts and settings.
+- Catch up fills the screen without the tab bar, because its two buttons are at the bottom. The cross goes back to the page that opened it.
 - The strip stays, at full width.
 - Tables become rows of two or three lines: symbol, side and strategy, then the note.
 - On a trade, the note comes straight after the chart.

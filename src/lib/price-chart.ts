@@ -1,10 +1,11 @@
 import { type PriceLevel, PriceLevelKind } from "./trade-story";
 
-/** Full: with the names, the prices and the times. Small: with the names. Panel shows only the shape. */
+/** Full: with the names, the prices and the times. Small: with the names. Panel shows only the shape. Card: as tall as its place. */
 export const ChartSize = {
 	Full: "full",
 	Panel: "panel",
 	Small: "small",
+	Card: "card",
 } as const;
 export type ChartSize = (typeof ChartSize)[keyof typeof ChartSize];
 
@@ -12,11 +13,13 @@ export const CHART_HEIGHT: Record<ChartSize, number> = {
 	[ChartSize.Full]: 256,
 	[ChartSize.Panel]: 112,
 	[ChartSize.Small]: 104,
+	[ChartSize.Card]: 118,
 };
 export const CHART_EDGE: Record<ChartSize, number> = {
 	[ChartSize.Full]: 24,
 	[ChartSize.Panel]: 8,
 	[ChartSize.Small]: 6,
+	[ChartSize.Card]: 15,
 };
 export const LEVEL_NAME: Record<PriceLevelKind, string> = {
 	[PriceLevelKind.Stop]: "Stop",
@@ -55,8 +58,11 @@ export function levelName(level: PriceLevel, moments: Moment[]) {
 }
 
 /** From a price to pixels from the top. */
-export function priceScale(prices: number[], size: ChartSize) {
-	const height = CHART_HEIGHT[size];
+export function priceScale(
+	prices: number[],
+	size: ChartSize,
+	height = CHART_HEIGHT[size],
+) {
 	const edge = CHART_EDGE[size];
 	const high = Math.max(...prices);
 	const low = Math.min(...prices);

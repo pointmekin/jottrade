@@ -33,6 +33,7 @@ const CAPTION_ROOM: Record<ChartSize, string> = {
 	[ChartSize.Full]: "min-h-24 sm:min-h-12",
 	[ChartSize.Panel]: "min-h-20",
 	[ChartSize.Small]: "min-h-8",
+	[ChartSize.Card]: "",
 };
 
 /** Offered when the price went on to the target. Only the trader sets it, and can take it back. */
@@ -188,10 +189,13 @@ function MissingCandles({
 export function TradeChart({
 	trade,
 	size = ChartSize.Full,
+	height,
 	className,
 }: {
 	trade: OwnedTrade;
 	size?: ChartSize;
+	/** Only for a card, which is as tall as the phone allows. */
+	height?: number;
 	className?: string;
 }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -210,12 +214,18 @@ export function TradeChart({
 				}}
 			>
 				{chart && facts ? (
-					<CandleChart trade={trade} chart={chart} facts={facts} size={size} />
+					<CandleChart
+						trade={trade}
+						chart={chart}
+						facts={facts}
+						size={size}
+						height={height}
+					/>
 				) : (
-					<TradePriceLine trade={trade} size={size} />
+					<TradePriceLine trade={trade} size={size} height={height} />
 				)}
 			</div>
-			{isAsked && (
+			{isAsked && size !== ChartSize.Card && (
 				<div className={cn("mt-2", CAPTION_ROOM[size])}>
 					{chart && facts ? (
 						<CandleCaption
