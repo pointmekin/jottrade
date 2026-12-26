@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { TraderNote } from "@/components/trader-note";
 import type { Review } from "@/hooks/use-review-editor";
 import { ACCOUNT_ENTRY_LABEL } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
@@ -64,9 +65,9 @@ function SourceTrade({
 				/>
 			)}
 			{traderNote(trade.notes) && (
-				<p className="text-base whitespace-pre-wrap text-pen">
+				<TraderNote label="Your note" className="mt-2 mb-1">
 					{traderNote(trade.notes)}
-				</p>
+				</TraderNote>
 			)}
 		</li>
 	);
@@ -92,7 +93,11 @@ function SourceFlow({
 			<p className="text-muted-foreground">
 				{formatEntryDate(flow.occurredAt, timeZone)}
 			</p>
-			{flow.note && <p className="text-base text-pen">{flow.note}</p>}
+			{flow.note && (
+				<TraderNote label="Your note" className="mt-2 mb-1">
+					{flow.note}
+				</TraderNote>
+			)}
 		</li>
 	);
 }

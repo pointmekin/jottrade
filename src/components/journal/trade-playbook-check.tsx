@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { TraderNote } from "@/components/trader-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -286,9 +287,7 @@ function CheckForm({
 			{strategy.riskGuidance && (
 				<div className="space-y-1 text-sm">
 					<p className="text-xs text-muted-foreground">Risk guidance</p>
-					<p className="whitespace-pre-wrap text-base text-pen">
-						{strategy.riskGuidance}
-					</p>
+					<TraderNote>{strategy.riskGuidance}</TraderNote>
 					<p className="text-muted-foreground">
 						{data.initialRiskPercent
 							? `Recorded initial risk: ${Number(data.initialRiskPercent).toFixed(2)}%`

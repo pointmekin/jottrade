@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { TraderNote } from "@/components/trader-note";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { cn } from "@/lib/utils";
 
@@ -76,9 +77,9 @@ export function SampleDay() {
 								{money(trade.result)}
 							</span>
 						</div>
-						<p className="mt-0.5 text-base text-pen sm:pl-[3.375rem]">
+						<TraderNote className="mt-1.5 w-fit sm:ml-[3.375rem]">
 							{trade.note}
-						</p>
+						</TraderNote>
 					</li>
 				))}
 			</ol>

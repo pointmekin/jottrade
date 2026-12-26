@@ -24,6 +24,7 @@ When a screen and an issue disagree, the issue is right.
 | `ink-soft` | `--muted-foreground` |
 | `ink-faint` | `--faint` |
 | `pen` | `--pen`, `--ring` |
+| `pen wash` | `--pen-wash` |
 | `gain`, `loss`, `warn` | `--success`, `--destructive`, `--warning` |
 
 ## The idea
@@ -44,10 +45,10 @@ Protect both. A change that weakens either needs a very good reason.
 1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
 2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. A button, a field and a choice also have a fill and no border.
+4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
-7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a border and a `field` background, also when it has text. Text that opens another page has an underline or a chevron.
+7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a fill, also when it has text: `field`, or `pen wash` for a note with words in it. Text that opens another page has an underline or a chevron.
 8. **What the page is for stays in view.** "Mark as reviewed", "Open trade", "Import" and "Log trade" do not scroll away and are not in a menu.
 9. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".
 
@@ -62,6 +63,8 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Candles use `candle up` and `candle down`, which are the same two hues.
 - `danger` is only for an action that destroys something. The button that opens the dialog has a red edge and red text. The button that confirms is filled.
 - `pen` covers notes, plans and promises, plus the ticks that mark a note on a chart, and the focus ring. A mistake label such as "Moved stop" is a category, not the trader's words, so it stays neutral.
+- A note, a promise or a plan with its own place on a page sits in a note block (`TraderNote`): `pen` words on a `pen wash` fill, with a square top left corner, as a comment has. A title above it or a small label in it says what it is. The same block holds the words while the trader writes them. An empty field stays `field`, so the wash always means that the trader wrote something.
+- A note that is cut to one line in a row or a table has `pen` words and no block.
 - `warn` is one small mark: a flag, a dot or a few words. The sentence next to it stays `ink`. It is not `loss`: a broken rule can still make money.
 - Both themes are complete. Follow the system setting by default.
 

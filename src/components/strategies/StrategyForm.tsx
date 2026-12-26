@@ -96,7 +96,6 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 				<Textarea
 					id={descriptionId}
 					{...register("description")}
-					className="bg-background"
 					rows={3}
 					placeholder="Describe this setup..."
 				/>
@@ -117,7 +116,6 @@ export function StrategyForm({ strategy, onSaved }: StrategyFormProps) {
 					<Textarea
 						id={riskGuidanceId}
 						{...register("riskGuidance")}
-						className="bg-background"
 						rows={2}
 						placeholder="e.g. Risk 1% of the account or less"
 					/>

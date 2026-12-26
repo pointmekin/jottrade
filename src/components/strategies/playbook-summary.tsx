@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
+import { TraderNote } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import { PlaybookCriterionKind, type Strategy } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
@@ -68,9 +69,7 @@ export function PlaybookSummary({ strategy }: { strategy: Strategy }) {
 				{strategy.riskGuidance && (
 					<section className="space-y-1">
 						<h4 className="text-xs text-muted-foreground">Risk guidance</h4>
-						<p className="whitespace-pre-wrap text-base text-pen">
-							{strategy.riskGuidance}
-						</p>
+						<TraderNote>{strategy.riskGuidance}</TraderNote>
 					</section>
 				)}
 			</div>
