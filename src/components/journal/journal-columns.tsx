@@ -79,7 +79,7 @@ function ReviewCell({ trade }: { trade: Trade }) {
 	const isReviewed = Boolean(trade.isReviewed);
 	if (!isReviewed && trade.status !== TradeStatus.Closed) return null;
 	return (
-		<span className="inline-flex align-middle">
+		<span className="pointer-events-none inline-flex align-middle">
 			<ReviewMark isReviewed={isReviewed} />
 			<span className="sr-only">
 				{isReviewed ? "Reviewed" : "Not reviewed"}
