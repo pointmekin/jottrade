@@ -1,0 +1,4 @@
+ticket,symbol,type,lots,opening_time_utc,closing_time_utc,opening_price,closing_price,profit,commission,swap
+9101,EURUSD,buy,0.10,2026-09-01 08:00:00,2026-09-01 10:00:00,1.1000,1.1050,50.00,-0.70,2.00
+9102,USDJPY,sell,0.20,2026-09-02 08:00:00,2026-09-02 08:30:00,150.00,150.20,-26.63,-1.40,0.00
+9103,GBPUSD,sell,0.20,2026-09-02 09:00:00,2026-09-02 12:00:00,1.3000,1.2950,100.00,-1.40,0.00

@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { CatchUpEntry } from "@/components/catch-up/catch-up-entry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import type { ReviewListQuery } from "@/hooks/use-review-list";
-import { useReviewQueue } from "@/hooks/use-review-queue";
 import { formatMoney } from "@/lib/currency";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind } from "@/lib/review";
@@ -151,17 +151,15 @@ function ListRows({
 	);
 }
 
+/** The trades without a review as a list, from all dates. */
 export function ReviewQueueButton({ onOpen }: { onOpen: () => void }) {
-	const total = useReviewQueue().data?.total;
 	return (
 		<Button
-			variant="outline"
-			className="w-full justify-between px-2.5 pointer-coarse:px-3"
+			variant="ghost"
+			className="w-full justify-between px-2 pointer-coarse:px-2"
 			onClick={onOpen}
 		>
-			{total === undefined
-				? "Trades to review"
-				: `${plural(total, "trade")} to review`}
+			Trades to review
 			<ChevronRight aria-hidden className="text-faint" />
 		</Button>
 	);
@@ -226,10 +224,8 @@ export function ReviewList({
 				</p>
 			)}
 			<div className="space-y-1">
+				<CatchUpEntry />
 				<ReviewQueueButton onOpen={onOpenQueue} />
-				<p className="px-2 text-xs text-muted-foreground">
-					From all dates, the oldest first
-				</p>
 			</div>
 		</div>
 	);

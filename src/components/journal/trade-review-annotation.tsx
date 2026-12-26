@@ -1,19 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { ReviewSaveStatus } from "@/components/reviews/review-save-status";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useReviewAutosave } from "@/hooks/use-review-autosave";
+import { useTradeNote } from "@/hooks/use-trade-note";
 import { authClient } from "@/lib/auth-client";
-import {
-	invalidateTradeQueries,
-	QueryKey,
-	showSavedNote,
-} from "@/lib/query-keys";
-import { type RevisionedFields, reviewDraftKey } from "@/lib/review-draft";
+import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
 import { joinNote, splitNote } from "@/lib/trade-note";
 import {
 	getTradeReviewAnnotation,
@@ -99,55 +94,7 @@ function AnnotationEditor({
 	const queryClient = useQueryClient();
 	const [hasEdited, setHasEdited] = useState(false);
 	const scope = { portfolioId, id: tradeId };
-	const reload = useCallback(
-		() => getTradeReviewAnnotation({ data: { portfolioId, id: tradeId } }),
-		[portfolioId, tradeId],
-	);
-	const save = async (draft: RevisionedFields<{ notes: string }>) => {
-		const result = await saveTradeReviewAnnotation({
-			data: {
-				...scope,
-				expectedRevision: draft.revision,
-				notes: draft.fields.notes,
-				review: "KEEP",
-			},
-		}).catch(async (error: unknown) => {
-			// The trader can come back to a trade while its first save still runs. Then
-			// the draft goes twice, and the second save finds its own text.
-			const stored = await reload().catch(() => null);
-			if (stored?.fields.notes === draft.fields.notes) return stored;
-			throw error;
-		});
-		// A trade that is not on the page does not read again until the trader returns.
-		const queryKey = [
-			QueryKey.TradeReviewAnnotation,
-			userId,
-			portfolioId,
-			tradeId,
-		];
-		await queryClient.cancelQueries({ queryKey });
-		queryClient.setQueryData<Annotation>(queryKey, (cached) =>
-			cached && cached.revision <= result.revision
-				? {
-						...cached,
-						revision: result.revision,
-						fields: result.fields,
-					}
-				: cached,
-		);
-		showSavedNote(queryClient, {
-			tradeId,
-			notes: result.fields.notes,
-			revision: result.revision,
-		});
-		return result;
-	};
-	const autosave = useReviewAutosave(
-		reviewDraftKey(userId, portfolioId, `trade:${tradeId}`),
-		annotation,
-		save,
-		reload,
-	);
+	const autosave = useTradeNote({ userId, portfolioId, tradeId }, annotation);
 	const review = useMutation({
 		mutationFn: async () => {
 			// The note can still wait for its save when the trader presses the button.

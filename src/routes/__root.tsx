@@ -83,6 +83,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 		location.pathname === "/" ||
 		hideSidebarRoutes.some((route) => location.pathname.startsWith(route));
 
+	// Catch up has its own two buttons at the bottom of a phone.
+	const isFullScreen = location.pathname.startsWith("/reviews/catch-up");
+
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
@@ -96,7 +99,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 							<aside aria-label="Sidebar" className="hidden md:block">
 								<AppSidebar />
 							</aside>
-							<BottomNav />
+							{!isFullScreen && <BottomNav />}
 						</>
 					)}
 					<ThemeProvider
@@ -107,7 +110,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						<div
 							className={cn(
 								"w-full min-w-0 transform-gpu",
-								!shouldHideSidebar && "pb-16 md:pb-0",
+								!shouldHideSidebar && !isFullScreen && "pb-16 md:pb-0",
 							)}
 						>
 							{children}

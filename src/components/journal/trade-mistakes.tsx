@@ -7,7 +7,7 @@ import {
 	mistakeMeaning,
 	type Trade,
 } from "@/lib/trade";
-import { cn } from "@/lib/utils";
+import { mistakeClass } from "./mistake-class";
 
 /** Every mistake of a trade. A press adds one or takes it away. */
 export function TradeMistakes({ trade }: { trade: Trade }) {
@@ -47,11 +47,7 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 							onPointerLeave={() => setExplained(undefined)}
 							onFocus={() => setExplained(word)}
 							onBlur={() => setExplained(undefined)}
-							className={cn(
-								"inline-flex h-7 items-center rounded-md bg-field px-2.5 text-sm transition-[background-color,color,box-shadow,scale] duration-150 ease-smooth hover:bg-pressed active:scale-[0.97] pointer-coarse:h-10 pointer-coarse:px-3",
-								isChosen(word) &&
-									"bg-warning-wash text-warning inset-ring inset-ring-warning/60 hover:bg-warning-wash",
-							)}
+							className={mistakeClass(isChosen(word))}
 						>
 							{mistakeLabel(word)}
 						</button>

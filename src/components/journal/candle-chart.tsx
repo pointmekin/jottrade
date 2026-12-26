@@ -260,11 +260,13 @@ export function CandleChart({
 	chart,
 	facts,
 	size,
+	height,
 }: {
 	trade: OwnedTrade;
 	chart: TradeCandles;
 	facts: CandleFacts;
 	size: ChartSize;
+	height?: number;
 }) {
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const isFull = size === ChartSize.Full;
@@ -291,6 +293,7 @@ export function CandleChart({
 			...chart.candles.flatMap(([, , high, low]) => [high, low]),
 		],
 		size,
+		height,
 	);
 	const lastMoment = Math.max(...moments.map((moment) => moment.at.getTime()));
 	const end = Math.max(chart.to, lastMoment);
@@ -306,6 +309,7 @@ export function CandleChart({
 		<PriceFrame
 			trade={trade}
 			size={size}
+			height={height}
 			levels={levels}
 			moments={moments}
 			yOf={yOf}

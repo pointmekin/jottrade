@@ -23,7 +23,11 @@ export const waitsForReview = sql<boolean>`${or(
 	sql`case when ${trades.reviewedEditRevision} = ${trades.editRevision} then false else ${trades.reviewedExecutionFingerprint} is distinct from ${executionFingerprintSql} end`,
 )}`;
 
-const inQueue = ({ userId, portfolioId, openTrades }: ReviewQueueScope) =>
+export const inReviewQueue = ({
+	userId,
+	portfolioId,
+	openTrades,
+}: ReviewQueueScope) =>
 	and(
 		eq(trades.userId, userId),
 		eq(trades.portfolioId, portfolioId),
@@ -34,26 +38,28 @@ const inQueue = ({ userId, portfolioId, openTrades }: ReviewQueueScope) =>
 	);
 
 export const countReviewQueue = (scope: ReviewQueueScope) =>
-	db.$count(trades, and(positionRow, inQueue(scope)));
+	db.$count(trades, and(positionRow, inReviewQueue(scope)));
+
+/** When a closed trade got its result. */
+export const realizedAtSql =
+	sql<Date>`coalesce(${trades.exitDate}, ${trades.entryDate})`.mapWith(
+		trades.entryDate,
+	);
 
 export async function readReviewQueue(scope: ReviewQueueScope, page: number) {
-	const realizedAt =
-		sql<Date>`coalesce(${trades.exitDate}, ${trades.entryDate})`.mapWith(
-			trades.entryDate,
-		);
 	const rows = await db
 		.select({
 			id: trades.id,
 			symbol: trades.symbol,
 			side: trades.side,
 			netPnl: trades.netPnl,
-			realizedAt,
+			realizedAt: realizedAtSql,
 			reviewedAt: trades.reviewedAt,
 			total: sql<number>`count(*) over ()`.mapWith(Number),
 		})
 		.from(trades)
-		.where(and(positionRow, inQueue(scope)))
-		.orderBy(asc(realizedAt), asc(trades.id))
+		.where(and(positionRow, inReviewQueue(scope)))
+		.orderBy(asc(realizedAtSql), asc(trades.id))
 		.limit(REVIEW_QUEUE_PAGE_SIZE)
 		.offset((page - 1) * REVIEW_QUEUE_PAGE_SIZE);
 	// A page after the last one has no row that can carry the total.

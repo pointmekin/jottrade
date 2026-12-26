@@ -32,6 +32,7 @@ import { Route as AuthenticatedInsightsPerformanceRouteImport } from './routes/_
 import { Route as AuthenticatedInsightsRulesRouteImport } from './routes/_authenticated/insights.rules'
 import { Route as AuthenticatedInsightsStrategiesRouteImport } from './routes/_authenticated/insights.strategies'
 import { Route as AuthenticatedJournalTradeIdRouteImport } from './routes/_authenticated/journal_.$tradeId'
+import { Route as AuthenticatedReviewsCatchUpRouteImport } from './routes/_authenticated/reviews_.catch-up'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings.index'
 import { Route as AuthenticatedSettingsAccountsRouteImport } from './routes/_authenticated/settings.accounts'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings.appearance'
@@ -168,6 +169,12 @@ const AuthenticatedJournalTradeIdRoute =
     path: '/journal/$tradeId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedReviewsCatchUpRoute =
+  AuthenticatedReviewsCatchUpRouteImport.update({
+    id: '/reviews_/catch-up',
+    path: '/reviews/catch-up',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsIndexRoute =
   AuthenticatedSettingsIndexRouteImport.update({
     id: '/',
@@ -261,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/insights/rules': typeof AuthenticatedInsightsRulesRoute
   '/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
+  '/reviews/catch-up': typeof AuthenticatedReviewsCatchUpRoute
   '/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/brokers': typeof AuthenticatedSettingsBrokersRoute
@@ -295,6 +303,7 @@ export interface FileRoutesByTo {
   '/insights/rules': typeof AuthenticatedInsightsRulesRoute
   '/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/journal/$tradeId': typeof AuthenticatedJournalTradeIdRoute
+  '/reviews/catch-up': typeof AuthenticatedReviewsCatchUpRoute
   '/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/brokers': typeof AuthenticatedSettingsBrokersRoute
@@ -333,6 +342,7 @@ export interface FileRoutesById {
   '/_authenticated/insights/rules': typeof AuthenticatedInsightsRulesRoute
   '/_authenticated/insights/strategies': typeof AuthenticatedInsightsStrategiesRoute
   '/_authenticated/journal_/$tradeId': typeof AuthenticatedJournalTradeIdRoute
+  '/_authenticated/reviews_/catch-up': typeof AuthenticatedReviewsCatchUpRoute
   '/_authenticated/settings/accounts': typeof AuthenticatedSettingsAccountsRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/brokers': typeof AuthenticatedSettingsBrokersRoute
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/insights/rules'
     | '/insights/strategies'
     | '/journal/$tradeId'
+    | '/reviews/catch-up'
     | '/settings/accounts'
     | '/settings/appearance'
     | '/settings/brokers'
@@ -405,6 +416,7 @@ export interface FileRouteTypes {
     | '/insights/rules'
     | '/insights/strategies'
     | '/journal/$tradeId'
+    | '/reviews/catch-up'
     | '/settings/accounts'
     | '/settings/appearance'
     | '/settings/brokers'
@@ -442,6 +454,7 @@ export interface FileRouteTypes {
     | '/_authenticated/insights/rules'
     | '/_authenticated/insights/strategies'
     | '/_authenticated/journal_/$tradeId'
+    | '/_authenticated/reviews_/catch-up'
     | '/_authenticated/settings/accounts'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/brokers'
@@ -632,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedJournalTradeIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reviews_/catch-up': {
+      id: '/_authenticated/reviews_/catch-up'
+      path: '/reviews/catch-up'
+      fullPath: '/reviews/catch-up'
+      preLoaderRoute: typeof AuthenticatedReviewsCatchUpRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/': {
       id: '/_authenticated/settings/'
       path: '/'
@@ -781,6 +801,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStrategiesRoute: typeof AuthenticatedStrategiesRoute
   AuthenticatedTradesRoute: typeof AuthenticatedTradesRoute
   AuthenticatedJournalTradeIdRoute: typeof AuthenticatedJournalTradeIdRoute
+  AuthenticatedReviewsCatchUpRoute: typeof AuthenticatedReviewsCatchUpRoute
   AuthenticatedTradesTradeIdRoute: typeof AuthenticatedTradesTradeIdRoute
 }
 
@@ -796,6 +817,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStrategiesRoute: AuthenticatedStrategiesRoute,
   AuthenticatedTradesRoute: AuthenticatedTradesRoute,
   AuthenticatedJournalTradeIdRoute: AuthenticatedJournalTradeIdRoute,
+  AuthenticatedReviewsCatchUpRoute: AuthenticatedReviewsCatchUpRoute,
   AuthenticatedTradesTradeIdRoute: AuthenticatedTradesTradeIdRoute,
 }
 
