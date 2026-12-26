@@ -13,6 +13,14 @@ const REJECTION_MESSAGES: Record<string, string> = {
 		"This file is empty. Download the CSV from Exness again.",
 	[ErrorCode.TooManyFiles]: "Upload one file at a time.",
 };
+
+function zoneText(pending: boolean, waitingFile: File | null) {
+	if (pending) return "Reading source…";
+	if (waitingFile)
+		return `${waitingFile.name} is selected. To continue, check the confirmation above.`;
+	return "Drop one CSV or click to choose";
+}
+
 export function ImportSourceUpload({
 	pending,
 	onStage,
@@ -24,21 +32,23 @@ export function ImportSourceUpload({
 	const { activeAccount } = useAccounts();
 	const [sourceCurrency, setSourceCurrency] = useState("");
 	const [confirmation, setConfirmation] = useState<string | null>(null);
+	const [waitingFile, setWaitingFile] = useState<File | null>(null);
 	const currency =
 		sourceCurrency || activeAccount?.currency || DEFAULT_CURRENCY;
 	const confirmationScope = `${activeAccount?.id}:${currency}`;
 	const confirmed = confirmation === confirmationScope;
+	const stageOrWait = (file: File | null, isConfirmed: boolean) => {
+		const isReady = file && activeAccount && isConfirmed;
+		setWaitingFile(isReady ? null : file);
+		if (isReady) onStage(file, activeAccount.id, currency);
+	};
 	const dropzone = useDropzone({
 		multiple: false,
 		minSize: 1,
 		maxSize: MAX_IMPORT_BYTES,
 		accept: { "text/csv": [".csv"] },
-		disabled: pending,
-		onDrop: ([file]) => {
-			const target = activeAccount;
-			if (!file || !target || !confirmed) return;
-			onStage(file, target.id, currency);
-		},
+		disabled: pending || !activeAccount,
+		onDrop: ([file]) => stageOrWait(file ?? null, confirmed),
 	});
 	const rejection = dropzone.fileRejections[0]?.errors[0];
 
@@ -65,9 +75,11 @@ export function ImportSourceUpload({
 				<input
 					type="checkbox"
 					checked={confirmed}
-					onChange={(event) =>
-						setConfirmation(event.target.checked ? confirmationScope : null)
-					}
+					onChange={(event) => {
+						const isChecked = event.target.checked;
+						setConfirmation(isChecked ? confirmationScope : null);
+						stageOrWait(waitingFile, isChecked);
+					}}
 				/>
 				I confirm that source amounts use this currency and this is the intended
 				trading account. No FX conversion is applied.
@@ -76,12 +88,10 @@ export function ImportSourceUpload({
 				{...dropzone.getRootProps()}
 				className="cursor-pointer rounded-lg border border-dashed border-edge p-8 transition-colors duration-150 hover:bg-field text-center"
 			>
-				<input
-					{...dropzone.getInputProps()}
-					aria-label="CSV file"
-					disabled={!confirmed || !activeAccount}
-				/>
-				<p>{pending ? "Reading source…" : "Drop one CSV or click to choose"}</p>
+				<input {...dropzone.getInputProps()} aria-label="CSV file" />
+				<output className="block break-words">
+					{zoneText(pending, waitingFile)}
+				</output>
 				<p className="mt-1 text-xs text-muted-foreground">
 					Up to 5 MB and 5000 records. Broker exports may be capped at 1000
 					records.

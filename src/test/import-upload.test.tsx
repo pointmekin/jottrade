@@ -30,20 +30,27 @@ vi.mock("@/server/importActions", () => ({
 	commitImport: vi.fn(),
 }));
 
-function upload(file: File) {
+function selectFile(file: File, confirmFirst = false) {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
 			<ImportBatchZone kind={ImportKind.Trades} />
 		</QueryClientProvider>,
 	);
-	fireEvent.click(screen.getByRole("checkbox"));
+	if (confirmFirst) fireEvent.click(screen.getByRole("checkbox"));
 	const input = document.querySelector('input[type="file"]');
 	if (!input) throw Error("File input not found.");
 	fireEvent.change(input, { target: { files: [file] } });
 }
 
+function upload(file: File) {
+	selectFile(file, true);
+}
+
 describe("import upload messages", () => {
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		vi.mocked(stageImport).mockReset();
+	});
 	it.each([
 		[
 			new File(["text"], "trades.xlsx", { type: "application/vnd.ms-excel" }),
@@ -63,6 +70,24 @@ describe("import upload messages", () => {
 		upload(file);
 		expect((await screen.findByRole("alert")).textContent).toBe(message);
 		expect(stageImport).not.toHaveBeenCalled();
+	});
+	it("keeps a file that is selected before the confirmation, then reads it", async () => {
+		vi.mocked(stageImport).mockRejectedValueOnce(Error("Stop here."));
+		const file = new File(["ticket\n"], "trades.csv", { type: "text/csv" });
+		selectFile(Object.assign(file, { text: async () => "ticket\n" }));
+		expect(
+			await screen.findByText(/^trades\.csv is selected\. To continue/),
+		).toBeTruthy();
+		expect(stageImport).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("checkbox"));
+		await screen.findByRole("alert");
+		expect(stageImport).toHaveBeenCalledExactlyOnceWith({
+			data: expect.objectContaining({
+				portfolioId: 1,
+				fileName: "trades.csv",
+				sourceCurrency: "USD",
+			}),
+		});
 	});
 	it("says that nothing was imported when the stage fails", async () => {
 		vi.mocked(stageImport).mockRejectedValueOnce(
