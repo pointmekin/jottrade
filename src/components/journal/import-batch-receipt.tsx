@@ -47,7 +47,7 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 					: "Effects have not been reconciled."}{" "}
 				{batch.summary.unknownAmounts} unknown amounts ·{" "}
 				{batch.summary.excluded} excluded records. Source reconciliation covers
-				this CSV, not the complete broker account.
+				this file, not the complete broker account.
 			</p>
 			{batch.summary.openRows > 0 && (
 				<p className="text-xs text-muted-foreground">

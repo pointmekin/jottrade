@@ -75,10 +75,11 @@ export function adjustmentBrokerRecord(
 		kind: ImportKind.Adjustments,
 		occurredAt: value.occurredAt,
 		amount: value.amountDecimal,
-		// Only a sync labels a row as funding. The Type column of a CSV is buy or sell.
-		entryKind: value.brokerRecordId
-			? (FUNDING_KINDS[value.type] ?? AccountEntryKind.Adjustment)
-			: AccountEntryKind.Adjustment,
+		// Only a sync and a statement label a row as funding. The Type column of a CSV is buy or sell.
+		entryKind:
+			value.brokerRecordId || value.reference
+				? (FUNDING_KINDS[value.type] ?? AccountEntryKind.Adjustment)
+				: AccountEntryKind.Adjustment,
 		brokerSource: brokerSource(value),
 		brokerAdjustment: value,
 		importHash: null,
@@ -154,6 +155,7 @@ export async function recordFingerprint(
 			value.occurredAt,
 			value.dividendRate,
 			value.amountDecimal,
+			...(value.reference ? [value.reference] : []),
 		]),
 	);
 }

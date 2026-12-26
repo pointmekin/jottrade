@@ -23,6 +23,7 @@ import {
 	matchImportRows,
 } from "@/lib/import-matching";
 import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { matchStatementRows } from "@/lib/statement-match";
 import { TradeStatus } from "@/lib/trade";
 
 /** Without the other JSON columns, which are most of a stored trade. */
@@ -178,6 +179,24 @@ export async function loadImportMatches(
 	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
 	const identities = await loadIdentities(userId, portfolioId, kind);
 	return matchImportRows(rows, existing, identities);
+}
+
+/** The records of a statement against the trades and the account entries together. */
+export async function loadStatementMatches(
+	userId: string,
+	portfolioId: number,
+	rows: ImportPreviewRow[],
+): Promise<ImportPreviewRow[]> {
+	const kinds = Object.values(ImportKind);
+	const existing = await Promise.all(
+		kinds.map((kind) => loadExisting(userId, portfolioId, kind)),
+	);
+	// Identities last, so a commit between the two reads shows as recorded.
+	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+	const identities = await Promise.all(
+		kinds.map((kind) => loadIdentities(userId, portfolioId, kind)),
+	);
+	return matchStatementRows(rows, existing.flat(), identities.flat());
 }
 
 /** One bound value for any number of items. PostgreSQL limits a query to 65,535 values. */

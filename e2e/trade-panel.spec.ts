@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
 	expect,
 	open,
-	openImport,
+	openCsvImport,
 	SEED_PASSWORD,
 	SeedUser,
 	signIn,
@@ -29,8 +29,7 @@ async function startWithTrades(page: Page) {
 	await expect(
 		page.getByRole("heading", { name: "No trades yet" }),
 	).toBeVisible();
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles(CSV);
 	await dialog.getByRole("button", { name: "Apply import" }).click();

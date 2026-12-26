@@ -42,7 +42,7 @@ export function summarizeImport(
 	});
 	return {
 		warnings: [
-			...(rows.length >= 1000 && trades.length
+			...(rows.length >= 1000 && trades.length === rows.length
 				? [
 						"The native history export may be capped at 1000 records. Check that the selected date range covers your intended source.",
 					]

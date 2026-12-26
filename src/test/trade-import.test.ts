@@ -93,7 +93,7 @@ describe("parseTradeRows", () => {
 	])("explains a CSV from %s", (_, fields) => {
 		expect(parseTradeRows([], fields)).toEqual({
 			error:
-				"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the Adjustment CSV tab.",
+				"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the adjustment CSV.",
 		});
 	});
 	it("lists every accepted name of a required column", () => {

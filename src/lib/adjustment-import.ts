@@ -10,6 +10,8 @@ import {
 	type ParsedImportRow,
 	quoteImportColumns,
 } from "./import-values";
+/** The ID and the comment of an account entry in an Exness statement. */
+export const REFERENCE_COLUMN = "Reference";
 export type ImportedAdjustment = {
 	symbol: string;
 	type: string;
@@ -22,6 +24,7 @@ export type ImportedAdjustment = {
 	amount: number;
 	amountDecimal: string;
 	note: string;
+	reference?: string;
 	brokerRecordId?: string;
 	brokerName?: string;
 };
@@ -36,6 +39,7 @@ export const ADJUSTMENT_IMPORT_HEADERS = [
 	"Dividend rate",
 	"Adjustment",
 	"Export warning",
+	REFERENCE_COLUMN,
 	BROKER_RECORD_COLUMN,
 	BROKER_NAME_COLUMN,
 ];
@@ -43,7 +47,12 @@ export const ADJUSTMENT_REQUIRED_HEADERS = [
 	"Adjustment date",
 	"Adjustment",
 ] as const;
-function originOf(brokerRecordId: string, brokerName: string) {
+function originOf(
+	brokerRecordId: string,
+	brokerName: string,
+	reference: string,
+) {
+	if (reference) return `Exness ${reference}`;
 	if (!brokerRecordId) return "Exness adjustment";
 	return brokerName === Broker.Binance
 		? BROKER_INFO[Broker.Binance].name
@@ -60,7 +69,7 @@ export function parseAdjustmentRows(
 	const missing = ADJUSTMENT_REQUIRED_HEADERS.filter((name) => !column(name));
 	if (missing.length === ADJUSTMENT_REQUIRED_HEADERS.length)
 		throw Error(
-			"This file is not an Exness adjustment CSV. Create the file with the export script above. For trade history, use the Trade history CSV tab.",
+			"This file is not an Exness adjustment CSV. Create the file with the export script above. For trades, use the trade history CSV.",
 		);
 	if (missing.length)
 		throw Error(
@@ -85,6 +94,7 @@ export function parseAdjustmentRows(
 		const symbol = value(row, "Symbol"),
 			type = value(row, "Type"),
 			positionId = value(row, "Position ID"),
+			reference = value(row, REFERENCE_COLUMN),
 			brokerRecordId = value(row, BROKER_RECORD_COLUMN),
 			brokerName = value(row, BROKER_NAME_COLUMN);
 		const noteParts = [
@@ -103,7 +113,11 @@ export function parseAdjustmentRows(
 			dividendRate: value(row, "Dividend rate"),
 			amount: Number(amount),
 			amountDecimal: amount ?? "0",
-			note: [...noteParts, originOf(brokerRecordId, brokerName)].join(" · "),
+			note: [
+				...noteParts,
+				originOf(brokerRecordId, brokerName, reference),
+			].join(" · "),
+			...(reference && { reference }),
 			...(brokerRecordId && { brokerRecordId }),
 			...(brokerName && { brokerName }),
 		};

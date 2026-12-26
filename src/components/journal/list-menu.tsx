@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AccountEntriesView } from "@/lib/account-entry";
 import type { JournalSearch } from "@/lib/journal-search";
 import { useTradeColumnsStore } from "@/lib/trade-columns-store";
 import {
@@ -118,14 +116,6 @@ export function ListMenu({
 						onSelect={() => setIsExporting(true)}
 					>
 						Export these trades
-					</DropdownMenuItem>
-					<DropdownMenuItem inset asChild>
-						<Link
-							to="/settings/accounts"
-							search={{ entries: AccountEntriesView.Funding }}
-						>
-							Deposits and adjustments
-						</Link>
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

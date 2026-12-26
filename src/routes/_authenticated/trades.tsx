@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { BrokerSyncNotice } from "@/components/broker/broker-sync-notice";
+import { AccountEntriesLink } from "@/components/journal/account-entries-link";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { ImportButton } from "@/components/journal/import-button";
@@ -119,7 +120,12 @@ function TradesPage() {
 				title="Trades"
 				isLogTradeOpen={search.intent === JournalIntent.Log}
 				onLogTradeClose={forgetLogTrade}
-				actions={<ImportButton />}
+				actions={
+					<>
+						<AccountEntriesLink />
+						<ImportButton />
+					</>
+				}
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
 			/>
 			<PeriodStrip
