@@ -304,6 +304,13 @@ describe("mistakes", () => {
 		).toBe("You entered after the price had already moved away.");
 	});
 
+	it("describe a mistake whose stored word has a space", () => {
+		show(<TradeMistakes trade={closed} />);
+		expect(
+			screen.getByRole("button", { name: "Oversized", description: /\w/ }),
+		).toBeTruthy();
+	});
+
 	it("save the stored word, not its name", async () => {
 		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
 		show(<TradeMistakes trade={closed} />);

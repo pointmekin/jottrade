@@ -27,14 +27,11 @@ type Annotation = Awaited<ReturnType<typeof getTradeReviewAnnotation>>;
 export function TradeReviewAnnotation({
 	tradeId,
 	reviewBar,
-	actions,
 	children,
 }: {
 	tradeId: number;
 	/** The sticky bar for the review state. A page that finishes the review of the whole day has none. */
 	reviewBar?: HTMLElement | null;
-	/** Next to the review button. */
-	actions?: ReactNode;
 	children?: ReactNode;
 }) {
 	const { activeAccount } = useAccounts();
@@ -79,7 +76,6 @@ export function TradeReviewAnnotation({
 			tradeId={tradeId}
 			annotation={query.data}
 			reviewBar={reviewBar}
-			actions={actions}
 		>
 			{children}
 		</AnnotationEditor>
@@ -91,7 +87,6 @@ function AnnotationEditor({
 	tradeId,
 	annotation,
 	reviewBar,
-	actions,
 	children,
 }: {
 	userId: string;
@@ -99,7 +94,6 @@ function AnnotationEditor({
 	tradeId: number;
 	annotation: Annotation;
 	reviewBar?: HTMLElement | null;
-	actions?: ReactNode;
 	children: ReactNode;
 }) {
 	const queryClient = useQueryClient();
@@ -228,9 +222,7 @@ function AnnotationEditor({
 						isDisabled={review.isPending}
 						error={review.error?.message}
 						onToggle={() => review.mutate()}
-					>
-						{actions}
-					</TradeReviewStatus>,
+					/>,
 					reviewBar,
 				)}
 		</div>

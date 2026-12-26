@@ -61,27 +61,21 @@ function PanelContent({
 				</p>
 			</div>
 			<TradeChart trade={trade} size={ChartSize.Panel} />
-			<TradeReviewAnnotation
-				tradeId={trade.id}
-				reviewBar={reviewBar}
-				actions={
-					<Button asChild variant="outline">
-						<Link
-							to="/trades/$tradeId"
-							params={{ tradeId: String(trade.id) }}
-							search={toTradeListSearch(search)}
-						>
-							Open trade
-						</Link>
-					</Button>
-				}
-			/>
+			<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar} />
 			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />
-			<div
-				ref={setReviewBar}
-				className="sticky bottom-0 z-1 -mx-6 mt-auto min-h-14 bg-background/90 px-6 py-3 backdrop-blur-sm"
-			/>
+			<div className="sticky bottom-0 z-1 -mx-6 mt-auto flex items-end gap-2 bg-background/90 px-6 py-3 backdrop-blur-sm">
+				<div ref={setReviewBar} className="min-w-0 flex-1" />
+				<Button asChild variant="outline">
+					<Link
+						to="/trades/$tradeId"
+						params={{ tradeId: String(trade.id) }}
+						search={toTradeListSearch(search)}
+					>
+						Open trade
+					</Link>
+				</Button>
+			</div>
 		</div>
 	);
 }
