@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { CatchUpLine } from "@/components/catch-up/catch-up-entry";
 import { HoverDetail } from "@/components/hover-detail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
@@ -156,7 +155,6 @@ export function TodayRow() {
 			>
 				{(today) => <Today today={today} />}
 			</HomeQuery>
-			<CatchUpLine />
 		</section>
 	);
 }

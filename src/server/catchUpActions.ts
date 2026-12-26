@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
 	readCatchUpCard,
 	readCatchUpEnd,
+	readCatchUpNext,
 	readCatchUpRound,
 } from "@/db/catch-up";
 import { requireOwnedPortfolio } from "@/db/portfolios";
@@ -34,6 +35,20 @@ export const getCatchUpRound = createServerFn({ method: "POST" })
 		const { userId } = context;
 		const account = await requireOwnedPortfolio(userId, data.portfolioId);
 		return readCatchUpRound({
+			...data,
+			userId,
+			clock: reviewDay(account, timeZone),
+		});
+	});
+
+/** Only the results, because Home and Reviews show no card. */
+export const getCatchUpNext = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(roundScope)
+	.handler(async ({ data: { timeZone, ...data }, context }) => {
+		const { userId } = context;
+		const account = await requireOwnedPortfolio(userId, data.portfolioId);
+		return readCatchUpNext({
 			...data,
 			userId,
 			clock: reviewDay(account, timeZone),

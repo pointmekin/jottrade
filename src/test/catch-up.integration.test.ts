@@ -128,6 +128,25 @@ describe.skipIf(!verifyUrl)("catch up on the seeded database", () => {
 		expect((await round()).cards[1].day).toBe("2026-01-06");
 	});
 
+	it("shows on its entries the same trades as the round, also with one for later", async () => {
+		const next = async (later: number[]) =>
+			(
+				await actions.getCatchUpNext({
+					data: { portfolioId: mine, later, timeZone: "Asia/Bangkok" },
+				})
+			).map(({ id }) => id);
+		const ids = async (later: number[]) =>
+			(await round(later)).cards.map(({ id }) => id);
+		const [first] = await ids([]);
+		expect(await next([])).toEqual(await ids([]));
+		expect(await next([first])).toEqual(await ids([first]));
+		await expect(
+			actions.getCatchUpNext({
+				data: { portfolioId: theirs, later: [], timeZone: "UTC" },
+			}),
+		).rejects.toThrow();
+	});
+
 	it("puts a trade for later behind the new ones", async () => {
 		const { cards } = await round();
 		expect(await symbols([cards[0].id])).toEqual(["LATE", "OLD", "EARLY"]);

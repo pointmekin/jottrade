@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useIsAnswerPending } from "@/hooks/use-is-answer-pending";
 import type { NoteFields } from "@/hooks/use-trade-note";
+import { authClient } from "@/lib/auth-client";
 import {
 	answerIn,
 	CATCH_UP,
@@ -22,6 +24,7 @@ import {
 	type CatchUpTrade,
 	getCatchUpCard,
 	getCatchUpEnd,
+	getCatchUpNext,
 	getCatchUpRound,
 } from "@/server/catchUpActions";
 
@@ -52,6 +55,27 @@ export function useCatchUpRound(scope: CatchUpScope) {
 		gcTime: HOUR_MS,
 	});
 	return { key, round, query };
+}
+
+/** The trades that a new round of the active account starts with. */
+export function useCatchUpNext() {
+	const { activeAccount } = useAccounts();
+	const { data: session } = authClient.useSession();
+	const userId = session?.user.id;
+	const portfolioId = activeAccount?.id;
+	const isKnown = userId !== undefined && portfolioId !== undefined;
+	return useQuery({
+		queryKey: [QueryKey.ReviewQueue, userId, portfolioId, "next"],
+		queryFn: () =>
+			getCatchUpNext({
+				data: {
+					portfolioId: portfolioId as number,
+					later: isKnown ? laterIds(catchUpKey(userId, portfolioId)) : [],
+					timeZone: deviceClock().timeZone,
+				},
+			}),
+		enabled: isKnown,
+	});
 }
 
 /** Ends with the id, so a saved mistake reaches the card as it reaches the trade page. */

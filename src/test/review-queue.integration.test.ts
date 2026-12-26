@@ -361,6 +361,17 @@ describe.skipIf(!verifyUrl)("review queue on the seeded database", () => {
 		await expect(queue(theirs)).rejects.toThrow("Account not found.");
 	});
 
+	it("adds the accounts of a group, and leaves out the account of another user", async () => {
+		const sum = (await count(mine)) + (await count(paged));
+		expect(sum).toBeGreaterThan(await count(paged));
+		const inGroup = (currency: string) =>
+			actions.getReviewQueueCount({
+				data: { portfolioId: { currency, ids: [mine, paged, theirs] } },
+			});
+		expect(await inGroup("USD")).toBe(sum);
+		expect(await inGroup("EUR")).toBe(0);
+	});
+
 	it("reads one number for the badge and one page for the list, never the trades", async () => {
 		const { getClient } = await import("@/db");
 		const client = (await getClient()) as unknown as {

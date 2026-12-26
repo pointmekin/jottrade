@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAccounts } from "@/hooks/use-accounts";
+import type { AccountScope } from "@/lib/account-scope";
 import { authClient } from "@/lib/auth-client";
 import { QueryKey } from "@/lib/query-keys";
 import {
@@ -31,13 +32,15 @@ export function useReviewQueue(openTrades = false, page = 1) {
 	});
 }
 
-/** How many closed trades wait for a review, without the list. */
+/** How many closed trades wait for a review, in the account or in all counted accounts. */
 export function useReviewQueueCount() {
-	const { userId, portfolioId, enabled } = useQueueAccount();
+	const { scopeId } = useAccounts();
+	const { data: session } = authClient.useSession();
+	const userId = session?.user.id;
 	return useQuery({
-		queryKey: [QueryKey.ReviewQueue, userId, portfolioId, "count"],
+		queryKey: [QueryKey.ReviewQueue, userId, scopeId, "count"],
 		queryFn: () =>
-			getReviewQueueCount({ data: { portfolioId: portfolioId as number } }),
-		enabled,
+			getReviewQueueCount({ data: { portfolioId: scopeId as AccountScope } }),
+		enabled: !!userId && scopeId !== undefined,
 	});
 }

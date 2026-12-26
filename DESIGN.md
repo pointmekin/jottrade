@@ -44,7 +44,7 @@ Protect both. A change that weakens either needs a very good reason.
 
 1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
 2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
-3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
+3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, on the bars of a breakdown, and on the bars of the trades that Catch up offers. R, totals, day headers, balances and axis labels stay neutral.
 4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
@@ -112,6 +112,12 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - When it counts, the label fills with `ink` and its button lights up. Never in `gain` or `loss`: an answer is not a result.
 - A card leaves in 220ms. The next one is already behind it, with its chart.
 - The two answer buttons are 48px high. Nothing else is.
+
+## An invitation
+
+- Catch up is the only work that the app asks for, and only while trades wait. It is a `field` block with `ink` words, never a filled button, a badge or a dot.
+- It offers the next step, not the backlog: "Catch up on 10 trades". The number that waits in all is on Reviews only.
+- It says how to stop. It does not say that the trader is late.
 
 ## Icons
 

@@ -1,88 +1,107 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import type { ComponentProps } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useDayClock } from "@/hooks/use-day-clock";
-import { useReviewQueue, useReviewQueueCount } from "@/hooks/use-review-queue";
-import { authClient } from "@/lib/auth-client";
+import { useCatchUpNext } from "@/hooks/use-catch-up";
+import { useReviewQueueCount } from "@/hooks/use-review-queue";
+import { useStartCatchUp } from "@/hooks/use-start-catch-up";
 import { CATCH_UP_ROUND_SIZE } from "@/lib/catch-up";
-import {
-	type CatchUpStart,
-	catchUpKey,
-	useCatchUpStore,
-} from "@/lib/catch-up-store";
-import { nextDayKey } from "@/lib/date";
-import { reviewRowLabel } from "@/lib/review-period";
 import { plural } from "@/lib/risk-rule-format";
-import { tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { ResultStrip } from "./result-strip";
 
-/** A new round, and the page that the cross goes back to. */
-function useStartCatchUp(from: CatchUpStart) {
-	const { activeAccount } = useAccounts();
-	const { data: session } = authClient.useSession();
-	return () => {
-		const { setStartedFrom, start } = useCatchUpStore.getState();
-		setStartedFrom(from);
-		if (session && activeAccount)
-			start(catchUpKey(session.user.id, activeAccount.id));
-	};
+/** The trades of the next round. Flat bars keep the place until the results are there. */
+function NextStrip({
+	count,
+	...strip
+}: { count: number } & Pick<
+	ComponentProps<typeof ResultStrip>,
+	"size" | "className"
+>) {
+	const { data } = useCatchUpNext();
+	const bars =
+		data?.map(({ id, netPnl }) => ({ id, result: Number(netPnl ?? 0) })) ??
+		Array.from({ length: count }, (_, id) => ({ id, result: 0 }));
+	return <ResultStrip hasColour bars={bars} {...strip} />;
 }
 
-/** On Reviews: how much waits, and since when. Nothing waits, so nothing shows. */
+/** Nobody stops in the middle of one trade. */
+const hintOf = (count: number, hint: string) =>
+	count > 1 ? hint : "The chart, the result and your note.";
+
+const roundTitle = (count: number) => `Catch up on ${plural(count, "trade")}`;
+
+/** On Reviews: the first thing on the page, with a small step and how many wait in all. */
 export function CatchUpEntry({ className }: { className?: string }) {
-	const { data } = useReviewQueue();
-	const clock = useDayClock();
-	const start = useStartCatchUp("/reviews");
-	const oldest = data?.trades[0];
-	if (!data || !oldest) return null;
-	const day = tradingDay(new Date(oldest.realizedAt), clock);
-	const since = reviewRowLabel(
-		{ start: day, endExclusive: nextDayKey(day) },
-		tradingDay(new Date(), clock),
-	);
-	return (
-		<div className={cn("@container", className)}>
-			<Link
-				to="/reviews/catch-up"
-				onClick={start}
-				className="flex min-h-13 w-full items-center gap-3 rounded-md bg-field px-3 py-2 text-sm hover:bg-pressed"
-			>
-				<ResultStrip
-					className="hidden shrink-0 @[16rem]:flex"
-					bars={data.trades
-						.slice(0, CATCH_UP_ROUND_SIZE)
-						.map(({ id, netPnl }) => ({ id, result: Number(netPnl ?? 0) }))}
-				/>
-				<span className="min-w-0 flex-1">
-					<span className="block font-medium">Catch up</span>
-					<span className="block text-xs text-muted-foreground">
-						{plural(data.total, "trade")} since {since}
-					</span>
-				</span>
-				<ChevronRight
-					aria-hidden
-					strokeWidth={1.5}
-					className="size-4 shrink-0 text-faint"
-				/>
-			</Link>
-		</div>
-	);
-}
-
-/** On Home: one line under today. No badge and no dot, because it can wait. */
-export function CatchUpLine() {
 	const { data: total } = useReviewQueueCount();
-	const start = useStartCatchUp("/home");
+	const start = useStartCatchUp();
 	if (!total) return null;
+	const count = Math.min(total, CATCH_UP_ROUND_SIZE);
 	return (
 		<Link
 			to="/reviews/catch-up"
 			onClick={start}
-			className="mt-1 inline-flex items-center gap-1 text-base underline underline-offset-4 pointer-coarse:min-h-10"
+			className={cn(
+				"group flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg bg-field p-4",
+				className,
+			)}
 		>
-			{plural(total, "trade")} to catch up on
-			<ChevronRight aria-hidden strokeWidth={1.5} className="size-4" />
+			<NextStrip count={count} className="shrink-0 sm:hidden" />
+			<NextStrip
+				count={count}
+				size="large"
+				className="hidden shrink-0 sm:flex"
+			/>
+			<span className="min-w-52 flex-1">
+				<span className="block text-xl font-medium">{roundTitle(count)}</span>
+				<span className="block text-sm text-muted-foreground">
+					{hintOf(count, "One at a time. Stop when you want.")}
+					{total > count && ` ${total} wait in all.`}
+				</span>
+			</span>
+			<span
+				className={cn(
+					buttonVariants({ variant: "outline", size: "lg" }),
+					"bg-pressed font-medium ring-1 ring-edge group-hover:bg-edge max-sm:w-full",
+				)}
+			>
+				Start
+				<ArrowRight aria-hidden strokeWidth={1.5} />
+			</span>
+		</Link>
+	);
+}
+
+/** On Home, beside today: the same step without the number that waits. */
+export function CatchUpLine() {
+	const { data: total } = useReviewQueueCount();
+	const { group } = useAccounts();
+	const start = useStartCatchUp();
+	if (!total) return null;
+	const count = Math.min(total, CATCH_UP_ROUND_SIZE);
+	return (
+		<Link
+			to="/reviews/catch-up"
+			onClick={start}
+			className="flex min-h-14 items-center gap-2.5 rounded-lg bg-field px-3 py-2.5 hover:bg-pressed"
+		>
+			{!group && <NextStrip count={count} className="shrink-0 gap-[3px]" />}
+			<span className="min-w-0 flex-1">
+				<span className="block text-base font-medium">
+					{group ? "Catch up on your trades" : roundTitle(count)}
+				</span>
+				<span className="block text-xs text-muted-foreground">
+					{group
+						? "Choose one account to start."
+						: hintOf(count, "Stop when you want.")}
+				</span>
+			</span>
+			<ChevronRight
+				aria-hidden
+				strokeWidth={1.5}
+				className="size-4 shrink-0 text-muted-foreground"
+			/>
 		</Link>
 	);
 }

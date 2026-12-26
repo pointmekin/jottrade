@@ -2,20 +2,20 @@
 
 | Page | Answers | In view | One press away |
 | --- | --- | --- | --- |
-| Home | Can I still trade, and how is it going? | Today and what is left of the limit, the focus, one result line, open positions, one finding, four figures, five trades | Notes, drawdown and R on the chart. Stop, target and size of a position. Two more findings |
+| Home | Can I still trade, and how is it going? | Today and what is left of the limit, the focus, one result line, open positions, one finding, four figures, five trades. Catch up, while trades wait | Notes, drawdown and R on the chart. Stop, target and size of a position. Two more findings |
 | Trades | What did I do? | Time, symbol, strategy, R, result, note | The six filters, saved views, size, entry, exit and time held. A row opens the side panel |
 | One trade | Was it a good trade? | Sections in this order: result and price, your journal (note, mistakes, tags), screenshots, strategy and rules, the trade from entry to exit, fills, stop and target at entry, similar trades | Each playbook condition and rule. The inputs of the risk plan |
 | Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
-| Reviews | What did I learn? | Sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
-| Catch up, from Reviews and Home | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
+| Reviews | What did I learn? | Catch up first, while trades wait. Then sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
+| Catch up, from the sidebar, Home and Reviews | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
 | Settings | | Accounts, brokers, rules, tags, reviews, appearance, data, security | Recent syncs |
 
 Find or ask (Command K) and Log trade (N) open over any page.
 
 ## The frame
 
-- **Sidebar, 200px.** The account and its balance, five pages, then Find or ask and Settings at the bottom. Pressing the account opens the others. A `warn` dot means one of them needs attention, and the menu says what.
+- **Sidebar, 200px.** The account and its balance, five pages, Catch up while trades wait, then Find or ask and Settings at the bottom. Pressing the account opens the others. A `warn` dot means one of them needs attention, and the menu says what.
 - **Page bar, 56px.** Page name, the four Insights pages when you are there, active filters, Log trade.
 - **Period strip, 62px.** On every page that shows trades in a period. Not on one trade, and not in Settings.
 
@@ -64,13 +64,14 @@ Ask which page's question it answers, then use the slot below before proposing a
 | Weekend trading | Saturday and Sunday columns appear on Calendar when the account has weekend trades |
 | Currency conversion | "All accounts" in the account menu |
 
-A new feature adds one quiet line or one switch to a page. It does not add a block to Home.
+A new feature adds one quiet line or one switch to a page. It does not add a block to Home. Catch up is the one exception: it takes the free place beside today, and it goes away when nothing waits.
 
 AI text is set in `ink`, never `pen`.
 
 ## Phone
 
 - Home, Trades, Calendar, Insights and Reviews in the tab bar. Log trade is the button at the top right. The account name under the page title opens accounts and settings.
+- Catch up has no tab and no mark in the tab bar. Home and Reviews both offer it on their first screen.
 - Catch up fills the screen without the tab bar, because its two buttons are at the bottom. The cross goes back to the page that opened it.
 - The strip stays, at full width.
 - Tables become rows of two or three lines: symbol, side and strategy, then the note.

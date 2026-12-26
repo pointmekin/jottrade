@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { CatchUpEntry } from "@/components/catch-up/catch-up-entry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -223,10 +222,7 @@ export function ReviewList({
 					Needs a review
 				</p>
 			)}
-			<div className="space-y-1">
-				<CatchUpEntry />
-				<ReviewQueueButton onOpen={onOpenQueue} />
-			</div>
+			<ReviewQueueButton onOpen={onOpenQueue} />
 		</div>
 	);
 }

@@ -9,6 +9,7 @@ import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { navItems } from "@/lib/nav-items";
 
 const navigate = vi.fn();
+const page = vi.hoisted(() => ({ pathname: "/home", search: {} }));
 
 type MockLinkProps = ComponentProps<"a"> & { to: string };
 
@@ -32,7 +33,7 @@ vi.mock("@tanstack/react-router", () => ({
 			{children}
 		</a>
 	),
-	useLocation: () => ({ pathname: "/home" }),
+	useLocation: () => page,
 	useRouter: () => ({ navigate }),
 }));
 
@@ -193,16 +194,25 @@ describe("AppSidebar navigation", () => {
 		expect(navigate).toHaveBeenCalledWith({ to: "/trades" });
 	});
 
-	it("shows how many trades wait for a review, and nothing when none do", () => {
+	it("offers Catch up while trades wait, without a number, and nothing when none do", () => {
 		const { unmount } = renderSidebar();
 		expect(
-			screen.getByRole("link", { name: /^Reviews\s*2\s*to review$/ }),
-		).toBeTruthy();
+			screen.getByRole("link", { name: "Catch up" }).getAttribute("href"),
+		).toBe("/reviews/catch-up");
+		expect(screen.getByRole("link", { name: "Reviews" })).toBeTruthy();
 		unmount();
 
 		queue.total = 0;
 		renderSidebar();
-		expect(screen.getByRole("link", { name: "Reviews" })).toBeTruthy();
+		expect(screen.queryByRole("link", { name: "Catch up" })).toBeNull();
+		queue.total = 2;
+	});
+
+	it("does not offer a new round inside a round", () => {
+		page.pathname = "/reviews/catch-up";
+		renderSidebar();
+		expect(screen.queryByRole("link", { name: "Catch up" })).toBeNull();
+		page.pathname = "/home";
 	});
 
 	it("opens Find or ask", () => {
