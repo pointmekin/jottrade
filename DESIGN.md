@@ -108,6 +108,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Only Catch up has a swipe. A swipe always has a button that does the same, always in view, and a key.
 - Right is done, left is later. Both can be undone, so nothing asks "Are you sure?".
 - The card follows the finger. It counts after a third of the width, or a flick. Before that it goes back and nothing is saved.
+- A finger moves only the card, never the page. A card scrolls only when its words do not fit.
 - When it counts, the label fills with `ink` and its button lights up. Never in `gain` or `loss`: an answer is not a result.
 - A card leaves in 220ms. The next one is already behind it, with its chart.
 - The two answer buttons are 48px high. Nothing else is.
