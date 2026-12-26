@@ -14,15 +14,17 @@ import { getReviewQueueCount } from "@/server/reviewQueueActions";
 import { setLocation } from "./router-mock";
 
 const usd = [{ id: 7 }, { id: 8 }];
+const euro = { id: 9 };
 const screenOf = vi.hoisted(() => ({ isGroup: false }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () =>
 		screenOf.isGroup
 			? {
+					accounts: [...usd, euro],
 					group: { accounts: usd },
 					scopeId: { currency: "USD", ids: [7, 8] },
 				}
-			: { activeAccount: usd[0], scopeId: 7 },
+			: { accounts: usd, activeAccount: usd[0], scopeId: 7 },
 }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "user-1" } } }) },
@@ -130,7 +132,7 @@ describe("the entries of Catch up", () => {
 		expect(useCatchUpStore.getState().startedFrom).toEqual({ to: "/reviews" });
 	});
 
-	it("asks for one account when several are shown, and starts each of them again", async () => {
+	it("asks for one account when several are shown, and starts each one that the page offers again", async () => {
 		screenOf.isGroup = true;
 		setup(<CatchUpLine />, 5);
 		const link = await screen.findByRole("link", {
@@ -142,7 +144,6 @@ describe("the entries of Catch up", () => {
 		});
 		fireEvent.click(link);
 		const { rounds } = useCatchUpStore.getState();
-		expect(rounds["user-1:7"].id).toBe(1);
-		expect(rounds["user-1:8"].id).toBe(1);
+		for (const id of [7, 8, 9]) expect(rounds[`user-1:${id}`].id).toBe(1);
 	});
 });
