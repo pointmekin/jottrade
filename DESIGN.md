@@ -56,7 +56,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## Colour
 
-- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row and for the band of column heads. The row that is open next to the list is `pressed`, with a bar of `ink` at its left edge. The first two are almost the same on purpose.
+- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row and for the band of column heads. In the trade list, a selected row and the open row are `pressed`, and the open one has a bar of `ink` at its left edge. The first two are almost the same on purpose.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
 - `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
