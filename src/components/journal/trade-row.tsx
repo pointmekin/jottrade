@@ -141,8 +141,7 @@ export function TradeRow({
 		<tr
 			className={cn(
 				"group relative transition-colors hover:bg-accent",
-				isSelected && "bg-field hover:bg-field",
-				isOpen && "bg-pressed hover:bg-pressed",
+				(isSelected || isOpen) && "bg-pressed hover:bg-pressed",
 			)}
 		>
 			<TableCell
