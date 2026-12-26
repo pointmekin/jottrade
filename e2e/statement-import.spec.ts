@@ -56,7 +56,7 @@ test("one statement brings the trades and the deposits, and one undo removes the
 	await history
 		.getByRole("listitem")
 		.filter({ hasText: STATEMENT.name })
-		.filter({ hasText: "Applied" })
+		.filter({ hasText: /Applied, / })
 		.getByRole("button", { name: "Details and undo" })
 		.click();
 	await history
