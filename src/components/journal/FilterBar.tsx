@@ -119,11 +119,11 @@ export function FilterBar({
 
 	return (
 		<section aria-label="Filters" className="@container">
-			<div className="flex min-h-11 flex-wrap items-center gap-x-1">
-				<div className="relative flex min-w-0 flex-1 items-center sm:max-w-40">
+			<div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2">
+				<div className="relative flex min-w-0 flex-1 items-center sm:max-w-56">
 					<Search
 						aria-hidden
-						className="pointer-events-none absolute left-0 size-4 text-faint"
+						className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground"
 						strokeWidth={1.5}
 					/>
 					<Input
@@ -131,11 +131,11 @@ export function FilterBar({
 						placeholder="Symbol"
 						value={symbolInput}
 						onChange={(event) => setSymbolInput(event.target.value)}
-						className="border-transparent bg-transparent pl-6"
+						className="pl-8"
 					/>
 				</div>
 				<Button
-					variant="ghost"
+					variant="outline"
 					aria-expanded={isExpanded}
 					aria-controls={isExpanded ? fieldsId : undefined}
 					className="ml-auto @5xl:ml-0"

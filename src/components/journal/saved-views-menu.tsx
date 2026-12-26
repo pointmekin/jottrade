@@ -228,7 +228,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 		<>
 			<DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
 				<DropdownMenuTrigger asChild>
-					<Button ref={triggerRef} variant="ghost">
+					<Button ref={triggerRef} variant="outline">
 						<Bookmark strokeWidth={1.5} />
 						Views
 					</Button>

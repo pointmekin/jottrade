@@ -64,7 +64,7 @@ function PanelContent({
 			<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar} />
 			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />
-			<div className="sticky bottom-0 z-1 -mx-6 mt-auto flex items-end gap-2 bg-background/90 px-6 py-3 backdrop-blur-sm">
+			<div className="sticky bottom-0 z-1 -mx-5 mt-auto flex items-end gap-2 bg-card/90 px-5 py-3 backdrop-blur-sm">
 				<div ref={setReviewBar} className="min-w-0 flex-1" />
 				<Button asChild variant="outline">
 					<Link
@@ -139,14 +139,14 @@ export function TradePanel({
 	return (
 		<aside
 			aria-label="Trade"
-			className="sticky top-[var(--panel-top)] h-[calc(100dvh-var(--panel-top))] flex w-96 shrink-0 animate-in flex-col overflow-y-auto border-l border-border px-6 duration-300 ease-smooth fade-in slide-in-from-right-4"
+			className="@container sticky top-[var(--panel-top)] flex h-[calc(100dvh-var(--panel-top)-1rem)] w-[clamp(24rem,38%,38rem)] shrink-0 animate-in flex-col overflow-y-auto rounded-lg border border-border bg-card px-5 duration-300 ease-smooth fade-in slide-in-from-right-4"
 		>
-			<div className="sticky top-0 z-1 flex min-h-11 items-center gap-1 bg-background text-sm">
-				<h2 className="mr-auto min-w-0 truncate">
+			<div className="sticky top-0 z-1 flex min-h-14 items-center gap-1 bg-card text-sm">
+				<h2 className="mr-auto min-w-0 truncate text-lg font-medium">
 					{trade && (
 						<>
 							{trade.symbol}{" "}
-							<span className="text-muted-foreground">
+							<span className="font-normal text-muted-foreground">
 								{TRADE_SIDE_LABEL[trade.side]}
 							</span>
 						</>

@@ -142,29 +142,37 @@ function TradesPage() {
 					})
 				}
 			/>
-			<div className="flex items-start">
-				<main className="page-frame min-w-0 flex-1 pb-0">
+			<div className="flex items-start gap-4 px-4 pt-1 pb-4 md:px-7">
+				<main className="flex min-w-0 flex-1 flex-col gap-2">
 					<CountedAccounts />
 					<BrokerSyncNotice />
-					<FilterBar filters={search} onFiltersChange={setFilters} hasCounts>
-						<ListMenu
-							sort={list.data?.sort ?? tradeSortSchema.parse(search)}
-							onSortChange={(sort) =>
-								navigate({ search: { ...search, ...sort, page: 1 } })
-							}
-							onSelectTrades={selection.start}
-							search={search}
-							total={list.data?.total}
-						/>
-					</FilterBar>
-					<div ref={held}>
-						<TradeList
-							search={search}
-							list={list}
-							selection={selection}
-							openId={panel.openId}
-							onPeek={panel.onPeek}
-						/>
+					<div className="-mx-4 overflow-clip border-y border-border bg-card px-4 md:mx-0 md:rounded-lg md:border-x md:px-7">
+						<div className="-mx-4 border-b border-border px-4 py-3 md:-mx-7 md:px-7">
+							<FilterBar
+								filters={search}
+								onFiltersChange={setFilters}
+								hasCounts
+							>
+								<ListMenu
+									sort={list.data?.sort ?? tradeSortSchema.parse(search)}
+									onSortChange={(sort) =>
+										navigate({ search: { ...search, ...sort, page: 1 } })
+									}
+									onSelectTrades={selection.start}
+									search={search}
+									total={list.data?.total}
+								/>
+							</FilterBar>
+						</div>
+						<div ref={held}>
+							<TradeList
+								search={search}
+								list={list}
+								selection={selection}
+								openId={panel.openId}
+								onPeek={panel.onPeek}
+							/>
+						</div>
 					</div>
 				</main>
 				{panel.openId !== undefined && scopeId !== undefined && (

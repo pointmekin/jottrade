@@ -136,18 +136,23 @@ export function TradeRow({
 	actions: RowActions;
 }) {
 	const isSelected = selection.selectedIds.has(trade.id);
+	const isOpen = actions.openId === trade.id;
 	return (
 		<tr
 			className={cn(
-				"group relative transition-colors hover:bg-hover",
-				actions.openId === trade.id && "bg-hover",
-				isSelected && "bg-accent hover:bg-accent",
+				"group relative transition-colors hover:bg-accent",
+				isSelected && "bg-field hover:bg-field",
+				isOpen && "bg-pressed hover:bg-pressed",
 			)}
 		>
 			<TableCell
 				className={cn(
 					"p-0",
-					selection.isSelecting ? "min-w-10 md:min-w-7" : "min-w-4 md:min-w-7",
+					isOpen &&
+						"before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-foreground",
+					selection.isSelecting
+						? "w-10 min-w-10 md:w-7 md:min-w-7"
+						: "w-4 min-w-4 md:w-7 md:min-w-7",
 				)}
 			>
 				<Checkbox
@@ -184,7 +189,7 @@ export function TradeRow({
 					)}
 				</TableCell>
 			))}
-			<td className="min-w-1 md:min-w-4" />
+			<td className="w-1 min-w-1 md:w-4 md:min-w-4" />
 		</tr>
 	);
 }

@@ -122,7 +122,7 @@ test("the day headings add up to the total of the list", async ({ page }) => {
 				.innerText();
 			totals.set(
 				name,
-				money(await heading.getByRole("cell").nth(3).innerText()),
+				money(await heading.getByRole("cell").nth(5).innerText()),
 			);
 		}
 		if (number === 1)

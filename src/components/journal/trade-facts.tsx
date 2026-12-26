@@ -184,7 +184,10 @@ export function TradeFactList({ trade }: { trade: Trade }) {
 	const currency = useCurrency();
 	const strategy = useStrategyName(trade.setupId);
 	return (
-		<dl aria-label="Trade facts">
+		<dl
+			aria-label="Trade facts"
+			className="@lg:grid @lg:grid-cols-2 @lg:gap-x-10"
+		>
 			<Fact label="Strategy">{strategy}</Fact>
 			<SizeFacts trade={trade} currency={currency} />
 			<PriceFacts trade={trade} />

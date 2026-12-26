@@ -166,7 +166,7 @@ export function FilterFields({
 	return (
 		<div
 			id={id}
-			className="order-last -mx-4 flex w-[calc(100%+2rem)] animate-in items-center overflow-x-auto px-0.5 pb-1 duration-200 ease-smooth [scrollbar-width:none] fade-in slide-in-from-top-1 *:shrink-0 md:-mx-2 md:w-[calc(100%+1rem)] md:flex-wrap md:gap-0.5 md:px-0 @5xl:order-none @5xl:mx-0 @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:pb-0 @5xl:slide-in-from-top-0 @5xl:slide-in-from-left-2"
+			className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1.5 animate-in items-center overflow-x-auto px-4 py-px duration-200 ease-smooth [scrollbar-width:none] fade-in slide-in-from-top-1 *:shrink-0 md:mx-0 md:w-full md:flex-wrap md:px-0 @5xl:order-none @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:slide-in-from-top-0 @5xl:slide-in-from-left-2"
 		>
 			{fields.map(({ key, label, isMulti, options }) => (
 				<FilterMenu

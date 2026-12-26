@@ -98,12 +98,12 @@ export const RESULT_COLUMN = "result";
 export const SYMBOL_COLUMN = "symbol";
 const ACCOUNT_COLUMN = "account";
 
-/** The symbol cell is the link of the row, so the row builds it. */
+/** In the order of a ledger: when and what, then the words, then the money. The extra columns come last, so they never push the result out of view. The symbol cell is the link of the row, so the row builds it. */
 const COLUMNS: TradeColumn[] = [
 	{
 		id: TIME_COLUMN,
 		header: "Time",
-		className: "text-muted-foreground tabular-nums",
+		className: "text-muted-foreground tabular-nums @2xl:w-16",
 		cell: (trade, { sort, clock }) => (
 			<TimeCell trade={trade} sort={sort} clock={clock} />
 		),
@@ -111,7 +111,7 @@ const COLUMNS: TradeColumn[] = [
 	{
 		id: SYMBOL_COLUMN,
 		header: "Symbol",
-		className: "w-full max-w-0 @2xl:w-auto @2xl:max-w-none",
+		className: "w-full max-w-0 @2xl:w-auto @2xl:max-w-44 @5xl:max-w-64",
 		sort: TradeSortField.Symbol,
 		sortLabel: "symbol",
 		cell: () => null,
@@ -125,8 +125,20 @@ const COLUMNS: TradeColumn[] = [
 	{
 		id: "strategy",
 		header: "Strategy",
-		className: `${WIDE_ONLY} max-w-44 truncate text-muted-foreground`,
+		className: `${WIDE_ONLY} max-w-32 truncate @5xl:max-w-44 text-muted-foreground`,
 		cell: (trade) => trade.strategyName,
+	},
+	{
+		id: "note",
+		header: "Your note",
+		className: `${WIDE_ONLY} w-1/2 min-w-40 max-w-0`,
+		cell: (trade) => <NoteLine trade={trade} />,
+	},
+	{
+		id: "review",
+		header: "Reviewed",
+		className: "w-9 text-center",
+		cell: (trade) => <ReviewCell trade={trade} />,
 	},
 	{
 		id: "r",
@@ -143,12 +155,6 @@ const COLUMNS: TradeColumn[] = [
 		cell: (trade, { currency }) => (
 			<ResultCell trade={trade} currency={currency} />
 		),
-	},
-	{
-		id: "review",
-		header: "Reviewed",
-		className: "w-9 text-center",
-		cell: (trade) => <ReviewCell trade={trade} />,
 	},
 	{
 		id: "size",
@@ -212,12 +218,6 @@ const COLUMNS: TradeColumn[] = [
 		className: WIDE_ONLY,
 		isExtra: true,
 		cell: (trade) => <TagList tags={trade.tags} />,
-	},
-	{
-		id: "note",
-		header: "Your note",
-		className: `${WIDE_ONLY} w-full min-w-40 max-w-0`,
-		cell: (trade) => <NoteLine trade={trade} />,
 	},
 ];
 

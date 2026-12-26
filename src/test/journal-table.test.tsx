@@ -122,9 +122,10 @@ describe("the columns", () => {
 			"Time",
 			"Symbol",
 			"Strategy",
+			"Your note",
+			"Reviewed",
 			"R",
 			"Result",
-			"Reviewed",
 			"Size",
 			"Entry",
 			"Exit",
@@ -132,7 +133,6 @@ describe("the columns", () => {
 			"Fees",
 			"Price return",
 			"Tags",
-			"Your note",
 		]);
 	});
 
