@@ -1,3 +1,4 @@
+import { TraderNote } from "@/components/trader-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Strategy } from "@/lib/playbook";
@@ -63,15 +64,14 @@ export function StrategyView({
 						{strategy.archivedAt && <Badge variant="secondary">Archived</Badge>}
 					</h2>
 					{strategy.description && (
-						<p className="mt-1 whitespace-pre-wrap text-pen">
+						<TraderNote label="Description" className="mt-3">
 							{strategy.description}
-						</p>
+						</TraderNote>
 					)}
 					{strategy.riskGuidance && (
-						<p className="mt-1 whitespace-pre-wrap text-sm">
-							<span className="text-muted-foreground">Risk: </span>
-							<span className="text-pen">{strategy.riskGuidance}</span>
-						</p>
+						<TraderNote label="Risk guidance" className="mt-2">
+							{strategy.riskGuidance}
+						</TraderNote>
 					)}
 				</div>
 				<Button variant="outline" onClick={onEdit}>

@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import { Panel } from "@/components/panel";
+import { TraderNote } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { ReviewKind, type ReviewPromise } from "@/lib/review";
@@ -67,9 +68,7 @@ export function ReviewPromiseAnswer({
 				)
 			}
 		>
-			<p className="text-base break-words whitespace-pre-wrap text-pen">
-				{promise.text}
-			</p>
+			<TraderNote>{promise.text}</TraderNote>
 			{kept === null && !isComplete && (
 				<div className="mt-3 flex items-center gap-2">
 					<Button variant="outline" onClick={() => choose(true)}>

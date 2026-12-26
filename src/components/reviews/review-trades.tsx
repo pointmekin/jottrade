@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { TradeChart } from "@/components/journal/trade-chart";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradeReviewAnnotation } from "@/components/journal/trade-review-annotation";
+import { TraderNote } from "@/components/trader-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Review } from "@/hooks/use-review-editor";
@@ -181,8 +182,8 @@ function FrozenTrade({
 				<div>
 					<dt className="text-sm font-medium">Your note</dt>
 					{note ? (
-						<dd className="text-base break-words whitespace-pre-wrap text-pen">
-							{note}
+						<dd className="mt-1.5">
+							<TraderNote>{note}</TraderNote>
 						</dd>
 					) : (
 						<dd className="text-sm text-muted-foreground">No note</dd>

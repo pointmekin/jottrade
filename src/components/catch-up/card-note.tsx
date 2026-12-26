@@ -1,6 +1,7 @@
 import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ReviewSaveStatus } from "@/components/reviews/review-save-status";
+import { NOTE_SURFACE } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { useTradeNote } from "@/hooks/use-trade-note";
@@ -44,13 +45,17 @@ export function CardNote({
 				aria-labelledby={`${titleId} ${textId}`}
 				disabled={isDisabled}
 				onClick={onOpen}
-				className="mt-2 flex min-h-11 w-full items-start rounded-md bg-field px-3 py-[11px] text-left text-base hover:bg-pressed"
+				className={cn(
+					NOTE_SURFACE,
+					"mt-2 flex min-h-11 w-full items-start px-3 py-[11px] text-left text-base",
+					words ? "hover:bg-pen-wash/75" : "bg-field hover:bg-pressed",
+				)}
 			>
 				<span
 					id={textId}
 					className={cn(
 						"line-clamp-3 min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap",
-						words ? "text-pen" : "text-faint",
+						!words && "text-faint",
 					)}
 				>
 					{words || PLACEHOLDER}

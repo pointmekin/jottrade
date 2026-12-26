@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import type { Ref } from "react";
+import { TraderNote } from "@/components/trader-note";
 import { useCurrency } from "@/hooks/use-currency";
 import { useClockOf } from "@/hooks/use-day-clock";
 import { useTradeAccount } from "@/hooks/use-trade-account";
@@ -138,12 +139,9 @@ export function DayNotes({
 				<Link
 					key={trade.id}
 					{...linkToTrade(trade, date, search)}
-					className="group mt-2 block rounded-sm text-sm"
+					className="group mt-3 block rounded-sm text-sm"
 				>
-					<span className="line-clamp-6 whitespace-pre-line text-pen underline-offset-4 group-hover:underline">
-						{traderNote(trade.notes)}
-					</span>
-					<span className="text-xs text-faint">
+					<span className="text-xs text-muted-foreground">
 						{[
 							trade.symbol,
 							timeText(trade.at, clockOf(trade)),
@@ -152,6 +150,11 @@ export function DayNotes({
 							.filter(Boolean)
 							.join(", ")}
 					</span>
+					<TraderNote className="mt-1">
+						<span className="line-clamp-6 underline-offset-4 group-hover:underline">
+							{traderNote(trade.notes)}
+						</span>
+					</TraderNote>
 				</Link>
 			))}
 		</section>

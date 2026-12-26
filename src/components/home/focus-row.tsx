@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { TraderNote } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import { useAnswerFocus, useReviewFocus } from "@/hooks/use-home";
 import type { ReviewFocus } from "@/server/homeActions";
@@ -27,10 +28,10 @@ function Focus({ focus }: { focus: ReviewFocus }) {
 	return (
 		<>
 			<p className="text-sm text-muted-foreground">Your focus</p>
-			<p className="mt-0.5 line-clamp-4 text-lg break-words whitespace-pre-wrap text-pen">
-				{focus.text}
-			</p>
-			<div className="mt-0.5 flex min-h-7 flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
+			<TraderNote className="mt-1.5 w-fit max-w-full text-lg">
+				<span className="line-clamp-4">{focus.text}</span>
+			</TraderNote>
+			<div className="mt-1.5 flex min-h-7 flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
 				{kept === null && canAnswer && (
 					<>
 						<Button

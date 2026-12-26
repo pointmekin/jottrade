@@ -2,7 +2,7 @@ import { type FocusEventHandler, useId } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-/** One question and the answer of the trader. An answer that cannot change has no box. */
+/** One question and the answer of the trader. An empty answer that cannot change has no box. */
 export function ReviewPrompt({
 	fieldId,
 	label,
@@ -43,8 +43,7 @@ export function ReviewPrompt({
 				maxLength={10000}
 				className={cn(
 					"mt-1.5 min-h-16",
-					readOnly &&
-						"mt-0 min-h-0 resize-none border-transparent bg-transparent px-0 hover:border-transparent",
+					readOnly && "min-h-0 resize-none placeholder-shown:bg-transparent",
 					className,
 				)}
 				onChange={(event) => onChange(event.target.value)}

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { TraderNote } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import { type CatchUpScope, useCatchUpEnd } from "@/hooks/use-catch-up";
 import { useCurrency } from "@/hooks/use-currency";
@@ -53,12 +54,15 @@ function WhatYouSaid({
 	const withWords = cards.filter(({ id }) => saidSomething(round.said[id]));
 	if (withWords.length === 0) return null;
 	return (
-		<ul aria-label="What you said" className="mt-5 text-sm">
+		<ul aria-label="What you said" className="mt-5 space-y-3 text-sm">
 			{withWords.map((trade) => {
 				const { note, mistake } = round.said[trade.id];
 				const result = Number(trade.netPnl ?? 0);
 				return (
-					<li key={trade.id} className="py-3">
+					<li
+						key={trade.id}
+						className="rounded-lg border border-edge bg-card p-4"
+					>
 						<p className="flex justify-between gap-3">
 							<span className="min-w-0">
 								{trade.symbol}{" "}
@@ -74,9 +78,9 @@ function WhatYouSaid({
 							</span>
 						</p>
 						{note && (
-							<p className="mt-0.5 text-base [overflow-wrap:anywhere] whitespace-pre-wrap text-pen">
+							<TraderNote label="Your note" className="mt-3">
 								{note}
-							</p>
+							</TraderNote>
 						)}
 					</li>
 				);

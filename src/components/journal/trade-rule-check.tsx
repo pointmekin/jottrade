@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { TraderNote } from "@/components/trader-note";
 import { useCurrency } from "@/hooks/use-currency";
 import { QueryKey } from "@/lib/query-keys";
 import {
@@ -146,8 +147,8 @@ export function TradeRuleCheck({
 			{check?.note && (
 				<dl className="text-sm">
 					<dt className="text-muted-foreground">Why did you take it?</dt>
-					<dd className="whitespace-pre-wrap break-words text-base text-pen">
-						{check.note}
+					<dd className="mt-1.5">
+						<TraderNote>{check.note}</TraderNote>
 					</dd>
 				</dl>
 			)}
