@@ -14,8 +14,13 @@ const REJECTION_MESSAGES: Record<string, string> = {
 	[ErrorCode.TooManyFiles]: "Upload one file at a time.",
 };
 
-function zoneText(pending: boolean, waitingFile: File | null) {
+function zoneText(
+	pending: boolean,
+	hasAccount: boolean,
+	waitingFile: File | null,
+) {
 	if (pending) return "Reading source…";
+	if (!hasAccount) return "Choose an account before you upload a file.";
 	if (waitingFile)
 		return `${waitingFile.name} is selected. To continue, check the confirmation above.`;
 	return "Drop one CSV or click to choose";
@@ -90,7 +95,7 @@ export function ImportSourceUpload({
 			>
 				<input {...dropzone.getInputProps()} aria-label="CSV file" />
 				<output className="block break-words">
-					{zoneText(pending, waitingFile)}
+					{zoneText(pending, Boolean(activeAccount), waitingFile)}
 				</output>
 				<p className="mt-1 text-xs text-muted-foreground">
 					Up to 5 MB and 5000 records. Broker exports may be capped at 1000

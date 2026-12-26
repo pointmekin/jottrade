@@ -89,6 +89,21 @@ describe("import upload messages", () => {
 			}),
 		});
 	});
+	it("asks for the confirmation again when the currency changes", async () => {
+		vi.mocked(stageImport).mockRejectedValueOnce(Error("Stop here."));
+		const file = new File(["ticket\n"], "trades.csv", { type: "text/csv" });
+		selectFile(Object.assign(file, { text: async () => "ticket\n" }));
+		await screen.findByText(/^trades\.csv is selected/);
+		fireEvent.change(screen.getByLabelText("Source money currency"), {
+			target: { value: "eur" },
+		});
+		expect(stageImport).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("checkbox"));
+		await screen.findByRole("alert");
+		expect(stageImport).toHaveBeenCalledExactlyOnceWith({
+			data: expect.objectContaining({ sourceCurrency: "EUR" }),
+		});
+	});
 	it("says that nothing was imported when the stage fails", async () => {
 		vi.mocked(stageImport).mockRejectedValueOnce(
 			Error("This CSV has no records."),
