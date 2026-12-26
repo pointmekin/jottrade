@@ -77,11 +77,7 @@ function ReviewText({
 		<Panel
 			heading="h3"
 			title={`Look back on the ${isWeek ? "week" : "day"}`}
-			description={
-				isComplete
-					? undefined
-					: "Answer what helps you. Your text saves while you type."
-			}
+			description={isComplete ? undefined : "Your text saves while you type."}
 			className="space-y-5"
 		>
 			{isComplete && !written && (

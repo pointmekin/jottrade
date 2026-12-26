@@ -61,7 +61,7 @@ function ImportDecisionRow({
 		row.action === ImportAction.Error ||
 		row.action === ImportAction.Insert;
 	return (
-		<li className="border border-border p-3">
+		<li className="rounded-lg bg-field p-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div>
 					<p className="text-sm font-medium">
@@ -182,7 +182,7 @@ export function ImportPreview({
 				{batch.fileName} · pinned account #{batch.portfolioId} ·{" "}
 				{batch.sourceCurrency}
 			</p>
-			<div className="rounded border p-3 text-sm">
+			<div className="rounded-lg bg-field p-3 text-sm">
 				<p>
 					{summary.rows} source records ·{" "}
 					{Object.entries(summary.counts)

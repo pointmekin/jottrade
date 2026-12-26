@@ -90,7 +90,7 @@ function ImportBatchUndo({
 	});
 	const error = preview.error ?? undo.error;
 	return (
-		<div className="space-y-2 rounded border p-3">
+		<div className="space-y-2 rounded-lg bg-field p-3">
 			<p className="text-sm">
 				Undo checks the latest state again when confirmed. Edited records and
 				all persisted review references are protected.

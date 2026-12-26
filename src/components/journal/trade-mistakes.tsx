@@ -1,87 +1,93 @@
-import { Check } from "lucide-react";
-import { useId } from "react";
-import { useTradeMistake } from "@/hooks/use-trade-mistake";
+import { useId, useState } from "react";
+import { useTradeMistakes } from "@/hooks/use-trade-mistakes";
 import {
+	isSameMistake,
 	MISTAKES,
 	mistakeLabel,
 	mistakeMeaning,
 	type Trade,
 } from "@/lib/trade";
 import { cn } from "@/lib/utils";
-import { MistakeMeanings } from "./mistake-meanings";
 
-/** One mistake per trade. Pressing the chosen one removes it. */
-export function TradeMistakes({
-	trade,
-	hasHint = true,
-}: {
-	trade: Trade;
-	/** False where the page explains the mistakes once for all its trades. */
-	hasHint?: boolean;
-}) {
-	const hintId = useId();
-	const { stored, chosen, choose, error, isOffline } = useTradeMistake(trade);
+/** Every mistake of a trade. A press adds one or takes it away. */
+export function TradeMistakes({ trade }: { trade: Trade }) {
+	const id = useId();
+	const { stored, isChosen, toggle, error, isOffline } =
+		useTradeMistakes(trade);
+	const [explained, setExplained] = useState<string>();
 	// An import can hold a word that is not on the list, or the new name of one that is.
-	const words = MISTAKES.includes(stored)
-		? MISTAKES
-		: [
-				...(stored ? [stored] : []),
-				...MISTAKES.filter(
-					(word) => mistakeLabel(word) !== mistakeLabel(stored),
-				),
-			];
+	const words = [
+		...stored.filter((word) => !MISTAKES.includes(word)),
+		...MISTAKES.filter(
+			(word) =>
+				stored.includes(word) ||
+				!stored.some((one) => isSameMistake(one, word)),
+		),
+	];
+	const shown = explained ?? words.find(isChosen);
+	const meaning = shown && mistakeMeaning(shown);
 	return (
 		<div>
-			<fieldset aria-describedby={hasHint ? hintId : undefined}>
+			<fieldset>
 				<legend className="text-sm font-medium">Did you make a mistake?</legend>
-				{hasHint && (
-					<p
-						id={hintId}
-						className="mt-0.5 text-sm text-pretty text-muted-foreground"
-					>
-						Choose the main one, or none. Insights shows what each costs you.
-					</p>
-				)}
 				<div className="mt-2 flex flex-wrap gap-1.5">
 					{words.map((word) => (
 						<button
 							key={word}
 							type="button"
-							aria-pressed={chosen === word}
-							title={mistakeMeaning(word)}
-							onClick={() => choose(chosen === word ? "" : word)}
+							aria-pressed={isChosen(word)}
+							aria-describedby={
+								mistakeMeaning(word) ? `${id}-${word}` : undefined
+							}
+							onClick={() => {
+								setExplained(word);
+								toggle(word);
+							}}
+							onPointerEnter={() => setExplained(word)}
+							onPointerLeave={() => setExplained(undefined)}
+							onFocus={() => setExplained(word)}
+							onBlur={() => setExplained(undefined)}
 							className={cn(
-								"inline-flex h-7 items-center gap-1 rounded-md border border-input bg-field px-2.5 text-sm transition-colors hover:bg-pressed pointer-coarse:h-10 pointer-coarse:px-3",
-								chosen === word &&
-									"border-warning bg-warning-wash text-foreground hover:bg-warning-wash",
+								"inline-flex h-7 items-center rounded-md bg-field px-2.5 text-sm transition-[background-color,color,box-shadow,scale] duration-150 ease-smooth hover:bg-pressed active:scale-[0.97] pointer-coarse:h-10 pointer-coarse:px-3",
+								isChosen(word) &&
+									"bg-warning-wash text-warning inset-ring inset-ring-warning/60 hover:bg-warning-wash",
 							)}
 						>
-							{chosen === word && (
-								<Check aria-hidden className="size-3.5 text-warning" />
-							)}
 							{mistakeLabel(word)}
 						</button>
 					))}
 				</div>
-				{mistakeMeaning(chosen) && (
-					<p className="mt-2 text-sm text-muted-foreground">
-						{`${mistakeLabel(chosen)}: ${mistakeMeaning(chosen)}`}
-					</p>
-				)}
-			</fieldset>
-			{hasHint && (
-				<div className="mt-2">
-					<MistakeMeanings />
+				<div hidden>
+					{words.map((word) => (
+						<span key={word} id={`${id}-${word}`}>
+							{mistakeMeaning(word)}
+						</span>
+					))}
 				</div>
-			)}
+				{/* The room for a meaning is always there, so nothing below it moves. */}
+				<p
+					aria-hidden
+					className="mt-2 -mb-3 min-h-9 text-sm text-pretty text-muted-foreground"
+				>
+					{meaning && (
+						<span
+							key={shown}
+							className="block animate-in fade-in slide-in-from-bottom-1 duration-150"
+						>
+							<span className="text-foreground">{mistakeLabel(shown)}.</span>{" "}
+							{meaning}
+						</span>
+					)}
+				</p>
+			</fieldset>
 			{isOffline && (
 				<output className="mt-1 block text-sm text-warning">
-					You are offline. The mistake is not saved yet.
+					You are offline. The mistakes are not saved yet.
 				</output>
 			)}
 			{error && (
 				<p role="alert" className="mt-1 text-sm text-warning">
-					The mistake was not saved. {error.message}
+					The mistakes were not saved. {error.message}
 				</p>
 			)}
 		</div>

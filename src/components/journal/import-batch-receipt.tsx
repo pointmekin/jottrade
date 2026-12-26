@@ -70,7 +70,7 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 			</a>
 			<ul className="space-y-2">
 				{rows.map((row) => (
-					<li key={row.rowNumber} className="rounded border p-2 text-xs">
+					<li key={row.rowNumber} className="rounded-lg bg-field p-2 text-xs">
 						Record {row.rowNumber}: {row.action}{" "}
 						{row.recordId && `#${row.recordId}`} · {row.reason}
 						{row.undoState !== "none" && (

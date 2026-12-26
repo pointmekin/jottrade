@@ -11,7 +11,7 @@ import { AppPageHeader } from "@/components/app-page-header";
 import { BrokerSyncNotice } from "@/components/broker/broker-sync-notice";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { FilterChips } from "@/components/journal/filter-chips";
-import { ImportExportMenu } from "@/components/journal/import-export-menu";
+import { ImportButton } from "@/components/journal/import-button";
 import { ListMenu } from "@/components/journal/list-menu";
 import { TradeList } from "@/components/journal/trade-list";
 import { TradePanel } from "@/components/journal/trade-panel";
@@ -119,6 +119,7 @@ function TradesPage() {
 				title="Trades"
 				isLogTradeOpen={search.intent === JournalIntent.Log}
 				onLogTradeClose={forgetLogTrade}
+				actions={<ImportButton />}
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
 			/>
 			<PeriodStrip
@@ -146,8 +147,9 @@ function TradesPage() {
 								navigate({ search: { ...search, ...sort, page: 1 } })
 							}
 							onSelectTrades={selection.start}
+							search={search}
+							total={list.data?.total}
 						/>
-						<ImportExportMenu search={search} total={list.data?.total} />
 					</FilterBar>
 					<div ref={held}>
 						<TradeList

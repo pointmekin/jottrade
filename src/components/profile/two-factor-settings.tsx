@@ -100,7 +100,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
 	};
 
 	return (
-		<div className="grid gap-2 border border-border bg-background p-3">
+		<div className="grid gap-2 rounded-lg bg-card p-3">
 			<p className="text-xs text-muted-foreground">
 				Save these recovery codes now. You cannot see them again. Each code
 				works one time.

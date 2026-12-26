@@ -29,6 +29,12 @@ describe("habitsOf", () => {
 		).toEqual(["mistake:FOMO", "no-strategy", "broke-rule"]);
 	});
 
+	it("gives a habit for each mistake of a trade", () => {
+		expect(
+			habitsOf({ id: 1, mistake: "FOMO,Oversize Position", setupId: 3 }, none),
+		).toEqual(["mistake:FOMO", "mistake:Oversize Position"]);
+	});
+
 	it("gives no habit to a clean trade, and reads the old 'None' as no mistake", () => {
 		expect(habitsOf({ id: 1, mistake: "__none__", setupId: 3 }, none)).toEqual(
 			[],

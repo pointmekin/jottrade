@@ -84,7 +84,7 @@ export function StrategyAdherence({
 						<li
 							key={adherence}
 							aria-label={label}
-							className="rounded-lg border bg-card space-y-2 p-3"
+							className="rounded-lg bg-card space-y-2 p-3"
 						>
 							<div className="flex items-baseline justify-between gap-2">
 								<span className="text-sm font-medium">{label}</span>

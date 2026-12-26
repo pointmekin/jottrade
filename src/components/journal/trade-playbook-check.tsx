@@ -259,7 +259,7 @@ function CheckForm({
 								<label
 									key={result}
 									className={cn(
-										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center gap-1 rounded-md border border-input px-3 text-sm sm:min-h-[30px]",
+										"flex min-h-10 min-w-20 cursor-pointer items-center justify-center gap-1 rounded-md bg-field px-3 text-sm sm:min-h-[30px]",
 										"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 										answers[criterion.id] === result && CHOSEN_CLASS[result],
 									)}

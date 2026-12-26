@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ListFilter, Search } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,14 +74,14 @@ function useDebouncedSymbol(
 	return [symbolInput, setSymbolInput] as const;
 }
 
-/** Search, Filter, Views and the buttons of the page. "Filter" opens the filters in a second row. */
+/** Search, Filter, Views and the buttons of the page. "Filter" hides the filters, which take a second row where the first has no room. */
 export function FilterBar({
 	filters,
 	onFiltersChange,
 	hasCounts = false,
 	children,
 }: FilterBarProps) {
-	const [isExpanded, setIsExpanded] = useState(false);
+	const [isExpanded, setIsExpanded] = useState(true);
 	const fieldsId = useId();
 	const update = useCallback(
 		(patch: Partial<JournalFilters>) =>
@@ -118,9 +118,9 @@ export function FilterBar({
 	};
 
 	return (
-		<section aria-label="Filters">
-			<div className="flex min-h-11 items-center gap-1">
-				<div className="relative mr-auto flex min-w-0 flex-1 items-center sm:max-w-52">
+		<section aria-label="Filters" className="@container">
+			<div className="flex min-h-11 flex-wrap items-center gap-x-1">
+				<div className="relative flex min-w-0 flex-1 items-center sm:max-w-40">
 					<Search
 						aria-hidden
 						className="pointer-events-none absolute left-0 size-4 text-faint"
@@ -138,26 +138,29 @@ export function FilterBar({
 					variant="ghost"
 					aria-expanded={isExpanded}
 					aria-controls={isExpanded ? fieldsId : undefined}
-					className="aria-expanded:bg-secondary aria-expanded:text-foreground"
+					className="ml-auto @5xl:ml-0"
 					onClick={() => setIsExpanded(!isExpanded)}
 				>
+					<ListFilter strokeWidth={1.5} />
 					Filter
 					{activeCount > 0 && (
 						<span className="text-foreground">{activeCount}</span>
 					)}
 				</Button>
-				<SavedViewsMenu filters={filters} update={update} />
-				{children}
+				{isExpanded && (
+					<FilterFields
+						id={fieldsId}
+						filters={filters}
+						hasCounts={hasCounts}
+						update={update}
+						onClear={activeCount > 0 ? clearAll : undefined}
+					/>
+				)}
+				<div className="flex items-center gap-1 @5xl:ml-auto">
+					<SavedViewsMenu filters={filters} update={update} />
+					{children}
+				</div>
 			</div>
-			{isExpanded && (
-				<FilterFields
-					id={fieldsId}
-					filters={filters}
-					hasCounts={hasCounts}
-					update={update}
-					onClear={activeCount > 0 ? clearAll : undefined}
-				/>
-			)}
 		</section>
 	);
 }

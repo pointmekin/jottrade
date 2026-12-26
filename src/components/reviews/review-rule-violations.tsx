@@ -102,10 +102,7 @@ export function ReviewRuleViolations({
 		);
 	if (!query.data) return null;
 	return (
-		<section
-			aria-label="Broken rules"
-			className="space-y-3 border-t border-edge pt-4"
-		>
+		<section aria-label="Broken rules" className="space-y-3 pt-2">
 			{kind === ReviewKind.Weekly ? (
 				<WeekViolations compliance={query.data} bounds={bounds} />
 			) : (

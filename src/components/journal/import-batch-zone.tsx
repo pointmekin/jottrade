@@ -118,7 +118,7 @@ function ScopedImportBatchZone({
 			{error && (
 				<p
 					role="alert"
-					className="rounded border border-warning p-3 text-sm text-warning"
+					className="rounded-lg bg-warning-wash p-3 text-sm text-warning"
 				>
 					{error.message}{" "}
 					{batch
@@ -137,7 +137,7 @@ function ScopedImportBatchZone({
 				/>
 			)}{" "}
 			{batch && batch.state !== "staged" && (
-				<div className="rounded border p-3 text-sm">
+				<div className="rounded-lg bg-field p-3 text-sm">
 					Applied {batch.summary.rows} source records.{" "}
 					<Link
 						to="/settings/data"

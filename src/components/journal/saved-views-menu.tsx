@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -229,6 +229,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 			<DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
 				<DropdownMenuTrigger asChild>
 					<Button ref={triggerRef} variant="ghost">
+						<Bookmark strokeWidth={1.5} />
 						Views
 					</Button>
 				</DropdownMenuTrigger>

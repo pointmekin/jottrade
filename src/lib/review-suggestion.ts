@@ -2,7 +2,7 @@ import { formatMoney } from "./currency";
 import type { RuleViolation } from "./risk-rule-compliance";
 import { RiskRuleKind } from "./risk-rule-evaluation";
 import { plural, RULE_LABEL } from "./risk-rule-format";
-import { mistakeLabel } from "./trade";
+import { mistakeLabel, mistakesOf } from "./trade";
 
 /** By the stored word in small letters. Imports and older versions use other words for the same mistake. */
 const MISTAKE_PROMISE: Record<string, string> = {
@@ -41,8 +41,14 @@ type MistakeTrade = { mistake?: string | null; result: number | null };
 
 function topMistake(trades: MistakeTrade[]) {
 	const found = new Map<string, { count: number; netPnl: number }>();
-	for (const { mistake, result } of trades) {
-		if (!mistake || !(mistake.toLowerCase() in MISTAKE_PROMISE)) continue;
+	const named = trades.flatMap((trade) =>
+		mistakesOf(trade.mistake).map((mistake) => ({
+			mistake,
+			result: trade.result,
+		})),
+	);
+	for (const { mistake, result } of named) {
+		if (!(mistake.toLowerCase() in MISTAKE_PROMISE)) continue;
 		const known = found.get(mistake) ?? { count: 0, netPnl: 0 };
 		found.set(mistake, {
 			count: known.count + 1,

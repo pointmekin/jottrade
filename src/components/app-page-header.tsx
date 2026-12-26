@@ -15,6 +15,8 @@ interface AppPageHeaderProps {
 	};
 	/** The filters that decide what the page is about. */
 	filters?: ReactNode;
+	/** Before Log trade. */
+	actions?: ReactNode;
 	isLogTradeOpen?: boolean;
 	onLogTradeClose?: () => void;
 }
@@ -24,6 +26,7 @@ export function AppPageHeader({
 	title,
 	back,
 	filters,
+	actions,
 	isLogTradeOpen,
 	onLogTradeClose,
 }: AppPageHeaderProps) {
@@ -51,7 +54,7 @@ export function AppPageHeader({
 					{filters}
 				</div>
 			)}
-			<div className="ml-auto flex h-14 shrink-0 items-center gap-1">
+			<div className="ml-auto flex h-14 shrink-0 items-center gap-2">
 				<Button
 					variant="ghost"
 					size="icon"
@@ -61,6 +64,7 @@ export function AppPageHeader({
 				>
 					<Search />
 				</Button>
+				{actions}
 				<LogTradeButton
 					defaultOpen={isLogTradeOpen}
 					onClose={onLogTradeClose}

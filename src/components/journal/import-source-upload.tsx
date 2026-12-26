@@ -74,7 +74,7 @@ export function ImportSourceUpload({
 			</label>
 			<div
 				{...dropzone.getRootProps()}
-				className="cursor-pointer rounded border border-dashed p-8 text-center"
+				className="cursor-pointer rounded-lg border border-dashed border-edge p-8 transition-colors duration-150 hover:bg-field text-center"
 			>
 				<input
 					{...dropzone.getInputProps()}

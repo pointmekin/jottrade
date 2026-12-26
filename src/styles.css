@@ -49,8 +49,10 @@
 --color-warning-wash: var(--warning-wash);
 --radius-sm: calc(var(--radius) - 2px);
 --radius-md: var(--radius);
---radius-lg: var(--radius);
+--radius-lg: calc(var(--radius) + 4px);
 --radius-xl: calc(var(--radius) * 2);
+/* The timing of transitions.dev: a fast start and a soft stop. */
+--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 --text-xs: 0.75rem;
 --text-xs--line-height: 1rem;
 --text-sm: 0.8125rem;
@@ -95,10 +97,10 @@
   --sidebar-ring: #4054c4;
   --side: #fafafa;
   --hover: #f8f8f8;
-  --pressed: #e7e7e7;
+  --pressed: #e6e6e6;
   --edge: #d4d4d4;
-  /* Around a button or a choice, so it stands out from the edge of its section. */
-  --field: #ffffff;
+  /* The fill of a field, a button and a choice. It shows on the page and on a panel without a border. */
+  --field: #f2f2f2;
   --danger: #b8321f;
   --candle-up: #1f8f63;
   --candle-down: #cc4a35;
@@ -109,7 +111,7 @@
   --destructive-wash: #f8ebe7;
   --warning-wash: #f8f1e0;
   --font-sans: 'Instrument Sans Variable', 'IBM Plex Sans Thai', system-ui, sans-serif;
-  --radius: 0.375rem;
+  --radius: 0.5rem;
 }
 
 .dark {
@@ -142,9 +144,9 @@
   --sidebar-ring: #9aa8ec;
   --side: #101010;
   --hover: #191919;
-  --pressed: #2a2a2a;
+  --pressed: #303030;
   --edge: #363636;
-  --field: #222222;
+  --field: #252525;
   --danger: #c23a28;
   --candle-up: #4fb88c;
   --candle-down: #e2634c;

@@ -143,8 +143,7 @@ export function TagSettings() {
 		<SettingsSection title="Tags and mistakes">
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Rename a tag to update it on every trade. Names ignore letter case, so
-				“FOMO” and “fomo” are one tag. Mistakes are a fixed list, and you choose
-				one on the page of a trade.
+				“FOMO” and “fomo” are one tag. Mistakes are a fixed list.
 			</p>
 			<form onSubmit={submit} className="flex gap-2">
 				<Input

@@ -26,9 +26,6 @@ export function TradeTags({ trade }: { trade: Trade }) {
 	return (
 		<section aria-label="Tags">
 			<h3 className="text-sm font-medium">Tags</h3>
-			<p className="mt-0.5 text-sm text-pretty text-muted-foreground">
-				Your own labels, to find and group trades later.
-			</p>
 			<div className="mt-2 flex flex-wrap items-center gap-1.5">
 				{tags.length > 0 && (
 					<ul className="flex flex-wrap gap-1.5" aria-label="Trade tags">

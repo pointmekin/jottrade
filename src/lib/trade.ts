@@ -75,14 +75,26 @@ const MEANING_OF_MISTAKE: Record<string, string> = {
 	"Moved stop": "You moved the stop to avoid the loss.",
 } satisfies Record<(typeof MISTAKE_NAMES)[number][1], string>;
 
-/** The values of `trades.mistake`. A stored value never changes; `mistakeLabel` gives its name. */
+/** The words in `trades.mistake`. A stored value never changes; `mistakeLabel` gives its name. */
 export const MISTAKES: string[] = MISTAKE_NAMES.map(([value]) => value);
 
 /** The old form stored this value for "None". */
 const NO_MISTAKE = "__none__";
 
-export const mistakeOf = (value: string | null | undefined) =>
-	value && value !== NO_MISTAKE ? value : "";
+const MISTAKE_SEPARATOR = ",";
+
+/** The mistakes in `trades.mistake`. The filter in an address separates them in the same way. */
+export const mistakesOf = (value: string | null | undefined): string[] => [
+	...new Set(
+		(value ?? "")
+			.split(MISTAKE_SEPARATOR)
+			.map((word) => word.trim())
+			.filter((word) => word && word !== NO_MISTAKE),
+	),
+];
+
+export const joinMistakes = (mistakes: string[]) =>
+	mistakes.join(MISTAKE_SEPARATOR);
 
 /** An import can hold the value or the name in other letters. */
 const NAME_OF_MISTAKE = new Map(
@@ -96,6 +108,14 @@ const NAME_OF_MISTAKE = new Map(
 export const mistakeLabel = (value: string) =>
 	NAME_OF_MISTAKE.get(value.toLowerCase()) ??
 	value.charAt(0).toUpperCase() + value.slice(1);
+
+/** The names of all the mistakes of a trade, or an empty text. */
+export const mistakesText = (value: string | null | undefined) =>
+	mistakesOf(value).map(mistakeLabel).join(", ");
+
+/** The same mistake, also when an import wrote it in other words. */
+export const isSameMistake = (a: string, b: string) =>
+	mistakeLabel(a) === mistakeLabel(b);
 
 /** Undefined for a word that is not on the list. */
 export const mistakeMeaning = (value: string): string | undefined =>
@@ -137,11 +157,14 @@ export type Trade = {
 	returnPercent: string | null;
 	fees?: string | null;
 	confidence?: TradeConfidence | null;
+	/** Read it with `mistakesOf`: a trade can have several. */
 	mistake?: string | null;
 	setupId?: number | null;
 	notes?: string | null;
 	annotationRevision?: number;
 	reviewedAt?: Date | null;
+	/** Only in the list. False when the execution changed after the review. */
+	isReviewed?: boolean;
 	reviewedExecutionFingerprint?: string | null;
 	screenshots?: string[] | null;
 	tags?: TradeTag[];

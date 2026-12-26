@@ -84,11 +84,8 @@ function choose(menu: string, option: string) {
 }
 
 describe("FilterBar", () => {
-	it("opens the filters in a second row, with the value of each active one", () => {
+	it("shows the filters with the value of each active one, and can hide them", () => {
 		renderFilterBar({ side: "LONG" });
-		expect(filterButton().getAttribute("aria-expanded")).toBe("false");
-		expect(screen.queryByRole("button", { name: "Strategy" })).toBeNull();
-		fireEvent.click(filterButton());
 		expect(filterButton().getAttribute("aria-expanded")).toBe("true");
 		for (const name of [
 			"Strategy",
@@ -99,6 +96,16 @@ describe("FilterBar", () => {
 			"Tags",
 		])
 			expect(screen.getByRole("button", { name })).toBeTruthy();
+		fireEvent.click(filterButton());
+		expect(filterButton().getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByRole("button", { name: "Strategy" })).toBeNull();
+	});
+
+	it("says each value once, and clears it where it stands", () => {
+		const { onFiltersChange } = renderFilterBar({ side: "LONG", weekday: 0 });
+		expect(screen.getByRole("banner").textContent).toBe("Day: Sunday");
+		fireEvent.click(screen.getByRole("button", { name: "Clear side filter" }));
+		expect(onFiltersChange).toHaveBeenLastCalledWith({ weekday: 0 });
 	});
 
 	it("replaces a single value, and adds to a list of values", () => {
@@ -106,7 +113,6 @@ describe("FilterBar", () => {
 			side: "LONG",
 			mistake: "FOMO",
 		});
-		fireEvent.click(filterButton());
 		choose("Side: Long", "Short");
 		expect(onFiltersChange).toHaveBeenLastCalledWith({
 			side: "SHORT",
@@ -121,7 +127,6 @@ describe("FilterBar", () => {
 
 	it("shows how many trades each option would leave, on top of the other filters", () => {
 		renderFilterBar({ side: "LONG", symbol: "SPY" }, true);
-		fireEvent.click(filterButton());
 		openMenu("Strategy");
 		expect(
 			screen
@@ -141,7 +146,6 @@ describe("FilterBar", () => {
 		});
 
 		expect(screen.getByText("2")).toBeTruthy();
-		fireEvent.click(filterButton());
 		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 		expect(onFiltersChange).toHaveBeenLastCalledWith({
 			...CLEARED_TRADE_FILTERS,
@@ -165,7 +169,6 @@ describe("FilterBar", () => {
 	it("drops a pending symbol when the user clears all filters", () => {
 		vi.useFakeTimers();
 		const { onFiltersChange } = renderFilterBar({ side: "LONG" });
-		fireEvent.click(filterButton());
 		const input = screen.getByRole("textbox", { name: "Symbol" });
 
 		fireEvent.change(input, { target: { value: "NVDA" } });
@@ -183,8 +186,6 @@ describe("FilterBar", () => {
 	it("shows the tag filter with its match mode and switches to every tag", () => {
 		const { onFiltersChange } = renderFilterBar({ tags: "3,4" });
 
-		expect(screen.getByText("Tags, any of: FOMO, News")).toBeTruthy();
-		fireEvent.click(filterButton());
 		expect(screen.getByRole("button", { name: "Tags: 2" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("radio", { name: "All of them" }));
 		expect(onFiltersChange).toHaveBeenCalledWith({
@@ -198,39 +199,13 @@ describe("FilterBar", () => {
 		});
 	});
 
-	it("shows a chip for every active filter", () => {
-		renderFilterBar({
-			period: PeriodPreset.ThisMonth,
-			symbol: "SPY",
-			side: "LONG",
-			status: "CLOSED",
-			setupId: "7",
-			confidence: "HIGH,LOW",
-			mistake: "FOMO",
-			tags: "3",
-		});
-
-		for (const chip of [
-			"Symbol: SPY",
-			"Long",
-			"Closed",
-			"Strategy: Breakout",
-			"Confidence: High, Low",
-			"Mistake: FOMO",
-			"Tags, any of: FOMO",
-		])
-			expect(screen.getByText(chip)).toBeTruthy();
-		for (const field of ["strategy", "confidence", "mistake"])
-			expect(
-				screen.getByRole("button", { name: `Clear ${field} filter` }),
-			).toBeTruthy();
-	});
-
 	it("leaves the period to the strip and names a missing strategy", () => {
 		renderFilterBar({ period: PeriodPreset.ThisMonth, setupId: "none" });
 
 		expect(screen.queryByText(/This month/)).toBeNull();
-		expect(screen.getByText("Strategy: None")).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Strategy: No strategy" }),
+		).toBeTruthy();
 	});
 
 	it("shows and clears the plan adherence filter of a strategy link", () => {
@@ -279,7 +254,6 @@ describe("FilterBar", () => {
 		});
 		expect(screen.getByText("Symbol is EURUSD")).toBeTruthy();
 
-		fireEvent.click(filterButton());
 		fireEvent.change(screen.getByRole("textbox", { name: "Symbol" }), {
 			target: { value: "EUR" },
 		});
@@ -292,7 +266,6 @@ describe("FilterBar", () => {
 	it("clears the symbol input when the URL symbol is cleared", () => {
 		vi.useFakeTimers();
 		const { onFiltersChange, rerender } = renderFilterBar({ symbol: "SPY" });
-		fireEvent.click(filterButton());
 
 		rerender(
 			<>

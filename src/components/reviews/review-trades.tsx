@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { MistakeMeanings } from "@/components/journal/mistake-meanings";
 import { TradeChart } from "@/components/journal/trade-chart";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradeReviewAnnotation } from "@/components/journal/trade-review-annotation";
@@ -22,8 +21,7 @@ import {
 } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
 import {
-	mistakeLabel,
-	mistakeOf,
+	mistakesText,
 	TRADE_SIDE_LABEL,
 	TRADE_STATUS_LABEL,
 	type Trade,
@@ -112,7 +110,7 @@ function TradeInReview({
 	return (
 		<li
 			aria-label={`${trade.symbol} ${facts}`}
-			className="@container space-y-3 rounded-lg border border-edge bg-card p-4"
+			className="@container space-y-3 rounded-lg bg-card p-4"
 		>
 			<div className="flex min-h-6 items-baseline justify-between gap-3">
 				<p className="min-w-0 break-words">
@@ -175,7 +173,7 @@ function FrozenTrade({
 	const changes = changesSince(trade, live, (value) =>
 		formatMoney(value, currency, { signed: true }),
 	);
-	const mistake = mistakeLabel(mistakeOf(trade.mistake));
+	const mistakes = mistakesText(trade.mistake);
 	const note = traderNote(trade.notes);
 	return (
 		<>
@@ -191,9 +189,9 @@ function FrozenTrade({
 					)}
 				</div>
 				<div>
-					<dt className="text-sm font-medium">Mistake</dt>
+					<dt className="text-sm font-medium">Mistakes</dt>
 					<dd className="text-sm text-muted-foreground">
-						{mistake || "None chosen"}
+						{mistakes || "None"}
 					</dd>
 				</div>
 			</dl>
@@ -232,17 +230,7 @@ export function ReviewTrades({
 	if (ordered.length === 0) return null;
 	return (
 		<section aria-label="Your trades" className="space-y-3">
-			<div className="space-y-0.5 px-1 pt-2">
-				<h3 className="text-lg font-medium">Your trades</h3>
-				{!isComplete && (
-					<p className="text-sm text-pretty text-muted-foreground">
-						Write what you saw and did. The page of the trade shows the same
-						note. If you made a mistake, choose the main one: Insights shows
-						what each mistake costs you.
-					</p>
-				)}
-				{!isComplete && <MistakeMeanings />}
-			</div>
+			<h3 className="px-1 pt-2 text-lg font-medium">Your trades</h3>
 			<ul className="space-y-3">
 				{ordered.slice(0, shown).map((trade) => {
 					const record = records.get(trade.id);
@@ -263,8 +251,8 @@ export function ReviewTrades({
 								/>
 							) : (
 								<>
-									<TradeReviewAnnotation tradeId={trade.id} hasReview={false} />
-									{record && <TradeMistakes trade={record} hasHint={false} />}
+									<TradeReviewAnnotation tradeId={trade.id} />
+									{record && <TradeMistakes trade={record} />}
 								</>
 							)}
 						</TradeInReview>

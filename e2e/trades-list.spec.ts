@@ -15,17 +15,12 @@ import {
 } from "./support";
 
 // Sam Main (scripts/db/seed-trades.ts): 55 closed trades. No spec writes Sam's data.
-test("the filters open on demand, show their counts and leave from the page title", async ({
+test("the filters show their counts and clear where they stand", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all");
 	await expectListTotal(page, 55);
-	const filter = page.getByRole("button", { name: /^Filter/ });
-	await expect(
-		page.getByRole("button", { name: "Side", exact: true }),
-	).toHaveCount(0);
-	await filter.click();
 	await page.getByRole("button", { name: "Side", exact: true }).click();
 	const long = page.getByRole("menuitemcheckbox", { name: /^Long/ });
 	await expect(long).toContainText("trades");
@@ -145,7 +140,7 @@ test("More columns shows only where the list has room for them", async ({
 	await signIn(page, SeedUser.Sam);
 	await open(page, "/trades?period=all");
 	await expect(tradeLinks(page)).toHaveCount(50);
-	const menu = page.getByRole("button", { name: "Columns and order" });
+	const menu = page.getByRole("button", { name: "Columns, order and export" });
 	const item = page.getByRole("menuitemcheckbox", { name: "More columns" });
 	await menu.click();
 	await item.click();
@@ -198,7 +193,9 @@ for (const width of [320, 375, 390]) {
 			await expect(tradeLinks(page)).toHaveCount(50);
 			await expectNoOverflow();
 
-			const menu = page.getByRole("button", { name: "Columns and order" });
+			const menu = page.getByRole("button", {
+				name: "Columns, order and export",
+			});
 			await menu.click();
 			await expect(
 				page.getByRole("menuitemcheckbox", { name: "More columns" }),

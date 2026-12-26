@@ -18,7 +18,8 @@ When a screen and an issue disagree, the issue is right.
 | `panel`, `field` | `--card`, `--field` |
 | `danger` | `--danger` |
 | `candle up`, `candle down` | `--candle-up`, `--candle-down` |
-| `control` | `--input` |
+| `control` | `--input`, only for a checkbox |
+| `field` | `--field` |
 | `ink` | `--foreground`, `--primary` |
 | `ink-soft` | `--muted-foreground` |
 | `ink-faint` | `--faint` |
@@ -43,17 +44,18 @@ Protect both. A change that weakens either needs a very good reason.
 1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
 2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
 3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, and on the bars of a breakdown. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and an `edge` around it. A panel has no panel inside it.
+4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. A button, a field and a choice also have a fill and no border.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a border and a `field` background, also when it has text. Text that opens another page has an underline or a chevron.
-8. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".
+8. **What the page is for stays in view.** "Mark as reviewed", "Open trade", "Import" and "Log trade" do not scroll away and are not in a menu.
+9. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".
 
 Test a new screen by squinting at it. If more than one place pulls the eye, something is too loud.
 
 ## Colour
 
-- `ground` for pages, `side` for the sidebar, `raised` for the chosen row. The first two are almost the same on purpose.
+- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row. The first two are almost the same on purpose.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
 - `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
@@ -92,7 +94,9 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## Motion
 
-- Motion answers an action. The log panel slides in over 200ms. Dragging the strip updates numbers at once, with no easing.
+- Motion answers an action: 150ms for a press or a colour, 250ms for a menu, a swap or a sliding choice, 300ms for a panel. Everything uses `ease-smooth`, a fast start and a soft stop. The timing comes from [transitions.dev](https://transitions.dev).
+- A choice never changes the size or the place of another. Show it with a fill, not with an added icon.
+- A mark that changes swaps in place, as the review tick does. The log panel slides in over 200ms. Dragging the strip updates numbers at once, with no easing.
 - Pages do not animate in and numbers do not count up.
 - With reduced motion on, changes are instant.
 
@@ -141,7 +145,7 @@ And signs that it has gone noisy:
 
 ## Accessibility
 
-- Text holds 4.5:1 on the surfaces named in its token note, in both themes. Input borders, chart lines and the focus ring hold 3:1.
+- Text holds 4.5:1 on the surfaces named in its token note, in both themes. Checkbox borders, chart lines and the focus ring hold 3:1. A field has a label and a fill, and no border until it has the focus or an error.
 - Everything works from the keyboard. In Trades: up and down move, Enter opens, N logs a trade, Command K finds.
 - The period strip is a slider: arrow keys move it by a day, Shift with an arrow by five days.
 - Phone controls are at least 36px high, with 40px for the main ones.

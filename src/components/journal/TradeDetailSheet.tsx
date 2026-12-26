@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Panel } from "@/components/panel";
 import { isSimpleImport } from "@/lib/position";
 import { QueryKey } from "@/lib/query-keys";
@@ -30,53 +31,60 @@ export function TradeDetailContent({
 	onDeleted: () => void;
 }) {
 	const queryClient = useQueryClient();
+	const [reviewBar, setReviewBar] = useState<HTMLElement | null>(null);
 	const refreshTrade = () => {
 		queryClient.invalidateQueries({ queryKey: [QueryKey.Trades] });
 		queryClient.invalidateQueries({ queryKey: [QueryKey.Trade] });
 	};
 	return (
-		<div
-			key={trade.id}
-			className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]"
-		>
-			<div className="min-w-0">
-				<GroupedRowNotice trade={trade} />
-				<div className="rounded-lg border border-edge bg-card p-4">
-					<TradeResult trade={trade} />
-					<TradeChart trade={trade} className="mt-5" />
+		<>
+			<div
+				key={trade.id}
+				className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]"
+			>
+				<div className="min-w-0">
+					<GroupedRowNotice trade={trade} />
+					<div className="rounded-lg bg-card p-4">
+						<TradeResult trade={trade} />
+						<TradeChart trade={trade} className="mt-5" />
+					</div>
+				</div>
+				<aside
+					aria-label="Your journal"
+					className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+				>
+					<Panel title="Your journal">
+						<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar}>
+							<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+							<TradeTags trade={trade} />
+						</TradeReviewAnnotation>
+					</Panel>
+					<TradeImages trade={trade} onChange={refreshTrade} />
+					<Panel title="Strategy and rules" className="space-y-3">
+						<TradeStrategy trade={trade} />
+						<TradePlaybookCheck tradeId={trade.id} />
+						<TradeRules trade={trade} />
+					</Panel>
+				</aside>
+				<div className="min-w-0 space-y-4">
+					<TradeFacts
+						trade={trade}
+						accountReturn={accountReturn}
+						onDeleted={onDeleted}
+					/>
+					{!isSimpleImport(trade) && (
+						<PositionTimeline trade={trade}>
+							<GroupedPosition trade={trade} onUngrouped={onDeleted} />
+						</PositionTimeline>
+					)}
+					<TradeRiskDetails trade={trade} />
+					<SimilarTrades trade={trade} />
 				</div>
 			</div>
-			<aside
-				aria-label="Your journal"
-				className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
-			>
-				<Panel title="Your journal">
-					<TradeReviewAnnotation tradeId={trade.id}>
-						<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
-						<TradeTags trade={trade} />
-					</TradeReviewAnnotation>
-				</Panel>
-				<TradeImages trade={trade} onChange={refreshTrade} />
-				<Panel title="Strategy and rules" className="space-y-3">
-					<TradeStrategy trade={trade} />
-					<TradePlaybookCheck tradeId={trade.id} />
-					<TradeRules trade={trade} />
-				</Panel>
-			</aside>
-			<div className="min-w-0 space-y-4">
-				<TradeFacts
-					trade={trade}
-					accountReturn={accountReturn}
-					onDeleted={onDeleted}
-				/>
-				{!isSimpleImport(trade) && (
-					<PositionTimeline trade={trade}>
-						<GroupedPosition trade={trade} onUngrouped={onDeleted} />
-					</PositionTimeline>
-				)}
-				<TradeRiskDetails trade={trade} />
-				<SimilarTrades trade={trade} />
-			</div>
-		</div>
+			<div
+				ref={setReviewBar}
+				className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-4 ml-auto min-h-13 rounded-xl bg-popover px-4 py-2.5 shadow-lg ring-1 ring-border md:bottom-4 lg:w-[22rem]"
+			/>
+		</>
 	);
 }

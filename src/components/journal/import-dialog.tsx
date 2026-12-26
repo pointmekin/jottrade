@@ -40,7 +40,7 @@ export function ImportDialog({
 					<DialogDescription>
 						{isAsking
 							? "A file goes to one account. Which account?"
-							: "Choose the file type first. Trade history and account adjustments use different CSV formats."}
+							: "Bring in a CSV file from Exness, or sync from a broker."}
 					</DialogDescription>
 				</DialogHeader>
 				{isAsking && <AccountChoices label="Accounts" onChoose={setAccount} />}
@@ -79,12 +79,10 @@ export function ImportDialog({
 						</Tabs>
 					</AccountProvider>
 				)}
-				<Link
-					to="/settings/data"
-					className="justify-self-start text-sm text-muted-foreground hover:text-foreground hover:underline"
-				>
-					Import history and undo
-				</Link>
+				<div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground *:hover:text-foreground *:hover:underline">
+					<Link to="/settings/data">Import history and undo</Link>
+					<Link to="/settings/brokers">Sync from a broker</Link>
+				</div>
 			</DialogContent>
 		</Dialog>
 	);

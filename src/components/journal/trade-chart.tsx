@@ -3,7 +3,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { canHaveCandles, useTradeCandles } from "@/hooks/use-trade-candles";
-import { useTradeMistake } from "@/hooks/use-trade-mistake";
+import { useTradeMistakes } from "@/hooks/use-trade-mistakes";
 import { useWasSeen } from "@/hooks/use-was-seen";
 import { BROKER_INFO } from "@/lib/broker";
 import {
@@ -13,7 +13,7 @@ import {
 	candleSentences,
 } from "@/lib/candle-facts";
 import { CHART_HEIGHT, ChartSize } from "@/lib/price-chart";
-import { EARLY_EXIT, mistakeLabel, type Trade, TradeStatus } from "@/lib/trade";
+import { EARLY_EXIT, type Trade, TradeStatus } from "@/lib/trade";
 import {
 	type CandleAnswer,
 	CandleFix,
@@ -37,26 +37,22 @@ const CAPTION_ROOM: Record<ChartSize, string> = {
 
 /** Offered when the price went on to the target. Only the trader sets it, and can take it back. */
 function EarlyExit({ trade }: { trade: Trade }) {
-	const { chosen, choose, error, isOffline } = useTradeMistake(trade);
-	const isMarked = mistakeLabel(chosen) === mistakeLabel(EARLY_EXIT);
-	// A trade has one mistake. The offer must not replace the one that the trader chose.
-	const isOffered = !chosen || isMarked;
+	const { isChosen, toggle, error, isOffline } = useTradeMistakes(trade);
+	const isMarked = isChosen(EARLY_EXIT);
 	const markedText = isOffline
 		? "Not saved yet. You are offline."
 		: "Marked as early exit.";
 	return (
 		<span className="inline-flex flex-wrap items-center gap-x-2">
 			{isMarked && markedText}
-			{isOffered && (
-				<Button
-					variant="link"
-					size="sm"
-					className="px-0 text-sm"
-					onClick={() => choose(isMarked ? "" : EARLY_EXIT)}
-				>
-					{isMarked ? "Undo" : "Mark as early exit"}
-				</Button>
-			)}
+			<Button
+				variant="link"
+				size="sm"
+				className="px-0 text-sm"
+				onClick={() => toggle(EARLY_EXIT)}
+			>
+				{isMarked ? "Undo" : "Mark as early exit"}
+			</Button>
 			{error && (
 				<span role="alert" className="text-warning">
 					The mistake was not saved. {error.message}

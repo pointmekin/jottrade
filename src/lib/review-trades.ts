@@ -94,6 +94,6 @@ export function changesSince(
 	if ((live.notes ?? "") !== (frozen.notes ?? ""))
 		changes.push("The note changed.");
 	if (frozen.mistake !== undefined && live.mistake !== frozen.mistake)
-		changes.push("The mistake changed.");
+		changes.push("The mistakes changed.");
 	return changes;
 }

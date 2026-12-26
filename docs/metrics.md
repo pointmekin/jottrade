@@ -96,8 +96,8 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 
 The code is in `src/lib/habits.ts` and `src/lib/insights.ts`. Every group counts closed trades in the scope, each with its whole net P&L.
 
-- **Habits of a trade**: its mistake, "No strategy" (no strategy is set; left out when no trade in the scope has a strategy) and "Broke a rule" (the stored rule check at entry is Violated). A trade can have more than one, so the rows do not add up.
-- **Coverage**: "12 of 40 closed trades have a mistake set" counts the mistakes only.
+- **Habits of a trade**: each of its mistakes, "No strategy" (no strategy is set; left out when no trade in the scope has a strategy) and "Broke a rule" (the stored rule check at entry is Violated). A trade can have more than one, so the rows do not add up.
+- **Coverage**: "12 of 40 closed trades have a mistake set" counts the mistakes only. A trade with two mistakes counts once.
 - **Finding**: a habit with at least 5 trades and a result below zero. Only a finding gets an action and a place in "What if you had skipped".
 - **Few trades**: a group under 20 trades. This is a convention, not a statistical test.
 - **Without these trades**: the total net P&L of the closed trades in the scope, without each trade that has one or more of the chosen habits. A trade leaves the line once. The line moves on the trading day of the last exit. It has no broker adjustments and no partial exits of open positions, so it can differ from Net P&L on Home. It is a best case, chosen after the fact: it assumes that nothing else changes.

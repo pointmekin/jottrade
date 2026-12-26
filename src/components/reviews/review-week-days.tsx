@@ -27,11 +27,7 @@ export function ReviewWeekDays({
 	const days = reviewDays(trades, reviewClock(review.window));
 	if (days.length === 0) return null;
 	return (
-		<Panel
-			heading="h3"
-			title="Day by day"
-			description="Open a day to see its trades and your notes."
-		>
+		<Panel heading="h3" title="Day by day">
 			<ul className="divide-y divide-edge">
 				{days.map(({ day, netPnl, tradeCount }) => (
 					<li key={day}>

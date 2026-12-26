@@ -182,8 +182,8 @@ describe("the suggested promise", () => {
 		expect(
 			suggestPromise(
 				[
-					{ mistake: "Early Exit", result: 10 },
-					{ mistake: "Revenge Trading", result: -40 },
+					{ mistake: "FOMO", result: 10 },
+					{ mistake: "Early Exit,Revenge Trading", result: -40 },
 					{ mistake: "Revenge Trading", result: -20 },
 				],
 				[broken],

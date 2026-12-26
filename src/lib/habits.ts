@@ -12,7 +12,7 @@ import {
 import { NO_STRATEGY } from "./journal-search";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import type { RuleSuggestion } from "./rule-suggestion";
-import { mistakeLabel, mistakeOf } from "./trade";
+import { mistakeLabel, mistakesOf } from "./trade";
 
 const NO_STRATEGY_HABIT = "no-strategy";
 const BROKE_RULE_HABIT = "broke-rule";
@@ -25,7 +25,7 @@ type JournalTrade = InsightTrade & {
 	mistake: string | null;
 };
 
-/** The habits of one trade. It has one mistake at most, and can also have no strategy or a broken rule. */
+/** The habits of one trade. It can have several mistakes, no strategy and a broken rule. */
 export function habitsOf(
 	trade: Pick<JournalTrade, "id" | "mistake" | "setupId">,
 	{
@@ -33,9 +33,9 @@ export function habitsOf(
 		usesStrategies,
 	}: { ruleCheck: Map<number, RuleOutcome>; usesStrategies: boolean },
 ): string[] {
-	const mistake = mistakeOf(trade.mistake);
-	const habits: string[] = [];
-	if (mistake) habits.push(MISTAKE_PREFIX + mistake);
+	const habits = mistakesOf(trade.mistake).map(
+		(mistake) => MISTAKE_PREFIX + mistake,
+	);
 	// Without any strategy in the period, "No strategy" would only repeat the whole result.
 	if (usesStrategies && trade.setupId === null) habits.push(NO_STRATEGY_HABIT);
 	if (ruleCheck.get(trade.id) === RuleOutcome.Violated)

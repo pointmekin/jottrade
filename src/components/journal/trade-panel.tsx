@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -51,8 +51,9 @@ function PanelContent({
 	search: JournalSearch;
 }) {
 	const { timeZone } = useDayClock(trade.portfolioId);
+	const [reviewBar, setReviewBar] = useState<HTMLElement | null>(null);
 	return (
-		<div className="space-y-6">
+		<div className="flex flex-1 flex-col gap-6">
 			<div>
 				<TradeResult trade={trade} />
 				<p className="text-sm text-muted-foreground">
@@ -60,18 +61,27 @@ function PanelContent({
 				</p>
 			</div>
 			<TradeChart trade={trade} size={ChartSize.Panel} />
-			<TradeReviewAnnotation tradeId={trade.id} />
+			<TradeReviewAnnotation
+				tradeId={trade.id}
+				reviewBar={reviewBar}
+				actions={
+					<Button asChild variant="outline">
+						<Link
+							to="/trades/$tradeId"
+							params={{ tradeId: String(trade.id) }}
+							search={toTradeListSearch(search)}
+						>
+							Open trade
+						</Link>
+					</Button>
+				}
+			/>
 			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />
-			<Button asChild variant="outline" className="w-full">
-				<Link
-					to="/trades/$tradeId"
-					params={{ tradeId: String(trade.id) }}
-					search={toTradeListSearch(search)}
-				>
-					Open trade
-				</Link>
-			</Button>
+			<div
+				ref={setReviewBar}
+				className="sticky bottom-0 z-1 -mx-6 mt-auto min-h-14 bg-background/90 px-6 py-3 backdrop-blur-sm"
+			/>
 		</div>
 	);
 }
@@ -135,7 +145,7 @@ export function TradePanel({
 	return (
 		<aside
 			aria-label="Trade"
-			className="sticky top-[var(--panel-top)] h-[calc(100dvh-var(--panel-top))] w-[21rem] shrink-0 overflow-y-auto border-l border-border px-6 pb-6"
+			className="sticky top-[var(--panel-top)] h-[calc(100dvh-var(--panel-top))] flex w-96 shrink-0 animate-in flex-col overflow-y-auto border-l border-border px-6 duration-300 ease-smooth fade-in slide-in-from-right-4"
 		>
 			<div className="sticky top-0 z-1 flex min-h-11 items-center gap-1 bg-background text-sm">
 				<h2 className="mr-auto min-w-0 truncate">

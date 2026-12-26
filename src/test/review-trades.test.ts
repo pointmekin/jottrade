@@ -75,10 +75,10 @@ describe("the trades of a review", () => {
 				trade({ netPnl: "40", notes: "Late.", mistake: "FOMO" }),
 				money,
 			),
-		).toEqual(["Now $40.", "The note changed.", "The mistake changed."]);
+		).toEqual(["Now $40.", "The note changed.", "The mistakes changed."]);
 		expect(
 			changesSince(frozen, trade({ executionFingerprint: "b" }), money),
-		).toEqual(["Its prices or fills changed.", "The mistake changed."]);
+		).toEqual(["Its prices or fills changed.", "The mistakes changed."]);
 	});
 
 	it("does not compare the mistake of a review that is older than that fact", () => {

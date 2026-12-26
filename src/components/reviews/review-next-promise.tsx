@@ -31,7 +31,7 @@ function SuggestedPromise({
 	return (
 		<section
 			aria-label="Suggested promise"
-			className="my-2 flex items-center justify-between gap-3 rounded-md border border-edge bg-secondary py-2 pr-2 pl-3 text-sm"
+			className="my-2 flex items-center justify-between gap-3 rounded-lg bg-secondary py-2 pr-2 pl-3 text-sm"
 		>
 			<div className="min-w-0">
 				<p className="text-muted-foreground">Suggestion</p>
