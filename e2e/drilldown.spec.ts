@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
 	expect,
 	expectListTotal,
@@ -14,6 +14,12 @@ async function barCount(bar: Locator) {
 	const label = (await bar.getAttribute("aria-label")) ?? "";
 	return Number(/^Open (\d+) /.exec(label)?.[1]);
 }
+
+const groupBy = (page: Page, group: string) =>
+	page
+		.getByRole("radiogroup", { name: "Group the result by" })
+		.getByText(group, { exact: true })
+		.click();
 
 test("a strategy or symbol bar opens the same closed trades in the journal", async ({
 	page,
@@ -33,7 +39,7 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await expectListTotal(page, strategyCount);
 
 	await open(page, "/insights/performance?period=all");
-	await page.getByText("Symbol", { exact: true }).first().click();
+	await groupBy(page, "Symbol");
 	const symbolBar = page.getByRole("link", { name: /^Open \d+ AAPL trades$/ });
 	const symbolCount = await barCount(symbolBar);
 	await symbolBar.focus();
@@ -64,7 +70,7 @@ test("every row of Insights opens the same number of closed trades, with its per
 		}
 	};
 	for (const group of ["Strategy", "Symbol", "Session", "Weekday", "Side"]) {
-		await page.getByText(group, { exact: true }).first().click();
+		await groupBy(page, group);
 		await collect();
 	}
 
