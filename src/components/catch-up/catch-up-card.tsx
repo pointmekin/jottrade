@@ -10,9 +10,17 @@ import {
 import { useCatchUpCard, useStoreNote } from "@/hooks/use-catch-up";
 import type { CardHandle } from "@/hooks/use-catch-up-deck";
 import { useIsAnswerPending } from "@/hooks/use-is-answer-pending";
+import { useOverflows } from "@/hooks/use-overflows";
+import { CardPart } from "@/hooks/use-swipe";
 import { useTradeMistakes } from "@/hooks/use-trade-mistakes";
 import { type NoteFields, useTradeNote } from "@/hooks/use-trade-note";
-import { type Said, withMistakes } from "@/lib/catch-up";
+import {
+	behindOpacity,
+	behindPose,
+	frontPose,
+	type Said,
+	withMistakes,
+} from "@/lib/catch-up";
 import type { RevisionedFields } from "@/lib/review-draft";
 import { joinMistakes, TRADE_SIDE_LABEL } from "@/lib/trade";
 import { traderNote } from "@/lib/trade-note";
@@ -23,27 +31,30 @@ import { BrokenRules, CardFacts } from "./card-facts";
 import { CardMistakes } from "./card-mistakes";
 import { CardNote, NoteEditor } from "./card-note";
 
-const FRONT = {
-	transform: "translateX(var(--swipe-x, 0px)) rotate(var(--swipe-turn, 0deg))",
-};
-const BEHIND = {
-	transform:
-		"translateY(calc((1 - var(--swipe-rise, 0)) * 10px)) scale(calc(0.96 + 0.04 * var(--swipe-rise, 0)))",
-};
+const MOVING_CLASS =
+	"group-data-moving/deck:duration-[220ms] group-data-moving/deck:ease-smooth";
+/** Where the cards rest. A swipe writes over these until the next card comes to the front. */
+const FRONT = { card: frontPose(), content: { opacity: 1 } };
+const BEHIND = { card: behindPose(), content: { opacity: behindOpacity() } };
 const SAY_CLASS =
-	"pointer-events-none absolute top-[42%] flex h-11 items-center gap-2 rounded-md border border-edge bg-background px-3.5 text-lg font-medium whitespace-nowrap opacity-0";
-const SAY_OPACITY = "min(1, calc(var(--swipe-rise, 0) * 1.6))";
+	"pointer-events-none absolute top-[42%] flex h-11 items-center gap-2 rounded-md border border-edge bg-background px-3.5 text-lg font-medium whitespace-nowrap";
 
 /** What a swipe will do, on the card while the finger moves it. */
 function SwipeLabels({ chosen }: { chosen: string[] }) {
 	return (
-		<div aria-hidden className="pointer-events-none absolute inset-0 z-10">
+		<div
+			aria-hidden
+			data-card-part={CardPart.Labels}
+			className={cn(
+				"pointer-events-none absolute inset-0 z-10 opacity-0 will-change-[opacity] group-data-moving/deck:transition-opacity",
+				MOVING_CLASS,
+			)}
+		>
 			<div
 				className={cn(
 					SAY_CLASS,
 					"left-4 max-w-[calc(100%-2rem)] group-not-data-[side=right]/deck:invisible group-data-[armed=right]/deck:border-primary group-data-[armed=right]/deck:bg-primary group-data-[armed=right]/deck:text-primary-foreground",
 				)}
-				style={{ opacity: SAY_OPACITY }}
 			>
 				<Check strokeWidth={1.5} className="size-4 shrink-0" />
 				<span className="truncate">{withMistakes("Reviewed", chosen)}</span>
@@ -53,7 +64,6 @@ function SwipeLabels({ chosen }: { chosen: string[] }) {
 					SAY_CLASS,
 					"right-4 group-not-data-[side=left]/deck:invisible group-data-[armed=left]/deck:border-primary group-data-[armed=left]/deck:bg-primary group-data-[armed=left]/deck:text-primary-foreground",
 				)}
-				style={{ opacity: SAY_OPACITY }}
 			>
 				<Clock strokeWidth={1.5} className="size-4 shrink-0" />
 				Later
@@ -116,6 +126,9 @@ export function CatchUpCard({
 	const isPending = useIsAnswerPending(id);
 	const noteButton = useRef<HTMLButtonElement>(null);
 	const isGone = data === null;
+	const pose = isFront ? FRONT : BEHIND;
+	const content = useRef<HTMLDivElement>(null);
+	const isScrolling = useOverflows(content);
 	const said = (): Said => ({
 		note: traderNote(note.fields.notes),
 		mistake: joinMistakes(mistakes.chosen),
@@ -145,22 +158,23 @@ export function CatchUpCard({
 		<article
 			aria-label={`${trade.symbol} ${TRADE_SIDE_LABEL[trade.side]}`}
 			inert={!isFront}
-			style={isFront ? FRONT : BEHIND}
+			style={pose.card}
 			className={cn(
-				"absolute inset-0 origin-bottom rounded-lg border border-edge bg-card group-data-moving/deck:transition-[transform,opacity] group-data-moving/deck:duration-[220ms] group-data-moving/deck:ease-smooth",
-				isFront
-					? "z-10 cursor-grab touch-pan-y select-none active:cursor-grabbing group-data-gone/deck:opacity-0"
-					: "z-0",
+				"absolute inset-0 origin-bottom rounded-lg border border-edge bg-card will-change-transform group-data-moving/deck:transition-[transform,opacity]",
+				MOVING_CLASS,
+				isFront ? "z-10 cursor-grab select-none active:cursor-grabbing" : "z-0",
 			)}
 			{...(isFront ? swipeHandlers : undefined)}
 		>
 			<div
-				className="size-full overflow-x-hidden overflow-y-auto overscroll-contain"
-				style={
-					isFront
-						? undefined
-						: { opacity: "calc(0.35 + 0.65 * var(--swipe-rise, 0))" }
-				}
+				ref={content}
+				data-card-part={CardPart.Content}
+				className={cn(
+					"size-full overflow-x-hidden overflow-y-auto overscroll-contain touch-pinch-zoom will-change-[opacity] group-data-moving/deck:transition-opacity",
+					isScrolling && "touch-pan-y",
+					MOVING_CLASS,
+				)}
+				style={pose.content}
 			>
 				<div className="flex min-h-full flex-col gap-3.5 p-4">
 					{failure && isFront && (

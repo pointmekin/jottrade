@@ -1,6 +1,9 @@
 import { type PointerEvent, type RefObject, useRef } from "react";
 import {
+	behindOpacity,
+	behindPose,
 	Direction,
+	frontPose,
 	SWIPE_EDGE,
 	SWIPE_LEAVE_MS,
 	SWIPE_START,
@@ -30,16 +33,51 @@ const isNearEdge = ({ pointerType, clientX }: PointerEvent) =>
 	pointerType === "touch" &&
 	(clientX < SWIPE_EDGE || clientX > window.innerWidth - SWIPE_EDGE);
 
+/** The parts of a card that a swipe moves. */
+export const CardPart = { Content: "content", Labels: "labels" } as const;
+
+const setStyle = (
+	card: Element | null | undefined,
+	style: Partial<CSSStyleDeclaration>,
+	part?: (typeof CardPart)[keyof typeof CardPart],
+) => {
+	const element = part
+		? card?.querySelector<HTMLElement>(`[data-card-part=${part}]`)
+		: (card as HTMLElement | null);
+	if (element) Object.assign(element.style, style);
+};
+
+function placeCards(
+	stage: HTMLElement | null,
+	{
+		dx,
+		turn,
+		rise,
+		isGone,
+	}: { dx: number; turn: number; rise: number; isGone: boolean },
+) {
+	const front = stage?.querySelector("article:not([inert])");
+	const behind = stage?.querySelector("article[inert]");
+	setStyle(front, { ...frontPose(dx, turn), opacity: isGone ? "0" : "1" });
+	setStyle(
+		front,
+		{ opacity: String(Math.min(1, rise * 1.6)) },
+		CardPart.Labels,
+	);
+	// A failed save can put a card behind while it leaves.
+	setStyle(behind, { ...behindPose(rise), opacity: "1" });
+	setStyle(behind, { opacity: String(behindOpacity(rise)) }, CardPart.Content);
+}
+
 /**
- * Moves the front card of a deck with a finger or the mouse. The place of the
- * card goes to CSS variables and data attributes on the deck, so a move does
- * not render React: `--swipe-x`, `--swipe-turn`, `--swipe-rise` from 0 to 1,
- * `data-side` and `data-armed` ("left" or "right"), `data-moving`, and
- * `data-gone` while the card is outside.
+ * Moves the front card of a deck with a finger or the mouse, without a React
+ * render. Each card has its own place in its own style. A place on the deck
+ * would also move the next card when it comes to the front. The deck has only
+ * `data-side` and `data-armed` ("left" or "right"), and `data-moving`.
  */
 export function useSwipe(
 	deck: RefObject<HTMLElement | null>,
-	/** Its width decides how far a swipe must go. */
+	/** It holds the cards, and its width decides how far a swipe must go. */
 	stage: RefObject<HTMLElement | null>,
 	{
 		isLocked,
@@ -50,17 +88,15 @@ export function useSwipe(
 	const wasDragged = useRef(false);
 	const widthOf = () => stage.current?.clientWidth || window.innerWidth;
 
-	const place = (dx: number) => {
+	const place = (dx: number, isGone = false) => {
 		const element = deck.current;
 		if (!element) return;
 		const { progress, isFar, turn } = swipeView(dx, widthOf());
 		const side = dx > 0 ? "right" : "left";
 		const wasFar = element.dataset.armed !== undefined;
-		element.style.setProperty("--swipe-x", `${dx}px`);
-		element.style.setProperty("--swipe-turn", `${turn}deg`);
-		element.style.setProperty("--swipe-rise", String(progress));
+		placeCards(stage.current, { dx, turn, rise: progress, isGone });
+		// It stays when the card goes back, so the label can fade.
 		if (dx) element.dataset.side = side;
-		else delete element.dataset.side;
 		if (isFar) element.dataset.armed = side;
 		else delete element.dataset.armed;
 		if (isFar && !wasFar && drag.current && "vibrate" in navigator)
@@ -71,13 +107,7 @@ export function useSwipe(
 		if (isMoving) deck.current.dataset.moving = "";
 		else delete deck.current.dataset.moving;
 	};
-	const setGone = (isGone: boolean) => {
-		if (!deck.current) return;
-		if (isGone) deck.current.dataset.gone = "";
-		else delete deck.current.dataset.gone;
-	};
 	const rest = () => {
-		setGone(false);
 		setMoving(false);
 		place(0);
 	};
@@ -87,20 +117,17 @@ export function useSwipe(
 	const leave = (direction: Direction, onGone: () => void) => {
 		if (isReduced()) return onGone();
 		setMoving(true);
-		setGone(true);
-		place(outside(direction));
+		place(outside(direction), true);
 		setTimeout(onGone, SWIPE_LEAVE_MS);
 	};
 	/** Brings the front card in from the side where it left. */
 	const enter = (direction: Direction) => {
 		if (isReduced()) return rest();
 		setMoving(false);
-		setGone(true);
-		place(outside(direction));
+		place(outside(direction), true);
 		// The browser must see the card outside before it can move in.
 		deck.current?.getBoundingClientRect();
 		setMoving(true);
-		setGone(false);
 		place(0);
 	};
 
@@ -122,16 +149,23 @@ export function useSwipe(
 	const onPointerMove = (event: PointerEvent<HTMLElement>) => {
 		const now = drag.current;
 		if (now?.pointerId !== event.pointerId) return;
+		// The mouse button went up outside the card, so its pointerup did not come here.
+		if (event.pointerType === "mouse" && !event.buttons) {
+			drag.current = null;
+			return;
+		}
 		if (!now.isSideways) {
 			const x = event.clientX - now.startX;
 			const y = event.clientY - now.startY;
-			if (Math.max(Math.abs(x), Math.abs(y)) < SWIPE_START) return;
-			if (Math.abs(y) >= Math.abs(x)) {
-				drag.current = null;
+			// A thumb often starts a swipe up or down. When the card scrolls, the browser cancels the pointer.
+			if (Math.abs(x) < SWIPE_START || Math.abs(y) >= Math.abs(x)) {
+				now.lastX = event.clientX;
+				now.lastAt = event.timeStamp;
 				return;
 			}
 			now.isSideways = true;
-			now.startX += Math.sign(x) * SWIPE_START;
+			// From the last place of the finger, so the card does not jump to it.
+			now.startX = now.lastX;
 			wasDragged.current = true;
 			event.currentTarget.setPointerCapture(event.pointerId);
 		}

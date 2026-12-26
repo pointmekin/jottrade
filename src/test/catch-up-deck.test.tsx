@@ -292,6 +292,79 @@ describe("Catch up", () => {
 		});
 	});
 
+	describe("with motion", () => {
+		const card = (symbol: string) =>
+			screen.getByRole("article", { name: `${symbol} Long`, hidden: true });
+		const move = (points: [number, number][]) => {
+			const [[x, y], ...rest] = points;
+			const at = (clientX: number, clientY: number) => ({
+				pointerId: 1,
+				clientX,
+				clientY,
+			});
+			fireEvent.pointerDown(card("FIRST"), at(x, y));
+			for (const [nextX, nextY] of rest)
+				fireEvent.pointerMove(card("FIRST"), at(nextX, nextY));
+			const last = rest[rest.length - 1];
+			fireEvent.pointerUp(card("FIRST"), at(...last));
+		};
+		beforeEach(() => {
+			window.matchMedia = vi.fn(() => ({ matches: false })) as never;
+			Element.prototype.setPointerCapture = vi.fn();
+		});
+
+		it("moves only the card that leaves, so the next one is in place at once", async () => {
+			await setup();
+			const next = card("SECOND");
+			fireEvent.click(button(/^Reviewed/));
+			expect(card("FIRST").style.opacity).toBe("0");
+			expect(card("FIRST").style.transform).not.toContain("translateX(0px)");
+			expect(next.style.transform).toBe("translateY(0px) scale(1)");
+			await isFront("SECOND");
+			expect(card("SECOND")).toBe(next);
+			expect(next.style.transform).toBe("translateX(0px) rotate(0deg)");
+			expect(next.style.opacity).not.toBe("0");
+			expect(card("THIRD").style.transform).toBe(
+				"translateY(10px) scale(0.96)",
+			);
+		});
+
+		it("takes a swipe that starts down, as a thumb makes it", async () => {
+			await setup();
+			move([
+				[100, 300],
+				[102, 330],
+				[160, 345],
+				[600, 350],
+			]);
+			await isFront("SECOND");
+			expect(screen.getByText("2 left")).toBeTruthy();
+		});
+
+		it("forgets a mouse that let go outside the card", async () => {
+			await setup();
+			const mouse = { pointerId: 1, pointerType: "mouse", clientY: 300 };
+			fireEvent.pointerDown(card("FIRST"), { ...mouse, clientX: 100 });
+			fireEvent.pointerMove(card("FIRST"), { ...mouse, clientX: 600 });
+			expect(card("FIRST").style.transform).toBe(
+				"translateX(0px) rotate(0deg)",
+			);
+		});
+
+		it("does not answer when the finger only goes up", async () => {
+			await setup();
+			move([
+				[100, 500],
+				[110, 300],
+				[130, 100],
+			]);
+			expect(card("FIRST").style.transform).toBe(
+				"translateX(0px) rotate(0deg)",
+			);
+			expect(screen.getByText("3 left")).toBeTruthy();
+		});
+	});
+
 	it("offers the review of a day that is ready first", async () => {
 		vi.mocked(getCatchUpEnd).mockResolvedValue({
 			waiting: 4,

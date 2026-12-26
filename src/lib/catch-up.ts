@@ -211,6 +211,17 @@ export const swipeView = (dx: number, width: number) => {
 	return { progress, isFar: progress === 1, turn: (dx / width) * SWIPE.turn };
 };
 
+/** The front card, `dx` pixels from its place. */
+export const frontPose = (dx = 0, turn = 0) => ({
+	transform: `translateX(${dx}px) rotate(${turn}deg)`,
+});
+
+/** The card behind: `rise` goes from 0 to 1, where it lies in the place of the front card. */
+export const behindPose = (rise = 0) => ({
+	transform: `translateY(${(1 - rise) * 10}px) scale(${0.96 + 0.04 * rise})`,
+});
+export const behindOpacity = (rise = 0) => 0.35 + 0.65 * rise;
+
 /** `speed` is in pixels for each millisecond, and has the sign of its direction. */
 export const swipeCounts = (dx: number, width: number, speed: number) =>
 	swipeView(dx, width).isFar ||

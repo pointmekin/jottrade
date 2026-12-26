@@ -14,8 +14,9 @@ import { CatchUpEnd } from "./catch-up-end";
 import { AnswerButtons, CatchUpFoot } from "./catch-up-foot";
 import { ResultStrip } from "./result-strip";
 
+/** A finger does not move the page. A part that scrolls does not take this over, so it has its own rule. */
 export const DECK_CLASS =
-	"group/deck relative flex h-dvh flex-col overflow-hidden overscroll-none bg-background pt-[env(safe-area-inset-top)]";
+	"group/deck touch-pinch-zoom relative flex h-dvh flex-col overflow-hidden overscroll-none bg-background pt-[env(safe-area-inset-top)]";
 export const STAGE_CLASS =
 	"relative mx-4 mt-1 mb-5 min-h-0 w-[calc(100%-32px)] max-w-[520px] flex-1 self-center";
 
