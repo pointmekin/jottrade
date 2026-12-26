@@ -15,7 +15,7 @@ export const catchUpKey = (userId: string, portfolioId: number) =>
 	`${userId}:${portfolioId}`;
 
 /** Where the cross goes. */
-export type CatchUpStart = "/home" | "/reviews";
+export type CatchUpStart = { to: string; search?: Record<string, unknown> };
 
 type RoundState = {
 	rounds: Record<string, CatchUpRound>;
@@ -49,7 +49,7 @@ export const useCatchUpStore = create<RoundState>()((set) => {
 		}));
 	return {
 		rounds: {},
-		startedFrom: "/reviews",
+		startedFrom: { to: "/reviews" },
 		isShown: false,
 		setIsShown: (isShown) => set({ isShown }),
 		setStartedFrom: (startedFrom) => set({ startedFrom }),

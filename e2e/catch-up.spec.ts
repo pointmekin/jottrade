@@ -44,7 +44,7 @@ test("catch up on a phone: swipe, note, Undo, and on to the review of the day", 
 	await signUpWithTrades(page);
 
 	await open(page, "/home");
-	await page.getByRole("link", { name: "3 trades to catch up on" }).click();
+	await page.getByRole("link", { name: /^Catch up on 3 trades/ }).click();
 	await expect(page).toHaveURL(/\/reviews\/catch-up$/);
 	await front(page, "USDJPY");
 	await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
@@ -106,7 +106,7 @@ test("catch up on a phone: swipe, note, Undo, and on to the review of the day", 
 
 	// The one for later is still in the journal, and in the next round.
 	await open(page, "/home");
-	await page.getByRole("link", { name: "1 trade to catch up on" }).click();
+	await page.getByRole("link", { name: /^Catch up on 1 trade/ }).click();
 	await front(page, "EURUSD");
 	await page.getByRole("link", { name: "Close Catch up" }).click();
 	await expect(page).toHaveURL(/\/home/);
@@ -134,6 +134,51 @@ test("an answer without a connection goes out when the connection is back", asyn
 
 	await open(page, "/home");
 	await expect(
-		page.getByRole("link", { name: "2 trades to catch up on" }),
+		page.getByRole("link", { name: /^Catch up on 2 trades/ }),
 	).toBeVisible();
+});
+
+test("the sidebar and Reviews lead to Catch up, and the cross goes back to the same page", async ({
+	page,
+}) => {
+	await signUpWithTrades(page);
+	await open(page, "/calendar");
+	const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+	const shortcut = sidebar.getByRole("link", { name: "Catch up" });
+	await shortcut.click();
+	await front(page, "USDJPY");
+	await expect(shortcut).toHaveCount(0);
+	await page.getByRole("link", { name: "Close Catch up" }).click();
+	await expect(page).toHaveURL(/\/calendar/);
+
+	// A new account has no review time zone, so Reviews also shows its form.
+	await open(page, "/reviews?period=all");
+	const entry = page
+		.getByRole("main")
+		.getByRole("link", { name: /^Catch up on 3 trades/ });
+	const form = page.getByRole("heading", {
+		name: "Account review preferences",
+	});
+	await expect(form).toBeVisible();
+	const [entryBox, formBox] = [
+		await entry.boundingBox(),
+		await form.boundingBox(),
+	];
+	expect(entryBox?.y).toBeLessThan(formBox?.y ?? 0);
+	await entry.click();
+	await front(page, "USDJPY");
+	for (const symbol of ["GBPUSD", "EURUSD"]) {
+		await reviewed(page).click();
+		await front(page, symbol);
+	}
+	await reviewed(page).click();
+	await expect(
+		page.getByRole("heading", { name: "You are caught up" }),
+	).toBeVisible();
+
+	// Nothing waits, so nothing asks.
+	await page.getByRole("link", { name: "Close Catch up" }).click();
+	await expect(page).toHaveURL(/\/reviews\?.*period=all/);
+	await expect(form).toBeVisible();
+	await expect(page.getByRole("link", { name: /^Catch up/ })).toHaveCount(0);
 });

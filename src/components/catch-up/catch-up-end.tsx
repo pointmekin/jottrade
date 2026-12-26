@@ -115,7 +115,7 @@ function NextStep({
 			variant={isFilled ? "default" : "outline"}
 			className={cn(FOOT_BUTTON, "w-full")}
 		>
-			<Link to={startedFrom}>Close</Link>
+			<Link {...startedFrom}>Close</Link>
 		</Button>
 	);
 	const pair = (text: string, action: React.ReactNode) => (

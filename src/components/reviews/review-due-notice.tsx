@@ -20,8 +20,12 @@ export function ReviewDueNotice({
 	if (!newest) return null;
 	const unit = kind === ReviewKind.Weekly ? "week" : "day";
 	return (
-		<div className="mx-auto mt-2 mb-2 flex w-full max-w-[54rem] flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/50 bg-warning-wash px-4 py-3 text-sm">
-			<p>
+		<div className="mx-auto mt-2 mb-2 flex w-full max-w-[54rem] flex-wrap items-center justify-between gap-3 rounded-lg bg-card px-4 py-3 text-sm">
+			<p className="flex items-center gap-2">
+				<span
+					aria-hidden="true"
+					className="size-1.5 shrink-0 rounded-full bg-warning"
+				/>
 				{due.length === 1
 					? `1 ${unit} in this period needs a review.`
 					: `${due.length} ${unit}s in this period need a review.`}

@@ -1,4 +1,5 @@
 import { barHeights, CatchUpAnswer } from "@/lib/catch-up";
+import { toneOf } from "@/lib/metric";
 import { cn } from "@/lib/utils";
 
 export type StripBar = {
@@ -14,7 +15,14 @@ const SIZE = {
 	large: { half: 26, bar: "w-4", dot: "size-1.5", row: "h-16 gap-2" },
 };
 
-function barClass({ answer, isNow }: StripBar) {
+const RESULT_CLASS = {
+	positive: "bg-success",
+	negative: "bg-destructive",
+	neutral: "bg-input",
+};
+
+function barClass({ answer, isNow, result }: StripBar, hasColour: boolean) {
+	if (hasColour) return RESULT_CLASS[toneOf(result)];
 	if (isNow) return "bg-foreground";
 	if (answer === CatchUpAnswer.Reviewed) return "bg-muted-foreground";
 	if (answer === CatchUpAnswer.Later) return "inset-ring inset-ring-input";
@@ -25,10 +33,13 @@ function barClass({ answer, isNow }: StripBar) {
 export function ResultStrip({
 	bars,
 	size = "small",
+	hasColour = false,
 	className,
 }: {
 	bars: StripBar[];
 	size?: keyof typeof SIZE;
+	/** Before a round. In the round, the fill says what is answered. */
+	hasColour?: boolean;
 	className?: string;
 }) {
 	const { half, bar, dot, row } = SIZE[size];
@@ -40,7 +51,10 @@ export function ResultStrip({
 				return (
 					<span key={one.id} className={cn("relative block", bar)}>
 						<span
-							className={cn("absolute inset-x-0 rounded-[1px]", barClass(one))}
+							className={cn(
+								"absolute inset-x-0 rounded-[1px]",
+								barClass(one, hasColour),
+							)}
 							style={{ height, top: one.result >= 0 ? half - height : half }}
 						/>
 						{one.hasNote && (

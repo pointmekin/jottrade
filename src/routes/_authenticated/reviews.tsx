@@ -193,7 +193,7 @@ function ReviewColumn({
 	const { kind } = state.search;
 	return (
 		<div className="grid min-w-0 content-start gap-y-0.5">
-			<CatchUpEntry className="mb-3 md:hidden" />
+			<CatchUpEntry className="mx-auto mb-4 w-full max-w-[54rem]" />
 			<ReviewHeading
 				title={reviewHeading(chosen, today)}
 				unit={kind === ReviewKind.Weekly ? "week" : "day"}
@@ -259,8 +259,8 @@ function ReviewsBody({
 	if (!state.timezone)
 		return (
 			<div className="mx-auto max-w-[54rem] space-y-4">
-				<ReviewPreferences />
 				<CatchUpEntry />
+				<ReviewPreferences />
 				<ReviewQueueButton onOpen={() => onOpen(Panel.Queue)} />
 			</div>
 		);

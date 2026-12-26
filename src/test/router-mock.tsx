@@ -6,6 +6,18 @@ import { vi } from "vitest";
 export const navigate = vi.fn();
 const current: { search: Record<string, unknown> } = { search: {} };
 
+const place = {
+	location: { pathname: "/home", search: {} as Record<string, unknown> },
+};
+export const useLocation = () => place.location;
+/** The page under test. */
+export const setLocation = (
+	pathname: string,
+	search: Record<string, unknown> = {},
+) => {
+	place.location = { pathname, search };
+};
+
 /** The search params of the page under test. */
 export const setSearch = (search: Record<string, unknown>) => {
 	current.search = search;

@@ -1,8 +1,9 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { PanelLeft, PanelLeftClose, Search } from "lucide-react";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { AccountSwitcher } from "@/components/account/account-switcher";
 import { BrandMark } from "@/components/brand-mark";
+import { CatchUpNavItem } from "@/components/catch-up/catch-up-nav-item";
 import {
 	Sidebar,
 	SidebarContent,
@@ -12,7 +13,6 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { useReviewQueueCount } from "@/hooks/use-review-queue";
 import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { type NavItem, pageItems, settingsItem } from "@/lib/nav-items";
 
@@ -28,13 +28,7 @@ function isPlainPrimaryMouseEvent(event: ReactMouseEvent<HTMLAnchorElement>) {
 
 const NAV_CLASS = "h-[30px] pointer-coarse:h-10 data-[active=true]:font-normal";
 
-function SidebarLink({
-	item,
-	children,
-}: {
-	item: NavItem;
-	children?: ReactNode;
-}) {
+function SidebarLink({ item }: { item: NavItem }) {
 	const router = useRouter();
 	const { pathname } = useLocation();
 	const isActive = pathname === item.url || pathname.startsWith(`${item.url}/`);
@@ -59,22 +53,9 @@ function SidebarLink({
 				>
 					<item.icon className="size-4" />
 					<span className="flex-1">{item.title}</span>
-					{children}
 				</Link>
 			</SidebarMenuButton>
 		</SidebarMenuItem>
-	);
-}
-
-/** The closed trades that wait for a review, as the Reviews page counts them. */
-function ReviewsDue() {
-	const total = useReviewQueueCount().data;
-	if (!total) return null;
-	return (
-		<span className="text-xs text-faint group-data-[collapsible=icon]:hidden">
-			{total}
-			<span className="sr-only"> to review</span>
-		</span>
 	);
 }
 
@@ -112,10 +93,9 @@ export function AppSidebar() {
 				<nav aria-label="Main">
 					<SidebarMenu className="gap-0">
 						{pageItems.map((item) => (
-							<SidebarLink key={item.url} item={item}>
-								{item.url === "/reviews" && <ReviewsDue />}
-							</SidebarLink>
+							<SidebarLink key={item.url} item={item} />
 						))}
+						<CatchUpNavItem />
 					</SidebarMenu>
 				</nav>
 			</SidebarContent>

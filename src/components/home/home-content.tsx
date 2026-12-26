@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CountedAccounts } from "@/components/account/counted-accounts";
+import { CatchUpLine } from "@/components/catch-up/catch-up-entry";
 import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { PeriodStrip } from "@/components/period/period-strip";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -36,11 +37,10 @@ export function HomeContent({
 		<>
 			<div className={`${COLUMNS} gap-y-4 px-4 pt-1 pb-4 md:px-7`}>
 				{group ? <GroupTodayRow group={group} /> : <TodayRow />}
-				{group ? (
-					<CountedAccounts isWhole className="content-start" />
-				) : (
-					<FocusRow />
-				)}
+				<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 empty:hidden">
+					{group ? <CountedAccounts isWhole /> : <FocusRow />}
+					<CatchUpLine />
+				</div>
 			</div>
 			<PeriodStrip
 				search={search}

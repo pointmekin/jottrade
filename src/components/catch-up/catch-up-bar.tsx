@@ -19,7 +19,7 @@ export function CatchUpBar({
 	return (
 		<header className="grid h-16 w-full max-w-[552px] shrink-0 grid-cols-[88px_minmax(0,1fr)_88px] items-center self-center px-2">
 			<Button asChild variant="ghost" className="size-11 justify-self-start">
-				<Link to={startedFrom} aria-label="Close Catch up">
+				<Link {...startedFrom} aria-label="Close Catch up">
 					<X strokeWidth={1.5} />
 				</Link>
 			</Button>

@@ -100,10 +100,27 @@ const readMistakesByUse = async (userId: string) =>
 	);
 
 /**
- * The next trades to review. The newest day comes first, because the trader
- * still remembers it. Inside a day they run as they happened, because a trade
- * after a loss only makes sense after the loss.
+ * The newest day comes first, because the trader still remembers it. Inside a
+ * day the trades run as they happened, because a trade after a loss only makes
+ * sense after the loss.
  */
+const roundOrder = (scope: CatchUpScope) => [
+	sql`${isLater(scope.later)} asc`,
+	desc(zonedDay(realizedAtSql, scope.clock)),
+	asc(trades.entryDate),
+	asc(trades.id),
+];
+
+/** The results of the trades that the next round shows, for the picture on its entries. */
+export const readCatchUpNext = (scope: CatchUpScope) =>
+	db
+		.select({ id: trades.id, netPnl: trades.netPnl })
+		.from(trades)
+		.where(and(positionRow, waiting(scope)))
+		.orderBy(...roundOrder(scope))
+		.limit(CATCH_UP_ROUND_SIZE);
+
+/** The next trades to review. */
 export async function readCatchUpRound(scope: CatchUpScope) {
 	const later = isLater(scope.later);
 	const [rows, mistakes] = await Promise.all([
@@ -119,12 +136,7 @@ export async function readCatchUpRound(scope: CatchUpScope) {
 			})
 			.from(trades)
 			.where(and(positionRow, waiting(scope)))
-			.orderBy(
-				sql`${later} asc`,
-				desc(zonedDay(realizedAtSql, scope.clock)),
-				asc(trades.entryDate),
-				asc(trades.id),
-			)
+			.orderBy(...roundOrder(scope))
 			.limit(CATCH_UP_ROUND_SIZE),
 		readMistakesByUse(scope.userId),
 	]);

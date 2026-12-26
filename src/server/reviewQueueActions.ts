@@ -1,19 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resolveAccounts } from "@/db/account-scope";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { countReviewQueue, readReviewQueue } from "@/db/review-queue";
+import { accountScopeSchema, isAccountGroup } from "@/lib/account-scope";
 import { authMiddleware } from "./auth-middleware";
 
 const portfolioId = z.number().int().positive();
 
-/** Only the number, for the sidebar of every page. The Reviews page reads the list. */
+/** Only the number, for the sidebar of every page. "All accounts" adds its accounts. */
 export const getReviewQueueCount = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.validator(z.object({ portfolioId }))
+	.validator(z.object({ portfolioId: accountScopeSchema }))
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		await requireOwnedPortfolio(userId, data.portfolioId);
-		return countReviewQueue({ ...data, userId, openTrades: false });
+		if (!isAccountGroup(data.portfolioId))
+			await requireOwnedPortfolio(userId, data.portfolioId);
+		const accounts = await resolveAccounts(userId, data);
+		const counts = await Promise.all(
+			accounts.map((account) =>
+				countReviewQueue({
+					userId,
+					portfolioId: account.portfolioId,
+					openTrades: false,
+				}),
+			),
+		);
+		return counts.reduce((sum, count) => sum + count, 0);
 	});
 
 export const getReviewQueue = createServerFn({ method: "GET" })

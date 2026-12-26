@@ -14,7 +14,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ activeAccount: { id: state.accountId } }),
+	useAccounts: () => ({
+		activeAccount: { id: state.accountId },
+		scopeId: state.accountId,
+	}),
 }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
