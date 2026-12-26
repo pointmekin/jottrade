@@ -84,6 +84,23 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await expect(trade.getByText("1.2950 USD", { exact: true })).toBeVisible();
 });
 
+test("the drop zone opens the file picker before the confirmation", async ({
+	page,
+}) => {
+	await signIn(page, SeedUser.Erin);
+	await open(page, "/trades");
+	await openImport(page);
+	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const picker = page.waitForEvent("filechooser");
+	await dialog.getByText("Drop one CSV or click to choose").click();
+	await (await picker).setFiles(CSV);
+	await expect(dialog.getByRole("status")).toContainText(
+		"exness-trades.csv is selected.",
+	);
+	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
+	await expect(dialog.getByText(/^2 source records/)).toBeVisible();
+});
+
 test("a CSV from another broker gets specific guidance", async ({ page }) => {
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades");
