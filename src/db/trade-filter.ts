@@ -67,7 +67,8 @@ function symbolCondition({ symbol, symbolMatch }: AccountFilter) {
 /** A trade can have several mistakes. One of them is enough. */
 function mistakeCondition(mistakes: AccountFilter["mistake"]) {
 	if (!mistakes?.length) return undefined;
-	return sql`exists (select 1 from unnest(string_to_array(${trades.mistake}, ',')) as one(word) where ${inArray(sql`trim(one.word)`, mistakes)})`;
+	const isChosen = inArray(sql`trim(one.word)`, mistakes);
+	return sql`exists (select 1 from unnest(string_to_array(${trades.mistake}, ',')) as one(word) where ${isChosen})`;
 }
 
 /** A leg is a broker row grouped into a position. Only by-id reads return it. */

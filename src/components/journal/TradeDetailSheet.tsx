@@ -83,7 +83,7 @@ export function TradeDetailContent({
 			</div>
 			<div
 				ref={setReviewBar}
-				className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-4 ml-auto min-h-13 rounded-xl bg-popover px-4 py-2.5 shadow-lg ring-1 ring-border md:bottom-4 lg:w-[22rem]"
+				className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-4 ml-auto min-h-13 rounded-xl bg-popover px-4 py-2.5 shadow-lg ring-1 ring-border empty:hidden md:bottom-4 lg:w-[22rem]"
 			/>
 		</>
 	);

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ReviewMark } from "./review-mark";
 
@@ -8,14 +7,11 @@ export function TradeReviewStatus({
 	isDisabled,
 	error,
 	onToggle,
-	children,
 }: {
 	isReviewed: boolean;
 	isDisabled: boolean;
 	error: string | undefined;
 	onToggle: () => void;
-	/** Other actions for the trade. */
-	children?: ReactNode;
 }) {
 	return (
 		<>
@@ -36,7 +32,6 @@ export function TradeReviewStatus({
 				>
 					{isReviewed ? "Mark as not reviewed" : "Mark as reviewed"}
 				</Button>
-				{children}
 			</div>
 		</>
 	);

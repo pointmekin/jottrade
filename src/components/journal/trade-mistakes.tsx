@@ -31,13 +31,13 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 			<fieldset>
 				<legend className="text-sm font-medium">Did you make a mistake?</legend>
 				<div className="mt-2 flex flex-wrap gap-1.5">
-					{words.map((word) => (
+					{words.map((word, index) => (
 						<button
 							key={word}
 							type="button"
 							aria-pressed={isChosen(word)}
 							aria-describedby={
-								mistakeMeaning(word) ? `${id}-${word}` : undefined
+								mistakeMeaning(word) ? `${id}-${index}` : undefined
 							}
 							onClick={() => {
 								setExplained(word);
@@ -58,8 +58,8 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 					))}
 				</div>
 				<div hidden>
-					{words.map((word) => (
-						<span key={word} id={`${id}-${word}`}>
+					{words.map((word, index) => (
+						<span key={word} id={`${id}-${index}`}>
 							{mistakeMeaning(word)}
 						</span>
 					))}

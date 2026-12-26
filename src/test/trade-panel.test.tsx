@@ -96,6 +96,12 @@ describe("the trade next to the list", () => {
 		).toEqual(["Strategy", "Size", "Entry", "Exit", "Held", "Risked"]);
 	});
 
+	it("opens the trade before its note loads", () => {
+		vi.mocked(getTradeById).mockReturnValue(new Promise(() => {}) as never);
+		show();
+		expect(screen.getByRole("link", { name: "Open trade" })).toBeTruthy();
+	});
+
 	it("saves the note before it goes to another trade or closes", () => {
 		vi.mocked(getTradeById).mockReturnValue(new Promise(() => {}) as never);
 		const { onOpen, onClose } = show();
