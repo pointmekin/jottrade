@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
 import { type RefObject, useState } from "react";
 import { AccountChoices } from "@/components/account/account-choices";
+import { Button } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,13 +10,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAccounts } from "@/hooks/use-accounts";
 import { AccountProvider } from "@/hooks/use-shown-account";
-import { TRADE_REQUIRED_HEADERS } from "@/lib/trade-import";
 import type { AccountRecord } from "@/server/portfolioActions";
-import { AdjustmentImportZone } from "./AdjustmentImportZone";
-import { ImportZone } from "./ImportZone";
+import { ImportOtherWays } from "./import-other-ways";
+import { StatementImport } from "./statement-import";
 
 export function ImportDialog({
 	onClose,
@@ -23,66 +23,77 @@ export function ImportDialog({
 	onClose: () => void;
 	returnFocus: RefObject<HTMLElement | null>;
 }) {
-	const { group } = useAccounts();
+	const { group, accounts, activeAccount } = useAccounts();
 	const [account, setAccount] = useState<AccountRecord>();
-	const isAsking = group !== undefined && !account;
+	const [isChoosing, setIsChoosing] = useState(group !== undefined);
+	const [hasOtherWays, setHasOtherWays] = useState(false);
+	const target = account ?? activeAccount;
 	return (
 		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<DialogContent
-				className="bg-card sm:max-w-3xl"
+				className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto bg-card max-sm:p-4 sm:max-w-3xl"
 				onCloseAutoFocus={(event) => {
 					event.preventDefault();
 					returnFocus.current?.focus();
 				}}
 			>
-				<DialogHeader>
-					<DialogTitle>Import journal data</DialogTitle>
+				<DialogHeader className="text-left">
+					<DialogTitle>
+						{hasOtherWays ? "Other ways to import" : "Import from Exness"}
+					</DialogTitle>
 					<DialogDescription>
-						{isAsking
-							? "A file goes to one account. Which account?"
-							: "Bring in a CSV file from Exness, or sync from a broker."}
+						{isChoosing && "The records go to one account. Which account?"}
+						{!isChoosing &&
+							!hasOtherWays &&
+							"One account statement brings your trades, deposits, withdrawals and dividends."}
+						{!isChoosing &&
+							hasOtherWays &&
+							"Use a CSV file when the statement does not work for you."}
 					</DialogDescription>
 				</DialogHeader>
-				{isAsking && <AccountChoices label="Accounts" onChoose={setAccount} />}
-				{!isAsking && (
+				{isChoosing && (
+					<AccountChoices
+						label="Accounts"
+						onChoose={(chosen) => {
+							setAccount(chosen);
+							setIsChoosing(false);
+						}}
+					/>
+				)}
+				{!isChoosing && (
 					<AccountProvider account={account}>
-						<Tabs defaultValue="trades" className="mt-2">
-							<TabsList className="grid h-auto w-full grid-cols-2">
-								<TabsTrigger
-									className="min-w-0 whitespace-normal text-xs sm:text-sm"
-									value="trades"
+						{accounts.length > 1 && (
+							<p className="flex flex-wrap items-center gap-2 text-sm">
+								Import into {target?.name}
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => setIsChoosing(true)}
 								>
-									Trade history CSV
-								</TabsTrigger>
-								<TabsTrigger
-									className="min-w-0 whitespace-normal text-xs sm:text-sm"
-									value="adjustments"
-								>
-									Adjustment CSV
-								</TabsTrigger>
-							</TabsList>
-							{/* A fixed body height keeps the dialog still when the tab changes. */}
-							<div className="mt-4 h-[26rem] overflow-y-auto">
-								<TabsContent value="trades" className="space-y-3">
-									<p className="text-xs leading-5 text-muted-foreground">
-										In Exness History of orders, choose the account and date
-										range, download the trade CSV, then upload it here. Required
-										columns: {TRADE_REQUIRED_HEADERS.join(", ")}. Only buy and
-										sell trades import.
-									</p>
-									<ImportZone onSuccess={onClose} />
-								</TabsContent>
-								<TabsContent value="adjustments">
-									<AdjustmentImportZone onSuccess={onClose} />
-								</TabsContent>
-							</div>
-						</Tabs>
+									Change account
+								</Button>
+							</p>
+						)}
+						{hasOtherWays ? (
+							<ImportOtherWays key={target?.id} onDone={onClose} />
+						) : (
+							<StatementImport key={target?.id} onDone={onClose} />
+						)}
+						<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground *:hover:text-foreground *:hover:underline">
+							<button
+								type="button"
+								className="flex items-center gap-1"
+								onClick={() => setHasOtherWays(!hasOtherWays)}
+							>
+								{hasOtherWays && <ChevronLeft className="size-4" />}
+								{hasOtherWays
+									? "Back to the statement PDF"
+									: "Other ways to import"}
+							</button>
+							<Link to="/settings/data">Import history and undo</Link>
+						</div>
 					</AccountProvider>
 				)}
-				<div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground *:hover:text-foreground *:hover:underline">
-					<Link to="/settings/data">Import history and undo</Link>
-					<Link to="/settings/brokers">Sync from a broker</Link>
-				</div>
 			</DialogContent>
 		</Dialog>
 	);

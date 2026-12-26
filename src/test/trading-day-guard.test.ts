@@ -26,6 +26,8 @@ const ALLOWED: Record<string, string> = {
 	"src/components/calendar/month-day.tsx": "the name of a day key",
 	"src/components/calendar/month-header.tsx": "the name of a month",
 	"src/components/journal/import-history.tsx": "when a file was imported",
+	"src/components/journal/statement-preview.tsx":
+		"the days that a broker statement prints",
 	"src/components/journal/trade-playbook-check.tsx":
 		"when the trader saved the check",
 	"src/components/profile/session-settings.tsx": "when a device signed in",

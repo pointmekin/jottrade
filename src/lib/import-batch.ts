@@ -8,6 +8,13 @@ export const ImportKind = {
 	Adjustments: "adjustments",
 } as const;
 export type ImportKind = (typeof ImportKind)[keyof typeof ImportKind];
+/** One statement has both kinds of record, so that it applies and undoes as one import. */
+export const ImportBatchKind = {
+	...ImportKind,
+	Statement: "statement",
+} as const;
+export type ImportBatchKind =
+	(typeof ImportBatchKind)[keyof typeof ImportBatchKind];
 export const ImportAction = {
 	Insert: "insert",
 	Duplicate: "duplicate",
@@ -121,7 +128,7 @@ export type ImportReceipt = {
 	portfolioId: number;
 	sourceCurrency: string;
 	fileName: string;
-	kind: ImportKind;
+	kind: ImportBatchKind;
 	state: string;
 	summary: ImportSummary;
 	outcomes: ImportOutcome[];

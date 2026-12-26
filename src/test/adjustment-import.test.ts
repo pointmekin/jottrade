@@ -47,7 +47,7 @@ describe("Exness adjustment CSV parsing", () => {
 				"ticket,symbol,opening_time_utc,profit\n1,XAUUSD,2026-09-14 10:00:00,5",
 			),
 		).toThrow(
-			"This file is not an Exness adjustment CSV. Create the file with the export script above. For trade history, use the Trade history CSV tab.",
+			"This file is not an Exness adjustment CSV. Create the file with the export script above. For trades, use the trade history CSV.",
 		);
 	});
 

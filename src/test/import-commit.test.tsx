@@ -79,7 +79,7 @@ describe("applying an import", () => {
 			vi.mocked(commitImport).mock.calls[0],
 		);
 		expect(toast.success).toHaveBeenCalledWith(
-			"Import applied. Account change 102.6 USD.",
+			"Import applied. Account change +$102.60 USD.",
 			expect.anything(),
 		);
 	});

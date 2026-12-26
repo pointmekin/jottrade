@@ -1,30 +1,23 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useCommitImport } from "@/hooks/use-commit-import";
 import { authClient } from "@/lib/auth-client";
-import type {
-	ImportDecision,
+import {
+	type ImportDecision,
 	ImportKind,
-	ImportReceipt,
+	type ImportReceipt,
 } from "@/lib/import-batch";
 import type { CsvRow } from "@/lib/import-values";
-import {
-	invalidateAccountEntryQueries,
-	invalidateImportQueries,
-	invalidateTradeQueries,
-} from "@/lib/query-keys";
-import {
-	commitImport,
-	repairImportRow,
-	stageImport,
-} from "@/server/importActions";
+import { invalidateImportQueries } from "@/lib/query-keys";
+import { repairImportRow, stageImport } from "@/server/importActions";
 import { ImportPreview } from "./import-preview";
 import { ImportSourceUpload } from "./import-source-upload";
 
 type ImportBatchZoneProps = {
-	kind: ImportKind;
+	/** The records of a new CSV file. A batch that is already staged knows its own kind. */
+	kind?: ImportKind;
 	/** A batch that is already staged, for example by a broker sync. */
 	initialBatch?: ImportReceipt | null;
 	onSuccess?: () => void;
@@ -32,14 +25,13 @@ type ImportBatchZoneProps = {
 };
 
 function ScopedImportBatchZone({
-	kind,
+	kind = ImportKind.Trades,
 	initialBatch = null,
 	onSuccess,
 	onCancel,
 }: ImportBatchZoneProps) {
 	const { accounts } = useAccounts();
 	const queryClient = useQueryClient();
-	const navigate = useNavigate();
 	const [batch, setBatch] = useState<ImportReceipt | null>(initialBatch);
 	const updateStage = (receipt: ImportReceipt) => {
 		setBatch(receipt);
@@ -70,27 +62,11 @@ function ScopedImportBatchZone({
 		mutationFn: repairImportRow,
 		onSuccess: updateStage,
 	});
-	const commit = useMutation({
-		mutationFn: commitImport,
-		onSuccess: (receipt) => {
-			setBatch({ ...receipt, rows: [], outcomes: [] });
-			stage.reset();
-			repair.reset();
-			invalidateTradeQueries(queryClient);
-			invalidateAccountEntryQueries(queryClient);
-			toast.success(
-				`Import applied. Account change ${receipt.summary.accountDelta} ${receipt.sourceCurrency}.`,
-				{
-					duration: 10_000,
-					action: {
-						label: "See or undo",
-						onClick: () =>
-							navigate({ to: "/settings/data", search: { batch: receipt.id } }),
-					},
-				},
-			);
-			onSuccess?.();
-		},
+	const commit = useCommitImport((receipt) => {
+		setBatch({ ...receipt, rows: [], outcomes: [] });
+		stage.reset();
+		repair.reset();
+		onSuccess?.();
 	});
 	const pending = stage.isPending || repair.isPending || commit.isPending;
 	const error = stage.error ?? repair.error ?? commit.error;

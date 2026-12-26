@@ -31,7 +31,7 @@ const isEqual = (a: string | null, b: string | null) =>
 	a !== null && b !== null && subtractImportMoney(a, b) === "0";
 
 /** Exness adds a suffix to a symbol for some account types: XAUUSDm and XAUUSD. */
-function isSameSymbol(a: string, b: string) {
+export function isSameSymbol(a: string, b: string) {
 	const [first, second] = [a, b].map(normalizeInstrumentSymbol);
 	return first.startsWith(second) || second.startsWith(first);
 }
@@ -56,7 +56,7 @@ const isLikelyEntry = (source: BrokerAdjustment, existing: BrokerAdjustment) =>
 	isNear(source.occurredAt, existing.occurredAt, FUNDING_WINDOW_MS);
 
 /** A record from a CSV file or from the user that is probably the same event. */
-function isLikelySame(source: BrokerRecord, existing: BrokerRecord) {
+export function isLikelySame(source: BrokerRecord, existing: BrokerRecord) {
 	if (source.kind === ImportKind.Trades && existing.kind === ImportKind.Trades)
 		return isLikelyTrade(source, existing);
 	return (

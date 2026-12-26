@@ -77,6 +77,13 @@ export async function openImport(page: Page) {
 	await page.getByRole("button", { name: "Import", exact: true }).click();
 }
 
+/** The CSV files are behind the statement PDF, which is the first way to import. */
+export async function openCsvImport(page: Page) {
+	await openImport(page);
+	await page.getByRole("button", { name: "Other ways to import" }).click();
+	return page.getByRole("dialog", { name: "Other ways to import" });
+}
+
 /** The total of the Trades list: "3 trades, 1 closed" and "+$15.80". */
 export async function expectListTotal(
 	page: Page,

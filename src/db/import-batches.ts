@@ -1,9 +1,10 @@
 import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { importBatches } from "@/db/schema";
 import {
+	ImportBatchKind,
 	type ImportCommitPlan,
-	ImportKind,
 	type ImportOutcome,
 	type ImportPreviewRow,
 	type ImportReceiptHead,
@@ -38,14 +39,8 @@ const importHeadColumns = {
 
 export function importReceipt<Row extends { kind: string }>(
 	row: Row,
-): Omit<Row, "kind"> & { kind: ImportKind } {
-	return {
-		...row,
-		kind:
-			row.kind === ImportKind.Trades
-				? ImportKind.Trades
-				: ImportKind.Adjustments,
-	};
+): Omit<Row, "kind"> & { kind: ImportBatchKind } {
+	return { ...row, kind: z.enum(ImportBatchKind).parse(row.kind) };
 }
 const STAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

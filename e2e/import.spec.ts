@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import {
 	expect,
 	open,
+	openCsvImport,
 	openImport,
 	openTradePage,
 	SEED_PASSWORD,
@@ -19,8 +20,7 @@ const PARTIAL_CLOSE_CSV = new URL(
 ).pathname;
 
 async function previewImport(page: Page, file = CSV) {
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles(file);
 	return dialog;
@@ -89,8 +89,7 @@ test("the drop zone opens the file picker before the confirmation", async ({
 }) => {
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades");
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	const picker = page.waitForEvent("filechooser");
 	await dialog.getByText("Drop one CSV or click to choose").click();
 	await (await picker).setFiles(CSV);
@@ -104,8 +103,7 @@ test("the drop zone opens the file picker before the confirmation", async ({
 test("a CSV from another broker gets specific guidance", async ({ page }) => {
 	await signIn(page, SeedUser.Erin);
 	await open(page, "/trades");
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles({
 		name: "other-broker.csv",
@@ -113,7 +111,7 @@ test("a CSV from another broker gets specific guidance", async ({ page }) => {
 		buffer: Buffer.from("Date,Instrument,Side\n2026-09-01,EURUSD,Long\n"),
 	});
 	await expect(dialog.getByRole("alert")).toHaveText(
-		"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the Adjustment CSV tab. Nothing was imported.",
+		"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the adjustment CSV. Nothing was imported.",
 	);
 });
 
@@ -180,8 +178,7 @@ test("an adjustment is imported, found under its account and undone", async ({
 	});
 	expect(signUp.ok()).toBe(true);
 	await open(page, "/trades");
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	await dialog.getByRole("tab", { name: "Adjustment CSV" }).click();
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles({

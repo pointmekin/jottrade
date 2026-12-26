@@ -238,7 +238,7 @@ export function parseTradeRows(
 	if (!columns.ticket && !columns.openingTime && !columns.openingPrice)
 		return {
 			error:
-				"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the Adjustment CSV tab.",
+				"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the adjustment CSV.",
 		};
 	if (missing.length)
 		return {

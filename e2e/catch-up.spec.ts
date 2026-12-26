@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, open, openImport, SEED_PASSWORD, test } from "./support";
+import { expect, open, openCsvImport, SEED_PASSWORD, test } from "./support";
 
 const CSV = new URL("fixtures/catch-up.csv", import.meta.url).pathname;
 const NOTE = "Waited for the retest, then took it.";
@@ -17,8 +17,7 @@ async function signUpWithTrades(page: Page) {
 	});
 	expect(response.ok()).toBe(true);
 	await open(page, "/trades");
-	await openImport(page);
-	const dialog = page.getByRole("dialog", { name: "Import journal data" });
+	const dialog = await openCsvImport(page);
 	const apply = dialog.getByRole("button", { name: "Apply import" });
 	// The form starts again when the new account arrives, and forgets the tick.
 	await expect(async () => {

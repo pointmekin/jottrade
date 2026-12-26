@@ -77,7 +77,6 @@ function ReviewBatch({
 	if (!batch.data) return <p className="text-sm">Loading records…</p>;
 	return (
 		<ImportBatchZone
-			kind={batch.data.kind}
 			initialBatch={batch.data}
 			onSuccess={onClose}
 			onCancel={onClose}
