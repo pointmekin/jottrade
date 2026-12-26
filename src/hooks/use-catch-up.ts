@@ -14,6 +14,7 @@ import {
 	catchUpKey,
 	laterIds,
 	roundIn,
+	useCatchUpDevice,
 	useCatchUpStore,
 } from "@/lib/catch-up-store";
 import { QueryKey } from "@/lib/query-keys";
@@ -64,13 +65,16 @@ export function useCatchUpNext() {
 	const userId = session?.user.id;
 	const portfolioId = activeAccount?.id;
 	const isKnown = userId !== undefined && portfolioId !== undefined;
+	const later = useCatchUpDevice((state) =>
+		isKnown ? state.later[catchUpKey(userId, portfolioId)] : undefined,
+	);
 	return useQuery({
-		queryKey: [QueryKey.ReviewQueue, userId, portfolioId, "next"],
+		queryKey: [QueryKey.ReviewQueue, userId, portfolioId, "next", later],
 		queryFn: () =>
 			getCatchUpNext({
 				data: {
 					portfolioId: portfolioId as number,
-					later: isKnown ? laterIds(catchUpKey(userId, portfolioId)) : [],
+					later: later ?? [],
 					timeZone: deviceClock().timeZone,
 				},
 			}),

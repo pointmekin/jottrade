@@ -8,7 +8,8 @@ import {
 	CatchUpLine,
 } from "@/components/catch-up/catch-up-entry";
 import { CATCH_UP } from "@/lib/catch-up";
-import { useCatchUpStore } from "@/lib/catch-up-store";
+import { useCatchUpDevice, useCatchUpStore } from "@/lib/catch-up-store";
+import { getCatchUpNext } from "@/server/catchUpActions";
 import { getReviewQueueCount } from "@/server/reviewQueueActions";
 import { setLocation } from "./router-mock";
 
@@ -51,6 +52,7 @@ function setup(child: ReactNode, waiting: number) {
 beforeEach(() => {
 	screenOf.isGroup = false;
 	setLocation("/home");
+	useCatchUpDevice.setState({ later: {} });
 	useCatchUpStore.setState({ rounds: {}, startedFrom: { to: "/reviews" } });
 });
 afterEach(() => {
@@ -100,6 +102,16 @@ describe("the entries of Catch up", () => {
 		await vi.waitFor(() => expect(getReviewQueueCount).toHaveBeenCalled());
 		await Promise.resolve();
 		expect(container.textContent).toBe("");
+	});
+
+	it("reads the next trades again after one is kept for later", async () => {
+		setup(<CatchUpLine />, 3);
+		await vi.waitFor(() => expect(getCatchUpNext).toHaveBeenCalledOnce());
+		useCatchUpDevice.getState().keepForLater("user-1:7", 1);
+		await vi.waitFor(() => expect(getCatchUpNext).toHaveBeenCalledTimes(2));
+		expect(vi.mocked(getCatchUpNext).mock.calls[1][0]).toMatchObject({
+			data: { later: [1] },
+		});
 	});
 
 	it("starts a new round, and the cross goes back to the page with its search", async () => {
