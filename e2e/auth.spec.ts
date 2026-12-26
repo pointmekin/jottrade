@@ -97,7 +97,9 @@ test("sign-in keeps the text and the return address of a visitor who is faster t
 	await submit.click();
 
 	await expect(page).toHaveURL(/\/trades\?.*symbol=AAPL/);
-	await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Trades", exact: true }),
+	).toBeVisible();
 	expect(requests.filter((url) => url.includes(SEED_PASSWORD))).toEqual([]);
 	expect(problems).toEqual([]);
 });
