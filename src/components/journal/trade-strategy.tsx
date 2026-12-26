@@ -47,7 +47,7 @@ export function TradeStrategy({ trade }: { trade: Trade }) {
 				disabled={save.isPending}
 				onValueChange={(value) => save.mutate(value)}
 			>
-				<SelectTrigger id={id} className="w-full border-input bg-field">
+				<SelectTrigger id={id} className="w-full">
 					<SelectValue placeholder="Loading" />
 				</SelectTrigger>
 				<SelectContent>

@@ -264,9 +264,7 @@ export function TradeFacts({
 		>
 			<div className="space-y-5">
 				<TradePath trade={trade} />
-				<div className="border-t border-edge pt-4">
-					<TradePageFacts trade={trade} accountReturn={accountReturn} />
-				</div>
+				<TradePageFacts trade={trade} accountReturn={accountReturn} />
 			</div>
 		</Panel>
 	);

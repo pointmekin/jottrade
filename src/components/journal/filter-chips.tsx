@@ -1,29 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useAppliedView } from "@/hooks/use-saved-views";
-import { useTags } from "@/hooks/use-tags";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { hourLabel, WEEKDAY_NAMES } from "@/lib/date";
 import { HABIT_GROUP_LABEL, sessionName } from "@/lib/insights";
-import { NO_STRATEGY, toHabitGroups } from "@/lib/journal-search";
-import { strategyLabel } from "@/lib/playbook";
+import { toHabitGroups } from "@/lib/journal-search";
 import { PLAN_ADHERENCE_LABEL } from "@/lib/playbook-check";
-import { QueryKey } from "@/lib/query-keys";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
-import {
-	confidenceLabel,
-	mistakeLabel,
-	TRADE_SIDE_LABEL,
-	TRADE_STATUS_LABEL,
-} from "@/lib/trade";
-import { parseTagIds, TagMatch } from "@/lib/trade-tag";
-import { getStrategies } from "@/server/strategyActions";
 import type { FilterChipsProps, JournalFilters } from "./FilterBar";
-
-const listText = (value: string, labelOf: (value: string) => string) =>
-	value.split(",").filter(Boolean).map(labelOf).join(", ");
 
 function FilterChip({
 	children,
@@ -49,45 +34,6 @@ function FilterChip({
 	);
 }
 
-function TagFilterChip({
-	filters,
-	onClear,
-}: {
-	filters: JournalFilters;
-	onClear: () => void;
-}) {
-	const { data: tags = [] } = useTags();
-	const ids = new Set(parseTagIds(filters.tags));
-	const names = tags.filter((tag) => ids.has(tag.id)).map((tag) => tag.name);
-	const match = filters.tagMatch === TagMatch.All ? "all of" : "any of";
-	return (
-		<FilterChip clearLabel="Clear tag filter" onClear={onClear}>
-			Tags, {match}: {names.join(", ") || `${ids.size} tags`}
-		</FilterChip>
-	);
-}
-
-function StrategyFilterChip({
-	setupId,
-	onClear,
-}: {
-	setupId: string;
-	onClear: () => void;
-}) {
-	const { data: strategies = [] } = useQuery({
-		queryKey: [QueryKey.Strategies],
-		queryFn: () => getStrategies(),
-	});
-	const strategy = strategies.find(({ id }) => String(id) === setupId);
-	const name =
-		setupId === NO_STRATEGY ? "None" : strategy && strategyLabel(strategy);
-	return (
-		<FilterChip clearLabel="Clear strategy filter" onClear={onClear}>
-			Strategy: {name ?? setupId}
-		</FilterChip>
-	);
-}
-
 function SavedViewChip({
 	filters,
 	onClear,
@@ -109,7 +55,7 @@ function SavedViewChip({
 	);
 }
 
-/** The active filters in the page bar. Each one can be cleared. */
+/** The active filters that the filter bar cannot show, most of them from a link. Each one can be cleared. */
 export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 	const update = (patch: Partial<JournalFilters>) =>
 		onFiltersChange({ ...filters, ...patch });
@@ -119,36 +65,13 @@ export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 				filters={filters}
 				onClear={() => update({ savedView: undefined })}
 			/>
-			{filters.symbol && (
+			{filters.symbol && filters.symbolMatch === SymbolMatch.Exact && (
 				<FilterChip
 					clearLabel="Clear symbol filter"
 					onClear={() => update({ symbol: undefined, symbolMatch: undefined })}
 				>
-					{filters.symbolMatch === SymbolMatch.Exact ? "Symbol is" : "Symbol:"}{" "}
-					{filters.symbol}
+					Symbol is {filters.symbol}
 				</FilterChip>
-			)}
-			{filters.side && (
-				<FilterChip
-					clearLabel="Clear side filter"
-					onClear={() => update({ side: undefined })}
-				>
-					{TRADE_SIDE_LABEL[filters.side]}
-				</FilterChip>
-			)}
-			{filters.status && (
-				<FilterChip
-					clearLabel="Clear status filter"
-					onClear={() => update({ status: undefined })}
-				>
-					{TRADE_STATUS_LABEL[filters.status]}
-				</FilterChip>
-			)}
-			{filters.setupId && (
-				<StrategyFilterChip
-					setupId={filters.setupId}
-					onClear={() => update({ setupId: undefined })}
-				/>
 			)}
 			{filters.adherence && (
 				<FilterChip
@@ -199,28 +122,6 @@ export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 						?.map((group) => HABIT_GROUP_LABEL[group])
 						.join(", ")}
 				</FilterChip>
-			)}
-			{filters.confidence && (
-				<FilterChip
-					clearLabel="Clear confidence filter"
-					onClear={() => update({ confidence: undefined })}
-				>
-					Confidence: {listText(filters.confidence, confidenceLabel)}
-				</FilterChip>
-			)}
-			{filters.mistake && (
-				<FilterChip
-					clearLabel="Clear mistake filter"
-					onClear={() => update({ mistake: undefined })}
-				>
-					Mistake: {listText(filters.mistake, mistakeLabel)}
-				</FilterChip>
-			)}
-			{filters.tags && (
-				<TagFilterChip
-					filters={filters}
-					onClear={() => update({ tags: undefined, tagMatch: undefined })}
-				/>
 			)}
 		</div>
 	);

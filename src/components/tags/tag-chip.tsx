@@ -30,7 +30,7 @@ export function TagChip({ tag, onRemove, className }: TagChipProps) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 max-w-40 items-center gap-1.5 rounded-md border border-input bg-field px-2 text-xs text-foreground",
+				"inline-flex h-6 max-w-40 items-center gap-1.5 rounded-md bg-field px-2 text-xs text-foreground",
 				"motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-150",
 				className,
 			)}

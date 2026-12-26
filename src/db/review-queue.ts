@@ -18,10 +18,10 @@ export type ReviewQueueScope = {
  * review: a new note or tag also raises `editRevision`. A review from before
  * `reviewedEditRevision` has no value there, so it needs the fingerprint too.
  */
-const waitsForReview = or(
+export const waitsForReview = sql<boolean>`${or(
 	isNull(trades.reviewedAt),
 	sql`case when ${trades.reviewedEditRevision} = ${trades.editRevision} then false else ${trades.reviewedExecutionFingerprint} is distinct from ${executionFingerprintSql} end`,
-);
+)}`;
 
 const inQueue = ({ userId, portfolioId, openTrades }: ReviewQueueScope) =>
 	and(

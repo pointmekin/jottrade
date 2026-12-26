@@ -22,10 +22,7 @@ function ChangesSince({ review, unit }: { review: Review; unit: Unit }) {
 		removed > 0 && `${plural(removed, "record")} no longer in this ${unit}`,
 	].filter(Boolean);
 	return (
-		<section
-			aria-label="Changes since"
-			className="space-y-4 border-t border-edge pt-4"
-		>
+		<section aria-label="Changes since" className="space-y-4 pt-2">
 			<div className="space-y-0.5 text-sm">
 				<p className="font-medium">Since you finished this review</p>
 				<p className="text-muted-foreground">

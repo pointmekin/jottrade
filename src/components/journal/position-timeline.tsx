@@ -53,8 +53,8 @@ export function PositionTimeline({
 			title="Fills"
 			description={
 				isImported
-					? "Each time the position grew or closed. Your broker recorded these, so you cannot edit them."
-					: "Each time the position grew or closed."
+					? "Your broker recorded these, so you cannot edit them."
+					: undefined
 			}
 			className="space-y-4"
 			actions={

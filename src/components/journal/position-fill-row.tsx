@@ -84,7 +84,7 @@ export function FillRow({
 		>
 			<span
 				aria-hidden="true"
-				className="flex size-8 shrink-0 items-center justify-center rounded-md border border-edge bg-field"
+				className="flex size-8 shrink-0 items-center justify-center rounded-md bg-field"
 			>
 				<Icon strokeWidth={1.5} className="size-4" />
 			</span>

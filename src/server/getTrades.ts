@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadBalanceAtEntry } from "@/db/balance-at-entry";
 import { readFloatingResults } from "@/db/position-prices";
+import { waitsForReview } from "@/db/review-queue";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
 import { listOf, tradeOrder } from "@/db/trade-filter";
 import { countLists, loadListDays, loadListTotals } from "@/db/trade-list";
@@ -61,6 +62,7 @@ export const getTrades = createServerFn({ method: "GET" })
 					...getTableColumns(trades),
 					closedQuantity: sql<string | null>`(${closedQuantity})`,
 					strategyName: strategies.name,
+					isReviewed: sql<boolean>`not ${waitsForReview}`,
 				})
 				.from(page)
 				.innerJoin(trades, eq(trades.id, page.id))

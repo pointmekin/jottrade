@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -18,7 +17,12 @@ import {
 import { parseTagIds, TagMatch, type TradeTag } from "@/lib/trade-tag";
 import { getStrategies } from "@/server/strategyActions";
 import type { JournalFilters } from "./FilterBar";
-import { FilterMenu, type FilterOption } from "./filter-menu";
+import {
+	FilterArrow,
+	FilterMenu,
+	type FilterOption,
+	FilterPill,
+} from "./filter-menu";
 
 interface FilterFieldsProps {
 	id: string;
@@ -120,16 +124,20 @@ function TagFilter({
 		update({ tags: next.join(",") || undefined });
 	};
 	return (
-		<>
+		<FilterPill
+			label="Tag"
+			isSet={tagIds.length > 0}
+			onClear={() => update({ tags: undefined, tagMatch: undefined })}
+		>
 			<TagPicker
 				canCreate={false}
 				placeholder="Find a tag"
 				selectedIds={tagIds}
 				onSelect={toggleTag}
 				trigger={
-					<Button variant="outline">
+					<Button variant="ghost" className="gap-1 px-2">
 						{tagIds.length ? `Tags: ${tagIds.length}` : "Tags"}
-						<ChevronDown className="size-3.5 text-muted-foreground" />
+						{tagIds.length === 0 && <FilterArrow />}
 					</Button>
 				}
 			/>
@@ -143,7 +151,7 @@ function TagFilter({
 					}
 				/>
 			)}
-		</>
+		</FilterPill>
 	);
 }
 
@@ -156,7 +164,10 @@ export function FilterFields({
 }: FilterFieldsProps) {
 	const fields = useFilterFields(filters, hasCounts);
 	return (
-		<div id={id} className="flex flex-wrap items-center gap-1.5 pt-1 pb-2">
+		<div
+			id={id}
+			className="order-last -mx-4 flex w-[calc(100%+2rem)] animate-in items-center overflow-x-auto px-0.5 pb-1 duration-200 ease-smooth [scrollbar-width:none] fade-in slide-in-from-top-1 *:shrink-0 md:-mx-2 md:w-[calc(100%+1rem)] md:flex-wrap md:gap-0.5 md:px-0 @5xl:order-none @5xl:mx-0 @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:pb-0 @5xl:slide-in-from-top-0 @5xl:slide-in-from-left-2"
+		>
 			{fields.map(({ key, label, isMulti, options }) => (
 				<FilterMenu
 					key={key}

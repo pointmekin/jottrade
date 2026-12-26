@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { updateTrade } from "@/server/tradeActions";
 import { UnsavedFactsDialog } from "./unsaved-facts-dialog";
 
-const INPUT_CLASS = "border-input bg-field text-sm";
+const INPUT_CLASS = "bg-field text-sm";
 
 const overviewSchema = z.object({
 	entryPrice: z.string(),
@@ -78,7 +78,7 @@ function OptionSelect({
 }) {
 	return (
 		<Select value={value} onValueChange={onChange}>
-			<SelectTrigger id={id} className="w-full border-input bg-field">
+			<SelectTrigger id={id} className="w-full">
 				<SelectValue placeholder={placeholder} />
 			</SelectTrigger>
 			<SelectContent>
@@ -291,7 +291,7 @@ function PriceFields({
 							aria-describedby={isLocked ? lockId : undefined}
 							className={cn(
 								INPUT_CLASS,
-								isLocked && "border-edge bg-transparent text-muted-foreground",
+								isLocked && "bg-transparent px-0 text-muted-foreground",
 							)}
 						/>
 						{isLocked && (

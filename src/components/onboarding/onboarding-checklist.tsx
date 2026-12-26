@@ -104,7 +104,7 @@ export function OnboardingChecklist() {
 	return (
 		<section
 			aria-labelledby={titleId}
-			className="rounded-lg border bg-card mt-4 p-4 sm:p-5"
+			className="rounded-lg bg-card mt-4 p-4 sm:p-5"
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">

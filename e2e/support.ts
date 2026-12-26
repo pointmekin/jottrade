@@ -74,8 +74,7 @@ export async function openTradePage(page: Page, link: Locator) {
 }
 
 export async function openImport(page: Page) {
-	await page.getByRole("button", { name: "Import and export" }).click();
-	await page.getByRole("menuitem", { name: "Import CSV" }).click();
+	await page.getByRole("button", { name: "Import", exact: true }).click();
 }
 
 /** The total of the Trades list: "3 trades, 1 closed" and "+$15.80". */

@@ -280,6 +280,30 @@ describe("mistakes", () => {
 		);
 	});
 
+	it("take one of several away, also when an import used other words", async () => {
+		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
+		show(<TradeMistakes trade={{ ...closed, mistake: "FOMO, Moved stop" }} />);
+		expect(pressed().sort()).toEqual(["FOMO", "Moved stop"]);
+		fireEvent.click(screen.getByRole("button", { name: "Moved stop" }));
+		await waitFor(() =>
+			expect(saveTradeMistake).toHaveBeenCalledWith({
+				data: { id: 1, expected: ["FOMO, Moved stop"], mistake: "FOMO" },
+			}),
+		);
+	});
+
+	it("explain the one under the pointer", () => {
+		show(<TradeMistakes trade={closed} />);
+		const chased = screen.getByRole("button", { name: "Chased" });
+		expect(screen.queryByText("Chased.")).toBeNull();
+		fireEvent.pointerEnter(chased);
+		expect(screen.getByText("Chased.")).toBeTruthy();
+		expect(
+			document.getElementById(chased.getAttribute("aria-describedby") ?? "")
+				?.textContent,
+		).toBe("You entered after the price had already moved away.");
+	});
+
 	it("save the stored word, not its name", async () => {
 		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
 		show(<TradeMistakes trade={closed} />);
@@ -309,7 +333,7 @@ describe("mistakes", () => {
 		fireEvent.click(screen.getByRole("button", { name: "FOMO" }));
 		await waitFor(() => expect(pressed()).toEqual(["FOMO"]));
 		fireEvent.click(screen.getByRole("button", { name: "Chased" }));
-		await waitFor(() => expect(pressed()).toEqual(["Chased"]));
+		await waitFor(() => expect(pressed()).toEqual(["FOMO", "Chased"]));
 		expect(saveTradeMistake).toHaveBeenCalledTimes(1);
 		expect(screen.queryByText(/You are offline/)).toBeNull();
 		act(() => onlineManager.setOnline(false));
@@ -318,7 +342,7 @@ describe("mistakes", () => {
 		finish();
 		await waitFor(() =>
 			expect(saveTradeMistake).toHaveBeenLastCalledWith({
-				data: { id: 1, expected: ["", "FOMO"], mistake: "Chased" },
+				data: { id: 1, expected: ["", "FOMO"], mistake: "FOMO,Chased" },
 			}),
 		);
 	});
@@ -346,7 +370,7 @@ describe("mistakes", () => {
 		cleanup();
 		await waitFor(() =>
 			expect(toast.error).toHaveBeenCalledWith(
-				"The mistake of EURUSD was not saved. Failed to fetch",
+				"The mistakes of EURUSD were not saved. Failed to fetch",
 			),
 		);
 	});

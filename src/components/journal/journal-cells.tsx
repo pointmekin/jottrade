@@ -6,7 +6,7 @@ import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { partlyClosedLabel } from "@/lib/position";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
-import { mistakeLabel, mistakeOf, type Trade, TradeStatus } from "@/lib/trade";
+import { mistakesText, type Trade, TradeStatus } from "@/lib/trade";
 import { traderNote } from "@/lib/trade-note";
 import { knownPrices } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
@@ -60,13 +60,11 @@ function planText(trade: Trade) {
 	return levels && levels[0].toUpperCase() + levels.slice(1);
 }
 
-/** One line: what is still open, the mistake, then the words of the trader. */
+/** One line: what is still open, the mistakes, then the words of the trader. */
 export function NoteLine({ trade }: { trade: Trade }) {
-	const mistake = mistakeOf(trade.mistake);
-	const facts = [
-		partlyClosedLabel(trade),
-		mistake && mistakeLabel(mistake),
-	].filter(Boolean);
+	const facts = [partlyClosedLabel(trade), mistakesText(trade.mistake)].filter(
+		Boolean,
+	);
 	const note = traderNote(trade.notes);
 	const plan = planText(trade);
 	if (!facts.length && !note && !plan) return null;

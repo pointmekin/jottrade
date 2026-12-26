@@ -26,10 +26,7 @@ export function Panel({
 		<section
 			aria-label={label}
 			aria-labelledby={label ? undefined : titleId}
-			className={cn(
-				"min-w-0 rounded-lg border border-edge bg-card p-4",
-				className,
-			)}
+			className={cn("min-w-0 rounded-lg bg-card p-4", className)}
 		>
 			<div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
 				<div className="min-w-0 space-y-0.5">

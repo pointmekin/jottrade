@@ -64,6 +64,12 @@ function symbolCondition({ symbol, symbolMatch }: AccountFilter) {
 	return like(trades.symbol, containsPattern(symbol));
 }
 
+/** A trade can have several mistakes. One of them is enough. */
+function mistakeCondition(mistakes: AccountFilter["mistake"]) {
+	if (!mistakes?.length) return undefined;
+	return sql`exists (select 1 from unnest(string_to_array(${trades.mistake}, ',')) as one(word) where ${inArray(sql`trim(one.word)`, mistakes)})`;
+}
+
 /** A leg is a broker row grouped into a position. Only by-id reads return it. */
 export const positionRow = isNull(trades.groupedIntoId);
 
@@ -81,9 +87,7 @@ export function tradeConditions(userId: string, filter: AccountFilter) {
 		filter.confidence?.length
 			? inArray(trades.confidence, filter.confidence)
 			: undefined,
-		filter.mistake?.length
-			? inArray(trades.mistake, filter.mistake)
-			: undefined,
+		mistakeCondition(filter.mistake),
 		tagCondition(filter.tagIds, filter.tagMatch),
 		filter.weekday === undefined
 			? undefined

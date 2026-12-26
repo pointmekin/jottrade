@@ -37,7 +37,7 @@ export function TradeScreenshot({
 		},
 	});
 	return (
-		<li className="overflow-hidden rounded-md border border-edge bg-field">
+		<li className="overflow-hidden rounded-md bg-field">
 			<a
 				href={url}
 				target="_blank"
@@ -47,7 +47,7 @@ export function TradeScreenshot({
 			>
 				<img src={url} alt="" className="h-36 w-full object-cover" />
 			</a>
-			<div className="flex items-center justify-between gap-2 border-t border-edge py-1 pr-1 pl-3 text-sm">
+			<div className="flex items-center justify-between gap-2 py-1 pr-1 pl-3 text-sm">
 				<span className="min-w-0 truncate">{name}</span>
 				<AlertDialog
 					open={isOpen}

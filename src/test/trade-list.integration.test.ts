@@ -282,6 +282,36 @@ describe.skipIf(!verifyUrl)("the Trades list", () => {
 		expect(await reads.getTradeCounts({ data: { filters } })).toEqual(totals);
 	});
 
+	it("finds a trade by each of its mistakes, and by a whole word only", async () => {
+		session.userId = TRADER;
+		const values = [
+			"FOMO,Oversize Position",
+			"Oversize Position",
+			"FOMOX",
+			null,
+		];
+		await db.insert(schema.trades).values(
+			values.map(
+				(mistake) =>
+					trade({
+						symbol: "SEVERAL",
+						mistake,
+						entryDate: at("2026-02-03T10:00:00"),
+						exitDate: at("2026-02-03T11:00:00"),
+					}) as typeof schema.trades.$inferInsert,
+			),
+		);
+		const count = async (mistake: string[]) =>
+			(
+				await reads.getTrades({
+					data: { portfolioId: account, symbol: "SEVERAL", mistake },
+				})
+			).total;
+		expect(await count(["FOMO"])).toBe(1);
+		expect(await count(["Oversize Position"])).toBe(2);
+		expect(await count(["FOMO", "Oversize Position"])).toBe(2);
+	});
+
 	it("counts only the trades of the user", async () => {
 		session.userId = TRADER;
 		await expect(

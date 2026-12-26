@@ -248,11 +248,20 @@ describe("mark as early exit", () => {
 		expect(screen.queryByText(/Marked as early exit/)).toBeNull();
 	});
 
-	it("does not replace another mistake", async () => {
+	it("keeps the other mistakes", async () => {
+		vi.mocked(saveTradeMistake).mockReturnValue(new Promise(() => {}) as never);
 		show({ mistake: "Revenge Trading" });
-		await screen.findByText(/after you left/);
-		expect(
-			screen.queryByRole("button", { name: "Mark as early exit" }),
-		).toBeNull();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Mark as early exit" }),
+		);
+		await waitFor(() =>
+			expect(saveTradeMistake).toHaveBeenCalledWith({
+				data: {
+					id: 1,
+					expected: ["Revenge Trading"],
+					mistake: `Revenge Trading,${EARLY_EXIT}`,
+				},
+			}),
+		);
 	});
 });

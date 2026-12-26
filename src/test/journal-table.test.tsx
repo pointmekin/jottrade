@@ -114,7 +114,7 @@ describe("the columns", () => {
 	const headers = () =>
 		screen.getAllByRole("columnheader").map((header) => header.textContent);
 
-	it("starts with six, and puts the others after the result", () => {
+	it("starts with seven, and puts the others after the result", () => {
 		show().unmount();
 		useTradeColumnsStore.setState({ hasMoreColumns: true });
 		show();
@@ -124,6 +124,7 @@ describe("the columns", () => {
 			"Strategy",
 			"R",
 			"Result",
+			"Reviewed",
 			"Size",
 			"Entry",
 			"Exit",
@@ -283,6 +284,23 @@ describe("a row", () => {
 		// Once under the symbol for a narrow list, once in its own column.
 		expect(screen.getAllByText("Never again.")).toHaveLength(2);
 		expect(rowOf("SYM1 Long").textContent).toContain("Moved stop. ");
+	});
+
+	it("says whether a closed trade is reviewed", () => {
+		show({
+			trades: [
+				trade(1, { isReviewed: true }),
+				trade(2, { isReviewed: false }),
+				trade(3, { isReviewed: false, status: TradeStatus.Open }),
+			],
+		});
+		const marks = (name: string) =>
+			within(rowOf(name))
+				.queryAllByText(/eviewed$/)
+				.map((mark) => mark.textContent);
+		expect(marks("SYM1 Long")).toEqual(["Reviewed"]);
+		expect(marks("SYM2 Long")).toEqual(["Not reviewed"]);
+		expect(marks("SYM3 Long")).toEqual([]);
 	});
 
 	it("opens next to the list, and Enter on the open one goes to its page", () => {

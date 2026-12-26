@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -9,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { plural } from "@/lib/risk-rule-format";
+import { cn } from "@/lib/utils";
 
 export type FilterOption = { value: string; label: string; count?: number };
 
@@ -20,6 +22,44 @@ export function OptionCount({ count }: { count?: number }) {
 			<span aria-hidden>{count}</span>
 			<span className="sr-only">, {plural(count, "trade")}</span>
 		</span>
+	);
+}
+
+/** Says that the word opens a menu. The cross takes its place when the filter is set. */
+export const FilterArrow = () => <ChevronDown className="size-3 text-faint" />;
+
+/** Plain text until the filter is set. Then a fill marks it, and a cross clears it. */
+export function FilterPill({
+	label,
+	isSet,
+	onClear,
+	children,
+}: {
+	label: string;
+	isSet: boolean;
+	onClear: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<div
+			className={cn(
+				"flex items-center rounded-md transition-colors duration-150",
+				isSet && "bg-secondary [&>button]:text-foreground",
+			)}
+		>
+			{children}
+			{isSet && (
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label={`Clear ${label.toLowerCase()} filter`}
+					className="mr-0.5 animate-in fade-in zoom-in-75 duration-150 hover:bg-pressed"
+					onClick={onClear}
+				>
+					<X className="size-3" />
+				</Button>
+			)}
+		</div>
 	);
 }
 
@@ -45,43 +85,49 @@ export function FilterMenu({
 		return onChange(isMulti ? [...selected, value] : [value]);
 	};
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button variant="outline" className="max-w-60">
-					<span className="truncate">
-						{chosen.length > 0
-							? `${label}: ${chosen.map((option) => option.label).join(", ")}`
-							: label}
-					</span>
-					<ChevronDown className="size-3.5 text-muted-foreground" />
-				</Button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent
-				align="start"
-				className="max-h-80 min-w-44 overflow-y-auto"
-			>
-				{options.map((option) => (
-					<DropdownMenuCheckboxItem
-						key={option.value}
-						checked={picked.has(option.value)}
-						onCheckedChange={() => toggle(option.value)}
-						onSelect={(event) => {
-							if (isMulti) event.preventDefault();
-						}}
-					>
-						<span className="truncate">{option.label}</span>
-						<OptionCount count={option.count} />
-					</DropdownMenuCheckboxItem>
-				))}
-				{selected.length > 0 && (
-					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem inset onSelect={() => onChange([])}>
-							Clear
-						</DropdownMenuItem>
-					</>
-				)}
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<FilterPill
+			label={label}
+			isSet={selected.length > 0}
+			onClear={() => onChange([])}
+		>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button variant="ghost" className="max-w-60 gap-1 px-2">
+						<span className="truncate">
+							{chosen.length > 0
+								? `${label}: ${chosen.map((option) => option.label).join(", ")}`
+								: label}
+						</span>
+						{chosen.length === 0 && <FilterArrow />}
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="start"
+					className="max-h-80 min-w-44 overflow-y-auto"
+				>
+					{options.map((option) => (
+						<DropdownMenuCheckboxItem
+							key={option.value}
+							checked={picked.has(option.value)}
+							onCheckedChange={() => toggle(option.value)}
+							onSelect={(event) => {
+								if (isMulti) event.preventDefault();
+							}}
+						>
+							<span className="truncate">{option.label}</span>
+							<OptionCount count={option.count} />
+						</DropdownMenuCheckboxItem>
+					))}
+					{selected.length > 0 && (
+						<>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem inset onSelect={() => onChange([])}>
+								Clear
+							</DropdownMenuItem>
+						</>
+					)}
+				</DropdownMenuContent>
+			</DropdownMenu>
+		</FilterPill>
 	);
 }

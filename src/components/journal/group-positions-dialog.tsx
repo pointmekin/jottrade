@@ -40,7 +40,7 @@ export function GroupSuggestionsNotice() {
 			: `${visible.length} possible partial closes.`;
 	return (
 		<Dialog>
-			<div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-hover px-3 py-2 text-sm">
+			<div className="flex flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">
 				<Layers className="size-4 text-muted-foreground" aria-hidden="true" />
 				<span>{label}</span>
 				<DialogTrigger asChild>
@@ -96,10 +96,7 @@ function SuggestionCard({
 	);
 	const title = `${first.symbol} ${first.side} opened ${formatEntryDate(first.entryDate, timeZone)} at ${first.entryPrice}`;
 	return (
-		<li
-			aria-label={title}
-			className="space-y-2 rounded-md border border-border p-3"
-		>
+		<li aria-label={title} className="space-y-2 rounded-lg bg-field p-3">
 			<p className="text-sm font-medium">{title}</p>
 			<p className="text-xs text-muted-foreground">{suggestion.reason}</p>
 			<ul className="divide-y divide-border text-sm">

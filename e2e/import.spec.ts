@@ -70,7 +70,7 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await expect(gbpusd).toHaveCount(1);
 
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.getByRole("button", { name: "Columns and order" }).click();
+	await page.getByRole("button", { name: "Columns, order and export" }).click();
 	await page.getByRole("menuitemcheckbox", { name: "More columns" }).click();
 	await expect(eurusd.getByText("1.1000 USD", { exact: true })).toBeVisible();
 	await expect(eurusd.getByText("1.1050 USD", { exact: true })).toBeVisible();

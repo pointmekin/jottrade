@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PeriodChange } from "@/components/period/period-strip";
 import { useAccountStore } from "@/lib/account-store";
@@ -33,7 +33,12 @@ vi.mock("@tanstack/react-router", () => ({
 	retainSearchParams: () => vi.fn(),
 	useNavigate: () => mocks.navigate,
 	useSearch: () => mocks.search,
-	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+	// The menu moves the focus to its items, so it needs the ref.
+	Link: ({ children, ref }: ComponentProps<"a">) => (
+		<a href="/" ref={ref}>
+			{children}
+		</a>
+	),
 	Navigate: (props: object) => {
 		mocks.navigate(props);
 		return null;
@@ -101,9 +106,8 @@ vi.mock("@/components/journal/bulk-edit-bar", () => ({ BulkEditBar: Empty }));
 vi.mock("@/components/journal/group-positions-dialog", () => ({
 	GroupSuggestionsNotice: Empty,
 }));
-vi.mock("@/components/journal/import-export-menu", () => ({
-	ImportExportMenu: Empty,
-}));
+vi.mock("@/components/journal/import-button", () => ({ ImportButton: Empty }));
+vi.mock("@/components/journal/export-dialog", () => ({ ExportDialog: Empty }));
 vi.mock("@/components/journal/filter-chips", () => ({ FilterChips: Empty }));
 vi.mock("@/components/journal/JournalTable", () => ({
 	JournalTable: () => <p>Rows</p>,
@@ -322,7 +326,7 @@ describe("journal page", () => {
 		const view = renderJournal({ sort: "symbol", dir: "asc" });
 		const checked = () => {
 			fireEvent.keyDown(
-				view.getByRole("button", { name: "Columns and order" }),
+				view.getByRole("button", { name: "Columns, order and export" }),
 				{ key: "Enter" },
 			);
 			const items = view

@@ -11,6 +11,7 @@ import { isDaySort, type TradeSort, TradeSortField } from "@/lib/trade-sort";
 import { heldText, rText } from "@/lib/trade-story";
 import type { DayClock } from "@/lib/trading-day";
 import { NoteLine, Price, ResultCell } from "./journal-cells";
+import { ReviewMark } from "./review-mark";
 
 /** The name of the account of a trade. */
 export type AccountOf = (
@@ -73,6 +74,20 @@ function RCell({ trade, currency }: { trade: Trade; currency: string }) {
 	return value === null ? null : rText(value);
 }
 
+/** Only a closed trade waits for a review. An open one can still have one. */
+function ReviewCell({ trade }: { trade: Trade }) {
+	const isReviewed = Boolean(trade.isReviewed);
+	if (!isReviewed && trade.status !== TradeStatus.Closed) return null;
+	return (
+		<span className="inline-flex align-middle">
+			<ReviewMark isReviewed={isReviewed} />
+			<span className="sr-only">
+				{isReviewed ? "Reviewed" : "Not reviewed"}
+			</span>
+		</span>
+	);
+}
+
 function Fees({ trade, currency }: { trade: Trade; currency: string }) {
 	const fees = toNumber(trade.fees);
 	return fees ? formatMoney(fees, currency) : null;
@@ -128,6 +143,12 @@ const COLUMNS: TradeColumn[] = [
 		cell: (trade, { currency }) => (
 			<ResultCell trade={trade} currency={currency} />
 		),
+	},
+	{
+		id: "review",
+		header: "Reviewed",
+		className: "w-9 text-center",
+		cell: (trade) => <ReviewCell trade={trade} />,
 	},
 	{
 		id: "size",

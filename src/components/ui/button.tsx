@@ -6,14 +6,13 @@ import { cn } from "@/lib/utils";
 
 const FILLED =
 	"bg-primary font-medium text-primary-foreground hover:bg-primary/88";
-const SOFT = "bg-secondary text-secondary-foreground hover:bg-pressed";
-// The border keeps it a button on a panel, where the soft fill alone does not show.
-const OUTLINED = `border border-input ${SOFT}`;
+// One step darker than a panel, so it shows there without a border.
+const SOFT = "bg-field text-secondary-foreground hover:bg-pressed";
 const PLAIN = "text-muted-foreground hover:bg-secondary hover:text-foreground";
 
-// Filled, outlined, soft and plain. Red is only for an action that removes something. The shadcn names stay, so that added components work.
+// Filled, soft and plain. No button has a border. Red is only for an action that removes something. The shadcn names stay, so that added components work.
 const buttonVariants = cva(
-	"inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm transition-[background-color,color] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+	"inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm transition-[background-color,color,scale] duration-150 ease-smooth active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 	{
 		variants: {
 			variant: {
@@ -21,14 +20,12 @@ const buttonVariants = cva(
 				destructive:
 					"bg-danger font-medium text-white hover:bg-danger/88 focus-visible:ring-destructive",
 				// Opens the question. The filled one answers it.
-				"destructive-outline":
-					"border border-destructive text-destructive hover:bg-destructive-wash",
-				outline: OUTLINED,
+				"destructive-outline": "text-destructive hover:bg-destructive-wash",
+				outline: SOFT,
 				secondary: SOFT,
 				ghost: PLAIN,
 				// Replaces the filled button when going ahead breaks a rule.
-				warning:
-					"border border-warning font-medium text-warning hover:bg-warning-wash",
+				warning: "bg-warning-wash font-medium text-warning hover:bg-warning/20",
 				link: "text-foreground underline-offset-4 hover:underline",
 			},
 			size: {

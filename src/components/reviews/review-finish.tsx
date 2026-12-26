@@ -30,7 +30,7 @@ function SaveNotices({
 			className={cn(
 				"mt-3 space-y-2 empty:hidden",
 				isUrgent &&
-					"sticky bottom-16 z-10 rounded-md border border-edge bg-background p-3 md:bottom-3",
+					"sticky bottom-16 z-10 rounded-lg bg-popover p-3 shadow-lg md:bottom-3",
 			)}
 		>
 			{!isComplete && (hasEdited || status !== "saved") && (
@@ -131,7 +131,7 @@ export function ReviewFinish({
 	const { isComplete, autosave, finish, reopen } = editor;
 	const reviewId = review.period?.id;
 	return (
-		<div className="rounded-lg border border-edge bg-card p-4">
+		<div className="rounded-lg bg-card p-4">
 			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<div className="min-w-0 flex-1 basis-64 space-y-0.5">
 					<p className="flex items-center gap-1.5 font-medium">

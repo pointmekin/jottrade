@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import { ReviewSaveStatus } from "@/components/reviews/review-save-status";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,15 +23,18 @@ import { TradeReviewStatus } from "./trade-review-status";
 
 type Annotation = Awaited<ReturnType<typeof getTradeReviewAnnotation>>;
 
-/** The note of a trade. With `children`, they follow the note, and the review of the trade closes the form. */
+/** The note of a trade, and its review state in the bar of the page. */
 export function TradeReviewAnnotation({
 	tradeId,
-	hasReview = true,
+	reviewBar,
+	actions,
 	children,
 }: {
 	tradeId: number;
-	/** False on a page that finishes the review of the whole day. */
-	hasReview?: boolean;
+	/** The sticky bar for the review state. A page that finishes the review of the whole day has none. */
+	reviewBar?: HTMLElement | null;
+	/** Next to the review button. */
+	actions?: ReactNode;
 	children?: ReactNode;
 }) {
 	const { activeAccount } = useAccounts();
@@ -74,7 +78,8 @@ export function TradeReviewAnnotation({
 			portfolioId={portfolioId}
 			tradeId={tradeId}
 			annotation={query.data}
-			hasReview={hasReview}
+			reviewBar={reviewBar}
+			actions={actions}
 		>
 			{children}
 		</AnnotationEditor>
@@ -85,14 +90,16 @@ function AnnotationEditor({
 	portfolioId,
 	tradeId,
 	annotation,
-	hasReview,
+	reviewBar,
+	actions,
 	children,
 }: {
 	userId: string;
 	portfolioId: number;
 	tradeId: number;
 	annotation: Annotation;
-	hasReview: boolean;
+	reviewBar?: HTMLElement | null;
+	actions?: ReactNode;
 	children: ReactNode;
 }) {
 	const queryClient = useQueryClient();
@@ -214,14 +221,18 @@ function AnnotationEditor({
 				)}
 			</section>
 			{children}
-			{hasReview && (
-				<TradeReviewStatus
-					isReviewed={annotation.reviewed}
-					isDisabled={review.isPending}
-					error={review.error?.message}
-					onToggle={() => review.mutate()}
-				/>
-			)}
+			{reviewBar &&
+				createPortal(
+					<TradeReviewStatus
+						isReviewed={annotation.reviewed}
+						isDisabled={review.isPending}
+						error={review.error?.message}
+						onToggle={() => review.mutate()}
+					>
+						{actions}
+					</TradeReviewStatus>,
+					reviewBar,
+				)}
 		</div>
 	);
 }

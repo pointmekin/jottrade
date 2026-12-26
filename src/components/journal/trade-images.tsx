@@ -105,14 +105,14 @@ function PendingUploadRow({
 	const name = upload.file.name;
 	if (upload.status === UploadStatus.Uploading) {
 		return (
-			<li className="flex min-h-11 items-center gap-3 rounded-md border border-edge px-3 py-2 text-sm">
+			<li className="flex min-h-11 items-center gap-3 rounded-md bg-field px-3 py-2 text-sm">
 				<span className="min-w-0 flex-1 truncate">{name}</span>
 				<output className="text-muted-foreground">Uploading</output>
 			</li>
 		);
 	}
 	return (
-		<li className="flex flex-wrap items-center gap-2 rounded-md border border-edge px-3 py-2 text-sm">
+		<li className="flex flex-wrap items-center gap-2 rounded-md bg-field px-3 py-2 text-sm">
 			<div className="min-w-0 flex-1">
 				<p className="truncate">{name}</p>
 				<p role="alert" className="text-xs text-warning">
@@ -166,18 +166,14 @@ export function TradeImages({
 	);
 
 	return (
-		<Panel
-			title="Screenshots"
-			description="Keep the chart as you saw it, next to your note."
-			className="space-y-3"
-		>
+		<Panel title="Screenshots" className="space-y-3">
 			<div
 				{...getRootProps({
 					role: "button",
 					"aria-describedby": limitsId,
 				})}
 				className={cn(
-					"cursor-pointer rounded-md border border-dashed border-input bg-field px-4 py-4 text-center transition-colors",
+					"cursor-pointer rounded-md border border-dashed border-edge px-4 py-4 text-center transition-colors",
 					isDragActive ? "border-ring bg-pressed" : "hover:bg-pressed",
 				)}
 			>

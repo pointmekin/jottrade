@@ -35,7 +35,7 @@ export function PlaybookSummary({ strategy }: { strategy: Strategy }) {
 			<div
 				id={panelId}
 				hidden={!isOpen}
-				className="space-y-3 rounded-md border border-border bg-hover p-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
+				className="space-y-3 rounded-lg bg-card p-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
 			>
 				{isEmpty && (
 					<p className="text-muted-foreground">

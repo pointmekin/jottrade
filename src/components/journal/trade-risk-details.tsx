@@ -36,7 +36,7 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 	return (
 		<Panel
 			title="Stop and target at entry"
-			description="What you risked, what you could make, and your result. A stop that you move later does not change it."
+			description="A stop that you move later does not change it."
 			className="space-y-4"
 			actions={
 				!isCorrecting && (
