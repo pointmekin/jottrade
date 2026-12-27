@@ -50,6 +50,7 @@ export const QueryKey = {
 	ExnessExportScript: "exness-export-script",
 	AuthAccounts: "auth-accounts",
 	AuthSessions: "auth-sessions",
+	ServerSetup: "server-setup",
 } as const;
 
 export type QueryKey = (typeof QueryKey)[keyof typeof QueryKey];

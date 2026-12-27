@@ -123,16 +123,17 @@ The command needs PostgreSQL on `127.0.0.1:54329`. `scripts/db` starts the local
    - `src/test/strategy-isolation.integration.test.ts`: the strategy rules. Another user cannot edit, archive, restore or delete a strategy, or put it on a trade with a create, an edit or a bulk edit. An archived strategy stays on its trades and is refused on a new assignment.
    - `src/test/sign-up-provisioning.integration.test.ts`: a sign-up through the real Better Auth instance creates one default account.
    - `src/test/password-recovery.integration.test.ts`: through the real Better Auth instance, an unknown and a known email get the same reset response; a reset token expires after 1 hour, works one time, and fails when expired; a password change needs the current password; a Google-only user gets no credential change.
-5. It starts the production server on port 3101, or on a free port if 3101 is in use, and runs the Playwright suite in `e2e/`.
+5. It starts the production server on port 3101, or on a free port if 3101 is in use, and runs the Playwright suite in `e2e/`. This server gets invented Google, Gemini and Resend values. Emails go to a local fake. A second server of the same build has none of them, for `server-setup.spec.ts`.
 6. It always drops the database at the end, also after a failure or `Ctrl+C`.
 
-The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP and Gemini variables. It never reads production credentials.
+The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and Resend variables until the browser suite. It never reads production credentials.
 
 ### The browser suite
 
 | Spec | Flow | Seed user |
 | --- | --- | --- |
 | `auth.spec.ts` | Redirect to sign-in; sign in and reload; wrong password; another user's trade URL | Alice, Bob |
+| `server-setup.spec.ts` | A server with and without Google, Gemini, email and storage: what each page offers, and no value in an answer | Alice (read only), new users |
 | `accounts.spec.ts` | Switch the account; Trades follows; the choice survives a reload | Alice |
 | `all-accounts.spec.ts` | All accounts: the sums, demo and euro accounts, the day of each account, the pages and panels that ask for one account, a delete, 320px | New users, Sam (read only) |
 | `server-auth.spec.ts` | A captured server-function read and write fail with no session and with another user's session | Alice, Bob |
@@ -202,7 +203,7 @@ Three layers stop the most common server mistakes. Each layer fails with a messa
 
 | Check | Runs in | Fails when |
 | --- | --- | --- |
-| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a driver package |
+| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts`, `src/lib/server-setup.ts` or a driver package |
 | TanStack Start import protection (`vite.config.ts`) | `bun run build`: the **Build** check, and the focused build check when `src/server/` or `src/db/` changes | Any module in the client graph, also through other files, imports a module in `scripts/quality/server-only.ts` |
 | Client bundle check (`scripts/verify/check-client-bundle.ts`) | **Build** and `npm run verify` | The built client files contain a server-only marker, variable name or secret value |
 
@@ -211,7 +212,7 @@ Three layers stop the most common server mistakes. Each layer fails with a messa
 Narrow exceptions, each with a reason, are in `scripts/quality/server-boundaries.ts`:
 
 - `SERVER_MODULE_EXPORTS`: none.
-- `PUBLIC_SERVER_FUNCTIONS`: none. Every server function needs a session.
+- `PUBLIC_SERVER_FUNCTIONS`: `getServerSetup` answers yes or no for each optional service before a session exists. Every other server function needs a session.
 - `NO_INPUT_POSTS`: `exportArchive` and `ensureDefaultAccount` take no input.
 
 ### Authenticated server functions

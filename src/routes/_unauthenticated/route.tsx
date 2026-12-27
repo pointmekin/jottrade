@@ -1,0 +1,10 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { serverSetupQuery } from "@/hooks/use-server-setup";
+
+export const Route = createFileRoute("/_unauthenticated")({
+	// The pages wait for the answer, so the form does not move. They read it from the
+	// loader, because a sign-out clears the query cache while the sign-in page is open.
+	// Without an answer, the email form must still open.
+	loader: ({ context }) =>
+		context.queryClient.ensureQueryData(serverSetupQuery).catch(() => null),
+});

@@ -8,10 +8,12 @@ import {
 import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useBrokerAutoSync } from "@/hooks/use-broker";
+import { serverSetupQuery } from "@/hooks/use-server-setup";
 import { authClient } from "@/lib/auth-client";
 import { returnPathOf } from "@/lib/return-path";
 
 export const Route = createFileRoute("/_authenticated")({
+	loader: ({ context }) => context.queryClient.prefetchQuery(serverSetupQuery),
 	component: RouteComponent,
 });
 

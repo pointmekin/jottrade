@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLoaderData } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { AuthField, AuthLink, AuthSubmit } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_unauthenticated/forgot-password")({
 const REQUEST_FAILED = "The request failed. Try again.";
 
 function ForgotPassword() {
+	const setup = useLoaderData({ from: "/_unauthenticated" });
 	const emailId = useId();
 	const [email, setEmail] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -38,6 +39,14 @@ function ForgotPassword() {
 	};
 
 	const footer = <AuthLink to="/sign-in">Back to sign in</AuthLink>;
+	if (setup?.email === false)
+		return (
+			<AuthPage
+				title="Reset your password"
+				description="This server cannot send email, so it cannot send a reset link. Ask the person who runs this server for help."
+				footer={footer}
+			/>
+		);
 	if (sent)
 		return (
 			<AuthPage

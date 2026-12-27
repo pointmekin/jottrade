@@ -1,4 +1,9 @@
-import { createFileRoute, useRouter, useSearch } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	useLoaderData,
+	useRouter,
+	useSearch,
+} from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import {
 	AuthField,
@@ -29,6 +34,7 @@ function SignIn() {
 	const { data: session, isPending } = authClient.useSession();
 	const router = useRouter();
 	const { next } = useSearch({ from: "/_unauthenticated/sign-in" });
+	const setup = useLoaderData({ from: "/_unauthenticated" });
 	const emailId = useId();
 	const passwordId = useId();
 	const flow = useAuthStatus({ isSessionPending: isPending });
@@ -83,15 +89,17 @@ function SignIn() {
 			}
 		>
 			{session ? (
-				<AuthFormSkeleton fields={2} />
+				<AuthFormSkeleton fields={2} hasGoogle={setup?.google} />
 			) : (
 				<>
-					<GoogleAuthSection
-						label="Sign in with Google"
-						flow={flow}
-						next={next}
-					/>
-					<form onSubmit={handleSignIn} className="mt-4">
+					{setup?.google && (
+						<GoogleAuthSection
+							label="Sign in with Google"
+							flow={flow}
+							next={next}
+						/>
+					)}
+					<form onSubmit={handleSignIn}>
 						<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
 							<AuthField
 								id={emailId}

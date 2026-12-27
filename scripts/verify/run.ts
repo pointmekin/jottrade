@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { localUrl } from "../db/local";
 import { sampleBinance, startFakeBinance } from "./fake-binance";
 import { sampleAccount, startFakeExness } from "./fake-exness";
+import { startFakeResend } from "./fake-resend";
 
 const USAGE = `Usage: npm run verify -- [--no-build] [playwright test arguments]
 
@@ -78,6 +79,16 @@ const BLANK_KEYS = [
 	"EMAIL_FROM",
 	"CRON_SECRET",
 ];
+// The build and the database tests run without them. Only the main server of the
+// browser suite gets them, which also shows that the server reads them at run time.
+// No storage: the deletion of an account would call the real one.
+const INVENTED_SERVICES = {
+	GOOGLE_CLIENT_ID: "sentinel-google-id",
+	GOOGLE_CLIENT_SECRET: "sentinel-google-secret",
+	GEMINI_API_KEY: "sentinel-gemini-key",
+	RESEND_API_KEY: "sentinel-resend-key",
+	EMAIL_FROM: "JotTrade <no-reply@jottrade.test>",
+};
 
 let interrupted = false;
 let active: ChildProcess | undefined;
@@ -159,6 +170,7 @@ async function main(argv: string[]) {
 	const port = (await portIsFree(DEFAULT_PORT))
 		? DEFAULT_PORT
 		: await anyFreePort();
+	const bareUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const baseUrl = `http://127.0.0.1:${port}`;
 	const database = `jottrade_test_verify_${randomBytes(4).toString("hex")}`;
 	const databaseUrl = localUrl(database);
@@ -167,6 +179,7 @@ async function main(argv: string[]) {
 	delete inherited.NODE_ENV;
 	const exness = await startFakeExness(sampleAccount());
 	const binance = await startFakeBinance(sampleBinance());
+	const resend = await startFakeResend();
 	const env: NodeJS.ProcessEnv = {
 		...inherited,
 		...Object.fromEntries(BLANK_KEYS.map((key) => [key, ""])),
@@ -176,8 +189,10 @@ async function main(argv: string[]) {
 		BETTER_AUTH_URL: baseUrl,
 		EXNESS_API_URL: exness.url,
 		BINANCE_API_URL: binance.url,
+		RESEND_API_URL: resend.url,
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
+		VERIFY_BARE_URL: bareUrl,
 		VERIFY_DATABASE_URL: databaseUrl,
 	};
 
@@ -211,12 +226,14 @@ async function main(argv: string[]) {
 		);
 		await run("Browser suite", bin("playwright"), ["test", ...playwrightArgs], {
 			...env,
+			...INVENTED_SERVICES,
 			NODE_ENV: "production",
 		});
 		console.log("\n✔ Verification passed.");
 	} finally {
 		exness.stop();
 		binance.stop();
+		resend.stop();
 		console.log(`\n▶ Cleanup: drop ${database}`);
 		const [command, args] = tsx("scripts/db/cli.ts", "drop");
 		const drop = await exec(command, args, env).catch((error: unknown) => {

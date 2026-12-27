@@ -97,7 +97,7 @@ Migrations have no down step. Roll back the code only. Keep the database schema 
 
 ## 9. Resend: password reset email
 
-Password reset sends its email through Resend. Without the 2 variables below, production does not send the email. The server log then shows `Password reset email not sent`.
+Password reset sends its email through Resend. Without the 2 variables below, production does not send the email, and **Forgot password?** says so. With only one of them, the server log names the missing one.
 
 - [ ] Create a Resend account at <https://resend.com>.
 - [ ] In Resend, go to **Domains** and add the domain of the sender address. Add the DNS records that Resend shows. Wait until the domain status is **Verified**.
@@ -113,7 +113,7 @@ Password reset sends its email through Resend. Without the 2 variables below, pr
 - [ ] Deploy again, so that the new variables apply.
 - [ ] Test: open `/sign-in`, click **Forgot password?**, and enter the email of a test account. Make sure that the email arrives and that the link opens the reset page.
 
-Preview deployments do not need these variables. A preview without them runs in production mode, so it logs the error and sends nothing.
+Preview deployments do not need these variables. A preview without them runs in production mode, so **Forgot password?** says that the server cannot send email.
 
 ## 10. GCP: permission to delete screenshots
 

@@ -1,6 +1,6 @@
 import { passwordResetEmail } from "./password-reset-email";
 
-const RESEND_URL = "https://api.resend.com/emails";
+const DEFAULT_RESEND_URL = "https://api.resend.com/emails";
 // Better Auth waits for the send only for a known email. A slow Resend must
 // not make that response much slower, because the delay shows that the
 // account exists.
@@ -24,19 +24,22 @@ export async function sendPasswordResetEmail(
 		return;
 	}
 
-	const response = await fetch(RESEND_URL, {
-		method: "POST",
-		signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
-		headers: {
-			Authorization: `Bearer ${apiKey}`,
-			"Content-Type": "application/json",
+	const response = await fetch(
+		process.env.RESEND_API_URL || DEFAULT_RESEND_URL,
+		{
+			method: "POST",
+			signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+			headers: {
+				Authorization: `Bearer ${apiKey}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				from,
+				to: [to],
+				...passwordResetEmail(url),
+			}),
 		},
-		body: JSON.stringify({
-			from,
-			to: [to],
-			...passwordResetEmail(url),
-		}),
-	});
+	);
 	if (!response.ok) {
 		// The response body can contain the recipient address.
 		throw new Error(

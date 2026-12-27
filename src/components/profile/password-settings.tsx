@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useHasPassword } from "@/hooks/use-has-password";
 import { authClient } from "@/lib/auth-client";
 import { newPasswordError } from "@/lib/password";
+import { AddPasswordHint } from "./add-password-hint";
 
 const REQUEST_FAILED = "The request failed. Try again.";
 
@@ -25,8 +26,8 @@ export function PasswordSettings() {
 	if (!hasPassword.data) {
 		return (
 			<p className="text-xs text-muted-foreground">
-				You sign in with Google, so this account has no password. To add one,
-				sign out and use "Forgot password?" on the sign-in page.
+				You sign in with Google, so this account has no password.{" "}
+				<AddPasswordHint />
 			</p>
 		);
 	}

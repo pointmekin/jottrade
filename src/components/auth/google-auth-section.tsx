@@ -59,7 +59,7 @@ export function GoogleAuthSection({
 	};
 
 	return (
-		<div className="space-y-4">
+		<div className="mb-4 space-y-4">
 			<Button
 				type="button"
 				variant="outline"

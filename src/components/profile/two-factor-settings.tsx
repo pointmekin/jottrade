@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useHasPassword } from "@/hooks/use-has-password";
 import { authClient } from "@/lib/auth-client";
+import { AddPasswordHint } from "./add-password-hint";
 
 const REQUEST_FAILED = "The request failed. Try again.";
 
@@ -48,8 +49,8 @@ export function TwoFactorSettings() {
 	if (!hasPassword.data) {
 		return (
 			<p className="text-xs text-muted-foreground">
-				Two-factor authentication protects the email and password sign-in. To
-				add a password, sign out and use "Forgot password?" on the sign-in page.
+				Two-factor authentication protects the email and password sign-in.{" "}
+				<AddPasswordHint />
 			</p>
 		);
 	}

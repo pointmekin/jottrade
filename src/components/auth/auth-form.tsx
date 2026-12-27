@@ -104,11 +104,17 @@ export function AuthLink({
 }
 
 /** The place of the form while the page looks for a session. */
-export function AuthFormSkeleton({ fields }: { fields: number }) {
+export function AuthFormSkeleton({
+	fields,
+	hasGoogle,
+}: {
+	fields: number;
+	hasGoogle?: boolean;
+}) {
 	return (
 		<>
 			<div aria-hidden="true" className="space-y-4">
-				<Skeleton className="h-10" />
+				{hasGoogle && <Skeleton className="h-10" />}
 				{Array.from({ length: fields }, (_, index) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows
 					<div key={index} className="space-y-1.5">
