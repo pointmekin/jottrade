@@ -46,6 +46,7 @@ const updateTradeSchema = tradeSchema
 		initialStopPrice: true,
 		entryQuoteToAccountRate: true,
 		balanceAccount: true,
+		pointValue: true,
 		captureSource: true,
 		ruleNote: true,
 	})
@@ -110,6 +111,7 @@ export const createTrade = createServerFn({ method: "POST" })
 		delete execution.entryQuoteToAccountRate;
 		delete execution.balanceAccount;
 		delete execution.confirmedUnitQuoteCurrency;
+		delete execution.pointValue;
 		delete execution.captureSource;
 		delete execution.ruleNote;
 		const plan = calculateInitialRisk({ ...data, accountCurrency });

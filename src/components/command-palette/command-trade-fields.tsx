@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
 import { FIELD_CLASS } from "@/lib/field-class";
+import { contractPatch } from "@/lib/futures";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -67,7 +68,9 @@ export function TradeFields({
 					id={`${id}-symbol`}
 					label="Symbol"
 					value={draft.symbol}
-					onChange={(symbol) => onChange({ symbol })}
+					onChange={(symbol) =>
+						onChange({ symbol, ...contractPatch(draft, draft.symbol, symbol) })
+					}
 				/>
 				<div className="space-y-1.5">
 					<Label htmlFor={`${id}-side`}>Side</Label>

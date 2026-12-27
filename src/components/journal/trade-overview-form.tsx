@@ -23,6 +23,7 @@ import {
 	type Trade,
 	TradeConfidence,
 } from "@/lib/trade";
+import { savedPointValue } from "@/lib/trade-update";
 import { instantOf } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { updateTrade } from "@/server/tradeActions";
@@ -278,6 +279,8 @@ function PriceFields({
 
 	const lockId = useId();
 	const isLocked = Boolean(trade.initialRiskSnapshot);
+	const isManual = !trade.importHash && !trade.brokerSource;
+	const pointValue = isManual && savedPointValue(trade);
 	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
 	return (
 		<>
@@ -327,6 +330,11 @@ function PriceFields({
 					<Input id={id} {...register("fees")} className={INPUT_CLASS} />
 				)}
 			</Field>
+			{pointValue && (
+				<p className="col-span-2 text-xs text-muted-foreground">
+					{`Value of one point: ${Number(pointValue).toLocaleString("en-US")}. Change it with "Correct stop and target".`}
+				</p>
+			)}
 		</>
 	);
 }

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { findFuture } from "@/lib/futures";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { isEntryRateShown } from "@/lib/log-trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -63,7 +64,7 @@ export function RiskFields({
 			onChange={(value) => onChange({ [name]: value })}
 		/>
 	));
-	const quoteInput = <QuoteCurrencyField values={values} onChange={onChange} />;
+	const quoteInput = <ContractFields values={values} onChange={onChange} />;
 	const summary = (
 		<RiskSummary
 			values={values}
@@ -104,7 +105,16 @@ export function RiskFields({
 	);
 }
 
-export function QuoteCurrencyField({
+function pointValueHint(symbol: string) {
+	const future = findFuture(symbol);
+	if (!future)
+		return "What one contract gains when the price moves by 1. Leave blank for shares and coins.";
+	const value = Number(future.pointValue).toLocaleString("en-US");
+	return `One ${future.root} futures contract gains $${value} when the price moves by 1. For a stock, enter 1.`;
+}
+
+/** The facts that JotTrade cannot know from the symbol alone. */
+export function ContractFields({
 	values,
 	onChange,
 }: {
@@ -116,14 +126,26 @@ export function QuoteCurrencyField({
 		!resolveInstrumentSpec(values.symbol).quoteCurrency;
 	if (!isUnknown && !values.confirmedUnitQuoteCurrency) return null;
 	return (
-		<RiskInput
-			name="confirmedUnitQuoteCurrency"
-			label="Confirm unit-based quantity: quote currency"
-			value={values.confirmedUnitQuoteCurrency ?? ""}
-			onChange={(value) =>
-				onChange({ confirmedUnitQuoteCurrency: value.toUpperCase() })
-			}
-		/>
+		<>
+			{isUnknown && (
+				<RiskInput
+					name="pointValue"
+					label="Value of one point"
+					value={values.pointValue ?? ""}
+					onChange={(pointValue) => onChange({ pointValue })}
+					description={pointValueHint(values.symbol)}
+				/>
+			)}
+			<RiskInput
+				name="confirmedUnitQuoteCurrency"
+				label="Confirm unit-based quantity: quote currency"
+				value={values.confirmedUnitQuoteCurrency ?? ""}
+				onChange={(value) =>
+					onChange({ confirmedUnitQuoteCurrency: value.toUpperCase() })
+				}
+				description="Entering a currency confirms this quantity is units, not broker lots. Leave blank if the contract is unknown."
+			/>
+		</>
 	);
 }
 
@@ -168,7 +190,10 @@ export function RiskSummary({
 	);
 }
 
-type RiskFieldName = (typeof FIELDS)[number][0] | "confirmedUnitQuoteCurrency";
+type RiskFieldName =
+	| (typeof FIELDS)[number][0]
+	| "confirmedUnitQuoteCurrency"
+	| "pointValue";
 
 export function RiskInput({
 	name,
@@ -177,6 +202,7 @@ export function RiskInput({
 	onChange,
 	isInvalid,
 	errorId,
+	description,
 }: {
 	name: RiskFieldName;
 	label: string;
@@ -185,13 +211,11 @@ export function RiskInput({
 	/** An error that depends on other fields. `errorId` names its sentence. */
 	isInvalid?: boolean;
 	errorId?: string;
+	description?: string;
 }) {
 	const form = useFormContext<TradeCaptureValues>();
 	const id = useId();
 	const isQuote = name === "confirmedUnitQuoteCurrency";
-	const description = isQuote
-		? "Entering a currency confirms this quantity is units, not broker lots. Leave blank if the contract is unknown."
-		: undefined;
 	const inputProps = {
 		inputMode: isQuote ? ("text" as const) : ("decimal" as const),
 		maxLength: isQuote ? 3 : undefined,

@@ -14,7 +14,7 @@ import {
 	toRealizations,
 } from "@/lib/position";
 import { TradeStatus } from "@/lib/trade";
-import { savedUnitQuote } from "@/lib/trade-update";
+import { savedPointValue, savedUnitQuote } from "@/lib/trade-update";
 
 const STALE_MESSAGE = "Trade changed. Reload before saving.";
 
@@ -68,6 +68,7 @@ export async function loadPosition(
 		symbol: trade.symbol,
 		accountCurrency: portfolio.currency ?? DEFAULT_CURRENCY,
 		confirmedUnitQuoteCurrency: savedUnitQuote(trade) || undefined,
+		pointValue: savedPointValue(trade),
 	};
 	if (trade.executionCount === 0)
 		return { trade, instrument, fills: implicitFills(trade) };

@@ -1,9 +1,10 @@
 import { shouldRecalculatePnl } from "./finance";
+import { resolveInstrumentSpec } from "./instruments";
 import { calculateManualPnl } from "./pnl-context";
 import type { Trade } from "./trade";
 import type { TradeCaptureValues } from "./trade-capture";
 import { resolveRiskInstrument } from "./trade-risk";
-import { SpecSource } from "./trade-risk-schema";
+import { pointValueOf, SpecSource } from "./trade-risk-schema";
 
 export type TradeUpdateFields = Partial<TradeCaptureValues> & {
 	portfolioId?: number;
@@ -20,6 +21,7 @@ const PNL_FIELDS = [
 	"fees",
 	"exitQuoteToAccountRate",
 	"confirmedUnitQuoteCurrency",
+	"pointValue",
 	"portfolioId",
 ] as const;
 
@@ -32,6 +34,8 @@ export function hasPnlChanges(
 		if (value === undefined) return false;
 		if (key === "confirmedUnitQuoteCurrency")
 			return value !== savedUnitQuote(existing);
+		if (key === "pointValue")
+			return isPointValueChanged(existing, String(value));
 		const stored = existing[key];
 		if (key === "exitDate")
 			return dateDiffers(String(value || ""), existing.exitDate);
@@ -41,11 +45,32 @@ export function hasPnlChanges(
 }
 
 export function savedUnitQuote(existing: StoredTrade) {
-	const context = existing.pnlCalculationSnapshot;
+	const context = existing.pnlCalculationSnapshot ?? openContractOf(existing);
 	if (context?.specSource === SpecSource.ConfirmedUnits)
 		return context.quoteCurrency ?? "";
 	return "";
 }
+
+/** An open trade has no P&L yet, so the currency of its contract is only in the plan. */
+function openContractOf({ initialRiskSnapshot: plan }: StoredTrade) {
+	return plan && Number(plan.contractSize) !== 1 ? plan : null;
+}
+
+/** The plan comes first, because a correction of the point value always writes it. */
+export function savedPointValue(
+	existing: Pick<Trade, "initialRiskSnapshot" | "pnlCalculationSnapshot">,
+): string | undefined {
+	const { initialRiskSnapshot: plan, pnlCalculationSnapshot: pnl } = existing;
+	return (plan && pointValueOf(plan)) ?? (pnl ? pointValueOf(pnl) : undefined);
+}
+
+/** A blank point value is 1. */
+export const isPointValueChanged = (
+	existing: StoredTrade,
+	pointValue: string | undefined,
+) =>
+	!resolveInstrumentSpec(existing.symbol).quoteCurrency &&
+	Number(pointValue || 1) !== Number(savedPointValue(existing) ?? 1);
 
 export function manualPnlForUpdate(
 	existing: StoredTrade,
@@ -75,6 +100,7 @@ export function manualPnlForUpdate(
 		exitQuoteToAccountRate:
 			changes.exitQuoteToAccountRate ?? existing.exitQuoteToAccountRate,
 		confirmedUnitQuoteCurrency: unitQuote,
+		pointValue: changes.pointValue ?? savedPointValue(existing),
 	});
 	return { ...pnl, isRecalculated: true as const };
 }
@@ -177,9 +203,7 @@ function reviewedPnlContext(
 	const context = existing.pnlCalculationSnapshot;
 	const unitQuote =
 		changes.confirmedUnitQuoteCurrency ??
-		(context?.specSource === SpecSource.ConfirmedUnits
-			? (context.quoteCurrency ?? undefined)
-			: undefined);
+		(savedUnitQuote(existing) || undefined);
 	const nextSpec = resolveRiskInstrument(
 		changes.symbol ?? existing.symbol,
 		unitQuote,

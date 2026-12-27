@@ -7,7 +7,11 @@ import {
 	isPositive,
 	isStopOnLossSide,
 } from "./trade-risk";
-import { type InitialRiskSnapshot, SpecSource } from "./trade-risk-schema";
+import {
+	type InitialRiskSnapshot,
+	pointValueOf,
+	SpecSource,
+} from "./trade-risk-schema";
 
 type StoredOpenTrade = {
 	id: number;
@@ -74,6 +78,7 @@ function currentRisk(
 		confirmedUnitQuoteCurrency: isUnitConfirmed
 			? (snapshot.quoteCurrency ?? "")
 			: "",
+		pointValue: snapshot ? pointValueOf(snapshot) : undefined,
 		accountCurrency,
 	});
 	return plan.initialRiskAmount === null

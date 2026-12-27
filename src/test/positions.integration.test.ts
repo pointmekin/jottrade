@@ -39,6 +39,7 @@ const exit = (hour: number, quantity: string, price: string) => ({
 describe.skipIf(!verifyUrl)("position fills on the seeded database", () => {
 	let trades: typeof import("@/server/tradeActions");
 	let positions: typeof import("@/server/positionActions");
+	let risk: typeof import("@/server/tradeRiskActions");
 	let calendar: typeof import("@/server/calendarActions");
 	let reads: typeof import("@/server/getTrades");
 	let history: typeof import("@/db/account-history");
@@ -64,6 +65,7 @@ describe.skipIf(!verifyUrl)("position fills on the seeded database", () => {
 		orm = await import("drizzle-orm");
 		trades = await import("@/server/tradeActions");
 		positions = await import("@/server/positionActions");
+		risk = await import("@/server/tradeRiskActions");
 		calendar = await import("@/server/calendarActions");
 		reads = await import("@/server/getTrades");
 		history = await import("@/db/account-history");
@@ -126,6 +128,47 @@ describe.skipIf(!verifyUrl)("position fills on the seeded database", () => {
 				...fill,
 			},
 		});
+
+	it("uses the point value of a future in each exit, and in a correction", async () => {
+		session.userId = ALICE;
+		const future = {
+			symbol: "ESZ6",
+			side: TradeSide.Long,
+			entryDate: at(1),
+			entryPrice: "6800",
+			quantity: "2",
+			initialStopPrice: "6790",
+			confirmedUnitQuoteCurrency: "USD",
+		};
+		const { id } = await trades.createTrade({
+			data: { ...future, portfolioId: ALICE_ACCOUNT, pointValue: "50" },
+		});
+		created.push(id);
+		await add(id, exit(3, "1", "6810"));
+		await add(id, exit(4, "1", "6818"));
+		const pnl = async () => {
+			const { trade, fills } = await stored(id);
+			return [trade.netPnl, ...fills.map((fill) => fill.realizedPnl)];
+		};
+		expect(await pnl()).toEqual(["1400.00", null, "500.00", "900.00"]);
+
+		const { editRevision } = await tradeRow(id);
+		await risk.correctTradeInitialRisk({
+			data: {
+				...future,
+				id,
+				pointValue: "5",
+				expectedRevision: editRevision,
+				reason: "It was the micro contract",
+				correctExecutionInputs: false,
+			},
+		});
+		expect(await pnl()).toEqual(["140.00", null, "50.00", "90.00"]);
+		const corrected = await tradeRow(id);
+		expect(corrected.editRevision).toBe(editRevision + 2);
+		expect(corrected.status).toBe(TradeStatus.Closed);
+		expect(Number(corrected.initialRiskAmount)).toBe(100);
+	});
 
 	it("stores two entries and two partial exits with the replay totals", async () => {
 		const id = await aliceTrade();

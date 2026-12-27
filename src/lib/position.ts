@@ -67,7 +67,7 @@ export type PositionFill = Omit<
 
 export type PositionInstrument = Pick<
 	ManualPnlInput,
-	"symbol" | "accountCurrency" | "confirmedUnitQuoteCurrency"
+	"symbol" | "accountCurrency" | "confirmedUnitQuoteCurrency" | "pointValue"
 >;
 
 type PositionState = {

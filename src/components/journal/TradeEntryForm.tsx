@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useContractDefaults } from "@/hooks/use-contract-defaults";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
 import { formatMoney } from "@/lib/currency";
 import { toDateTimeLocalValue } from "@/lib/date";
+import { contractDefaults } from "@/lib/futures";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { TradeSide } from "@/lib/trade";
@@ -33,7 +35,7 @@ import {
 import { TradeDraftChoice, TradeDraftNotice } from "./trade-draft-notice";
 import type { CaptureForm } from "./trade-entry-fields";
 import { TradeStrategyField } from "./trade-entry-fields";
-import { QuoteCurrencyField, RiskSummary } from "./trade-risk-fields";
+import { ContractFields, RiskSummary } from "./trade-risk-fields";
 
 type TradeEntryFormProps = LogTradePanelParts & {
 	onSuccess?: () => void;
@@ -95,6 +97,7 @@ function blankCapture(): TradeCaptureValues {
 		entryQuoteToAccountRate: "",
 		balanceAccount: "",
 		confirmedUnitQuoteCurrency: "",
+		pointValue: "",
 		exitPrice: "",
 		exitDate: "",
 		fees: "",
@@ -188,6 +191,7 @@ function startInAccount(
 function startValuesOf(initial: Partial<StartDraft>): TradeCaptureValues {
 	const values: TradeCaptureValues & Partial<StartDraft> = {
 		...blankCapture(),
+		...contractDefaults(initial.symbol ?? ""),
 		...initial,
 	};
 	delete values.isMoved;
@@ -226,10 +230,9 @@ function TradeEntryCapture({
 	);
 	const form = useForm<TradeCaptureValues>({
 		resolver: zodResolver(tradeCaptureSchema),
-		defaultValues: draft.restored
-			? { ...blankCapture(), ...draft.restored }
-			: startValuesOf(initialDraft),
+		defaultValues: startValuesOf(draft.restored ?? initialDraft),
 	});
+	useContractDefaults(form);
 	const exit = useExitFields(form);
 	const [isMoreOpen, setIsMoreOpen] = useState(() => hasMore(form.getValues()));
 	const more = useRef<HTMLDetailsElement>(null);
@@ -332,7 +335,7 @@ function TradeEntryCapture({
 							{exit.isClosed && (
 								<LogTradeExit form={form} values={values} currency={currency} />
 							)}
-							<QuoteCurrencyField values={values} onChange={patch} />
+							<ContractFields values={values} onChange={patch} />
 						</div>
 						<RiskSummary
 							values={values}

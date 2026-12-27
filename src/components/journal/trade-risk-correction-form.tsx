@@ -8,6 +8,7 @@ import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useContractDefaults } from "@/hooks/use-contract-defaults";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
@@ -16,6 +17,7 @@ import {
 	tradeCaptureSchema,
 } from "@/lib/trade-capture";
 import { SpecSource } from "@/lib/trade-risk-schema";
+import { savedPointValue } from "@/lib/trade-update";
 import { correctTradeInitialRisk } from "@/server/tradeRiskActions";
 import { TradeEntryFields } from "./trade-entry-fields";
 import { RiskFields } from "./trade-risk-fields";
@@ -42,6 +44,7 @@ export function TradeRiskCorrectionForm({
 		resolver: zodResolver(tradeCaptureSchema),
 		defaultValues: correctionValues(trade),
 	});
+	useContractDefaults(form);
 	const observed = useWatch({ control: form.control });
 	const values = { ...form.getValues(), ...observed };
 	const save = useMutation({
@@ -114,7 +117,8 @@ export function TradeRiskCorrectionForm({
 					<p className="text-xs text-muted-foreground">
 						Risk-only correction preserves execution and broker net P&L.
 						Correcting execution can recalculate manual P&L using its separate
-						saved exit FX context.
+						saved exit FX context. A new value of one point always recalculates
+						manual P&L.
 					</p>
 					{save.error && (
 						<p role="alert" className="text-sm text-warning">
@@ -155,5 +159,6 @@ function correctionValues(trade: Trade): TradeCaptureValues {
 			snapshot?.specSource === SpecSource.ConfirmedUnits
 				? (snapshot.quoteCurrency ?? "")
 				: "",
+		pointValue: savedPointValue(trade) ?? "",
 	};
 }
