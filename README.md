@@ -27,6 +27,7 @@ The pictures use synthetic data.
 
 ```bash
 bun install --frozen-lockfile
+npm run hooks:setup   # once per clone: scans each commit for secrets
 ```
 
 ## Database

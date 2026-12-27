@@ -1,0 +1,35 @@
+title = "JotTrade secret scan"
+
+[extend]
+useDefault = true
+
+# The default rules have no rule for a database URL.
+[[rules]]
+id = "database-url-password"
+description = "Database URL with a password"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?)://[^\s:/@"'`]*:([^\s@"'`]+)@[^\s"'`)]+'''
+keywords = ["postgres", "mysql", "mongodb", "redis"]
+
+[[rules.allowlists]]
+description = "Local servers, reserved test hosts and the short placeholder hosts of the docs and tests"
+regexTarget = "match"
+regexes = [
+	'''@(?:127\.0\.0\.1|localhost)[:/]''',
+	'''@[\w.-]+\.invalid[:/]''',
+	'''://[^:]*:p@''',
+	'''://user:pw@host/''',
+]
+
+# A random value has no prefix that a scanner can know, so match it by its variable name.
+[[rules]]
+id = "app-secret-value"
+description = "Value of a JotTrade secret variable"
+regex = '''\b(?:BETTER_AUTH_SECRET|CRON_SECRET|GOOGLE_CLIENT_SECRET|GCP_SERVICE_ACCOUNT_KEY|GEMINI_API_KEY|RESEND_API_KEY|VERCEL_TOKEN|VERCEL_OIDC_TOKEN)["']?\s*[:=]\s*["'`]?([A-Za-z0-9+/_=.-]{16,})'''
+secretGroup = 1
+entropy = 3
+keywords = ["better_auth_secret", "cron_secret", "google_client_secret", "gcp_service_account_key", "gemini_api_key", "resend_api_key", "vercel_token", "vercel_oidc_token"]
+
+[[rules.allowlists]]
+description = "The fake values of the bundle check, and code that reads or makes a value"
+regexTarget = "secret"
+regexes = ['''^(?:verify-)?sentinel-''', '''^process\.env\.''', '''^randomBytes''']

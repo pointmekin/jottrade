@@ -14,11 +14,7 @@ feat: add historical fx conversion and trade snapshots
 
 Do not push. When Phase 2 is complete, write a self-contained Phase 3 handoff under `docs/handoffs/` and create a new Codex task from the Phase 2 commit for the journal UX, position sizing, and final hardening work.
 
-The original plan is available at:
-
-```text
-/Users/dhanabordeemekintharanggur/.codex/attachments/3459ae9b-e3e0-438a-840d-449f2b883ccc/pasted-text.txt
-```
+The original plan was a local attachment. It is not in the repository.
 
 ## Completed Phase 1
 

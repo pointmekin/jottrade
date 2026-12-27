@@ -13,6 +13,9 @@ todos.json
 backups/
 .vercel
 .env*
+.dev.vars*
+.wrangler/
+/work/
 
 # Playwright
 /test-results/
