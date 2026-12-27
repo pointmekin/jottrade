@@ -1,5 +1,6 @@
 // A person with a phone, for scripts/docker/check.ts. This file imports only
 // Playwright, because the check of an update runs the copy of the older version.
+// Node runs it without a build, so use only types that Node can remove (no enum).
 //
 //   journal.ts save <address> <host:port>   makes an account, logs trades and reads the results
 //   journal.ts read <address> <host:port>   signs in and reads the results

@@ -266,12 +266,12 @@ async function failures() {
 
 // Runs in a container of its own, so each person has another network address.
 const SIGN_IN_MANY_TIMES = `
-const [, address, origin, times] = process.argv;
+const [, address, times] = process.argv;
 const answers = [];
 for (let i = 0; i < Number(times); i += 1) {
 	const answer = await fetch(address + "/api/auth/sign-in/email", {
 		method: "POST",
-		headers: { origin, "content-type": "application/json", "x-forwarded-for": "192.0.2." + i },
+		headers: { origin: address, "content-type": "application/json", "x-forwarded-for": "192.0.2." + i },
 		body: JSON.stringify({ email: "person@example.com", password: "invented-check-password" }),
 	});
 	answers.push(answer.status);
@@ -280,15 +280,14 @@ console.log(answers.join(" "));`;
 
 async function twoPeopleBehindProxy() {
 	const server = await start("proxy");
-	const url = new URL(server.url);
 	const domain = "journal.internal";
-	const address = `https://${domain}:${Number(url.port)}`;
+	const address = `https://${domain}`;
 	writeFileSync(
 		join(server.folder, "proxy.yaml"),
 		`services:
   app: { ports: !reset [] }
   proxy:
-    ports: !override ["127.0.0.1:${url.port}:443"]
+    ports: !reset []
     networks: { default: { aliases: [${domain}] } }`,
 	);
 	server.set({
@@ -317,7 +316,7 @@ async function twoPeopleBehindProxy() {
 				"--eval",
 				SIGN_IN_MANY_TIMES,
 			],
-			...["--", `https://${domain}`, address, String(times)],
+			...["--", address, String(times)],
 		);
 		return text.trim();
 	};
