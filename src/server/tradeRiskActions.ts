@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { loadOpenRisk } from "@/db/open-risk";
 import { requireOwnedPortfolio } from "@/db/portfolios";
+import { loadPosition, writePositionFills } from "@/db/positions";
 import { trades } from "@/db/schema";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { shouldRecalculatePnl } from "@/lib/finance";
@@ -14,7 +15,10 @@ import {
 	type RiskCorrection,
 	type RiskPlan,
 } from "@/lib/trade-risk-schema";
-import { manualPnlFieldsForUpdate } from "@/lib/trade-update";
+import {
+	isPointValueChanged,
+	manualPnlFieldsForUpdate,
+} from "@/lib/trade-update";
 import { authMiddleware } from "./auth-middleware";
 
 const correctionSchema = tradeCaptureSchema
@@ -42,6 +46,25 @@ export const getOpenRisk = createServerFn({ method: "GET" })
 	.handler(({ data, context }) =>
 		loadOpenRisk(context.userId, data.portfolioId),
 	);
+
+/** A new point value changes the P&L of each exit. Returns the revision after the write. */
+async function correctFills(
+	trade: typeof trades.$inferSelect,
+	pointValue: string | undefined,
+	revision: number,
+) {
+	if (!trade.executionCount || !isPointValueChanged(trade, pointValue))
+		return revision;
+	const position = await loadPosition(trade.userId, trade.id);
+	const instrument = { ...position.instrument, pointValue };
+	await writePositionFills(
+		trade.userId,
+		{ ...position, instrument },
+		position.fills,
+		revision,
+	);
+	return revision + 1;
+}
 
 export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -82,11 +105,16 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			initialRiskPercent: existing.initialRiskPercent,
 			initialRiskSnapshot: existing.initialRiskSnapshot,
 		};
+		const revision = await correctFills(
+			existing,
+			data.pointValue,
+			data.expectedRevision,
+		);
 		const history: RiskCorrection = {
 			correctedAt: new Date().toISOString(),
 			reason: data.reason,
 			revisionBefore: data.expectedRevision,
-			revisionAfter: data.expectedRevision + 1,
+			revisionAfter: revision + 1,
 			previous,
 			replacement,
 		};
@@ -99,9 +127,13 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 					quantity: data.quantity,
 				}
 			: {};
-		const pnl = data.correctExecutionInputs
-			? manualPnlFieldsForUpdate(existing, data, accountCurrency)
-			: {};
+		const pnlChanges = data.correctExecutionInputs
+			? data
+			: { pointValue: data.pointValue };
+		const pnl =
+			existing.executionCount > 0
+				? {}
+				: manualPnlFieldsForUpdate(existing, pnlChanges, accountCurrency);
 		const updated = await db
 			.update(trades)
 			.set({
@@ -116,7 +148,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 					eq(trades.id, data.id),
 					eq(trades.userId, userId),
 					eq(trades.portfolioId, existing.portfolioId),
-					eq(trades.editRevision, data.expectedRevision),
+					eq(trades.editRevision, revision),
 				),
 			)
 			.returning({ id: trades.id });

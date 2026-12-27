@@ -20,9 +20,11 @@ const hasLossLimit = (rules: RiskRules) =>
 		rules.maxTradeRiskAmount || rules.maxTradeRiskPercent || rules.dailyLoss,
 	);
 
-// Most brokers take 0.01 lots or units. Binance takes 0.001 of a coin.
-const stepDecimals = (spec: InstrumentSpec) =>
-	spec.symbol.endsWith("USDT") ? 3 : 2;
+// Most brokers take 0.01 lots or units. Binance takes 0.001 of a coin. A future is one whole contract.
+function stepDecimals({ symbol, quoteCurrency }: InstrumentSpec, point = "") {
+	if (!quoteCurrency && Number(point || 1) !== 1) return 0;
+	return symbol.endsWith("USDT") ? 3 : 2;
+}
 
 const MISSING_TEXT: Partial<Record<string, string>> = {
 	[RiskUnavailableReason.MissingStop]: "a stop",
@@ -157,7 +159,10 @@ export function suggestSize(
 		...overallRooms(overall, openTrades),
 	];
 	const risk = { ...values, accountCurrency: context.currency };
-	const decimals = stepDecimals(resolveInstrumentSpec(values.symbol));
+	const decimals = stepDecimals(
+		resolveInstrumentSpec(values.symbol),
+		values.pointValue,
+	);
 	const riskOf = (quantity: number) =>
 		Number(
 			calculateInitialRisk({ ...risk, quantity: String(quantity) })

@@ -63,6 +63,8 @@ export const riskInputSchema = z.object({
 			z.literal(""),
 		])
 		.optional(),
+	/** The money of a price move of 1.00, for a quantity of 1. Blank is 1, as for a share. */
+	pointValue: optionalPositiveDecimal,
 	captureSource: z.enum(RiskCaptureSource).optional(),
 });
 export type RiskInputs = z.infer<typeof riskInputSchema>;
@@ -95,6 +97,12 @@ export const initialRiskSnapshotSchema = z.object({
 	unavailableReason: z.enum(RiskUnavailableReason).nullable(),
 });
 export type InitialRiskSnapshot = z.infer<typeof initialRiskSnapshotSchema>;
+/** The point value that a snapshot holds. Undefined when the instrument has a contract size of its own. */
+export const pointValueOf = ({
+	specSource,
+	contractSize,
+}: Pick<InitialRiskSnapshot, "specSource" | "contractSize">) =>
+	specSource === SpecSource.Registry ? undefined : contractSize;
 export const riskPlanSchema = z.object({
 	initialStopPrice: z.string().nullable(),
 	initialTargetPrice: z.string().nullable(),

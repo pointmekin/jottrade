@@ -14,6 +14,7 @@ import {
 } from "@/lib/commands/types";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
+import { contractDefaults } from "@/lib/futures";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -125,7 +126,7 @@ function initialDraft(intent: WriteIntent): TradeDraft {
 		entryDate: toDateTimeLocalValue(new Date()),
 		entryQuoteToAccountRate: "",
 		balanceAccount: "",
-		confirmedUnitQuoteCurrency: "",
+		...contractDefaults(params.symbol ?? ""),
 		exitPrice: "",
 		exitDate: "",
 		exitQuoteToAccountRate: "",

@@ -33,9 +33,12 @@ export function riskDecimal(value: number) {
 export function resolveRiskInstrument(
 	symbol: string,
 	confirmedUnitQuoteCurrency?: string,
+	pointValue?: string,
 ) {
-	const spec = resolveInstrumentSpec(symbol);
-	if (spec.quoteCurrency) return { spec, source: SpecSource.Registry };
+	const known = resolveInstrumentSpec(symbol);
+	if (known.quoteCurrency) return { spec: known, source: SpecSource.Registry };
+	const size = Number(pointValue);
+	const spec = isPositive(size) ? { ...known, contractSize: size } : known;
 	if (
 		confirmedUnitQuoteCurrency &&
 		/^[A-Za-z]{3}$/.test(confirmedUnitQuoteCurrency)
@@ -72,6 +75,7 @@ export function resolveRiskConversion(input: RiskCalculationInput) {
 	const { spec, source } = resolveRiskInstrument(
 		input.symbol,
 		input.confirmedUnitQuoteCurrency,
+		input.pointValue,
 	);
 	if (!spec.quoteCurrency)
 		return { spec, source, rate: null, conversionSource: null };
@@ -162,7 +166,7 @@ export function calculateInitialRisk(
 		instrumentSymbol: spec.symbol,
 		instrumentKind: spec.kind,
 		quantityUnit: spec.quantityUnit,
-		contractSize: String(spec.contractSize),
+		contractSize: riskDecimal(spec.contractSize),
 		quoteCurrency: spec.quoteCurrency,
 		accountCurrency: input.accountCurrency.toUpperCase(),
 		specSource: source,
@@ -261,7 +265,11 @@ function initialRiskAmount(
 function riskContext(input: RiskCalculationInput) {
 	if (isPositive(Number(input.entryPrice))) return resolveRiskConversion(input);
 	return {
-		...resolveRiskInstrument(input.symbol, input.confirmedUnitQuoteCurrency),
+		...resolveRiskInstrument(
+			input.symbol,
+			input.confirmedUnitQuoteCurrency,
+			input.pointValue,
+		),
 		rate: null,
 		conversionSource: null,
 	};
