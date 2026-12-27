@@ -46,19 +46,23 @@ function inventedTrader(
 		setupId: number | null;
 		mistake: string;
 	})[] = [];
-	for (let day = 0; trades.length < count; day++) {
-		let entry = START + day * DAY_MS;
-		const today = 1 + Math.floor(random() * 6);
-		for (let i = 0; i < today && trades.length < count; i++) {
-			const id: number = trades.length + 1;
-			if (random() < 0.2) ruleCheck.set(id, RuleOutcome.Violated);
-			trades.push({
-				...insightTrade(id, new Date(entry).toISOString(), resultOf(random)),
-				setupId: random() < 0.3 ? null : 1,
-				mistake: joinMistakes(MISTAKES.filter((_, m) => random() < rates[m])),
-			});
-			entry += (35 + random() * 120) * 60_000;
+	let day = -1;
+	let left = 0;
+	let entry = START;
+	for (let id = 1; id <= count; id++) {
+		if (left === 0) {
+			day += 1;
+			entry = START + day * DAY_MS;
+			left = 1 + Math.floor(random() * 6);
 		}
+		left -= 1;
+		if (random() < 0.2) ruleCheck.set(id, RuleOutcome.Violated);
+		trades.push({
+			...insightTrade(id, new Date(entry).toISOString(), resultOf(random)),
+			setupId: random() < 0.3 ? null : 1,
+			mistake: joinMistakes(MISTAKES.filter((_, m) => random() < rates[m])),
+		});
+		entry += (35 + random() * 120) * 60_000;
 	}
 	return trades.map((trade) => ({
 		...trade,
