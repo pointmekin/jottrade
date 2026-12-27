@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Stops a commit that adds a secret. See "Secret scan" in docs/quality-gate.md.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+source scripts/hooks/gitleaks-version.sh
+
+if [ ! -x "$GITLEAKS_BIN" ]; then
+	echo "The secret scan is not installed. Run: npm run hooks:setup" >&2
+	exit 1
+fi
+
+if ! "$GITLEAKS_BIN" git --staged --redact --no-banner --log-level warn --verbose --config .gitleaks.toml .; then
+	echo "Commit stopped: the staged changes look like they contain a secret (see above)." >&2
+	echo "Remove it. For a false positive, add 'gitleaks:allow' and a reason on that line." >&2
+	exit 1
+fi

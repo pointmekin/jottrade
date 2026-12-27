@@ -84,6 +84,17 @@ The tests for the selection are in `src/test/quality-changes.test.ts` (temporary
 
 Fix the cause of a finding. Do not suppress a rule or change a threshold to pass the gate. If a finding is a false positive, suppress it on that line with a reason, and say so in the pull request.
 
+## Secret scan
+
+The repository is public, so a secret must not reach a commit. `.githooks/pre-commit` runs [gitleaks](https://github.com/gitleaks/gitleaks) on the staged changes and stops the commit when it finds one. CI does not run this scan: after a push, the secret is already public.
+
+Run `npm run hooks:setup` once per clone. It downloads the version in `scripts/hooks/gitleaks-version.sh`, checks its checksum, and keeps it inside the git directory, so all worktrees share it. The scan runs on your computer and sends nothing to a service.
+
+- `.gitleaks.toml` adds two rules to the default ones: a database URL with a password, and the value of a secret variable of this app. When you add a secret variable, add its name there.
+- For a false positive, add `gitleaks:allow` and a reason on that line, and say so in the pull request.
+- Do not use `git commit --no-verify`.
+- If a real secret was pushed, replace it at its provider first. A history rewrite does not make it private again.
+
 ## Critical-flow verification
 
 `npm run quality` stays fast and does not start the app. `npm run verify` (`scripts/verify/run.ts`) checks the critical flows against a production build and a real database. CI runs the same command as the **E2E** check.
