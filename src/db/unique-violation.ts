@@ -1,12 +1,18 @@
 const UNIQUE_VIOLATION = "23505";
+const DIVISION_BY_ZERO = "22012";
 
-export function isUniqueViolation(error: unknown) {
-	const codeOf = (value: unknown) =>
-		typeof value === "object" && value !== null && "code" in value
-			? value.code
-			: undefined;
-	const cause = error instanceof Error ? error.cause : undefined;
-	return (
-		codeOf(error) === UNIQUE_VIOLATION || codeOf(cause) === UNIQUE_VIOLATION
-	);
-}
+const codeOf = (value: unknown) =>
+	typeof value === "object" && value !== null && "code" in value
+		? value.code
+		: undefined;
+
+const hasCode = (error: unknown, code: string) =>
+	codeOf(error) === code ||
+	codeOf(error instanceof Error ? error.cause : undefined) === code;
+
+export const isUniqueViolation = (error: unknown) =>
+	hasCode(error, UNIQUE_VIOLATION);
+
+/** A batch divides by zero on purpose, to roll back when a check fails. */
+export const isDivisionByZero = (error: unknown) =>
+	hasCode(error, DIVISION_BY_ZERO);

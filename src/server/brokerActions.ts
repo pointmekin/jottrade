@@ -78,7 +78,9 @@ export const connectBroker = createServerFn({ method: "POST" })
 			throw new Error(
 				`The ${BROKER_INFO[data.broker].name} account is in ${currency} and ${portfolio.name} is in ${reportingCurrency}. Choose an account in ${currency}, or create a new one.`,
 			);
-		return firstSync(await insertConnection(portfolio.id, values));
+		return firstSync(
+			await insertConnection({ portfolioId: portfolio.id, currency }, values),
+		);
 	});
 
 const connectionSchema = z.object({

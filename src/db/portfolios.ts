@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { portfolios } from "@/db/schema";
+import { isDivisionByZero } from "@/db/unique-violation";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 
 export async function requireOwnedPortfolio(
@@ -41,6 +42,39 @@ export const lockPortfolio = (userId: string, portfolioId: number) =>
 	db.execute(
 		sql`SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} FOR UPDATE`,
 	);
+
+/**
+ * Locks the account and rolls back the batch when its currency is not the one that the
+ * amounts of this write are in. Run the batch in `inCurrency`.
+ */
+export const lockPortfolioInCurrency = (
+	userId: string,
+	portfolioId: number,
+	currency: string,
+) =>
+	db.execute(
+		sql`SELECT 1/count(*)::int FROM (SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} AND COALESCE(currency,${DEFAULT_CURRENCY})=${currency} FOR UPDATE) AS locked`,
+	);
+
+/** Runs a write that uses `lockPortfolioInCurrency`, and says so when the currency changed. */
+export async function inCurrency<T>(
+	{ userId, portfolioId }: { userId: string; portfolioId: number },
+	currency: string,
+	write: () => Promise<T>,
+): Promise<T> {
+	try {
+		return await write();
+	} catch (error) {
+		if (
+			isDivisionByZero(error) &&
+			(await loadPortfolioCurrency(userId, portfolioId)) !== currency
+		)
+			throw new Error(
+				"The currency of this account changed while you worked, so nothing was saved. Reload the page and try again.",
+			);
+		throw error;
+	}
+}
 
 /** In the order of the ids, so two edits never wait for each other. */
 export const lockPortfolios = (userId: string, portfolioIds: number[]) =>

@@ -9,15 +9,36 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKind } from "@/lib/account";
-import { updateAccount } from "@/server/portfolioActions";
+import type { CurrencyUse } from "@/lib/account-currency";
+import { Broker } from "@/lib/broker";
+import { getCurrencyUse, updateAccount } from "@/server/portfolioActions";
 
 vi.mock("@/server/portfolioActions", () => ({
 	createAccount: vi.fn(),
 	updateAccount: vi.fn(),
+	getCurrencyUse: vi.fn(),
 }));
+
+const EMPTY: CurrencyUse = {
+	currency: "USD",
+	trades: 0,
+	deposits: 0,
+	otherEntries: 0,
+	hasLimits: false,
+	hasRuleAmounts: false,
+	broker: null,
+	brokerCurrency: null,
+	calculatedTrades: 0,
+};
+const holds = (use: Partial<CurrencyUse>) =>
+	vi.mocked(getCurrencyUse).mockResolvedValue({ ...EMPTY, ...use });
+beforeEach(() => {
+	vi.clearAllMocks();
+	holds({});
+});
 
 afterEach(cleanup);
 
@@ -114,5 +135,129 @@ describe("prop challenge limits", () => {
 		).toBeTruthy();
 		await waitFor(() => expect(group()?.open).toBe(true));
 		expect(updateAccount).not.toHaveBeenCalled();
+	});
+});
+
+describe("account currency", () => {
+	const account = {
+		id: 3,
+		name: "Main",
+		description: null,
+		kind: AccountKind.Real,
+		currency: "EUR",
+		isDefault: false,
+		reviewTimezone: null,
+		dayEndsAt: 0,
+		weekStartsOn: 1,
+		tradeCount: 3,
+		balance: 0,
+		startingBalance: null,
+		overallLossLimit: null,
+		profitTarget: null,
+	};
+	const renderForm = () =>
+		render(
+			<QueryClientProvider
+				client={
+					new QueryClient({ defaultOptions: { queries: { retry: false } } })
+				}
+			>
+				<AccountFormDialog open onOpenChange={() => {}} account={account} />
+			</QueryClientProvider>,
+		);
+	const currencyField = () =>
+		screen.getByRole<HTMLButtonElement>("combobox", {
+			name: "Account currency",
+		});
+	const save = async () => {
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+		await waitFor(() => expect(updateAccount).toHaveBeenCalled());
+		return vi.mocked(updateAccount).mock.lastCall?.[0].data;
+	};
+
+	it("can change on an empty account", async () => {
+		holds({ currency: "EUR" });
+		renderForm();
+		await waitFor(() => expect(currencyField().disabled).toBe(false));
+		expect(await save()).toMatchObject({ id: 3, currency: "EUR" });
+	});
+
+	it("is fixed with amounts, says why, and is not in the save", async () => {
+		holds({ currency: "EUR", trades: 3, deposits: 2 });
+		renderForm();
+		await screen.findByText(
+			"This account has 3 trades and 2 deposits in EUR, so its currency is fixed. For another currency, make a new account.",
+		);
+		expect(currencyField().disabled).toBe(true);
+		expect(await save()).not.toHaveProperty("currency");
+	});
+
+	it("is not in the save when the check fails", async () => {
+		vi.mocked(getCurrencyUse).mockRejectedValue(new Error("Offline"));
+		renderForm();
+		await screen.findByText(/could not check if the currency can change/);
+		expect(await save()).not.toHaveProperty("currency");
+	});
+
+	it("has no correction on a synced account in the currency of its broker", async () => {
+		holds({
+			currency: "EUR",
+			trades: 3,
+			broker: Broker.Exness,
+			brokerCurrency: "EUR",
+		});
+		renderForm();
+		await screen.findByText(/syncs with Exness in EUR/);
+		expect(
+			screen.queryByRole("button", { name: /Correct|Set back/ }),
+		).toBeNull();
+	});
+
+	it("asks before it sets a synced account back, and names the amounts", async () => {
+		holds({
+			currency: "USD",
+			trades: 3,
+			deposits: 1,
+			broker: Broker.Exness,
+			brokerCurrency: "EUR",
+		});
+		renderForm();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Set back to EUR" }),
+		);
+		await screen.findByText(
+			"The amounts are already in EUR. Change only the name of the currency for 3 trades and 1 deposit: $500.00 becomes €500.00.",
+		);
+		expect(updateAccount).not.toHaveBeenCalled();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Change only the name" }),
+		);
+		await waitFor(() =>
+			expect(updateAccount).toHaveBeenCalledExactlyOnceWith({
+				data: { id: 3, currency: "EUR", isCurrencyRename: true },
+			}),
+		);
+	});
+
+	it("does not offer the correction when an amount was converted", async () => {
+		holds({
+			currency: "USD",
+			trades: 3,
+			broker: Broker.Exness,
+			brokerCurrency: "EUR",
+			calculatedTrades: 1,
+		});
+		renderForm();
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Set back to EUR" }),
+		);
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			"the result or the risk of 1 trade in USD",
+		);
+		expect(
+			screen.getByRole<HTMLButtonElement>("button", {
+				name: "Change only the name",
+			}).disabled,
+		).toBe(true);
 	});
 });

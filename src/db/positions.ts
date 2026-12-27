@@ -1,6 +1,10 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { lockPortfolio, requireOwnedPortfolio } from "@/db/portfolios";
+import {
+	inCurrency,
+	lockPortfolioInCurrency,
+	requireOwnedPortfolio,
+} from "@/db/portfolios";
 import { tradeExecutions, trades } from "@/db/schema";
 import { DEFAULT_CURRENCY, formatMoney } from "@/lib/currency";
 import {
@@ -171,8 +175,10 @@ export async function writePositionFills(
 		eq(trades.editRevision, expectedRevision),
 	);
 	try {
-		const results = await db.batch([
-			lockPortfolio(userId, trade.portfolioId),
+		const { portfolioId } = trade;
+		const { accountCurrency } = instrument;
+		const batch = [
+			lockPortfolioInCurrency(userId, portfolioId, accountCurrency),
 			// Division by zero rolls back the batch when the revision changed.
 			db.execute(
 				sql`SELECT 1/count(*)::int FROM (SELECT id FROM trades WHERE ${isOwnedAtRevision} FOR UPDATE) AS locked`,
@@ -195,7 +201,12 @@ export async function writePositionFills(
 				})
 				.where(isOwnedAtRevision)
 				.returning({ id: trades.id }),
-		]);
+		] as const;
+		const results = await inCurrency(
+			{ userId, portfolioId },
+			accountCurrency,
+			() => db.batch(batch),
+		);
 		if (!(results.at(-1) as { id: number }[]).length)
 			throw new Error(STALE_MESSAGE);
 	} catch (error) {

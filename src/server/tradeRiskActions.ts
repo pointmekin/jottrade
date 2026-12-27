@@ -3,7 +3,11 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadOpenRisk } from "@/db/open-risk";
-import { requireOwnedPortfolio } from "@/db/portfolios";
+import {
+	inCurrency,
+	lockPortfolioInCurrency,
+	requireOwnedPortfolio,
+} from "@/db/portfolios";
 import { loadPosition, writePositionFills } from "@/db/positions";
 import { trades } from "@/db/schema";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -134,7 +138,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			existing.executionCount > 0
 				? {}
 				: manualPnlFieldsForUpdate(existing, pnlChanges, accountCurrency);
-		const updated = await db
+		const update = db
 			.update(trades)
 			.set({
 				...execution,
@@ -152,6 +156,15 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 				),
 			)
 			.returning({ id: trades.id });
+		const [, updated] = await inCurrency(
+			{ userId, portfolioId: portfolio.id },
+			accountCurrency,
+			() =>
+				db.batch([
+					lockPortfolioInCurrency(userId, portfolio.id, accountCurrency),
+					update,
+				]),
+		);
 		if (!updated.length)
 			throw new Error(
 				"Trade changed. Reload before correcting the original plan.",

@@ -13,6 +13,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { useCanChooseCurrency } from "@/hooks/use-currency-use";
 import { AccountKind } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { hasPropLimits } from "@/lib/prop-limits";
@@ -72,13 +73,24 @@ export function AccountFormDialog({
 		setIsLimitsOpen(Boolean(account && hasPropLimits(account)));
 	}, [open, account, form]);
 
+	const canChooseCurrency = useCanChooseCurrency(account?.id, open);
 	const saveMutation = useMutation({
-		mutationFn: (values: AccountFormValues) =>
+		mutationFn: ({ currency, ...values }: AccountFormValues) =>
 			account
-				? updateAccount({ data: { id: account.id, ...values } })
-				: createAccount({ data: values }),
+				? updateAccount({
+						data: {
+							id: account.id,
+							...values,
+							...(canChooseCurrency && { currency }),
+						},
+					})
+				: createAccount({ data: { ...values, currency } }),
 		onSuccess: () => {
-			for (const key of [QueryKey.Accounts, QueryKey.HomeToday])
+			for (const key of [
+				QueryKey.Accounts,
+				QueryKey.CurrencyUse,
+				QueryKey.HomeToday,
+			])
 				queryClient.invalidateQueries({ queryKey: [key] });
 			toast.success(account ? "Account updated" : "Account created");
 			onOpenChange(false);
@@ -100,7 +112,7 @@ export function AccountFormDialog({
 			}}
 		>
 			<DialogContent
-				className="bg-card sm:max-w-md"
+				className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-card sm:max-w-md"
 				onOpenAutoFocus={() => {
 					openerRef.current = document.activeElement as HTMLElement | null;
 				}}
@@ -113,7 +125,7 @@ export function AccountFormDialog({
 					<DialogTitle>{account ? "Edit account" : "New account"}</DialogTitle>
 					<DialogDescription>
 						{account
-							? "Update the name, description, type, reporting currency or limits."
+							? "Update the name, description, type, currency or limits."
 							: "Each account keeps its own trades, cash flows, and analytics."}
 					</DialogDescription>
 				</DialogHeader>
@@ -128,6 +140,7 @@ export function AccountFormDialog({
 					>
 						<AccountFormFields
 							form={form}
+							fixedAccount={account && !canChooseCurrency ? account : undefined}
 							isLimitsOpen={isLimitsOpen}
 							onLimitsToggle={setIsLimitsOpen}
 						/>
