@@ -187,7 +187,7 @@ The restore replaces the present database with the one in the backup.
    sh restore.sh jottrade-20260901-080000.tar
    ```
 
-The script stops when the secret in `.env` is not the one of the backup. If the file is damaged, the present data stays.
+The script stops when the secret in `.env` is not the one of the backup. If the file is damaged, the present data stays: start the app again with `docker compose up --detach --wait`.
 
 ## Update and go back
 
