@@ -49,7 +49,13 @@ class PgQuery implements PromiseLike<unknown> {
  * `db` (including `db.batch`) as production.
  */
 export function createPgTransport(connectionString: string) {
-	const pool = new Pool({ connectionString });
+	// An idle connection must not keep the process when the server stops.
+	const pool = new Pool({ connectionString, allowExitOnIdle: true });
+	// A database restart ends the idle connections. The pool makes new ones, but
+	// without a listener this event stops the process.
+	pool.on("error", (error) => {
+		console.error("The database closed an idle connection.", error.message);
+	});
 	const query = (text: string, values: unknown[] = [], options = {}) =>
 		new PgQuery(pool, text, values, options);
 	const transaction = async (queries: PgQuery[]) => {

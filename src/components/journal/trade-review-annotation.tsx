@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useTradeNote } from "@/hooks/use-trade-note";
 import { authClient } from "@/lib/auth-client";
+import { copyText } from "@/lib/copy-text";
 import { invalidateTradeQueries, QueryKey } from "@/lib/query-keys";
 import { joinNote, splitNote } from "@/lib/trade-note";
 import {
@@ -155,7 +156,7 @@ function AnnotationEditor({
 				{autosave.status === "storage-error" && (
 					<Button
 						variant="outline"
-						onClick={() => navigator.clipboard.writeText(autosave.fields.notes)}
+						onClick={() => copyText(autosave.fields.notes)}
 					>
 						Copy your note
 					</Button>

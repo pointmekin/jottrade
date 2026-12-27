@@ -21,3 +21,4 @@ backups/
 /test-results/
 /playwright-report/
 /blob-report/
+scripts/docker/journal.older.ts

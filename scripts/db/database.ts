@@ -83,14 +83,17 @@ async function appliedMigrations(client: Client) {
 	return count.rows[0].count as number;
 }
 
+/** Runs the new migrations in one transaction, so a failure changes no table. */
+export async function applyMigrations(client: Client) {
+	// Migration 0001 drops a pre-Drizzle `todos` table that 0000 never
+	// creates, so a database with no recorded migration needs it first.
+	if ((await appliedMigrations(client)) === 0)
+		await client.query("create table if not exists todos (id integer)");
+	await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_FOLDER });
+}
+
 export async function migrateDatabase(target: Target) {
-	await withClient(target.url.toString(), async (client) => {
-		// Migration 0001 drops a pre-Drizzle `todos` table that 0000 never
-		// creates, so a database with no recorded migration needs it first.
-		if ((await appliedMigrations(client)) === 0)
-			await client.query("create table if not exists todos (id integer)");
-		await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_FOLDER });
-	});
+	await withClient(target.url.toString(), applyMigrations);
 }
 
 export async function clearDatabase(target: Target) {

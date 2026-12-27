@@ -1,0 +1,17 @@
+# Only the files that the build reads. A new folder stays out of the image.
+*
+!.bun-version
+# Tailwind skips what it lists. Without it, the server names a stylesheet that does not exist.
+!.gitignore
+!LICENSE
+!bun.lock
+!package.json
+!tsconfig.json
+!vite.config.ts
+!drizzle
+!public
+!scripts
+!src
+src/test
+**/.DS_Store
+**/.env*

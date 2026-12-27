@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { newId } from "@/lib/new-id";
 import {
 	MAX_CRITERIA_PER_KIND,
 	PlaybookCriterionKind,
@@ -93,7 +94,7 @@ export function PlaybookCriteriaFields({
 								onClick={() =>
 									append(
 										{
-											id: crypto.randomUUID(),
+											id: newId(),
 											kind: list.kind,
 											text: "",
 											required: true,

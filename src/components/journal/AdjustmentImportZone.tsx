@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ADJUSTMENT_REQUIRED_HEADERS } from "@/lib/adjustment-import";
+import { copyText } from "@/lib/copy-text";
 import { ImportKind } from "@/lib/import-batch";
 import { QueryKey } from "@/lib/query-keys";
 import { ImportBatchZone } from "./import-batch-zone";
@@ -25,7 +26,7 @@ export function AdjustmentImportZone({
 	const [copyError, setCopyError] = useState<string | null>(null);
 	const copy = async () => {
 		try {
-			await navigator.clipboard.writeText(script ?? "");
+			await copyText(script ?? "");
 			setCopyError(null);
 		} catch {
 			setCopyError("Could not copy. Select the script and copy it manually.");

@@ -1,0 +1,50 @@
+name: Image
+
+# Builds the image for self-hosting and checks what docs/self-hosting.md promises:
+# the first start, an update, failures, backup and restore, and the proxy.
+# It publishes nothing. release.yml calls it before it publishes a version.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Image (${{ matrix.processor }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - processor: amd64
+            runner: ubuntu-latest
+          - processor: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The older image comes from a tag or from the base commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - name: Build the image
+        run: docker buildx build --load --tag jottrade:new .
+      - name: Get the older image
+        env:
+          COMMIT: ${{ github.event.pull_request.base.sha || 'HEAD^' }}
+        run: bash scripts/docker/older-image.sh "$COMMIT"
+      - name: Check the image and the update
+        run: bun run image:check jottrade:new jottrade:older scripts/docker/journal.older.ts

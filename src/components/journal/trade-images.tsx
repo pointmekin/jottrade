@@ -4,6 +4,7 @@ import { ErrorCode, type FileRejection, useDropzone } from "react-dropzone";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useServerSetup } from "@/hooks/use-server-setup";
+import { newId } from "@/lib/new-id";
 import type { Trade } from "@/lib/trade";
 import { cn } from "@/lib/utils";
 import { getSignedUploadUrl, saveTradeImage } from "@/server/imageActions";
@@ -69,7 +70,7 @@ function useImageUploads(tradeId: number, onChange: () => void) {
 	};
 	const add = async (files: File[]) => {
 		const uploads = files.map((file) => ({
-			uploadId: crypto.randomUUID(),
+			uploadId: newId(),
 			file,
 			status: UploadStatus.Uploading,
 		}));

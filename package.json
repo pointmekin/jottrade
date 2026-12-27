@@ -17,6 +17,7 @@
     "hooks:setup": "bash scripts/hooks/setup.sh",
     "quality": "bash scripts/quality.sh",
     "verify": "tsx scripts/verify/run.ts",
+    "image:check": "tsx scripts/docker/check.ts",
     "icons": "tsx scripts/brand/icons.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

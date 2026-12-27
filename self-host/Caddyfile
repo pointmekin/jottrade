@@ -1,0 +1,5 @@
+# Caddy gets the certificate by itself. It also sets X-Forwarded-For to the
+# address of the visitor, and removes a value that the visitor sent.
+{$JOTTRADE_DOMAIN} {
+	reverse_proxy app:3000
+}
