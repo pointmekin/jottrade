@@ -135,7 +135,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A button says what happens, including the cost: "Log anyway, breaks 3 rules".
 - Write "Dec 13" and "Dec 24, 21:37". Add the year only when it is not this year. Times are in the time zone set in Settings.
 - An error says what is wrong and what fixes it: "A long needs its stop below 4,446.20."
-- Prices are rounded for the instrument, with four decimals at most: `4,083.253 USD`, `1.0975 USD`. Edit fields keep every digit. `formatInstrumentPrice` does this.
+- Prices are rounded for the instrument, with a tenth of a pip for a forex pair and four decimals at most for the rest: `1.09750 USD`, `149.500 JPY`, `4,083.253 USD`. Edit fields keep every digit. `formatInstrumentPrice` does this.
 - A set of choices has a question or a name above it, and one line on what the choice does.
 - No description under a page title. No joking, no praise for making money.
 

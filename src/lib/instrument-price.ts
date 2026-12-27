@@ -10,11 +10,10 @@ const CENTS_FROM = 100;
 /** Four decimals of a smaller price keep one digit or none, so it keeps four digits. */
 const SMALL_PRICE = 0.01;
 
-/** A pair quoted in yen has three decimals, gold has three, and nothing has more than four. */
+/** A forex pair shows a tenth of a pip: five decimals, or three when it is quoted in yen. */
 function decimalsOf({ kind, pipSize }: InstrumentSpec, price: Decimal) {
 	if (kind === "METAL") return METAL_DECIMALS;
-	if (kind === "FOREX" && pipSize)
-		return Math.min(MAX_DECIMALS, Math.round(-Math.log10(pipSize)) + 1);
+	if (kind === "FOREX" && pipSize) return Math.round(-Math.log10(pipSize)) + 1;
 	if (price.isInteger()) return 0;
 	if (price.abs().gte(CENTS_FROM)) return MONEY_DECIMALS;
 	// "0.5" is written "0.50", and "2.3451" keeps its digits.

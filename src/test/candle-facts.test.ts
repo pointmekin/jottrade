@@ -457,12 +457,12 @@ it("tells the same facts in words", () => {
 	expect(candleRows(long, chart, candleFacts(long, chart), ZONE)).toEqual([
 		{ label: "Source", value: "Exness, 1-minute candles, bid price" },
 		{ label: "Time shown", value: "Sep 1, 07:59 to Sep 1, 08:08" },
-		{ label: "Price in that time", value: "99.0000 USD to 108.0000 USD" },
-		{ label: "Entry", value: "100.0000 USD on Sep 1, 08:00" },
-		{ label: "Exit", value: "106.0000 USD on Sep 1, 08:03" },
-		{ label: "Stop", value: "90.0000 USD" },
-		{ label: "Target", value: "110.0000 USD" },
-		{ label: "Best price while in", value: "108.0000 USD" },
+		{ label: "Price in that time", value: "99.00000 USD to 108.00000 USD" },
+		{ label: "Entry", value: "100.00000 USD on Sep 1, 08:00" },
+		{ label: "Exit", value: "106.00000 USD on Sep 1, 08:03" },
+		{ label: "Stop", value: "90.00000 USD" },
+		{ label: "Target", value: "110.00000 USD" },
+		{ label: "Best price while in", value: "108.00000 USD" },
 		{
 			label: "In short",
 			value: "You kept 75% of the best move while the trade was open.",
