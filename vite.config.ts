@@ -45,6 +45,8 @@ const config = defineConfig({
     }),
     // Must follow tanstackStart(). Nitro builds the server output Vercel serves.
     nitro({
+      // A wrong value stops the start, not the first request.
+      plugins: ['./src/lib/server-setup-plugin.ts'],
       vercel: {
         config: {
           version: 3,

@@ -20,6 +20,29 @@ function isSetUp({ label, names }: { label: string; names: string[] }) {
 	return missing.length === 0;
 }
 
+/** Who can make an account, from SIGN_UP_MODE. */
+export const SignUpMode = {
+	Open: "open",
+	First: "first",
+	Closed: "closed",
+} as const;
+
+export type SignUpMode = (typeof SignUpMode)[keyof typeof SignUpMode];
+
+export function readSignUpMode(value = process.env.SIGN_UP_MODE): SignUpMode {
+	if (!value) return SignUpMode.Open;
+	const modes: string[] = Object.values(SignUpMode);
+	if (!modes.includes(value)) {
+		throw new Error(
+			`SIGN_UP_MODE must be one of ${modes.join(", ")}; got "${value}".`,
+		);
+	}
+	return value as SignUpMode;
+}
+
+/** `isSignUpOpen` (src/db/sign-up.ts) gives the answer for this moment. */
+export const signUpMode = readSignUpMode();
+
 export function readServerSetup() {
 	const hasEmailValues = isSetUp(SERVICES.email);
 	return {

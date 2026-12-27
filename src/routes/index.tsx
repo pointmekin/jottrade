@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLink } from "@/components/brand-link";
 import { SampleDay } from "@/components/landing/sample-day";
 import { Button } from "@/components/ui/button";
+import { useServerSetup } from "@/hooks/use-server-setup";
 
 export const Route = createFileRoute("/")({ component: Landing });
 
@@ -26,6 +27,7 @@ const PARTS = [
 ];
 
 function Landing() {
+	const isSignUpClosed = useServerSetup()?.signUp === false;
 	return (
 		<div className="mx-auto flex min-h-dvh max-w-[68rem] flex-col px-4 md:px-7">
 			<header className="flex items-center justify-between gap-3 pt-2">
@@ -46,7 +48,11 @@ function Landing() {
 							you thought when you took the trade.
 						</p>
 						<Button asChild size="lg" className="mt-7">
-							<Link to="/sign-up">Start a journal</Link>
+							{isSignUpClosed ? (
+								<Link to="/sign-in">Sign in to your journal</Link>
+							) : (
+								<Link to="/sign-up">Start a journal</Link>
+							)}
 						</Button>
 					</div>
 					<SampleDay />

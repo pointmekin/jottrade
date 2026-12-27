@@ -4,7 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // disposable database and a production build. See docs/quality-gate.md.
 const baseURL = process.env.VERIFY_BASE_URL;
 const bareURL = process.env.VERIFY_BARE_URL;
-if (!baseURL || !bareURL) {
+const closedURL = process.env.VERIFY_CLOSED_URL;
+if (!baseURL || !bareURL || !closedURL) {
 	throw new Error("Run the browser suite with `npm run verify`.");
 }
 const isCI = Boolean(process.env.CI);
@@ -64,6 +65,12 @@ export default defineConfig({
 			GEMINI_API_KEY: "",
 			RESEND_API_KEY: "",
 			EMAIL_FROM: "",
+		}),
+		// e2e/sign-up-mode.spec.ts: the same build and database, closed after the build.
+		server(closedURL, {
+			PORT: new URL(closedURL).port,
+			BETTER_AUTH_URL: closedURL,
+			SIGN_UP_MODE: "closed",
 		}),
 	],
 });

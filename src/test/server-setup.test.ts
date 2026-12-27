@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readServerSetup } from "@/lib/server-setup";
+import { readServerSetup, readSignUpMode } from "@/lib/server-setup";
 
 const SERVICES = [
 	{
@@ -70,5 +70,24 @@ describe("readServerSetup", () => {
 	it("has email in development, where the log holds the reset link", () => {
 		vi.stubEnv("NODE_ENV", "development");
 		expect(readServerSetup()).toEqual({ ...NOTHING, email: true });
+	});
+});
+
+describe("readSignUpMode", () => {
+	it.each([
+		[undefined, "open"],
+		["", "open"],
+		["open", "open"],
+		["first", "first"],
+		["closed", "closed"],
+	])("reads %j as %s", (value, mode) => {
+		vi.stubEnv("SIGN_UP_MODE", value);
+		expect(readSignUpMode()).toBe(mode);
+	});
+
+	it.each(["Closed", "off", " first"])("refuses %j", (value) => {
+		expect(() => readSignUpMode(value)).toThrow(
+			`SIGN_UP_MODE must be one of open, first, closed; got "${value}".`,
+		);
 	});
 });

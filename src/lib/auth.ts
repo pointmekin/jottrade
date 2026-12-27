@@ -12,10 +12,17 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { reviewPeriods, user as userTable } from "@/db/schema";
+import { isSignUpOpen, newUserFields } from "@/db/sign-up";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { deleteGcpPrefix, userObjectPrefix } from "@/lib/gcp";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { serverSetup } from "@/lib/server-setup";
+
+const signUpClosed = () =>
+	APIError.from("FORBIDDEN", {
+		message: "Sign-up is closed on this server.",
+		code: "SIGN_UP_CLOSED",
+	});
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: "pg" }),
@@ -71,9 +78,13 @@ export const auth = betterAuth({
 		},
 	},
 	hooks: {
-		// Better Auth accepts a session from the last 24 hours in place of the
-		// password. A user with a password must still enter it to delete the account.
 		before: createAuthMiddleware(async (ctx) => {
+			// Before the search for the email, so each email gets the same answer.
+			if (ctx.path === "/sign-up/email" && !(await isSignUpOpen())) {
+				throw signUpClosed();
+			}
+			// Better Auth accepts a session from the last 24 hours in place of the
+			// password. A user with a password must still enter it to delete the account.
 			if (ctx.path !== "/delete-user" || ctx.body?.password) return;
 			const session = await getSessionFromCtx(ctx);
 			if (!session) return;
@@ -92,6 +103,13 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
+				// Each way to make a user comes here: email, Google and a direct call.
+				before: async (_user, ctx) => {
+					if (await isSignUpOpen()) return { data: await newUserFields() };
+					// The browser comes back from Google to this path and needs a page.
+					if (ctx?.path === "/callback/:id") throw ctx.redirect("/sign-up");
+					throw signUpClosed();
+				},
 				// The user row exists already, so a failure here must not fail the
 				// sign-up. `ensureDefaultAccount` provisions the account on first load.
 				after: async (user) => {

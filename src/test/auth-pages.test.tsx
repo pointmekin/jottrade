@@ -21,7 +21,9 @@ const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	search: {} as { next?: string },
 	hydrated: true,
-	setup: { google: true } as { google: boolean } | null,
+	setup: { google: true } as { google: boolean; signUp?: boolean } | null,
+	removeQueries: vi.fn(),
+	signUpEmail: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -36,12 +38,20 @@ vi.mock("@tanstack/react-router", () => ({
 	),
 }));
 
+vi.mock("@/server/setupActions", () => ({ getServerSetup: vi.fn() }));
+
+vi.mock("@tanstack/react-query", async (original) => ({
+	...(await original<typeof import("@tanstack/react-query")>()),
+	useQueryClient: () => ({ removeQueries: mocks.removeQueries }),
+	useQuery: () => ({ data: mocks.setup ?? undefined }),
+}));
+
 vi.mock("@/lib/auth-client", () => ({
 	authClient: {
 		useSession: () => mocks.session,
 		getSession: mocks.getSession,
 		signIn: { social: mocks.social, email: mocks.signInEmail },
-		signUp: { email: vi.fn() },
+		signUp: { email: mocks.signUpEmail },
 	},
 }));
 
@@ -51,6 +61,8 @@ type Page = {
 const SignIn = (
 	(await import("@/routes/_unauthenticated/sign-in")).Route as unknown as Page
 ).options.component;
+const Landing = ((await import("@/routes/index")).Route as unknown as Page)
+	.options.component;
 const signUpRoute = (
 	(await import("@/routes/_unauthenticated/sign-up")).Route as unknown as Page
 ).options;
@@ -95,6 +107,41 @@ describe("a server without Google", () => {
 
 		expect(within(html).getByLabelText("Email")).toBeDefined();
 		expect(html.textContent).not.toMatch(/Google|or with email/);
+	});
+});
+
+describe("sign-up closed", () => {
+	const linkTargets = () =>
+		screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+
+	it("says so on the sign-up page, with a way to sign in and no form", () => {
+		mocks.setup = { google: true, signUp: false };
+		render(<SignUp />);
+
+		expect(screen.getByText("Sign-up is closed on this server.")).toBeDefined();
+		expect(screen.getByRole("link", { name: "Sign in" })).toBeDefined();
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
+	it.each([
+		["sign-in", SignIn],
+		["landing", Landing],
+	])("has no link to sign-up on the %s page", (_, Page) => {
+		mocks.setup = { google: true, signUp: false };
+		render(<Page />);
+		expect(linkTargets()).not.toContain("/sign-up");
+	});
+
+	it.each([
+		["sign-in", SignIn, { google: true, signUp: true }],
+		["landing", Landing, { google: true, signUp: true }],
+		["sign-in with no answer", SignIn, null],
+		["landing with no answer", Landing, null],
+	])("has the link when it is open: %s", (_, Page, setup) => {
+		mocks.setup = setup;
+		render(<Page />);
+		expect(linkTargets()).toContain("/sign-up");
 	});
 });
 
@@ -318,6 +365,17 @@ describe("sign-up form", () => {
 
 		await signUpRoute.beforeLoad?.();
 		expect(mocks.getSession).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks for the setup again after a new account", () => {
+		mocks.signUpEmail.mockReturnValue(pendingPromise());
+		const { container } = render(<SignUp />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+		mocks.signUpEmail.mock.calls[0][1].onSuccess();
+		expect(mocks.removeQueries).toHaveBeenCalledWith({
+			queryKey: ["server-setup"],
+		});
 	});
 
 	it("states the password rule and enforces it in the field", () => {

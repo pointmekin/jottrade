@@ -159,6 +159,7 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - `DATABASE_URL`: required. Server-only; never use a `VITE_` prefix.
 - `DATABASE_DRIVER`: optional. `neon` (default) or `pg`.
 - `BETTER_AUTH_SECRET`: required in production. `BETTER_AUTH_URL`: required in production (the reset link in the email starts with it).
+- `SIGN_UP_MODE`: optional. `open` (default), `first` (only the first person) or `closed`. Another value stops the start.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: optional, Google sign-in. An optional service without all its values is hidden (`src/lib/server-setup.ts`).
 - `GCP_BUCKET_NAME`, `GCP_SERVICE_ACCOUNT_KEY`: trade screenshots.
 - `GEMINI_API_KEY`: optional command palette fallback.

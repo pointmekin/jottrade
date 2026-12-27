@@ -60,6 +60,7 @@ export function openPalette(
 		gemini,
 		screenshots: false,
 		email: false,
+		signUp: true,
 	});
 	const view = render(
 		<QueryClientProvider client={client}>
