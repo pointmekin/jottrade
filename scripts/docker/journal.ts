@@ -1,10 +1,10 @@
 // A person with a phone, for scripts/docker/check.ts. This file imports only
 // Playwright, because the check of an update runs the copy of the older version.
 //
-//   journal.ts save <address>   makes an account, logs trades and reads the results
-//   journal.ts read <address>   signs in and reads the results
+//   journal.ts save <address> <host:port>   makes an account, logs trades and reads the results
+//   journal.ts read <address> <host:port>   signs in and reads the results
 //
-// It prints the results as JSON.
+// The browser opens <address>, and the connection goes to <host:port>. It prints the results as JSON.
 import assert from "node:assert/strict";
 import { chromium, devices, type Page } from "@playwright/test";
 
@@ -87,12 +87,11 @@ async function readResults(page: Page) {
 	return results;
 }
 
-const [action, address] = process.argv.slice(2);
+const [action, address, target] = process.argv.slice(2);
 const { hostname } = new URL(address);
 const browser = await chromium.launch({
 	channel: "chromium",
-	// Each name leads to this computer.
-	args: [`--host-resolver-rules=MAP ${hostname} 127.0.0.1`],
+	args: [`--host-resolver-rules=MAP ${hostname} ${target}`],
 });
 try {
 	const page = await browser.newPage({

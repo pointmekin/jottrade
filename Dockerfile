@@ -12,8 +12,11 @@ COPY . .
 # Outside the image, Nitro can select another preset from the environment.
 ENV NITRO_PRESET=node-server
 # On a computer with 4 GB, Node allows itself 2 GB, and the build needs more.
-ENV NODE_OPTIONS=--max-old-space-size=3072
+# A build container has no IPv6 address, so "localhost" must be IPv4, or the build cannot read
+# the landing page from its own server, and it continues without the page.
+ENV NODE_OPTIONS="--max-old-space-size=3072 --dns-result-order=ipv4first"
 RUN bun run build \
+	&& bun scripts/verify/check-client-bundle.ts .output/public .output/server \
 	&& bun build scripts/docker/start.ts --target=node --outfile=start.mjs
 
 FROM node:22-alpine

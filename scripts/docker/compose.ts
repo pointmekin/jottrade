@@ -45,8 +45,9 @@ export async function startServer(name: string, image: string, host: string) {
 	);
 	const port = await freePort();
 	const url = `http://${host}:${port}`;
+	const project = `jottrade-check-${name}-${process.pid}`;
 	const settings: Settings = {
-		COMPOSE_PROJECT_NAME: `jottrade-check-${name}-${process.pid}`,
+		COMPOSE_PROJECT_NAME: project,
 		JOTTRADE_IMAGE: image,
 		JOTTRADE_PORT: String(port),
 		BETTER_AUTH_SECRET: secret(),
@@ -75,6 +76,7 @@ export async function startServer(name: string, image: string, host: string) {
 		command("docker", ["compose", ...args]);
 	return {
 		url,
+		network: `${project}_default`,
 		folder,
 		set,
 		compose,

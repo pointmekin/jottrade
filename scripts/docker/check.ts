@@ -8,9 +8,10 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
+import playwright from "@playwright/test/package.json";
 import { COMPOSE_FILES, type JotTradeServer, startServer } from "./compose";
 
 const run = promisify(execFile);
@@ -33,9 +34,24 @@ async function start(name: string, from = image, host = HOME_NETWORK) {
 	return server;
 }
 
-async function journal(action: "save" | "read", url: string, file = JOURNAL) {
-	const args = ["--import", "tsx", file, action, url];
-	const { stdout } = await run(process.execPath, args);
+// The browser runs in a container. Chromium stops its connections when a network
+// of its computer changes, and on Linux each container that starts is a change.
+async function journal(
+	action: "save" | "read",
+	server: JotTradeServer,
+	{ file = JOURNAL, address = server.url, target = "app:3000" } = {},
+) {
+	const { stdout } = await run("docker", [
+		"run",
+		"--rm",
+		"--ipc=host",
+		`--network=${server.network}`,
+		`--volume=${resolve("node_modules")}:/check/node_modules:ro`,
+		`--volume=${resolve(file)}:/check/journal.ts:ro`,
+		"--workdir=/check",
+		`mcr.microsoft.com/playwright:v${playwright.version}-noble`,
+		...["node", "journal.ts", action, address, target],
+	]);
 	return JSON.parse(stdout);
 }
 
@@ -60,12 +76,12 @@ function settingIn(env: string, name: string) {
 
 async function updateKeepsResults(server: JotTradeServer) {
 	await server.up();
-	const before = await journal("save", server.url, olderJournal);
+	const before = await journal("save", server, { file: olderJournal });
 	const oldContainer = await containerOf(server);
 	server.set({ JOTTRADE_IMAGE: image });
 	await server.compose("up", "--detach", "--wait", "--force-recreate");
 	assert.notEqual(await containerOf(server), oldContainer);
-	assert.deepEqual(await journal("read", server.url), before);
+	assert.deepEqual(await journal("read", server), before);
 	done(`the same results after new containers: ${JSON.stringify(before)}`);
 	return before;
 }
@@ -114,7 +130,7 @@ async function backupAndRestore(
 		BETTER_AUTH_SECRET: settingIn(server.env(), "BETTER_AUTH_SECRET"),
 	});
 	await target.script("restore.sh", "copy.tar");
-	assert.deepEqual(await journal("read", target.url), results);
+	assert.deepEqual(await journal("read", target), results);
 	done("a backup, restored on another server with the same secret");
 }
 
@@ -139,18 +155,21 @@ async function updates() {
 	await backupAndRestore(updated, empty, results);
 	updated.set({ JOTTRADE_IMAGE: olderImage });
 	await updated.up();
-	assert.deepEqual(await journal("read", updated.url, olderJournal), results);
+	assert.deepEqual(
+		await journal("read", updated, { file: olderJournal }),
+		results,
+	);
 	done("the older image works with the new tables");
 }
 
 async function interruptions() {
 	const server = await start("interruptions");
 	await server.up();
-	const results = await journal("save", server.url);
+	const results = await journal("save", server);
 	done(`a sign-up and trades on a phone page without HTTPS, at ${server.url}`);
 	await databaseRestart(server);
 	await serverStop(server);
-	assert.deepEqual(await journal("read", server.url), results);
+	assert.deepEqual(await journal("read", server), results);
 }
 
 async function call(server: JotTradeServer, path: string, origin: string) {
@@ -280,7 +299,7 @@ async function twoPeopleBehindProxy() {
 		SIGN_UP_MODE: "open",
 	});
 	await server.up();
-	await journal("save", address);
+	await journal("save", server, { address, target: "proxy:443" });
 	const signIn = async (times: number) => {
 		const text = await server.compose(
 			...[
