@@ -65,3 +65,9 @@ npm run serve    # Preview the production build
 ## Deployment
 
 Vercel is the only deploy target. Production deploys run in GitHub Actions (`.github/workflows/deploy.yml`) on each push to `main`: build, then run the Drizzle migrations on the production database, then deploy the prebuilt output. Vercel does not auto-deploy `main`. Pull requests still get Vercel preview deployments. Setup and rollback steps: [docs/owner-todo.md](docs/owner-todo.md).
+
+## Licence
+
+JotTrade is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You can use, change and host it. If you let other people use a changed version over a network, you must offer them its source code.
+
+The licence covers the code. It gives no right to use the JotTrade name or logo for another product or hosted service.
