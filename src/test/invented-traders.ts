@@ -1,6 +1,5 @@
-import type { HabitRow } from "@/lib/habit-finding";
+import { isFinding } from "@/lib/habit-finding";
 import { habitGroups, habitsOf, orderRows } from "@/lib/habits";
-import { homeFindings } from "@/lib/home-findings";
 import type { InsightTrade } from "@/lib/insight-groups";
 import {
 	DAY_ORDER_GROUPS,
@@ -16,7 +15,7 @@ import { UTC_DAY } from "@/lib/trading-day";
 import { insightTrade } from "./insight-trade-fixture";
 
 /** The same numbers from 0 to 1 on each run. */
-export function randomFrom(seed: number) {
+function randomFrom(seed: number) {
 	let state = seed;
 	return () => {
 		state = (state * 48271) % 2147483647;
@@ -24,7 +23,7 @@ export function randomFrom(seed: number) {
 	};
 }
 
-export type Random = () => number;
+type Random = () => number;
 
 /** Loses 1R or wins 1R to 3R, with the same chance of both sides and with a size that varies. */
 const evenResult = (random: Random) => {
@@ -36,7 +35,7 @@ const DAY_MS = 24 * 60 * 60_000;
 const START = Date.UTC(2026, 0, 5, 8);
 
 /** A trader whose mistakes, strategies and broken rules have no link with the results. */
-export function inventedTrader(
+function inventedTrader(
 	count: number,
 	random: Random,
 	resultOf: (random: Random) => number = evenResult,
@@ -69,28 +68,21 @@ export function inventedTrader(
 
 type Trader = ReturnType<typeof inventedTrader>;
 
-/** The rows of Habits, in the shape of the server. */
-export function habitRowsOf(trades: Trader) {
+/** Every row of Habits. Home and "What if you had skipped" show some of them. */
+function habitRowsOf(trades: Trader) {
 	const sequence = sequenceGroups(trades);
 	const place = dayOrderGroups(trades, UTC_DAY);
 	const wait = waitGroups(trades);
-	return {
-		habits: habitGroups(trades),
-		sequence: orderRows(trades, SEQUENCE_GROUPS, ({ id }) => sequence(id)),
-		dayOrder: orderRows(trades, DAY_ORDER_GROUPS, ({ id }) => place(id)),
-		waits: orderRows(
-			trades,
-			WAIT_WINDOWS.map(({ group }) => group),
-			({ id }) => wait(id),
-		),
-		usualRisk: 100,
-	} satisfies Record<string, HabitRow[] | number>;
+	const waits = WAIT_WINDOWS.map(({ group }) => group);
+	return [
+		...habitGroups(trades),
+		...orderRows(trades, SEQUENCE_GROUPS, ({ id }) => sequence(id)),
+		...orderRows(trades, DAY_ORDER_GROUPS, ({ id }) => place(id)),
+		...orderRows(trades, waits, ({ id }) => wait(id)),
+	];
 }
 
-export const findingsOf = (trades: Trader) =>
-	homeFindings(habitRowsOf(trades), {});
-
-/** The share of traders without a habit who get a finding. */
+/** The share of traders without a habit who get a finding on a page. */
 export function falseFindings(
 	{ traders, count, seed }: { traders: number; count: number; seed: number },
 	resultOf?: (random: Random) => number,
@@ -98,6 +90,7 @@ export function falseFindings(
 	const random = randomFrom(seed);
 	let found = 0;
 	for (let i = 0; i < traders; i++)
-		if (findingsOf(inventedTrader(count, random, resultOf)).length) found += 1;
+		if (habitRowsOf(inventedTrader(count, random, resultOf)).some(isFinding))
+			found += 1;
 	return found / traders;
 }
