@@ -94,7 +94,7 @@ export function FillRow({
 						<span className="block font-medium">{kind}</span>{" "}
 						<span className="block text-sm text-muted-foreground">{time}</span>
 					</p>
-					<dl className="grid grid-cols-[1.4fr_1fr_1fr] gap-x-3">
+					<dl className="flex flex-wrap gap-x-4 gap-y-2 sm:grid sm:grid-cols-[1.4fr_1fr_1fr] sm:gap-x-3">
 						<FillValue
 							label="Price"
 							value={formatInstrumentPrice(fill.price, context.symbol)}

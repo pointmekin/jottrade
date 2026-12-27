@@ -107,7 +107,7 @@ describe("the chart of a trade", () => {
 		expect(screen.getByText("Loading candles")).toBeTruthy();
 		expect(
 			screen.getByRole("img", {
-				name: /^Target 1\.1400 USD; Exit 1\.1200 USD/,
+				name: /^Target 1\.14000 USD; Exit 1\.12000 USD/,
 			}),
 		).toBeTruthy();
 		await screen.findByText("Exness, 1-minute candles, bid price");
@@ -125,7 +125,7 @@ describe("the chart of a trade", () => {
 		expect(screen.queryByText(/candles/i)).toBeNull();
 		expect(
 			screen.getByRole("img", {
-				name: /^Target 1\.1400 USD; Exit 1\.1200 USD/,
+				name: /^Target 1\.14000 USD; Exit 1\.12000 USD/,
 			}),
 		).toBeTruthy();
 	});

@@ -121,8 +121,8 @@ describe("PositionTimeline", () => {
 		);
 		renderTimeline();
 		const rows = await screen.findAllByRole("listitem");
-		expect(within(rows[0]).getByText("1.0975 USD")).toBeTruthy();
-		expect(within(rows[1]).getByText("1.0980 USD")).toBeTruthy();
+		expect(within(rows[0]).getByText("1.09750 USD")).toBeTruthy();
+		expect(within(rows[1]).getByText("1.09800 USD")).toBeTruthy();
 		expect(screen.queryByLabelText("Position totals")).toBeNull();
 	});
 
@@ -159,7 +159,7 @@ describe("PositionTimeline", () => {
 			expect.stringMatching(/^Exit at/),
 		]);
 		expect(rows[2].textContent).toContain(
-			"Open 1.5 lots, average 1.0975 USD, realized +$375.00",
+			"Open 1.5 lots, average 1.09750 USD, realized +$375.00",
 		);
 		const totals = screen.getByLabelText("Position totals");
 		expect(within(totals).getByText("2.0 lots")).toBeTruthy();
@@ -178,7 +178,7 @@ describe("PositionTimeline", () => {
 		renderTimeline();
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows[1].textContent).toContain(
-			"Open 1.0 lots, average 1.1000 USD, realized +$500.00",
+			"Open 1.0 lots, average 1.10000 USD, realized +$500.00",
 		);
 	});
 

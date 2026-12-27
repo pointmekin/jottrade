@@ -40,7 +40,7 @@ function distanceText(symbol: string, move: number) {
 	const distance = Math.abs(move);
 	if (kind === "FOREX" && pipSize) {
 		const pips = distance / pipSize;
-		// The page shows prices in whole pips, so a part of a pip only matters for a small move.
+		// A part of a pip only matters for a small move.
 		return `${Number(pips.toFixed(pips < 10 ? 1 : 0))} pips`;
 	}
 	// A price is a binary float, so the difference has noise in its last digits.
