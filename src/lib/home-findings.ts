@@ -1,28 +1,28 @@
-import { groupRule, habitRule, habitSearch, isFinding } from "./habits";
-import type { InsightGroup } from "./insight-groups";
+import { type HabitRow, isFinding } from "./habit-finding";
+import { groupRule, habitRule, habitSearch } from "./habits";
 import type { HabitGroup } from "./insights";
 import { habitGroupSearch, type ScopeSearch } from "./journal-search";
 import type { RuleSuggestion } from "./rule-suggestion";
 import { TradeStatus } from "./trade";
 
 export type HomeFinding = {
-	row: InsightGroup;
+	row: HabitRow & { othersAvg: number };
 	rule: RuleSuggestion | null;
 	/** The Trades filter with the same trades. */
 	search: Partial<ScopeSearch>;
 };
 
 type FindingGroups = {
-	habits: InsightGroup[];
-	sequence: InsightGroup[];
-	dayOrder: InsightGroup[];
+	habits: HabitRow[];
+	sequence: HabitRow[];
+	dayOrder: HabitRow[];
 	usualRisk: number | null;
 };
 
 const MAX_FINDINGS = 3;
 
 /**
- * The habits that lost the most, worst first. A place in the order of trading
+ * The findings that lost the most, worst first. A place in the order of trading
  * is a habit only when a rule can change it: "1st trade of the day" is not one.
  */
 export function homeFindings(
@@ -41,7 +41,9 @@ export function homeFindings(
 		search: { ...habitSearch(row.key), status: TradeStatus.Closed },
 	}));
 	return [...mistakes, ...orders]
-		.filter(({ row }) => isFinding(row))
+		.flatMap(({ row, ...finding }) =>
+			isFinding(row) ? [{ row, ...finding }] : [],
+		)
 		.sort((a, b) => a.row.totalPnl - b.row.totalPnl)
 		.slice(0, MAX_FINDINGS);
 }

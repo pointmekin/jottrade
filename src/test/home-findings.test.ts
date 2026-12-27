@@ -6,12 +6,19 @@ import { positionTrack } from "@/lib/position-track";
 import { savedRuleText } from "@/lib/rule-suggestion";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 
-const row = (key: string, count: number, netPnl: number) =>
-	summarizeInsight(
+const row = (
+	key: string,
+	count: number,
+	netPnl: number,
+	othersAvg: number | null = 10,
+) => ({
+	...summarizeInsight(
 		key,
 		key,
 		Array.from({ length: count }, () => ({ netPnl, r: null })),
-	);
+	),
+	othersAvg,
+});
 const NONE = { habits: [], sequence: [], dayOrder: [], usualRisk: null };
 
 describe("homeFindings", () => {
@@ -31,12 +38,9 @@ describe("homeFindings", () => {
 		expect(found.map((item) => item.row.key)).toEqual(["b", "c", "a"]);
 	});
 
-	it("is quiet about few trades and about a habit that made money", () => {
+	it("is quiet about a group that is not a finding", () => {
 		expect(
-			homeFindings(
-				{ ...NONE, habits: [row("a", 4, -100), row("b", 9, 10)] },
-				{},
-			),
+			homeFindings({ ...NONE, habits: [row("a", 40, -100, null)] }, {}),
 		).toEqual([]);
 	});
 

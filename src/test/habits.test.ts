@@ -7,7 +7,6 @@ import {
 	habitRule,
 	habitSearch,
 	habitsOf,
-	isFinding,
 } from "@/lib/habits";
 import { HabitGroup } from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
@@ -94,12 +93,6 @@ describe("habitGroups", () => {
 });
 
 describe("what to do about a habit", () => {
-	it("needs five trades and a loss", () => {
-		expect(isFinding({ count: 5, totalPnl: -1 })).toBe(true);
-		expect(isFinding({ count: 4, totalPnl: -100 })).toBe(false);
-		expect(isFinding({ count: 30, totalPnl: 0 })).toBe(false);
-	});
-
 	it("suggests a rule only for a habit that a rule can check", () => {
 		expect(habitRule("mistake:Revenge Trading", 100)).toEqual({
 			afterLosses: 1,

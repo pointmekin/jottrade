@@ -11,7 +11,12 @@ import { isAccountGroup } from "@/lib/account-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
-import { countWithMistake, habitGroups, habitsOf } from "@/lib/habits";
+import {
+	countWithMistake,
+	habitGroups,
+	habitsOf,
+	orderRows,
+} from "@/lib/habits";
 import {
 	bestTrades,
 	byResult,
@@ -26,7 +31,6 @@ import {
 import {
 	DAY_ORDER_GROUPS,
 	dayOrderGroups,
-	HABIT_GROUP_LABEL,
 	type HabitGroup,
 	medianRisk,
 	SEQUENCE_GROUPS,
@@ -157,11 +161,8 @@ export const getHabitInsights = createServerFn({ method: "GET" })
 					groupsIn(account),
 				]),
 			);
-			return orderedGroups(
-				closed,
-				order,
-				(trade) => groupOf.get(trade.portfolioId)?.(trade.id),
-				(key) => HABIT_GROUP_LABEL[key],
+			return orderRows(closed, order, (trade) =>
+				groupOf.get(trade.portfolioId)?.(trade.id),
 			);
 		};
 

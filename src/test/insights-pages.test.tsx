@@ -155,9 +155,12 @@ describe("Habits", () => {
 			withMistake: 12,
 			usualRisk: 100,
 			habits: [
-				row(chased, "Chased", many(6, -20)),
-				row(revenge, "Revenge trading", many(5, -10)),
-				row("no-strategy", "No strategy", many(4, -99)),
+				{ ...row(chased, "Chased", many(6, -20)), othersAvg: 10 },
+				{ ...row(revenge, "Revenge trading", many(5, -10)), othersAvg: 10 },
+				{
+					...row("no-strategy", "No strategy", many(24, -99)),
+					othersAvg: null,
+				},
 			],
 			trades: [
 				...Array.from({ length: 5 }, () => ({
@@ -202,6 +205,19 @@ describe("Habits", () => {
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent),
 		).toEqual(["Chased: 6 trades, average -2.00R, result -$120.00."]);
+		const quiet = screen.getByRole("row", { name: /No strategy/ });
+		expect(within(quiet).queryByText("Few trades")).toBeNull();
+	});
+
+	it("offers nothing to skip when no habit stands out", () => {
+		const habits = data().habits.map((each) => ({ ...each, othersAvg: null }));
+		render(<SkipHabits data={data({ habits })} />);
+		expect(
+			screen.getByText(
+				"No habit here lost clearly more than your other trades.",
+			),
+		).toBeTruthy();
+		expect(screen.queryByRole("button")).toBeNull();
 	});
 
 	it("explains an account with no mistakes", () => {

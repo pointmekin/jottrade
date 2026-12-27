@@ -94,11 +94,17 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 
 ## Habits
 
-The code is in `src/lib/habits.ts` and `src/lib/insights.ts`. Every group counts closed trades in the scope, each with its whole net P&L.
+The code is in `src/lib/habits.ts`, `src/lib/habit-finding.ts` and `src/lib/insights.ts`. Every group counts closed trades in the scope, each with its whole net P&L.
 
 - **Habits of a trade**: each of its mistakes, "No strategy" (no strategy is set; left out when no trade in the scope has a strategy) and "Broke a rule" (the stored rule check at entry is Violated). A trade can have more than one, so the rows do not add up.
 - **Coverage**: "12 of 40 closed trades have a mistake set" counts the mistakes only. A trade with two mistakes counts once.
-- **Finding**: a habit with at least 5 trades and a result below zero. Only a finding gets an action and a place in "What if you had skipped".
+- **Finding**: a group that lost money and stands out from the other closed trades in the scope. `habitRows` in `src/lib/habit-finding.ts` decides it once, on the server. Home, Habits and "What if you had skipped" read the answer with `isFinding`. Only a finding gets an action. All of these must be true:
+  - The group has at least 20 trades, and at least 20 trades are outside it (`FINDING_MIN_TRADES`).
+  - The total net P&L of the group is below zero. A group that made money, but less than the others, is not a finding.
+  - The average of the group is below the average of the others by more than 2.5 times the chance spread. The chance spread is `s × √(1/n + 1/m)`: `s` is the standard deviation of the net P&L of all closed trades in the scope, `n` is the number of trades in the group and `m` is the number outside it. This is how much two averages usually differ when the trades are put in the two groups at random. The factor is 2.5 because Home picks the worst of many groups.
+  - The result does not come from one trade. The last two conditions must also be true without the worst trade of the group, and without the best trade of the others.
+  - The group has the lower average in the first half and in the second half of the closed trades, in the order of the close. Each half must have a trade in the group and a trade outside it.
+- **False findings**: chance can still make a finding. `habit-finding.test.ts` makes 400 invented traders with random results and no habit, and permits a finding for at most 1 in 10 of them, with 40, 100 and 240 trades.
 - **Few trades**: a group under 20 trades. This is a convention, not a statistical test.
 - **Without these trades**: the total net P&L of the closed trades in the scope, without each trade that has one or more of the chosen habits. A trade leaves the line once. The line moves on the trading day of the last exit. It has no broker adjustments and no partial exits of open positions, so it can differ from Net P&L on Home. It is a best case, chosen after the fact: it assumes that nothing else changes.
 - **After a loss, after a win**: the first entry in the account after the exit of a losing or a winning trade. An entry at the same time as the exit does not count as after it. A trade that follows both is "After a loss". All others are "Other trades". The three groups add up to the scope.

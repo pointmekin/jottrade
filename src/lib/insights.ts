@@ -11,9 +11,6 @@ export const INSIGHT_FOOTER =
 /** A convention, not a statistical test: below it, a difference is too noisy to show as a finding. */
 export const FINDING_MIN_TRADES = 20;
 
-/** A habit with fewer trades is not a finding: it gets no action and no "without them" line. */
-export const HABIT_MIN_TRADES = 5;
-
 export type TagFinding = {
 	key: string;
 	name: string;
