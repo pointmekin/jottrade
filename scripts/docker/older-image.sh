@@ -17,6 +17,8 @@ for tag in $(git tag --list 'v*' --sort=-version:refname); do
 		docker tag "$repository:${tag#v}" jottrade:older
 		ref="$tag"
 		break
+	elif [ "$tag" != "${GITHUB_REF_NAME:-}" ]; then
+		echo "::warning::The image of $tag is not available. Is the package public?"
 	fi
 done
 

@@ -193,14 +193,12 @@ The script stops when the secret in `.env` is not the one of the backup. If the 
 
 1. Read the notes of the new version.
 2. Make a backup: `sh backup.sh`.
-3. Set the new version in `JOTTRADE_IMAGE`. If you build the image, run `git pull` and then `docker build -t jottrade:local .` in the folder `jottrade`.
+3. Set the new version in `JOTTRADE_IMAGE`. If you build the image, give each build its own name, so that the earlier one stays. In the folder `jottrade`, run `git pull` and then `docker build -t jottrade:2026-09-01 .`, and set `JOTTRADE_IMAGE=jottrade:2026-09-01`.
 4. Start it: `docker compose up --detach --wait`.
 
 The server changes the database tables before it starts. All the changes of one update are in one transaction. If one fails, the server does not start, and your data is as it was.
 
 To go back, set the earlier version in `JOTTRADE_IMAGE` and start the server again. An update only adds to the tables, so the version before it works with them. If the notes of a version say that this is not possible, restore the backup from step 2 with the earlier version.
-
-If you build the image, give each build its own name, for example `jottrade:2026-09-01`, so that the earlier one stays.
 
 ## Is it working?
 
