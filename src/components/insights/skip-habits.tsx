@@ -3,8 +3,8 @@ import { InsightSection } from "@/components/insights/insight-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
-import { isFinding } from "@/lib/habits";
-import { HABIT_MIN_TRADES, resultWithout } from "@/lib/insights";
+import { isFinding } from "@/lib/habit-finding";
+import { resultWithout } from "@/lib/insights";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 import type { HabitInsights } from "@/server/getInsights";
@@ -44,7 +44,7 @@ function LineKey({
 	);
 }
 
-/** The result with and without the trades of one or more habits that lost money. */
+/** The result with and without the trades of one or more habits that stand out. */
 export function SkipHabits({ data }: { data: HabitInsights }) {
 	const currency = useCurrency();
 	const costly = data.habits.filter(isFinding);
@@ -53,7 +53,7 @@ export function SkipHabits({ data }: { data: HabitInsights }) {
 		return (
 			<InsightSection title="What if you had skipped">
 				<p className="text-sm text-muted-foreground">
-					{`No habit with ${HABIT_MIN_TRADES} trades or more lost money here.`}
+					No habit here lost clearly more than your other trades.
 				</p>
 			</InsightSection>
 		);

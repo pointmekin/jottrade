@@ -1,11 +1,8 @@
-import {
-	type InsightGroup,
-	type InsightTrade,
-	summarizeInsight,
-} from "./insight-groups";
+import { type HabitRow, habitRows } from "./habit-finding";
+import type { InsightTrade } from "./insight-groups";
 import {
 	DAY_ORDER_GROUPS,
-	HABIT_MIN_TRADES,
+	HABIT_GROUP_LABEL,
 	HabitGroup,
 	type HabitTrade,
 } from "./insights";
@@ -59,28 +56,36 @@ export function habitSearch(key: string) {
 /** The habit with the lowest result first. A trade with two habits is in both groups. */
 export function habitGroups(
 	trades: (InsightTrade & { habits: string[] })[],
-): InsightGroup[] {
+): HabitRow[] {
 	const keys = new Set(trades.flatMap((trade) => trade.habits));
+	const rowOf = habitRows(trades);
 	return Array.from(keys, (key) =>
-		summarizeInsight(
-			key,
-			habitName(key),
-			trades.filter((trade) => trade.habits.includes(key)),
-		),
+		rowOf(key, habitName(key), (trade) => trade.habits.includes(key)),
 	).sort((a, b) => a.totalPnl - b.totalPnl || b.count - a.count);
+}
+
+/** The groups that come from the trades around a trade, in a fixed order, without the empty ones. */
+export function orderRows<T extends InsightTrade>(
+	trades: T[],
+	order: HabitGroup[],
+	groupOf: (trade: T) => HabitGroup | undefined,
+): HabitRow[] {
+	const rowOf = habitRows(trades);
+	return order
+		.map((group) =>
+			rowOf(
+				group,
+				HABIT_GROUP_LABEL[group],
+				(trade) => groupOf(trade) === group,
+			),
+		)
+		.filter(({ count }) => count > 0);
 }
 
 export const countWithMistake = (trades: Pick<HabitTrade, "habits">[]) =>
 	trades.filter(({ habits }) =>
 		habits.some((key) => key.startsWith(MISTAKE_PREFIX)),
 	).length;
-
-/** A group is a finding from five trades on, and only a losing one asks for something to do. */
-export const isFinding = ({
-	count,
-	totalPnl,
-}: Pick<InsightGroup, "count" | "totalPnl">) =>
-	count >= HABIT_MIN_TRADES && totalPnl < 0;
 
 const OVERSIZED = "Oversize Position";
 const REVENGE = "Revenge Trading";

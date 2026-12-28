@@ -18,11 +18,13 @@ import { cn } from "@/lib/utils";
 const HEAD = "h-[30px] text-xs font-normal text-faint";
 const WIDE_ONLY = "max-md:hidden";
 
-/** `avgR` is left out when the source of the rows does not have it. */
+/** `avgR` and `othersAvg` are left out when the source of the rows does not have them. */
 export type BarRow = GroupSummary & {
 	key: string;
 	name: string;
 	avgR?: number | null;
+	/** Set on a finding only. See `HabitRow`. */
+	othersAvg?: number | null;
 };
 
 type Scale = { min: number; max: number };

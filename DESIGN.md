@@ -50,7 +50,7 @@ Protect both. A change that weakens either needs a very good reason.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a fill, also when it has text: `field`, or `pen wash` for a note with words in it. Text that opens another page has an underline or a chevron.
 8. **What the page is for stays in view.** "Mark as reviewed", "Open trade", "Import" and "Log trade" do not scroll away and are not in a menu.
-9. **A finding comes with something to do.** "Chased entries: −$1,672 over 17 trades" sits above "Make it a rule". Show the top one, and "2 more".
+9. **A finding comes with something to do.** "After a loss: −$38.00 a trade, the others +$12.00. 34 trades." sits above "Make it a rule". Show the top one, and "2 more".
 
 Test a new screen by squinting at it. If more than one place pulls the eye, something is too loud.
 

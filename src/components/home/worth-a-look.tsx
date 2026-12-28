@@ -25,6 +25,8 @@ function WorkItem({
 	const scope = useScopeSearch();
 	const { row, rule, search } = finding;
 	const saved = rule && savedRules && savedRuleText(rule, savedRules, currency);
+	const money = (value: number) =>
+		formatMoney(value, currency, { signed: true });
 	return (
 		<li className="py-1">
 			<Link
@@ -32,7 +34,7 @@ function WorkItem({
 				search={{ ...scope, ...search }}
 				className="inline-flex min-h-6 items-center text-sm underline-offset-4 hover:underline"
 			>
-				{`${row.name}: ${formatMoney(row.totalPnl, currency, { signed: true })} over ${plural(row.count, "trade")}.`}
+				{`${row.name}: ${money(row.avgPnl)} a trade, the others ${money(row.othersAvg)}. ${plural(row.count, "trade")}.`}
 			</Link>
 			{saved ? (
 				<p className="text-sm text-muted-foreground">

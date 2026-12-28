@@ -4,7 +4,7 @@ import type { BarRow } from "@/components/insights/bar-table";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { formatMoney } from "@/lib/currency";
-import { isFinding } from "@/lib/habits";
+import { isFinding } from "@/lib/habit-finding";
 import {
 	averageRText,
 	PLAIN_ACTION_CLASS,
@@ -20,7 +20,7 @@ function findingText(row: BarRow, currency: string) {
 	return `${row.name}: ${plural(row.count, "trade")}${average}, result ${formatMoney(row.totalPnl, currency, { signed: true })}.`;
 }
 
-/** What to do about a habit whose trades lost money: a rule when one can check it, else a line in the next review. */
+/** What to do about a finding: a rule when one can check it, else a line in the next review. */
 export function HabitAction({
 	row,
 	rule,
