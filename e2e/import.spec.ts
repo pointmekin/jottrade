@@ -72,16 +72,16 @@ test("a reimport of the same CSV adds no duplicate trades", async ({
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.getByRole("button", { name: "Columns, order and export" }).click();
 	await page.getByRole("menuitemcheckbox", { name: "More columns" }).click();
-	await expect(eurusd.getByText("1.1000 USD", { exact: true })).toBeVisible();
-	await expect(eurusd.getByText("1.1050 USD", { exact: true })).toBeVisible();
+	await expect(eurusd.getByText("1.10000 USD", { exact: true })).toBeVisible();
+	await expect(eurusd.getByText("1.10500 USD", { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole("columnheader", { name: "Entry", exact: true }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 375, height: 812 });
 	await openTradePage(page, gbpusd);
 	const trade = page.getByRole("region", { name: "The trade" });
-	await expect(trade.getByText("1.3000 USD", { exact: true })).toBeVisible();
-	await expect(trade.getByText("1.2950 USD", { exact: true })).toBeVisible();
+	await expect(trade.getByText("1.30000 USD", { exact: true })).toBeVisible();
+	await expect(trade.getByText("1.29500 USD", { exact: true })).toBeVisible();
 });
 
 test("the drop zone opens the file picker before the confirmation", async ({

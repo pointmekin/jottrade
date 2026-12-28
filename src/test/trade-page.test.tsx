@@ -124,7 +124,7 @@ describe("the price line", () => {
 	it("tells the levels and the times of the recorded points, and draws no path", () => {
 		const { container } = show(<TradePriceLine trade={closed} />);
 		expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
-			"Target, exit 1.1200 USD; Entry 1.1000 USD; Stop 1.0900 USD. entry on Sep 1, 08:00; exit on Sep 1, 09:30",
+			"Target, exit 1.12000 USD; Entry 1.10000 USD; Stop 1.09000 USD. entry on Sep 1, 08:00; exit on Sep 1, 09:30",
 		);
 		expect(container.querySelector("svg, canvas, path")).toBeNull();
 	});
@@ -158,7 +158,7 @@ describe("the price line", () => {
 				}}
 			/>,
 		);
-		expect(await screen.findByText("Exit 1.1100 USD")).toBeTruthy();
+		expect(await screen.findByText("Exit 1.11000 USD")).toBeTruthy();
 		expect(screen.getByText("Entry")).toBeTruthy();
 	});
 
@@ -192,7 +192,7 @@ describe("the price line", () => {
 			/>,
 		);
 		expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
-			"Target 1.1200 USD; Entry 1.1000 USD",
+			"Target 1.12000 USD; Entry 1.10000 USD",
 		);
 	});
 });
