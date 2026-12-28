@@ -1,12 +1,15 @@
 import { HoverDetail } from "@/components/hover-detail";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import type { HomeSummary } from "@/hooks/use-home";
 import { formatMoney } from "@/lib/currency";
 import { averageRText, winRateText } from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
 import { computeMaxDrawdown } from "@/lib/risk-metrics";
 import { plural } from "@/lib/risk-rule-format";
+import { twoFallsText } from "@/lib/risk-text";
+import { tradingDay } from "@/lib/trading-day";
 import type { HomeTrades } from "@/server/homeActions";
 
 type FigureProps = { label: string; value: string; detail: string[] };
@@ -37,11 +40,17 @@ function averageDetail(
 	];
 }
 
-/** The drawdown of the balance as a percent, only when the drop in view is that of the account. */
-function dropPercent(summary: HomeSummary, isAccountDrop: boolean) {
-	if (!isAccountDrop) return null;
-	const { percent } = computeMaxDrawdown(summary.equityCurve);
-	return percent === null ? null : `${percent}% of the balance at the peak.`;
+/** The drawdown of the balance as a percent, for a drop in view that is that of the account. */
+function dropPercent(summary: HomeSummary, today: string): string[] {
+	const drawdown = computeMaxDrawdown(summary.equityCurve);
+	const { percent } = drawdown;
+	if (percent === null) return [];
+	const days = twoFallsText(drawdown, today);
+	if (!days) return [`${percent}% of the balance at the peak.`];
+	return [
+		`This drop: ${days.dollars}.`,
+		`Another drop is the largest in percent: ${percent}% of the balance at its peak, ${days.percent}.`,
+	];
 }
 
 function dropFigure(
@@ -53,16 +62,14 @@ function dropFigure(
 		isGroup,
 	}: ResultFiguresProps & { isGroup: boolean },
 	money: (value: number) => string,
+	today: string,
 ): FigureProps {
 	const isFiltered = summary.scope.isFiltered && !isWholeAccount;
-	const percent = dropPercent(
-		summary,
-		drop > 0 && !isInR && !isFiltered && !isGroup,
-	);
+	const isAccountDrop = drop > 0 && !isInR && !isFiltered && !isGroup;
 	const detail = [
-		"The largest fall of the running result from a peak. Deposits and withdrawals do not count.",
+		"The largest fall of the running result from a peak, at the end of each day. Deposits and withdrawals do not count.",
 	];
-	if (percent) detail.push(percent);
+	if (isAccountDrop) detail.push(...dropPercent(summary, today));
 	if (isGroup)
 		detail.push(
 			"It is the drop of all counted accounts together, not the sum of their own drops.",
@@ -106,6 +113,7 @@ export function ResultFigures(props: ResultFiguresProps) {
 	const { summary, trades, isInR } = props;
 	const currency = useCurrency();
 	const { group } = useAccounts();
+	const today = tradingDay(new Date(), useDayClock());
 	const { stats } = summary;
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
@@ -126,7 +134,7 @@ export function ResultFigures(props: ResultFiguresProps) {
 			detail: averageDetail(trades, averageMoney, averageR),
 		},
 		profitFactorFigure(stats.profitFactor),
-		dropFigure({ ...props, isGroup: group !== undefined }, money),
+		dropFigure({ ...props, isGroup: group !== undefined }, money, today),
 	];
 	return (
 		<section

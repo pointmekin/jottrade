@@ -1,20 +1,25 @@
 import { MetricCard } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
+import { useDayClock } from "@/hooks/use-day-clock";
 import { formatMoney } from "@/lib/currency";
 import { UNAVAILABLE } from "@/lib/metric";
 import {
 	type Drawdown,
+	type HoldTime,
 	MIN_SHARPE_DAYS,
 	type PayoffRatio,
 	type SharpeResult,
 } from "@/lib/risk-metrics";
+import { plural } from "@/lib/risk-rule-format";
+import { twoFallsText, withoutExitText } from "@/lib/risk-text";
+import { tradingDay } from "@/lib/trading-day";
 
 export interface RiskMetricsData {
 	sharpe: SharpeResult;
 	maxDrawdown: Drawdown;
 	payoff: PayoffRatio;
-	avgHoldTimeHours: number | null;
+	holdTime: HoldTime;
 	closedTrades: number;
 }
 
@@ -31,10 +36,24 @@ function sharpeSub({ value, days }: SharpeResult): string {
 	return "Daily returns do not vary";
 }
 
-function drawdownSub({ dollars, percent }: Drawdown): string {
+function drawdownSub(drawdown: Drawdown, today: string): string {
+	const { dollars, percent } = drawdown;
 	if (dollars <= 0) return "No drawdown in this period";
 	if (percent === null) return "Peak balance was not positive";
-	return `${percent.toFixed(1)}% from peak`;
+	const days = twoFallsText(drawdown, today);
+	if (!days) return `${percent.toFixed(1)}% from peak`;
+	return `${days.dollars}. Largest in percent: ${percent.toFixed(1)}% from peak, ${days.percent}`;
+}
+
+function holdSub({ withoutExit }: HoldTime, closedTrades: number): string {
+	if (closedTrades === 0) return "No closed trades";
+	const counted = closedTrades - withoutExit;
+	return [
+		counted > 0 && `Entry to exit · ${plural(counted, "trade")}`,
+		withoutExitText(withoutExit),
+	]
+		.filter(Boolean)
+		.join(". ");
 }
 
 export function RiskMetrics({
@@ -49,8 +68,8 @@ export function RiskMetrics({
 	const wide = isGroup ? "All counted accounts" : "Account-wide";
 	const accountWide = (sub: string) =>
 		isAccountWide ? `${wide} · ${sub}` : sub;
-	const { sharpe, maxDrawdown, payoff, avgHoldTimeHours, closedTrades } =
-		metrics;
+	const { sharpe, maxDrawdown, payoff, holdTime, closedTrades } = metrics;
+	const today = tradingDay(new Date(), useDayClock());
 	const money = (value: number) =>
 		formatMoney(value, currency, { maximumFractionDigits: 0 });
 
@@ -68,7 +87,7 @@ export function RiskMetrics({
 					<>
 						<p>
 							{
-								"Mean daily return over its standard deviation, times √252. A day's return is its trading P&L over the balance at the start of that day."
+								"Mean daily return over its standard deviation, times √252, or √365 when the period has a result on a weekend day. A day's return is its trading P&L over the balance at the start of that day."
 							}
 						</p>
 						<p>
@@ -83,13 +102,13 @@ export function RiskMetrics({
 				sub={accountWide(
 					isGroup && maxDrawdown.dollars > 0
 						? "The accounts together"
-						: drawdownSub(maxDrawdown),
+						: drawdownSub(maxDrawdown, today),
 				)}
 				definition={
 					<>
 						<p>
 							{
-								"Largest fall in trading P&L from an earlier high in this period."
+								"Largest fall in trading P&L from an earlier high in this period, at the end of each day. A loss that is won back on the same day does not count."
 							}
 						</p>
 						{isGroup && (
@@ -100,9 +119,15 @@ export function RiskMetrics({
 						)}
 						<p>
 							Deposits and withdrawals move the high with the balance, so they
-							never count as a drawdown. The percent divides by the balance at
-							the high.
+							never count as a drawdown.
 						</p>
+						{!isGroup && (
+							<p>
+								The percent divides a fall by the balance at its high. The
+								largest fall in percent can be another one than the largest in
+								money. Then both show their days.
+							</p>
+						)}
 					</>
 				}
 			/>
@@ -131,16 +156,13 @@ export function RiskMetrics({
 			<MetricCard
 				label="Avg hold time"
 				value={
-					avgHoldTimeHours === null ? UNAVAILABLE : formatHold(avgHoldTimeHours)
+					holdTime.hours === null ? UNAVAILABLE : formatHold(holdTime.hours)
 				}
-				sub={
-					closedTrades > 0
-						? `Entry to exit · ${closedTrades} trades`
-						: "No closed trades"
-				}
+				sub={holdSub(holdTime, closedTrades)}
 				definition={
 					<p>
-						Mean time from entry to exit of the closed trades in this period.
+						Mean time from entry to exit of the closed trades in this period. A
+						trade without an exit time is left out.
 					</p>
 				}
 			/>

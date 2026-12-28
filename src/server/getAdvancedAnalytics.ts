@@ -66,7 +66,7 @@ function balanceRisk(
 	if (isGroup)
 		return {
 			sharpe: NO_SHARPE,
-			maxDrawdown: { ...maxDrawdown, percent: null },
+			maxDrawdown: { ...maxDrawdown, percent: null, percentDays: null },
 		};
 	const [{ scope }] = accounts;
 	const { to } = toDateRange(scope);
@@ -97,7 +97,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 			closedTrades: closed.length,
 			...balanceRisk(accounts, isGroup),
 			payoff: computePayoffRatio(closed),
-			avgHoldTimeHours: computeAvgHoldTime(closed),
+			holdTime: computeAvgHoldTime(closed),
 		};
 
 		const strategyNames = new Map(userStrategies.map((s) => [s.id, s.name]));

@@ -16,6 +16,7 @@ import { recordText } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
+import { withoutExitText } from "@/lib/risk-text";
 import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 import { heldText } from "@/lib/trade-story";
 import { screenClock } from "@/lib/trading-day";
@@ -35,6 +36,9 @@ function ResultFigures({
 	insights: PerformanceInsights;
 }) {
 	const currency = useCurrency();
+	const withoutExit = withoutExitText(
+		held.winners.withoutExit + held.losers.withoutExit,
+	);
 	const { winRate, winningTrades, losingTrades, breakevenTrades } = stats;
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
@@ -75,9 +79,16 @@ function ResultFigures({
 			/>
 			<MetricCard
 				label="Time held"
-				value={hoursText(held.winners)}
-				sub={`Winners. Losers ${hoursText(held.losers)}`}
-				definition={<p>Mean time from entry to exit.</p>}
+				value={hoursText(held.winners.hours)}
+				sub={[`Winners. Losers ${hoursText(held.losers.hours)}`, withoutExit]
+					.filter(Boolean)
+					.join(". ")}
+				definition={
+					<p>
+						Mean time from entry to exit. A trade without an exit time is left
+						out.
+					</p>
+				}
 			/>
 		</div>
 	);
