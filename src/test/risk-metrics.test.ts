@@ -222,9 +222,13 @@ describe("computeSharpe: days in a year", () => {
 	});
 });
 
+/** The account has a deposit from before the curve. */
+const drawdownOf = (curve: EquityPoint[]) =>
+	computeMaxDrawdown(curve, "2024-01-01");
+
 describe("computeMaxDrawdown", () => {
 	it("returns zeros for an empty curve", () => {
-		expect(computeMaxDrawdown([])).toEqual({
+		expect(drawdownOf([])).toEqual({
 			dollars: 0,
 			percent: 0,
 			dollarDays: null,
@@ -234,7 +238,7 @@ describe("computeMaxDrawdown", () => {
 
 	it("finds the largest fall in money and the largest in percent apart", () => {
 		expect(
-			computeMaxDrawdown([
+			drawdownOf([
 				point("2025-01-01", 1000, 0),
 				point("2025-01-02", 500, -500),
 				point("2025-01-03", 100000, -500),
@@ -251,7 +255,7 @@ describe("computeMaxDrawdown", () => {
 	it("gives a fall that is the largest in both the same days", () => {
 		const days = { from: "2025-01-02", to: "2025-01-03" };
 		expect(
-			computeMaxDrawdown([
+			drawdownOf([
 				point("2025-01-01", 10000, 0),
 				point("2025-01-02", 11000, 1000),
 				point("2025-01-03", 9000, -1000),
@@ -272,20 +276,20 @@ describe("computeMaxDrawdown", () => {
 			point("2025-01-02", 500, -500),
 			point("2025-01-03", 100, -500),
 		];
-		expect(computeMaxDrawdown(fallen)).toMatchObject({
+		expect(drawdownOf(fallen)).toMatchObject({
 			dollars: 500,
 			percent: 50,
 			percentDays: { to: "2025-01-02" },
 		});
 		// The high is $200 after the withdrawal, so $110 is lost from it.
 		expect(
-			computeMaxDrawdown([...fallen, point("2025-01-06", 90, -510)]),
+			drawdownOf([...fallen, point("2025-01-06", 90, -510)]),
 		).toMatchObject({ dollars: 510, percent: 55 });
 	});
 
 	it("does not make a percent from a withdrawal and a small loss", () => {
 		expect(
-			computeMaxDrawdown([
+			drawdownOf([
 				point("2025-01-01", 10000, 0),
 				point("2025-01-02", 9000, -1000),
 				point("2025-01-03", 500, -1000),
@@ -297,7 +301,7 @@ describe("computeMaxDrawdown", () => {
 
 	it("keeps a drawdown that came before a full withdrawal and a new deposit", () => {
 		expect(
-			computeMaxDrawdown([
+			drawdownOf([
 				point("2025-01-01", 1000, 0),
 				point("2025-01-02", 600, -400),
 				point("2025-01-03", 0, -400),
@@ -310,7 +314,7 @@ describe("computeMaxDrawdown", () => {
 		"counts a withdrawal that leaves $%d after the loss of the same day",
 		(left) => {
 			expect(
-				computeMaxDrawdown([
+				drawdownOf([
 					point("2025-01-01", 10000, 0),
 					point("2025-01-02", 9000, -1000),
 					point("2025-01-03", 11000, 1000),
@@ -322,7 +326,7 @@ describe("computeMaxDrawdown", () => {
 
 	it("starts a new fall after a full withdrawal", () => {
 		expect(
-			computeMaxDrawdown([
+			drawdownOf([
 				point("2025-01-01", 1000, 0),
 				point("2025-01-02", 600, -400),
 				point("2025-01-03", 0, -400),
@@ -338,14 +342,17 @@ describe("computeMaxDrawdown", () => {
 
 	it("does not let a first deposit hide the largest fall", () => {
 		expect(
-			computeMaxDrawdown([
-				point("2025-01-01", 0, 0),
-				point("2025-01-02", 20000, 20000),
-				point("2025-01-03", 1000, 1000),
-				point("2025-01-06", 21000, 21000),
-				point("2025-01-07", 21100, 21000),
-				point("2025-01-08", 21090, 20990),
-			]),
+			computeMaxDrawdown(
+				[
+					point("2025-01-01", 0, 0),
+					point("2025-01-02", 20000, 20000),
+					point("2025-01-03", 1000, 1000),
+					point("2025-01-06", 21000, 21000),
+					point("2025-01-07", 21100, 21000),
+					point("2025-01-08", 21090, 20990),
+				],
+				"2025-01-07",
+			),
 		).toMatchObject({
 			dollars: 19000,
 			percent: 95,
@@ -355,37 +362,26 @@ describe("computeMaxDrawdown", () => {
 
 	it("counts a deposit before the loss of the same day", () => {
 		expect(
-			computeMaxDrawdown([
-				point("2025-01-01", 0, 0),
-				point("2025-01-02", 900, -100),
-			]),
+			drawdownOf([point("2025-01-01", 0, 0), point("2025-01-02", 900, -100)]),
 		).toMatchObject({ dollars: 100, percent: 10 });
 	});
 
-	it("reads the percent of the largest amount without recorded money", () => {
-		const noDeposit = [
+	it("reads only the largest amount before the first deposit", () => {
+		const curve = [
 			point("2025-01-01", 0, 0),
 			point("2025-01-02", 10, 10),
 			point("2025-01-03", -50, -50),
-			point("2025-01-06", 20000, 20000),
-			point("2025-01-07", 19000, 19000),
+			point("2025-01-06", 1950, -50),
+			point("2025-01-07", 1750, -250),
 		];
-		expect(computeMaxDrawdown(noDeposit)).toMatchObject({
-			dollars: 1000,
-			percent: 5,
-			percentDays: { from: "2025-01-06", to: "2025-01-07" },
+		expect(computeMaxDrawdown(curve, "2025-01-06")).toMatchObject({
+			dollars: 260,
+			percent: 12.94,
 		});
-		expect(
-			computeMaxDrawdown([
-				...noDeposit.slice(0, 3),
-				point("2025-01-06", 1950, -50),
-				point("2025-01-07", 1750, -250),
-			]),
-		).toMatchObject({ dollars: 260, percent: 12.94 });
 	});
 
 	it("computes peak-to-trough correctly", () => {
-		const { dollars, percent } = computeMaxDrawdown([
+		const { dollars, percent } = drawdownOf([
 			point("2024-12-31", 10000, 0),
 			point("2025-01-01", 11000, 1000),
 			point("2025-01-02", 9000, -1000),
@@ -396,7 +392,7 @@ describe("computeMaxDrawdown", () => {
 	});
 
 	it("does not treat a withdrawal as a drawdown", () => {
-		const { dollars } = computeMaxDrawdown([
+		const { dollars } = drawdownOf([
 			point("2024-12-31", 10000, 0),
 			point("2025-01-01", 6000, 0),
 			point("2025-01-02", 6100, 100),
@@ -405,7 +401,7 @@ describe("computeMaxDrawdown", () => {
 	});
 
 	it("does not let a deposit hide a trading loss", () => {
-		const { dollars, percent } = computeMaxDrawdown([
+		const { dollars, percent } = drawdownOf([
 			point("2025-01-01", 10000, 0),
 			point("2025-01-02", 8000, -2000),
 			point("2025-01-03", 18000, -2000),
@@ -417,10 +413,7 @@ describe("computeMaxDrawdown", () => {
 
 	it("reports the percent as unavailable when the peak balance is not positive", () => {
 		expect(
-			computeMaxDrawdown([
-				point("2024-12-31", 0, 0),
-				point("2025-01-01", -100, -100),
-			]),
+			drawdownOf([point("2024-12-31", 0, 0), point("2025-01-01", -100, -100)]),
 		).toMatchObject({ dollars: 100, percent: null, percentDays: null });
 	});
 });

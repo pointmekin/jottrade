@@ -134,16 +134,14 @@ const shareKept = (before: number, after: number) =>
 function fallShares(start: EquityPoint, days: Day[]) {
 	let high = start.date;
 	let fall = 0;
-	let hasFunds = start.balance > 0;
 	return days.flatMap(({ date, balance, pnl, cashFlow }) => {
-		hasFunds ||= cashFlow > 0;
 		fall = roundCents(Math.max(0, fall - pnl));
 		if (fall === 0) high = date;
 		const beforeWithdrawal = balance - Math.min(0, cashFlow);
 		const highBalance = beforeWithdrawal + fall;
 		const found =
 			pnl < 0 && fall > 0 && highBalance > 0
-				? [{ share: fall / highBalance, hasFunds, from: high, to: date }]
+				? [{ share: fall / highBalance, from: high, to: date }]
 				: [];
 		if (cashFlow < 0) {
 			fall = roundCents(fall * shareKept(beforeWithdrawal, balance));
@@ -155,11 +153,14 @@ function fallShares(start: EquityPoint, days: Day[]) {
 
 /**
  * The deepest fall in money and the deepest in percent, which can be two falls.
- * Without recorded money the first highs are only small profits, so a fall from
- * that time has a percent only when it is the deepest in money. Points must be
- * sorted by date.
+ * Before the first recorded deposit the highs are only profits, so a fall from
+ * that time has a percent only when it is the deepest in money. That one also
+ * wins when two percents are equal. Points must be sorted by date.
  */
-export function computeMaxDrawdown(curve: EquityPoint[]): Drawdown {
+export function computeMaxDrawdown(
+	curve: EquityPoint[],
+	firstDepositDay: string | null,
+): Drawdown {
 	const [start] = curve;
 	const days = daysOf(curve);
 	const amount = deepestAmount(start?.date, days);
@@ -167,12 +168,14 @@ export function computeMaxDrawdown(curve: EquityPoint[]): Drawdown {
 
 	const lowDay = amount.dollarDays.to;
 	const candidates = fallShares(start, days).filter(
-		({ hasFunds, to }) => hasFunds || to === lowDay,
+		({ to }) =>
+			to === lowDay || (firstDepositDay !== null && to >= firstDepositDay),
 	);
 	if (!candidates.length)
 		return { ...amount, percent: null, percentDays: null };
-	const { share, from, to } = candidates.reduce((worst, item) =>
-		item.share > worst.share ? item : worst,
+	const { share, from, to } = candidates.reduce(
+		(worst, item) => (item.share > worst.share ? item : worst),
+		candidates.find((item) => item.to === lowDay) ?? candidates[0],
 	);
 	return {
 		...amount,

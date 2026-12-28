@@ -42,7 +42,10 @@ function averageDetail(
 
 /** The drawdown of the balance as a percent, for a drop in view that is that of the account. */
 function dropPercent(summary: HomeSummary, today: string): string[] {
-	const drawdown = computeMaxDrawdown(summary.equityCurve);
+	const drawdown = computeMaxDrawdown(
+		summary.equityCurve,
+		summary.firstDepositDay,
+	);
 	const { percent } = drawdown;
 	if (percent === null) return [];
 	const days = twoFallsText(drawdown, today);

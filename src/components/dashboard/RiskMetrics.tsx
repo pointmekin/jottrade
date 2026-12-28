@@ -126,7 +126,9 @@ export function RiskMetrics({
 								The percent divides a fall by the balance at its high. The
 								largest fall in percent can be another one than the largest in
 								money. Then both show their days. A withdrawal does not change
-								the percent of a fall, and a deposit raises the high.
+								the percent of a fall, and a deposit raises the high. A fall
+								before the first recorded deposit counts for the percent only
+								when it is the largest in money.
 							</p>
 						)}
 					</>

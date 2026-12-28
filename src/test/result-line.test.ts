@@ -41,7 +41,9 @@ describe("the result line", () => {
 		const points = linePoints(resultCurve, [], LineUnit.Money);
 		expect(points.at(-1)?.value).toBe(stats.totalPnL);
 		expect(deepestDrop(points)).toBe(150);
-		expect(deepestDrop(points)).toBe(computeMaxDrawdown(resultCurve).dollars);
+		expect(deepestDrop(points)).toBe(
+			computeMaxDrawdown(resultCurve, null).dollars,
+		);
 		expect([points[0].x, points.at(-1)?.x]).toEqual([0, 1]);
 	});
 

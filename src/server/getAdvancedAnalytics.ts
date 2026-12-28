@@ -62,7 +62,8 @@ function balanceRisk(
 			points,
 		})),
 	);
-	const maxDrawdown = computeMaxDrawdown(equityCurve);
+	const [{ firstDepositDay }] = curves;
+	const maxDrawdown = computeMaxDrawdown(equityCurve, firstDepositDay);
 	if (isGroup)
 		return {
 			sharpe: NO_SHARPE,

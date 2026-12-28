@@ -92,6 +92,8 @@ export function summarizeAccounts(accounts: AccountPart[]): ScopeSummary {
 	return {
 		stats: { ...countResults(pnls), ...added },
 		equityCurve: lineOf("equityCurve"),
+		// Only the drawdown percent reads it, and several accounts have none.
+		firstDepositDay: null,
 		resultCurve: lineOf("resultCurve"),
 		scope: {
 			isFiltered: parts.some(({ scope }) => scope.isFiltered),
