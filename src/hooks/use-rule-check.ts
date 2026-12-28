@@ -37,19 +37,17 @@ export function useRuleCheck(
 		placeholderData: keepPreviousData,
 	});
 	const context = query.data;
+	// The context of the last entry date stays while the trader types a new one.
 	const check =
-		context &&
-		evaluateEntry(
-			context,
-			ruleEntryOf(
-				{
-					...values,
-					entryDate: entryDate ?? "",
-					exitDate: toIso(values.exitDate),
-				},
-				context.currency,
-			),
-		);
+		context && entryDate
+			? evaluateEntry(
+					context,
+					ruleEntryOf(
+						{ ...values, entryDate, exitDate: toIso(values.exitDate) },
+						context.currency,
+					),
+				)
+			: undefined;
 	const preview = check?.version ? check : null;
 	// The server result is the stored truth, for example after a save in another tab.
 	const notifyStored = (stored: StoredRuleCheck | null | undefined) => {
