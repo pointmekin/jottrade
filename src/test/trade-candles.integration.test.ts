@@ -449,12 +449,12 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 	});
 
 	it("deletes the candles with the trade, the account and the user", async () => {
-		const { deleteTrade } = await import("@/server/tradeActions");
 		const { trades, connectionId, portfolioId } = await connect();
 		await readChart(trades[0].id);
 		await endRest(connectionId);
 		await readChart(trades[2].id);
-		await deleteTrade({ data: { id: trades[0].id } });
+		const first = orm.eq(schema.trades.id, trades[0].id);
+		await db.delete(schema.trades).where(first);
 		expect(await row(trades[0].id)).toBeUndefined();
 		expect(await row(trades[2].id)).toBeDefined();
 		await db

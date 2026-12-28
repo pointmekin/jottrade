@@ -6,7 +6,7 @@ import {
 	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
-import { isSamePosition, storedTicket } from "./import-record";
+import { IN_BIN_REASON, isSamePosition, storedTicket } from "./import-record";
 
 export type ImportIdentity = {
 	fingerprint: string;
@@ -98,6 +98,7 @@ function recordedRow(
 		reason =
 			"This older export version has been superseded. It will not roll the record back.";
 	}
+	if (candidate?.isInBin) reason = IN_BIN_REASON;
 	if (alias.state === "undone" || alias.recordId === null) {
 		action = ImportAction.Ambiguous;
 		reason =
@@ -129,9 +130,12 @@ function matchRow(
 	) {
 		return {
 			...row,
-			action: ImportAction.Adopt,
-			reason:
-				"An identical legacy import belongs to this account. Its ID, money and journal fields will be preserved.",
+			action: legacy[0].item.isInBin
+				? ImportAction.Duplicate
+				: ImportAction.Adopt,
+			reason: legacy[0].item.isInBin
+				? IN_BIN_REASON
+				: "An identical legacy import belongs to this account. Its ID, money and journal fields will be preserved.",
 			targetId: legacy[0].item.id,
 			expectedRevision: legacy[0].item.revision,
 			candidates: [legacy[0].item],
@@ -142,8 +146,9 @@ function matchRow(
 		return {
 			...row,
 			action: ImportAction.Ambiguous,
-			reason:
-				"This may be a correction or another execution. Choose explicitly; ticket alone is not unique.",
+			reason: candidates.some(({ isInBin }) => isInBin)
+				? "This can be a trade that you deleted, or another execution of its position. Exclude it if it is the same trade."
+				: "This may be a correction or another execution. Choose explicitly; ticket alone is not unique.",
 			candidates,
 			occurrence,
 		};

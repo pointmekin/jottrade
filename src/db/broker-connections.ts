@@ -9,6 +9,7 @@ import {
 	portfolios,
 	trades,
 } from "@/db/schema";
+import { liveTrade, positionRow } from "@/db/trade-filter";
 import { isDivisionByZero, isUniqueViolation } from "@/db/unique-violation";
 import { AccountKind } from "@/lib/account";
 import { BROKER_INFO, type Broker } from "@/lib/broker";
@@ -215,11 +216,11 @@ export async function staleConnectionIds(userId?: string) {
 
 /** The same sum that an import batch reconciles: closed trades and account entries. */
 const journalBalance = sql<string>`(
-	COALESCE((SELECT SUM(${trades.netPnl}) FROM ${trades} WHERE ${trades.portfolioId} = ${brokerConnections.portfolioId} AND ${trades.status} = ${TradeStatus.Closed} AND ${trades.groupedIntoId} IS NULL), 0)
+	COALESCE((SELECT SUM(${trades.netPnl}) FROM ${trades} WHERE ${trades.portfolioId} = ${brokerConnections.portfolioId} AND ${trades.status} = ${TradeStatus.Closed} AND ${positionRow}), 0)
 	+ COALESCE((SELECT SUM(${cashFlows.amount}) FROM ${cashFlows} WHERE ${cashFlows.portfolioId} = ${brokerConnections.portfolioId}), 0)
 )::text`;
 const firstActivity = sql<string | null>`to_char(LEAST(
-	(SELECT MIN(${trades.entryDate}) FROM ${trades} WHERE ${trades.portfolioId} = ${brokerConnections.portfolioId}),
+	(SELECT MIN(${trades.entryDate}) FROM ${trades} WHERE ${trades.portfolioId} = ${brokerConnections.portfolioId} AND ${liveTrade}),
 	(SELECT MIN(${cashFlows.occurredAt}) FROM ${cashFlows} WHERE ${cashFlows.portfolioId} = ${brokerConnections.portfolioId})
 ), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 

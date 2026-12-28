@@ -9,7 +9,7 @@
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
 | Reviews | What did I learn? | Catch up first, while trades wait. Then sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
 | Catch up, from the sidebar, Home and Reviews | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
-| Settings | | Accounts, brokers, rules, saved symbols, tags, reviews, appearance, data, security | Recent syncs |
+| Settings | | Accounts, brokers, rules, saved symbols, tags, reviews, appearance, data with the deleted trades, security | Recent syncs |
 
 Find or ask (Command K) and Log trade (N) open over any page.
 

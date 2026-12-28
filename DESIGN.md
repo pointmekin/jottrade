@@ -61,7 +61,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
 - Candles use `candle up` and `candle down`, which are the same two hues.
-- `danger` is only for an action that destroys something. The button that opens the dialog has a red edge and red text. The button that confirms is filled.
+- `danger` is only for an action that destroys something. The button that opens the dialog has a red edge and red text. The button that confirms is filled. A delete that can come back has no dialog: a message with "Undo" follows it.
 - `pen` covers notes, plans and promises, plus the ticks that mark a note on a chart, and the focus ring. A mistake label such as "Moved stop" is a category, not the trader's words, so it stays neutral.
 - A note, a promise or a plan with its own place on a page sits in a note block (`TraderNote`): `pen` words on a `pen wash` fill, with a square top left corner, as a comment has. A title above it or a small label in it says what it is. The same block holds the words while the trader writes them. An empty field stays `field`, so the wash always means that the trader wrote something.
 - A note that is cut to one line in a row or a table has `pen` words and no block.

@@ -2,6 +2,7 @@ import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
 import { trades } from "./schema";
+import { ownedTrade } from "./trade-filter";
 
 export async function loadTradeAnnotation(
 	userId: string,
@@ -11,13 +12,7 @@ export async function loadTradeAnnotation(
 	const [trade] = await db
 		.select()
 		.from(trades)
-		.where(
-			and(
-				eq(trades.userId, userId),
-				eq(trades.portfolioId, portfolioId),
-				eq(trades.id, id),
-			),
-		);
+		.where(and(ownedTrade(userId, id), eq(trades.portfolioId, portfolioId)));
 	if (!trade) throw new Error("Trade not found.");
 	const executionFingerprint = await currentExecutionFingerprint(trade);
 	return {
@@ -78,9 +73,8 @@ export async function writeTradeAnnotation(
 			})
 			.where(
 				and(
-					eq(trades.id, data.id),
+					ownedTrade(userId, data.id),
 					eq(trades.portfolioId, data.portfolioId),
-					eq(trades.userId, userId),
 					eq(trades.annotationRevision, data.expectedRevision),
 					data.review === "COMPLETE"
 						? eq(trades.editRevision, trade.editRevision)
@@ -113,8 +107,7 @@ export async function writeTradeMistake(
 		})
 		.where(
 			and(
-				eq(trades.id, data.id),
-				eq(trades.userId, userId),
+				ownedTrade(userId, data.id),
 				inArray(sql`coalesce(${trades.mistake}, '')`, [
 					...data.expected,
 					data.mistake,

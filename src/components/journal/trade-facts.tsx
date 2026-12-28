@@ -21,7 +21,7 @@ import { TRADE_CONFIDENCE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
 import { heldText, knownPrices } from "@/lib/trade-story";
 import { unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
-import { DeleteTradeDialog } from "./DeleteTradeDialog";
+import { DeleteTradeButton } from "./delete-trade-button";
 import { TradeOverviewForm } from "./trade-overview-form";
 import { TradePath } from "./trade-path";
 
@@ -261,7 +261,7 @@ export function TradeFacts({
 						<Pencil aria-hidden />
 						Edit facts
 					</Button>
-					<DeleteTradeDialog trade={trade} onDeleted={onDeleted} />
+					<DeleteTradeButton trade={trade} onDeleted={onDeleted} />
 				</>
 			}
 		>

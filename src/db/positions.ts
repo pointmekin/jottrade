@@ -6,6 +6,7 @@ import {
 	requireOwnedPortfolio,
 } from "@/db/portfolios";
 import { tradeExecutions, trades } from "@/db/schema";
+import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY, formatMoney } from "@/lib/currency";
 import {
 	ExecutionKind,
@@ -84,7 +85,7 @@ export async function loadPosition(
 	const [trade] = await db
 		.select()
 		.from(trades)
-		.where(and(eq(trades.id, tradeId), eq(trades.userId, userId)));
+		.where(ownedTrade(userId, tradeId));
 	if (!trade) throw new Error("Trade not found");
 	const portfolio = await requireOwnedPortfolio(userId, trade.portfolioId);
 	const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
@@ -193,8 +194,7 @@ export async function writePositionFills(
 		};
 	});
 	const isOwnedAtRevision = and(
-		eq(trades.id, trade.id),
-		eq(trades.userId, userId),
+		ownedTrade(userId, trade.id),
 		eq(trades.editRevision, expectedRevision),
 	);
 	try {
@@ -236,7 +236,7 @@ export async function writePositionFills(
 		const [current] = await db
 			.select({ editRevision: trades.editRevision })
 			.from(trades)
-			.where(and(eq(trades.id, trade.id), eq(trades.userId, userId)));
+			.where(ownedTrade(userId, trade.id));
 		if (current?.editRevision !== expectedRevision)
 			throw new Error(STALE_MESSAGE);
 		throw error;

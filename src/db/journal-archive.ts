@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	cashFlows,
@@ -15,6 +15,7 @@ import {
 	trades,
 	tradeTags,
 } from "@/db/schema";
+import { liveTrade } from "@/db/trade-filter";
 
 function withoutUserId<Row extends { userId: string }>(
 	row: Row,
@@ -24,7 +25,10 @@ function withoutUserId<Row extends { userId: string }>(
 	return copy as Omit<Row, "userId">;
 }
 
-/** Reads only rows the user owns; credentials and sessions live in other tables and are never read. */
+/**
+ * Reads only rows the user owns; credentials and sessions live in other tables and are never read.
+ * A trade in the bin is left out, with its fills and its tags.
+ */
 export async function loadArchiveTables(userId: string) {
 	const [
 		accountRows,
@@ -42,7 +46,10 @@ export async function loadArchiveTables(userId: string) {
 		tradeExecutionRows,
 	] = await Promise.all([
 		db.select().from(portfolios).where(eq(portfolios.userId, userId)),
-		db.select().from(trades).where(eq(trades.userId, userId)),
+		db
+			.select()
+			.from(trades)
+			.where(and(liveTrade, eq(trades.userId, userId))),
 		db.select().from(cashFlows).where(eq(cashFlows.userId, userId)),
 		db.select().from(strategies).where(eq(strategies.userId, userId)),
 		db.select().from(reviewPeriods).where(eq(reviewPeriods.userId, userId)),
@@ -67,6 +74,7 @@ export async function loadArchiveTables(userId: string) {
 			.select({ link: tradeTags })
 			.from(tradeTags)
 			.innerJoin(tags, eq(tradeTags.tagId, tags.id))
+			.innerJoin(trades, and(liveTrade, eq(tradeTags.tradeId, trades.id)))
 			.where(eq(tags.userId, userId)),
 		db.select().from(savedViews).where(eq(savedViews.userId, userId)),
 		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
@@ -74,11 +82,15 @@ export async function loadArchiveTables(userId: string) {
 			.select()
 			.from(riskRuleVersions)
 			.where(eq(riskRuleVersions.userId, userId)),
-		db.select().from(tradeExecutions).where(eq(tradeExecutions.userId, userId)),
+		db
+			.select({ fill: tradeExecutions })
+			.from(tradeExecutions)
+			.innerJoin(trades, and(liveTrade, eq(tradeExecutions.tradeId, trades.id)))
+			.where(eq(tradeExecutions.userId, userId)),
 	]);
 	return {
 		accounts: accountRows.map(withoutUserId),
-		trades: tradeRows.map(({ clientDraftId: _, ...trade }) =>
+		trades: tradeRows.map(({ clientDraftId: _, deletedAt: __, ...trade }) =>
 			withoutUserId(trade),
 		),
 		cashFlows: cashFlowRows.map(withoutUserId),
@@ -91,6 +103,6 @@ export async function loadArchiveTables(userId: string) {
 		savedViews: savedViewRows.map(withoutUserId),
 		savedSymbols: savedSymbolRows.map(withoutUserId),
 		riskRuleVersions: riskRuleVersionRows.map(withoutUserId),
-		tradeExecutions: tradeExecutionRows.map(withoutUserId),
+		tradeExecutions: tradeExecutionRows.map((row) => withoutUserId(row.fill)),
 	};
 }

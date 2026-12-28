@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { staleConnectionIds } from "@/db/broker-connections";
+import { removeExpiredTrades } from "@/db/trade-removal";
 import { syncConnection } from "./sync";
 
 /** Vercel stops a function after 300 seconds. The rest waits for the next run, oldest first. */
@@ -36,5 +37,24 @@ export async function syncAllStale() {
 		synced: total - waiting.length - failed,
 		failed,
 		left: waiting.length,
+	};
+}
+
+/** The work of the daily job. A step that fails does not stop the other one. */
+export async function runDailyJob() {
+	const [removal, sync] = await Promise.allSettled([
+		removeExpiredTrades(),
+		syncAllStale(),
+	]);
+	for (const result of [removal, sync])
+		if (result.status === "rejected")
+			console.error("A step of the daily job failed.", result.reason);
+	return {
+		isComplete: removal.status === "fulfilled" && sync.status === "fulfilled",
+		report: {
+			...(sync.status === "fulfilled" ? sync.value : { error: "sync" }),
+			trades:
+				removal.status === "fulfilled" ? removal.value : { error: "removal" },
+		},
 	};
 }

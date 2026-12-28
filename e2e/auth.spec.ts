@@ -388,9 +388,5 @@ test("offline notes save on reconnect, and a newer edit gives a conflict", async
 
 	await page.getByRole("button", { name: "Use server text" }).click();
 	await page.getByRole("button", { name: "Delete trade" }).click();
-	await page
-		.getByRole("alertdialog", { name: "Delete trade?" })
-		.getByRole("button", { name: "Delete permanently" })
-		.click();
 	await expect(page).toHaveURL(/\/trades(\?|$)/);
 });

@@ -8,7 +8,7 @@ import {
 	type ImportPreviewRow,
 } from "./import-batch";
 import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
-import { isSyncSource } from "./import-record";
+import { IN_BIN_REASON, isSyncSource, removedTicketKey } from "./import-record";
 import { subtractImportMoney } from "./import-values";
 import { normalizeInstrumentSymbol } from "./instruments";
 import { TradeStatus } from "./trade";
@@ -114,6 +114,8 @@ function recorded(
 const ticketOf = (record: BrokerRecord | null) =>
 	record?.kind === ImportKind.Trades ? record.brokerTicket : null;
 
+const isInBin = (item: ExistingImportRecord) => item.isInBin === true;
+
 const isSyncedOpenTrade = ({ snapshot }: ExistingImportRecord) =>
 	snapshot.kind === ImportKind.Trades &&
 	isSyncSource(snapshot.brokerSource) &&
@@ -152,6 +154,62 @@ function nearbyRecords(records: ExistingImportRecord[]) {
 			: records;
 }
 
+/** Sends the rows of a position that the journal has as open to that trade. */
+function openPositions(
+	rows: ImportPreviewRow[],
+	existing: ExistingImportRecord[],
+) {
+	const synced = existing.filter(isSyncedOpenTrade);
+	const deletedTickets = new Set(
+		synced.filter(isInBin).map((item) => ticketOf(item.snapshot)),
+	);
+	const openTrades = new Map(
+		synced
+			.filter((item) => !isInBin(item))
+			.map((item) => [ticketOf(item.snapshot), item]),
+	);
+	// The open row of a position comes last. A partial close before it is a trade of its own.
+	const lastOfTicket = new Map(rows.map((row) => [ticketOf(row.record), row]));
+	return (row: ImportPreviewRow): ImportPreviewRow | undefined => {
+		const ticket = ticketOf(row.record);
+		if (!ticket) return;
+		const openTrade = openTrades.get(ticket);
+		// The deal waits, so the next sync after a restore brings the trade up to date.
+		if (!openTrade && deletedTickets.has(ticket))
+			return { ...row, action: ImportAction.Exclude, reason: IN_BIN_REASON };
+		if (openTrade && lastOfTicket.get(ticket) === row)
+			return target(
+				row,
+				ImportAction.Correct,
+				"The broker changed or closed this open position.",
+				openTrade,
+			);
+	};
+}
+
+function matchSame(row: ImportPreviewRow, same: ExistingImportRecord) {
+	return isInBin(same)
+		? target(row, ImportAction.Duplicate, IN_BIN_REASON, same)
+		: target(
+				row,
+				ImportAction.Adopt,
+				"A CSV import already recorded this trade.",
+				same,
+			);
+}
+
+const askAbout = (
+	row: ImportPreviewRow,
+	likely: ExistingImportRecord[],
+): ImportPreviewRow => ({
+	...row,
+	action: ImportAction.Ambiguous,
+	reason: likely.every(isInBin)
+		? "This looks like a trade that you deleted. Exclude it if it is the same one, or insert it if it is different."
+		: "This looks like a record you already have. Exclude it if it is the same one, or insert it if it is different.",
+	candidates: likely,
+});
+
 /**
  * Decides what each synced row does to the journal. The deal ID identifies a
  * row, so a repeated sync changes nothing. A row that looks like a CSV or
@@ -169,54 +227,30 @@ export function matchBrokerRows(
 		({ snapshot }) => !isSyncSource(snapshot.brokerSource),
 	);
 	const nearby = nearbyRecords(manual);
-	const openTrades = new Map(
-		existing
-			.filter(isSyncedOpenTrade)
-			.map((item) => [ticketOf(item.snapshot), item]),
-	);
-	// The open row of a position comes last. A partial close before it is a trade of its own.
-	const lastOfTicket = new Map(rows.map((row) => [ticketOf(row.record), row]));
+	const matchOpenPosition = openPositions(rows, existing);
 	const taken = new Set<number>();
 	return rows.map((row) => {
 		const { record } = row;
 		if (!record || !row.fingerprint) return row;
-		const identity = byFingerprint.get(row.fingerprint);
+		const identity =
+			byFingerprint.get(row.fingerprint) ??
+			byFingerprint.get(removedTicketKey(ticketOf(record) ?? ""));
 		if (identity) return recorded(row, identity);
-
-		const ticket = ticketOf(record);
-		const openTrade =
-			lastOfTicket.get(ticket) === row ? openTrades.get(ticket) : undefined;
-		if (ticket && openTrade)
-			return target(
-				row,
-				ImportAction.Correct,
-				"The broker changed or closed this open position.",
-				openTrade,
-			);
+		const open = matchOpenPosition(row);
+		if (open) return open;
 
 		const likely = nearby(record).filter(
 			(item) => !taken.has(item.id) && isLikelySame(record, item.snapshot),
 		);
-		const same = likely.find((item) =>
-			isSameBrokerTrade(record, item.snapshot),
-		);
+		const same = likely
+			.filter((item) => isSameBrokerTrade(record, item.snapshot))
+			.sort((a, b) => Number(isInBin(a)) - Number(isInBin(b)))
+			.at(0);
 		if (same) {
 			taken.add(same.id);
-			return target(
-				row,
-				ImportAction.Adopt,
-				"A CSV import already recorded this trade.",
-				same,
-			);
+			return matchSame(row, same);
 		}
-		if (likely.length)
-			return {
-				...row,
-				action: ImportAction.Ambiguous,
-				reason:
-					"This looks like a record you already have. Exclude it if it is the same one, or insert it if it is different.",
-				candidates: likely,
-			};
+		if (likely.length) return askAbout(row, likely);
 		return row;
 	});
 }

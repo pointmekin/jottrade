@@ -6,6 +6,8 @@ import { plural } from "./risk-rule-format";
 export type CurrencyUse = {
 	currency: string;
 	trades: number;
+	/** Trades that a restore can bring back with their amounts. */
+	deletedTrades: number;
 	deposits: number;
 	/** Withdrawals and adjustments. */
 	otherEntries: number;
@@ -28,6 +30,8 @@ export const amountsText = (use: CurrencyUse) =>
 	joined(
 		[
 			use.trades > 0 && plural(use.trades, "trade"),
+			use.deletedTrades > 0 &&
+				`${plural(use.deletedTrades, "trade")} in Deleted trades`,
 			use.deposits > 0 && plural(use.deposits, "deposit"),
 			use.otherEntries > 0 &&
 				`${use.otherEntries} other account ${use.otherEntries === 1 ? "entry" : "entries"}`,

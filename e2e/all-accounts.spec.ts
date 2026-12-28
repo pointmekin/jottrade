@@ -183,10 +183,6 @@ test("a delete from all accounts deletes in the account of the trade", async ({
 	await expect(page).toHaveURL(/\/trades\/\d+/);
 	await expect(page.getByText(/New York, /)).toBeVisible();
 	await page.getByRole("button", { name: "Delete trade" }).click();
-	await page
-		.getByRole("alertdialog")
-		.getByRole("button", { name: /Delete/ })
-		.click();
 	await expectListTotal(page, 1, "+$100.00");
 	await expect(accountButton(page, /^All USD accounts/)).toBeVisible();
 });

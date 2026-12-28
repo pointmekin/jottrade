@@ -17,6 +17,7 @@ import {
 	inAnyAccount,
 	isUnclosed,
 	listOf,
+	liveTrade,
 	scopeDateBound,
 	tradeScopeDate,
 } from "@/db/trade-filter";
@@ -201,6 +202,6 @@ export async function countLists(userId: string, requests: TradeFilter[]) {
 			),
 		)
 		.from(trades)
-		.where(eq(trades.userId, userId));
+		.where(and(liveTrade, eq(trades.userId, userId)));
 	return filters.map((_, index) => row[`filter${index}`]);
 }

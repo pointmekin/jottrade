@@ -93,12 +93,14 @@ function ImportDecisionRow({
 					)}
 					{row.action !== ImportAction.Duplicate &&
 						row.action !== ImportAction.Superseded &&
-						row.candidates.map((candidate) => (
-							<option key={candidate.id} value={`correct:${candidate.id}`}>
-								Correct #{candidate.id}: {recordNet(candidate.snapshot)} →{" "}
-								{recordNet(row.record)}
-							</option>
-						))}
+						row.candidates
+							.filter(({ isInBin }) => !isInBin)
+							.map((candidate) => (
+								<option key={candidate.id} value={`correct:${candidate.id}`}>
+									Correct #{candidate.id}: {recordNet(candidate.snapshot)} →{" "}
+									{recordNet(row.record)}
+								</option>
+							))}
 					{row.action !== ImportAction.Exclude && (
 						<option value={ImportAction.Exclude}>
 							Explicitly exclude this record

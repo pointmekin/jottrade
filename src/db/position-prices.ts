@@ -6,7 +6,7 @@ import {
 	portfolios,
 	trades,
 } from "@/db/schema";
-import { positionRow } from "@/db/trade-filter";
+import { liveTrade, positionRow } from "@/db/trade-filter";
 import { Broker } from "@/lib/broker";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
@@ -118,7 +118,9 @@ export async function readOpenPrices(
 		)
 		.where(
 			and(
-				tradeId === undefined ? positionRow : eq(trades.id, tradeId),
+				tradeId === undefined
+					? positionRow
+					: and(liveTrade, eq(trades.id, tradeId)),
 				eq(trades.portfolioId, portfolioId),
 				eq(trades.userId, userId),
 				eq(trades.status, TradeStatus.Open),
@@ -167,6 +169,7 @@ export async function readFloatingResults(userId: string, tradeIds: number[]) {
 		)
 		.where(
 			and(
+				liveTrade,
 				inArray(trades.id, tradeIds),
 				eq(trades.userId, userId),
 				eq(trades.status, TradeStatus.Open),

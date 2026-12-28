@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { cashFlows, tradeExecutions, trades } from "@/db/schema";
-import { positionRow } from "@/db/trade-filter";
+import { ownedTrade, positionRow } from "@/db/trade-filter";
 import { ExecutionKind } from "@/lib/position";
 import { TradeStatus } from "@/lib/trade";
 
@@ -29,7 +29,7 @@ export async function loadBalanceAtEntry(userId: string, tradeId: number) {
 		WITH entry AS (
 			SELECT ${trades.portfolioId} AS account_id, date_trunc('milliseconds', ${trades.entryDate}) AS at
 			FROM ${trades}
-			WHERE ${trades.id} = ${tradeId} AND ${trades.userId} = ${userId}
+			WHERE ${ownedTrade(userId, tradeId)}
 		)
 		SELECT round(coalesce(sum(amount), 0), 2) AS balance FROM (
 			SELECT CASE

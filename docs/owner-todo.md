@@ -127,7 +127,7 @@ Account deletion lists and deletes the objects under `trades/<user id>/` in the 
 
 ## 11. Broker sync
 
-Accounts sync while the app is open. A daily job also syncs them when nobody opens the app, because Exness deletes history after 30 days and Binance after 3 months. Without the variable below, the job gets a 401 response and does nothing.
+Accounts sync while the app is open. A daily job also removes old deleted trades, and syncs the accounts when nobody opens the app, because Exness deletes history after 30 days and Binance after 3 months. Without the variable below, the job gets a 401 response and does nothing.
 
 - [ ] Make a secret: `openssl rand -hex 32`.
 - [ ] In Vercel, add `CRON_SECRET` with this value to the **Production** environment variables. Vercel sends it to the job by itself.

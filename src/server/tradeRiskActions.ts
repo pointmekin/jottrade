@@ -10,6 +10,7 @@ import {
 } from "@/db/portfolios";
 import { loadPosition, writePositionFills } from "@/db/positions";
 import { trades } from "@/db/schema";
+import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { shouldRecalculatePnl } from "@/lib/finance";
 import { tradeCaptureSchema } from "@/lib/trade-capture";
@@ -79,7 +80,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 		const [existing] = await db
 			.select()
 			.from(trades)
-			.where(and(eq(trades.id, data.id), eq(trades.userId, userId)));
+			.where(ownedTrade(userId, data.id));
 		if (!existing) throw new Error("Trade not found");
 		if (
 			data.correctExecutionInputs &&
@@ -156,8 +157,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			})
 			.where(
 				and(
-					eq(trades.id, data.id),
-					eq(trades.userId, userId),
+					ownedTrade(userId, data.id),
 					eq(trades.portfolioId, existing.portfolioId),
 					eq(trades.editRevision, revision),
 				),

@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, eq, sql } from "drizzle-orm";
+import { and, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { trades } from "@/db/schema";
+import { ownedTrade, ownedTradeOrDeleted } from "@/db/trade-filter";
 import {
 	createSignedUploadUrl,
 	deleteGcpObject,
 	publicObjectUrl,
-	userObjectPrefix,
+	tradeObjectPrefix,
 } from "@/lib/gcp";
 import { authMiddleware } from "./auth-middleware";
 
@@ -22,14 +23,11 @@ const IMAGE_EXTENSIONS = {
 
 const imageSchema = z.object({ tradeId: z.number(), url: z.url() });
 
-const objectPrefix = (userId: string, tradeId: number) =>
-	`${userObjectPrefix(userId)}${tradeId}/`;
-
 async function requireOwnedScreenshots(userId: string, tradeId: number) {
 	const [trade] = await db
 		.select({ screenshots: trades.screenshots })
 		.from(trades)
-		.where(and(eq(trades.id, tradeId), eq(trades.userId, userId)));
+		.where(ownedTrade(userId, tradeId));
 	if (!trade) throw new Error("Trade not found");
 	return trade.screenshots ?? [];
 }
@@ -44,7 +42,7 @@ function requireRoomForImage(screenshots: string[]) {
 function requireOwnObjectName(url: string, userId: string, tradeId: number) {
 	const prefix = publicObjectUrl("");
 	const objectName = url.startsWith(prefix) ? url.slice(prefix.length) : "";
-	if (!objectName.startsWith(objectPrefix(userId, tradeId))) {
+	if (!objectName.startsWith(tradeObjectPrefix(userId, tradeId))) {
 		throw new Error("Invalid image URL");
 	}
 	return objectName;
@@ -64,14 +62,14 @@ export const getSignedUploadUrl = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		// iOS names each camera photo "image.jpg", so a client file name overwrites the last object.
-		const objectName = `${objectPrefix(userId, data.tradeId)}${data.uploadId}.${IMAGE_EXTENSIONS[data.contentType]}`;
+		const objectName = `${tradeObjectPrefix(userId, data.tradeId)}${data.uploadId}.${IMAGE_EXTENSIONS[data.contentType]}`;
 		const publicUrl = publicObjectUrl(objectName);
 		const screenshots = await requireOwnedScreenshots(userId, data.tradeId);
 		if (!screenshots.includes(publicUrl)) requireRoomForImage(screenshots);
 		const reserved = await db
 			.update(trades)
 			.set({ editRevision: sql`${trades.editRevision}+1` })
-			.where(and(eq(trades.id, data.tradeId), eq(trades.userId, userId)))
+			.where(ownedTrade(userId, data.tradeId))
 			.returning({ id: trades.id });
 		if (!reserved.length)
 			throw new Error("Trade was removed before the upload started.");
@@ -100,8 +98,7 @@ export const saveTradeImage = createServerFn({ method: "POST" })
 			})
 			.where(
 				and(
-					eq(trades.id, data.tradeId),
-					eq(trades.userId, userId),
+					ownedTrade(userId, data.tradeId),
 					sql`jsonb_array_length(COALESCE(${trades.screenshots},'[]'::jsonb)) < ${MAX_IMAGES}`,
 					sql`NOT (COALESCE(${trades.screenshots},'[]'::jsonb) @> jsonb_build_array(${data.url}::text))`,
 				),
@@ -123,7 +120,7 @@ export const deleteTradeImage = createServerFn({ method: "POST" })
 		const reserved = await db
 			.update(trades)
 			.set({ editRevision: sql`${trades.editRevision}+1` })
-			.where(and(eq(trades.id, data.tradeId), eq(trades.userId, userId)))
+			.where(ownedTrade(userId, data.tradeId))
 			.returning({ id: trades.id });
 		if (!reserved.length)
 			throw new Error("Trade was removed before image deletion.");
@@ -134,7 +131,8 @@ export const deleteTradeImage = createServerFn({ method: "POST" })
 				screenshots: sql`COALESCE((SELECT jsonb_agg(value) FROM jsonb_array_elements_text(COALESCE(${trades.screenshots},'[]'::jsonb)) value WHERE value <> ${data.url}), '[]'::jsonb)`,
 				editRevision: sql`${trades.editRevision}+1`,
 			})
-			.where(and(eq(trades.id, data.tradeId), eq(trades.userId, userId)))
+			// The file is gone, so a delete of the trade in between must not keep its link.
+			.where(ownedTradeOrDeleted(userId, data.tradeId))
 			.returning({ id: trades.id });
 		if (!removed.length)
 			throw new Error("Trade was removed during image deletion.");
