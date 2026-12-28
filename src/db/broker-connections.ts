@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { and, asc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { lockPortfolioInCurrency } from "@/db/portfolios";
 import {
 	brokerConnections,
 	cashFlows,
@@ -8,7 +9,7 @@ import {
 	portfolios,
 	trades,
 } from "@/db/schema";
-import { isUniqueViolation } from "@/db/unique-violation";
+import { isDivisionByZero, isUniqueViolation } from "@/db/unique-violation";
 import { AccountKind } from "@/lib/account";
 import { BROKER_INFO, type Broker } from "@/lib/broker";
 import {
@@ -57,14 +58,22 @@ const connectionError = (error: unknown, broker: Broker) =>
 	);
 
 export async function insertConnection(
-	portfolioId: number,
+	{ portfolioId, currency }: { portfolioId: number; currency: string },
 	values: NewConnection,
 ): Promise<BrokerConnection> {
-	const [created] = await db
-		.insert(brokerConnections)
-		.values({ ...values, portfolioId })
-		.returning()
+	const [, [created]] = await db
+		.batch([
+			lockPortfolioInCurrency(values.userId, portfolioId, currency),
+			db
+				.insert(brokerConnections)
+				.values({ ...values, portfolioId })
+				.returning(),
+		])
 		.catch((error: unknown) => {
+			if (isDivisionByZero(error))
+				throw new Error(
+					"The JotTrade account changed while you connected it. Try again.",
+				);
 			throw connectionError(error, values.broker);
 		});
 	return created;

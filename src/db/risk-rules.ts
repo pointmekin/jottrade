@@ -1,7 +1,8 @@
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { lockPortfolio } from "@/db/portfolios";
+import { inCurrency, lockPortfolioInCurrency } from "@/db/portfolios";
 import { portfolios, riskRuleVersions } from "@/db/schema";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
 	hasRiskRules,
 	type RiskRules,
@@ -15,6 +16,7 @@ async function requireRulesAccount(userId: string, portfolioId: number) {
 		.select({
 			reviewTimezone: portfolios.reviewTimezone,
 			dayEndsAt: portfolios.dayEndsAt,
+			currency: portfolios.currency,
 		})
 		.from(portfolios)
 		.where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));
@@ -89,19 +91,23 @@ export async function appendRiskRuleVersion(
 	portfolioId: number,
 	rules: RiskRules,
 ) {
-	const { reviewTimezone } = await requireRulesAccount(userId, portfolioId);
+	const account = await requireRulesAccount(userId, portfolioId);
+	const { reviewTimezone } = account;
+	const currency = account.currency ?? DEFAULT_CURRENCY;
 	if (!reviewTimezone) throw new Error(NO_TIMEZONE);
 	const saved = sql`${JSON.stringify(rules)}::jsonb`;
 	const isSame = latest(
 		sql`r.rules = ${saved} AND r.timezone = p.review_timezone AND r.day_ends_at = p.day_ends_at`,
 	);
-	const results = await db.batch([
-		lockPortfolio(userId, portfolioId),
-		insertVersion(userId, portfolioId, {
-			rules: saved,
-			when: sql`NOT coalesce(${isSame}, ${!hasRiskRules(rules)})`,
-		}),
-	]);
+	const results = await inCurrency({ userId, portfolioId }, currency, () =>
+		db.batch([
+			lockPortfolioInCurrency(userId, portfolioId, currency),
+			insertVersion(userId, portfolioId, {
+				rules: saved,
+				when: sql`NOT coalesce(${isSame}, ${!hasRiskRules(rules)})`,
+			}),
+		]),
+	);
 	return { saved: results[1].rows.length > 0 };
 }
 

@@ -2,9 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { requireOwnedPortfolio } from "@/db/portfolios";
+import {
+	inCurrency,
+	lockPortfolioInCurrency,
+	requireOwnedPortfolio,
+} from "@/db/portfolios";
 import { cashFlows } from "@/db/schema";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { authMiddleware } from "./auth-middleware";
 
 export type CashFlowRecord = AccountEntryRecord;
@@ -60,7 +65,9 @@ export const addCashFlow = createServerFn({ method: "POST" })
 	)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		await requireOwnedPortfolio(userId, data.portfolioId);
+		const { portfolioId } = data;
+		const account = await requireOwnedPortfolio(userId, portfolioId);
+		const currency = account.currency ?? DEFAULT_CURRENCY;
 
 		const occurredAt = new Date(
 			data.occurredAt.length === 10
@@ -72,17 +79,26 @@ export const addCashFlow = createServerFn({ method: "POST" })
 			throw new Error("Invalid date.");
 		}
 
-		const [created] = await db
+		const insert = db
 			.insert(cashFlows)
 			.values({
 				userId,
-				portfolioId: data.portfolioId,
+				portfolioId,
 				occurredAt,
 				amount: data.amount.toFixed(2),
 				kind: data.kind,
 				note: data.note || null,
 			})
 			.returning();
+		const [, [created]] = await inCurrency(
+			{ userId, portfolioId },
+			currency,
+			() =>
+				db.batch([
+					lockPortfolioInCurrency(userId, portfolioId, currency),
+					insert,
+				]),
+		);
 
 		return { id: created.id };
 	});

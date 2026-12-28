@@ -1,6 +1,6 @@
 import { BrokerError } from "./broker-error";
 
-/** The user can change the reporting currency after the connection was made. */
+/** An older account can have another currency than its broker. A new one cannot. */
 export function requireCurrency(
 	broker: string,
 	currency: string,
@@ -8,6 +8,6 @@ export function requireCurrency(
 ) {
 	if (reportingCurrency !== currency)
 		throw new BrokerError(
-			`The ${broker} account is in ${currency} and this JotTrade account is in ${reportingCurrency}. Set the reporting currency back to ${currency}.`,
+			`The ${broker} account is in ${currency} and this JotTrade account is in ${reportingCurrency}. Open Settings, Accounts, edit this account and set its currency back to ${currency}.`,
 		);
 }

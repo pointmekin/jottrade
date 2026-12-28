@@ -16,7 +16,7 @@ export type SyncInput = {
 	connection: BrokerConnection;
 	key: BrokerKey;
 	startedAt: number;
-	/** The reporting currency of the JotTrade account. */
+	/** The currency of the JotTrade account. */
 	reportingCurrency: string;
 };
 

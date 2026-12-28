@@ -32,6 +32,19 @@ vi.mock("@/hooks/use-accounts", () => ({
 vi.mock("@/server/onboardingActions", () => ({
 	setupFirstAccount: mocks.setup,
 }));
+vi.mock("@/server/portfolioActions", () => ({
+	getCurrencyUse: async () => ({
+		currency: "USD",
+		trades: 0,
+		deposits: 0,
+		otherEntries: 0,
+		hasLimits: false,
+		hasRuleAmounts: false,
+		broker: null,
+		brokerCurrency: null,
+		calculatedTrades: 0,
+	}),
+}));
 vi.mock("@/server/getTrades", () => ({ getTrades: mocks.getTrades }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({

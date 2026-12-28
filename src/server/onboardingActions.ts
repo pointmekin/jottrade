@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { saveAccount } from "@/db/account-currency";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import {
 	cashFlows,
@@ -116,7 +117,7 @@ async function findPrimaryPortfolio(userId: string) {
 export const setupFirstAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(
-		firstAccountSchema.extend({
+		firstAccountSchema.partial({ currency: true }).extend({
 			accountId: z.number().int().positive().optional(),
 		}),
 	)
@@ -132,17 +133,14 @@ export const setupFirstAccount = createServerFn({ method: "POST" })
 		}
 		if (!primary) throw new Error("The account could not be created.");
 
-		const [account] = await db
-			.update(portfolios)
-			.set({
+		const account = await saveAccount(
+			{ userId, portfolioId: primary.id },
+			{
 				name: data.name,
 				description: data.broker || null,
-				currency: data.currency,
 				reviewTimezone: data.timezone,
-			})
-			.where(and(eq(portfolios.id, primary.id), eq(portfolios.userId, userId)))
-			.returning({ id: portfolios.id });
-
-		if (!account) throw new Error("Account not found.");
+			},
+			data.currency ? { to: data.currency, isRename: false } : undefined,
+		);
 		return { accountId: account.id };
 	});

@@ -9,18 +9,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
-import { currencySymbol, SUPPORTED_CURRENCIES } from "@/lib/currency";
 import { cn } from "@/lib/utils";
+import type { AccountRecord } from "@/server/portfolioActions";
 import type { AccountFormValues } from "./account-form-schema";
+import { CurrencySelect } from "./currency-select";
+import { FixedCurrency } from "./fixed-currency";
 
 type AccountControl = Control<AccountFormValues>;
 
@@ -109,20 +104,13 @@ function CurrencyField({ control }: { control: AccountControl }) {
 			name="currency"
 			render={({ field }) => (
 				<FormItem className="space-y-1.5">
-					<Label>Reporting currency</Label>
+					<Label>Account currency</Label>
 					<FormControl>
-						<Select value={field.value} onValueChange={field.onChange}>
-							<SelectTrigger className="w-full" aria-label="Reporting currency">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								{SUPPORTED_CURRENCIES.map((code) => (
-									<SelectItem key={code} value={code}>
-										{currencySymbol(code)} {code}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						<CurrencySelect
+							label="Account currency"
+							value={field.value}
+							onChange={field.onChange}
+						/>
 					</FormControl>
 					<FormMessage className="text-xs text-warning" />
 				</FormItem>
@@ -171,10 +159,13 @@ function PropLimitFields({ control }: { control: AccountControl }) {
 
 export function AccountFormFields({
 	form,
+	fixedAccount,
 	isLimitsOpen,
 	onLimitsToggle,
 }: {
 	form: UseFormReturn<AccountFormValues>;
+	/** The account whose currency cannot change in this form. */
+	fixedAccount?: AccountRecord;
 	isLimitsOpen: boolean;
 	onLimitsToggle: (isOpen: boolean) => void;
 }) {
@@ -184,7 +175,11 @@ export function AccountFormFields({
 			<NameField control={control} />
 			<DescriptionField control={control} />
 			<KindField control={control} />
-			<CurrencyField control={control} />
+			{fixedAccount ? (
+				<FixedCurrency account={fixedAccount} />
+			) : (
+				<CurrencyField control={control} />
+			)}
 			<FoldedFields
 				title="Prop challenge limits"
 				hint="Optional"

@@ -1,6 +1,11 @@
 import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { lockPortfolio, requireOwnedPortfolio } from "@/db/portfolios";
+import {
+	inCurrency,
+	lockPortfolio,
+	lockPortfolioInCurrency,
+	requireOwnedPortfolio,
+} from "@/db/portfolios";
 import { loadPosition } from "@/db/positions";
 import { tradeExecutions, trades, tradeTags } from "@/db/schema";
 import { positionRow } from "@/db/trade-filter";
@@ -110,9 +115,10 @@ export async function groupBrokerRows(
 	const error = groupingError(legs);
 	if (error) throw new Error(error);
 	const [first] = legs;
+	const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 	const replay = replayPosition(first.side, legFills(legs), {
 		symbol: first.symbol,
-		accountCurrency: portfolio.currency ?? DEFAULT_CURRENCY,
+		accountCurrency,
 	});
 	if (!replay.ok)
 		throw new Error(
@@ -130,8 +136,8 @@ export async function groupBrokerRows(
 		),
 	);
 	const legIds = legs.map((leg) => leg.id);
-	await db.batch([
-		lockPortfolio(userId, portfolioId),
+	const batch = [
+		lockPortfolioInCurrency(userId, portfolioId, accountCurrency),
 		// Division by zero rolls back the batch when a leg changed or was grouped.
 		db.execute(
 			sql`SELECT 1/(count(*) = ${legs.length})::int FROM (SELECT id FROM trades WHERE ${legsAtRevision} AND user_id = ${userId} AND portfolio_id = ${portfolioId} AND grouped_into_id IS NULL FOR UPDATE) AS locked`,
@@ -178,7 +184,10 @@ export async function groupBrokerRows(
 		db.execute(
 			sql`INSERT INTO trade_tags (trade_id, tag_id) SELECT DISTINCT ${positionId}::int, tag_id FROM trade_tags WHERE ${inArray(tradeTags.tradeId, legIds)}`,
 		),
-	]);
+	] as const;
+	await inCurrency({ userId, portfolioId }, accountCurrency, () =>
+		db.batch(batch),
+	);
 	return positionId;
 }
 

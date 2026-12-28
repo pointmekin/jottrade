@@ -8,6 +8,7 @@ export const QueryKey = {
 	BrokerAutoSync: "broker-auto-sync",
 	OpenPosition: "open-position",
 	Accounts: "accounts",
+	CurrencyUse: "currency-use",
 	Onboarding: "onboarding",
 	ReviewPeriod: "review-period",
 	ReviewList: "review-list",
@@ -88,6 +89,7 @@ const TRADE_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.RuleCompliance,
 	QueryKey.RuleInsights,
 	QueryKey.Accounts,
+	QueryKey.CurrencyUse,
 	QueryKey.Onboarding,
 ];
 
@@ -99,6 +101,7 @@ const ACCOUNT_ENTRY_DEPENDENT_KEYS: QueryKey[] = [
 	QueryKey.BrokerConnections,
 	QueryKey.AccountEntries,
 	QueryKey.Accounts,
+	QueryKey.CurrencyUse,
 	QueryKey.Trade,
 	QueryKey.Analytics,
 	QueryKey.AdvancedAnalytics,

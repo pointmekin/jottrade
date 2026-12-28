@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { loadAccountBalances } from "@/db/account-balances";
+import { loadCurrencyUse, saveAccount } from "@/db/account-currency";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { portfolios, trades } from "@/db/schema";
 import { AccountKind } from "@/lib/account";
@@ -153,7 +154,11 @@ export const createAccount = createServerFn({ method: "POST" })
 
 const updateAccountSchema = accountDetailsSchema
 	.partial()
-	.extend({ id: z.number().int().positive() })
+	.extend({
+		id: z.number().int().positive(),
+		/** The trader confirmed that the amounts already are in `currency`. */
+		isCurrencyRename: z.boolean().default(false),
+	})
 	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE);
 
 export const updateAccount = createServerFn({ method: "POST" })
@@ -162,12 +167,11 @@ export const updateAccount = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }): Promise<AccountDetails> => {
 		const { userId } = context;
 
-		const patch: Partial<typeof portfolios.$inferInsert> = {};
+		const patch: Parameters<typeof saveAccount>[1] = {};
 		if (data.name !== undefined) patch.name = data.name;
 		if (data.description !== undefined)
 			patch.description = data.description || null;
 		if (data.kind !== undefined) patch.kind = data.kind;
-		if (data.currency !== undefined) patch.currency = data.currency;
 		// A client from before these fields leaves them out, and that must not clear them.
 		if (data.startingBalance !== undefined)
 			patch.startingBalance = data.startingBalance;
@@ -175,16 +179,31 @@ export const updateAccount = createServerFn({ method: "POST" })
 			patch.overallLossLimit = data.overallLossLimit;
 		if (data.profitTarget !== undefined) patch.profitTarget = data.profitTarget;
 
-		const [updated] = await db
-			.update(portfolios)
-			.set(patch)
-			.where(and(eq(portfolios.id, data.id), eq(portfolios.userId, userId)))
-			.returning();
-
-		if (!updated) throw new Error("Account not found.");
-
+		const updated = await saveAccount(
+			{ userId, portfolioId: data.id },
+			patch,
+			data.currency
+				? { to: data.currency, isRename: data.isCurrencyRename }
+				: undefined,
+		);
 		return toAccountDetails(updated);
 	});
+
+/** What fixes the currency of an account, and what stops a change to `currency`. */
+export const getCurrencyUse = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({
+			id: z.number().int().positive(),
+			currency: accountDetailsSchema.shape.currency.optional(),
+		}),
+	)
+	.handler(({ data, context }) =>
+		loadCurrencyUse(
+			{ userId: context.userId, portfolioId: data.id },
+			data.currency,
+		),
+	);
 
 const deleteAccountSchema = z.object({
 	id: z.number().int().positive(),

@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { CurrencySelect } from "@/components/account/currency-select";
+import { FixedCurrency } from "@/components/account/fixed-currency";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -21,19 +23,9 @@ import {
 	FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { useAccounts } from "@/hooks/use-accounts";
-import {
-	currencySymbol,
-	DEFAULT_CURRENCY,
-	SUPPORTED_CURRENCIES,
-} from "@/lib/currency";
+import { useCanChooseCurrency } from "@/hooks/use-currency-use";
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from "@/lib/currency";
 import { type FirstAccountInput, firstAccountSchema } from "@/lib/onboarding";
 import { QueryKey } from "@/lib/query-keys";
 import { setupFirstAccount } from "@/server/onboardingActions";
@@ -73,9 +65,16 @@ export function FirstAccountDialog({
 		},
 	});
 
+	const canChooseCurrency = useCanChooseCurrency(account?.id, open);
 	const saveMutation = useMutation({
-		mutationFn: (values: FirstAccountInput) =>
-			setupFirstAccount({ data: { ...values, accountId: account?.id } }),
+		mutationFn: ({ currency, ...values }: FirstAccountInput) =>
+			setupFirstAccount({
+				data: {
+					...values,
+					...(canChooseCurrency && { currency }),
+					accountId: account?.id,
+				},
+			}),
 		onSuccess: async ({ accountId }) => {
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Accounts] });
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Onboarding] });
@@ -150,35 +149,32 @@ export function FirstAccountDialog({
 								</FormItem>
 							)}
 						/>
-						<FormField
-							control={form.control}
-							name="currency"
-							render={({ field }) => (
-								<FormItem className="space-y-1.5">
-									<FormLabel className="text-xs text-muted-foreground">
-										Account currency
-									</FormLabel>
-									<FormControl>
-										<Select value={field.value} onValueChange={field.onChange}>
-											<SelectTrigger
-												className="w-full"
-												aria-label="Account currency"
-											>
-												<SelectValue />
-											</SelectTrigger>
-											<SelectContent>
-												{SUPPORTED_CURRENCIES.map((code) => (
-													<SelectItem key={code} value={code}>
-														{currencySymbol(code)} {code}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-									</FormControl>
-									<FormMessage className="text-xs text-warning" />
-								</FormItem>
-							)}
-						/>
+						{account && !canChooseCurrency ? (
+							<FixedCurrency account={account} />
+						) : (
+							<FormField
+								control={form.control}
+								name="currency"
+								render={({ field }) => (
+									<FormItem className="space-y-1.5">
+										<FormLabel className="text-xs text-muted-foreground">
+											Account currency
+										</FormLabel>
+										<FormControl>
+											<CurrencySelect
+												label="Account currency"
+												value={field.value}
+												onChange={field.onChange}
+											/>
+										</FormControl>
+										<p className="text-xs text-muted-foreground">
+											It is fixed after the first trade or deposit.
+										</p>
+										<FormMessage className="text-xs text-warning" />
+									</FormItem>
+								)}
+							/>
+						)}
 						<FormField
 							control={form.control}
 							name="timezone"

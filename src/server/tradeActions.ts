@@ -2,7 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { lockPortfolio, requireOwnedPortfolio } from "@/db/portfolios";
+import {
+	inCurrency,
+	lockPortfolioInCurrency,
+	requireOwnedPortfolio,
+} from "@/db/portfolios";
 import { loadRuleContext } from "@/db/risk-rule-context";
 import { trades } from "@/db/schema";
 import {
@@ -156,18 +160,23 @@ export const createTrade = createServerFn({ method: "POST" })
 		const { setupId, clientDraftId } = data;
 		let created: { id: number } | undefined;
 		try {
-			const results = await db.batch([
-				lockPortfolio(userId, portfolio.id),
-				...(setupId
-					? [db.execute(assertActiveStrategySql(userId, setupId))]
-					: []),
-				insert
-					.onConflictDoNothing({
-						target: [trades.userId, trades.clientDraftId],
-						where: sql`${trades.clientDraftId} IS NOT NULL`,
-					})
-					.returning({ id: trades.id }),
-			]);
+			const results = await inCurrency(
+				{ userId, portfolioId: portfolio.id },
+				accountCurrency,
+				() =>
+					db.batch([
+						lockPortfolioInCurrency(userId, portfolio.id, accountCurrency),
+						...(setupId
+							? [db.execute(assertActiveStrategySql(userId, setupId))]
+							: []),
+						insert
+							.onConflictDoNothing({
+								target: [trades.userId, trades.clientDraftId],
+								where: sql`${trades.clientDraftId} IS NOT NULL`,
+							})
+							.returning({ id: trades.id }),
+					]),
+			);
 			[created] = results.at(-1) as { id: number }[];
 		} catch (error) {
 			await requireOwnedStrategy(userId, setupId);
@@ -263,10 +272,11 @@ export const updateTrade = createServerFn({ method: "POST" })
 			await requireOwnedStrategy(userId, newSetupId);
 			const execution = blankDecimalsToNull({ ...changes });
 			delete execution.confirmedUnitQuoteCurrency;
+			const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 			const { isRecalculated, ...pnl } = manualPnlForUpdate(
 				existing,
 				changes,
-				portfolio.currency ?? DEFAULT_CURRENCY,
+				accountCurrency,
 			);
 			const closesNow = isRecalculated && changes.exitPrice && !changes.status;
 			const status = closesNow
@@ -302,10 +312,15 @@ export const updateTrade = createServerFn({ method: "POST" })
 					),
 				)
 				.returning({ id: trades.id });
-			const [, updated] = await db.batch([
-				lockPortfolio(userId, portfolio.id),
-				update,
-			]);
+			const [, updated] = await inCurrency(
+				{ userId, portfolioId: portfolio.id },
+				accountCurrency,
+				() =>
+					db.batch([
+						lockPortfolioInCurrency(userId, portfolio.id, accountCurrency),
+						update,
+					]),
+			);
 			if (!updated.length)
 				throw new Error(
 					"Trade changed. Reload and review your changes before retrying.",

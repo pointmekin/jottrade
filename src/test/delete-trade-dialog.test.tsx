@@ -121,6 +121,7 @@ describe("DeleteTradeDialog", () => {
 				["rule-compliance"],
 				["rule-insights"],
 				["accounts"],
+				["currency-use"],
 				["onboarding"],
 			],
 		);
