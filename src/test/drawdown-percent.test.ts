@@ -40,6 +40,16 @@ describe("two falls with the same percent", () => {
 			flows: [depositOn("2025-01-02", 1000)],
 			expected: { dollars: 200, percent: 10 },
 		},
+		{
+			name: "10% with a rounding difference",
+			trades: [
+				closedOn("2025-01-03", -4.7),
+				closedOn("2025-01-06", 98.7),
+				closedOn("2025-01-07", -14.1),
+			],
+			flows: [depositOn("2025-01-02", 47)],
+			expected: { dollars: 14.1, percent: 10 },
+		},
 	])(
 		"names only the largest amount at $name",
 		({ trades, flows, expected }) => {

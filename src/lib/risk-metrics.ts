@@ -127,11 +127,11 @@ const shareKept = (before: number, after: number) =>
 	before > 0 ? Math.max(0, after) / before : 0;
 
 /**
- * The fall as a share of its high, on each day with a loss. In a day, a deposit
+ * The fall as a percent of its high, on each day with a loss. In a day, a deposit
  * counts before the result and a withdrawal after it. A withdrawal takes the
- * same share from the balance and from the fall, so no cash flow raises a share.
+ * same share from the balance and from the fall, so no cash flow raises a percent.
  */
-function fallShares(start: EquityPoint, days: Day[]) {
+function fallPercents(start: EquityPoint, days: Day[]) {
 	let high = start.date;
 	let fall = 0;
 	return days.flatMap(({ date, balance, pnl, cashFlow }) => {
@@ -141,7 +141,13 @@ function fallShares(start: EquityPoint, days: Day[]) {
 		const highBalance = beforeWithdrawal + fall;
 		const found =
 			pnl < 0 && fall > 0 && highBalance > 0
-				? [{ share: fall / highBalance, from: high, to: date }]
+				? [
+						{
+							percent: roundCents((fall / highBalance) * 100),
+							from: high,
+							to: date,
+						},
+					]
 				: [];
 		if (cashFlow < 0) {
 			fall = roundCents(fall * shareKept(beforeWithdrawal, balance));
@@ -167,19 +173,19 @@ export function computeMaxDrawdown(
 	if (!amount.dollarDays) return { ...amount, percent: 0, percentDays: null };
 
 	const lowDay = amount.dollarDays.to;
-	const candidates = fallShares(start, days).filter(
+	const candidates = fallPercents(start, days).filter(
 		({ to }) =>
 			to === lowDay || (firstDepositDay !== null && to >= firstDepositDay),
 	);
 	if (!candidates.length)
 		return { ...amount, percent: null, percentDays: null };
-	const { share, from, to } = candidates.reduce(
-		(worst, item) => (item.share > worst.share ? item : worst),
+	const { percent, from, to } = candidates.reduce(
+		(worst, item) => (item.percent > worst.percent ? item : worst),
 		candidates.find((item) => item.to === lowDay) ?? candidates[0],
 	);
 	return {
 		...amount,
-		percent: roundCents(share * 100),
+		percent,
 		percentDays: { from, to },
 	};
 }
