@@ -208,6 +208,14 @@ describe("log trade draft", () => {
 		expect(screen.getByText(/Last change/)).toBeTruthy();
 	});
 
+	it("writes the last change when the page goes away before the pause ends", () => {
+		setup();
+		fill("Symbol", "AAPL");
+		expect(stored(KEY_7)).toBeNull();
+		window.dispatchEvent(new Event("pagehide"));
+		expect(stored(KEY_7)?.values.symbol).toBe("AAPL");
+	});
+
 	it("keeps the draft on its account and shows only the draft of the active account", () => {
 		const view = setup();
 		fillTrade();
