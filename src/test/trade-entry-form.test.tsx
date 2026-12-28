@@ -452,7 +452,7 @@ describe("open and closed", () => {
 		fillTrade();
 		status("Closed");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
-		await screen.findByText("Enter the exit price, or switch to Open.");
+		await screen.findByText("Enter the exit price to close the trade.");
 		expect(document.activeElement).toBe(input("Exit"));
 		expect(createTrade).not.toHaveBeenCalled();
 	});

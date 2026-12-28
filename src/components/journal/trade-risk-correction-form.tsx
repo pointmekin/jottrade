@@ -17,7 +17,7 @@ import {
 	tradeCaptureSchema,
 } from "@/lib/trade-capture";
 import { SpecSource } from "@/lib/trade-risk-schema";
-import { savedPointValue } from "@/lib/trade-update";
+import { closeIssuesForUpdate, savedPointValue } from "@/lib/trade-update";
 import { correctTradeInitialRisk } from "@/server/tradeRiskActions";
 import { TradeEntryFields } from "./trade-entry-fields";
 import { RiskFields } from "./trade-risk-fields";
@@ -47,6 +47,10 @@ export function TradeRiskCorrectionForm({
 	useContractDefaults(form);
 	const observed = useWatch({ control: form.control });
 	const values = { ...form.getValues(), ...observed };
+	const entryDateOf = ({ entryDate }: TradeCaptureValues) =>
+		entryDate === toDateTimeLocalValue(new Date(initialEntryDate))
+			? initialEntryDate
+			: localDateTimeToIso(entryDate);
 	const save = useMutation({
 		mutationFn: (values: TradeCaptureValues) =>
 			correctTradeInitialRisk({
@@ -56,11 +60,7 @@ export function TradeRiskCorrectionForm({
 					expectedRevision,
 					reason,
 					correctExecutionInputs,
-					entryDate:
-						values.entryDate ===
-						toDateTimeLocalValue(new Date(initialEntryDate))
-							? initialEntryDate
-							: localDateTimeToIso(values.entryDate),
+					entryDate: entryDateOf(values),
 				},
 			}),
 		onSuccess: async () => {
@@ -68,11 +68,23 @@ export function TradeRiskCorrectionForm({
 			onClose();
 		},
 	});
+	const submit = (values: TradeCaptureValues) => {
+		const [issue] = correctExecutionInputs
+			? closeIssuesForUpdate(trade, { entryDate: entryDateOf(values) })
+			: [];
+		if (issue)
+			return form.setError(
+				issue.field,
+				{ message: issue.message },
+				{ shouldFocus: true },
+			);
+		save.mutate(values);
+	};
 	return (
 		<Form {...form}>
 			<form
 				className="space-y-4 border-t pt-4"
-				onSubmit={form.handleSubmit((values) => save.mutate(values))}
+				onSubmit={form.handleSubmit(submit)}
 			>
 				<p className="text-sm">
 					Review the actual original inputs. Current initial risk:{" "}

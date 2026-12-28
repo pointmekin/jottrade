@@ -10,6 +10,7 @@ import { useAccountBalance } from "@/hooks/use-account-balance";
 import { formatMoney } from "@/lib/currency";
 import { FIELD_CLASS } from "@/lib/field-class";
 import {
+	CLOSE_RULES,
 	isEntryRateShown,
 	isOnToday,
 	stopSideError,
@@ -105,6 +106,7 @@ function OpenedField({
 		<FormField
 			control={form.control}
 			name="entryDate"
+			rules={CLOSE_RULES.entryDate}
 			render={({ field, fieldState }) => (
 				<FormItem>
 					<div className="flex items-center justify-between">

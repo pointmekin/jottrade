@@ -20,6 +20,7 @@ import {
 	type RiskPlan,
 } from "@/lib/trade-risk-schema";
 import {
+	assertCloseIsValid,
 	isPointValueChanged,
 	manualPnlFieldsForUpdate,
 } from "@/lib/trade-update";
@@ -93,6 +94,8 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			throw new Error(
 				"Trade changed. Reload before correcting the original plan.",
 			);
+		if (data.correctExecutionInputs)
+			assertCloseIsValid(existing, { entryDate: data.entryDate });
 		const portfolio = await requireOwnedPortfolio(userId, existing.portfolioId);
 		const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		const replacement = calculateInitialRisk({

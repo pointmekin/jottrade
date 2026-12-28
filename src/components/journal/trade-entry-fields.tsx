@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { resolveInstrumentSpec } from "@/lib/instruments";
+import { CLOSE_RULES } from "@/lib/log-trade";
 import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -50,6 +51,7 @@ export function CaptureField({
 		<FormField
 			control={form.control}
 			name={name}
+			rules={CLOSE_RULES[name]}
 			render={({ field }) => (
 				<FormItem className={className}>
 					<Label htmlFor={id}>{label}</Label>
