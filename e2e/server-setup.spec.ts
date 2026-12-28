@@ -94,7 +94,7 @@ test.describe("a server without the values", () => {
 			// From the prerendered landing page, the browser asks for the setup itself.
 			await open(page, "/");
 			const link = path === "/sign-in" ? "Sign in" : "Start a journal";
-			await page.getByRole("link", { name: link }).click();
+			await page.getByRole("banner").getByRole("link", { name: link }).click();
 			await expect(page.getByLabel("Email")).toBeVisible();
 			await expect(google(page)).toHaveCount(0);
 		});
