@@ -20,6 +20,7 @@ vi.mock("@/lib/auth-client", () => ({
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ activeAccount: undefined, isLoading: false }),
 }));
+vi.mock("@/server/setupActions", () => ({ getServerSetup: vi.fn() }));
 vi.mock("@/server/findActions", () => ({ findTrades: vi.fn() }));
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: vi.fn(),

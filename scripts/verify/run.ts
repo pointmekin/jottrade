@@ -27,6 +27,7 @@ const DATABASE_TESTS = [
 	"src/test/strategy-isolation.integration.test.ts",
 	"src/test/find-trades.integration.test.ts",
 	"src/test/sign-up-provisioning.integration.test.ts",
+	"src/test/sign-up-mode.integration.test.ts",
 	"src/test/password-recovery.integration.test.ts",
 	"src/test/two-factor.integration.test.ts",
 	"src/test/session-revocation.integration.test.ts",
@@ -78,6 +79,7 @@ const BLANK_KEYS = [
 	"RESEND_API_KEY",
 	"EMAIL_FROM",
 	"CRON_SECRET",
+	"SIGN_UP_MODE",
 ];
 // The build and the database tests run without them. Only the main server of the
 // browser suite gets them, which also shows that the server reads them at run time.
@@ -171,6 +173,7 @@ async function main(argv: string[]) {
 		? DEFAULT_PORT
 		: await anyFreePort();
 	const bareUrl = `http://127.0.0.1:${await anyFreePort()}`;
+	const closedUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const baseUrl = `http://127.0.0.1:${port}`;
 	const database = `jottrade_test_verify_${randomBytes(4).toString("hex")}`;
 	const databaseUrl = localUrl(database);
@@ -193,6 +196,7 @@ async function main(argv: string[]) {
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
 		VERIFY_BARE_URL: bareUrl,
+		VERIFY_CLOSED_URL: closedUrl,
 		VERIFY_DATABASE_URL: databaseUrl,
 	};
 

@@ -83,9 +83,11 @@ function SignIn() {
 			title="Sign in"
 			error={flow.error}
 			footer={
-				<>
-					No account yet? <AuthLink to="/sign-up">Create one</AuthLink>
-				</>
+				setup?.signUp !== false && (
+					<>
+						No account yet? <AuthLink to="/sign-up">Create one</AuthLink>
+					</>
+				)
 			}
 		>
 			{session ? (

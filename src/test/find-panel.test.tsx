@@ -54,6 +54,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 vi.mock("@/server/commandIntentActions", () => ({
 	extractCommandIntent: mocks.extract,
 }));
+vi.mock("@/server/setupActions", () => ({ getServerSetup: vi.fn() }));
 vi.mock("@/server/findActions", () => ({ findTrades: mocks.find }));
 vi.mock("@/components/command-palette/command-preview", () => ({
 	CommandPreview: () => <div>Review before saving</div>,

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	redirect,
@@ -14,6 +15,7 @@ import {
 import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleAuthSection } from "@/components/auth/google-auth-section";
 import { AuthStatus, useAuthStatus } from "@/components/auth/use-auth-status";
+import { serverSetupQuery } from "@/hooks/use-server-setup";
 import { authClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-title";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password";
@@ -44,6 +46,7 @@ const SIGN_UP_FAILED = "Couldn't create the account. Try again.";
 function SignUp() {
 	const { data: session, isPending } = authClient.useSession();
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const setup = useLoaderData({ from: "/_unauthenticated" });
 	const nameId = useId();
 	const emailId = useId();
@@ -73,6 +76,8 @@ function SignUp() {
 				},
 				{
 					onSuccess: () => {
+						// The first account can close the sign-up.
+						queryClient.removeQueries({ queryKey: serverSetupQuery.queryKey });
 						noteSignOut(false);
 						router.navigate({ to: "/home" });
 					},
@@ -86,16 +91,21 @@ function SignUp() {
 		}
 	};
 
+	const footer = (
+		<>
+			Have an account? <AuthLink to="/sign-in">Sign in</AuthLink>
+		</>
+	);
+	if (setup?.signUp === false)
+		return (
+			<AuthPage
+				title="Create account"
+				description="Sign-up is closed on this server."
+				footer={footer}
+			/>
+		);
 	return (
-		<AuthPage
-			title="Create account"
-			error={flow.error}
-			footer={
-				<>
-					Have an account? <AuthLink to="/sign-in">Sign in</AuthLink>
-				</>
-			}
-		>
+		<AuthPage title="Create account" error={flow.error} footer={footer}>
 			{session ? (
 				<AuthFormSkeleton fields={3} hasGoogle={setup?.google} />
 			) : (
