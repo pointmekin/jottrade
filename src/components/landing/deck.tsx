@@ -228,8 +228,7 @@ export function Deck() {
 					<div className="flex h-full flex-col items-center justify-center gap-4 text-center">
 						<p className="text-2xl font-medium">That was all of them.</p>
 						<p className="max-w-52 text-base text-muted-foreground">
-							In the app, each trade you mark as reviewed joins the review of
-							its day.
+							In the app, your notes show in the review of each day.
 						</p>
 						<Button variant="outline" onClick={() => setAnswers([])}>
 							<RotateCcw aria-hidden strokeWidth={1.5} />
