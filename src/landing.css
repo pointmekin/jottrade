@@ -1,0 +1,86 @@
+/*
+ * The motion of the landing page. `useScrollProgress` writes `--p` on a scene, from 0 to 1.
+ * The values here show the finished scene, for a visitor without scripts or with reduced motion.
+ */
+@layer components {
+	:root {
+		/* The size of a section title, and the step to the right of what stands under it. */
+		--poster: clamp(2.75rem, 7.4vw, 6.25rem);
+		--poster-step: calc(var(--poster) * 1.1);
+	}
+
+	.scene {
+		--p: 1;
+	}
+
+	.scene-start {
+		--p: 0;
+	}
+
+	/* The part of the scene that one thing takes: `--from` to `--to`. `--e` has a soft start and end. */
+	.scene-part {
+		--t: clamp(0, (var(--p) - var(--from)) / (var(--to) - var(--from)), 1);
+		--e: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+	}
+
+	.scene-show {
+		opacity: var(--e);
+	}
+
+	.scene-hide {
+		opacity: calc(1 - var(--e));
+	}
+
+	.scene-rise {
+		opacity: var(--e);
+		transform: translateY(calc((1 - var(--e)) * 28px));
+	}
+
+	/* Words appear from left to right, as a pen writes them. */
+	.scene-write {
+		clip-path: inset(0 calc((1 - var(--e)) * 100%) 0 0);
+	}
+
+	/* Falls from its own place, turned, and lands flat. */
+	.scene-land {
+		transform: translate3d(
+				calc((1 - var(--e)) * var(--x)),
+				calc((1 - var(--e)) * var(--y)),
+				0
+			)
+			rotate(calc((1 - var(--e)) * var(--turn)))
+			scale(calc(0.72 + 0.28 * var(--e)));
+	}
+
+	.pen-stroke {
+		fill: none;
+		stroke: var(--pen);
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 1;
+		stroke-dashoffset: calc(1 - var(--e));
+	}
+
+	.pen-stroke-now {
+		stroke-dashoffset: 0;
+		animation: pen-draw 700ms var(--ease-smooth) 500ms backwards;
+	}
+
+	@media (prefers-reduced-motion: no-preference) and (min-height: 600px) {
+		.scene-pinned {
+			height: var(--long, 260vh);
+		}
+
+		.scene-pinned > .scene-stage {
+			position: sticky;
+			top: min(0px, calc(-1 * var(--over, 0px)));
+			min-height: 100svh;
+		}
+	}
+}
+
+@keyframes pen-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}

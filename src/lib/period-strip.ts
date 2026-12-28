@@ -146,6 +146,9 @@ export function rangePosition(range: DayRange, days: DayRange) {
 	return { start, end: start + rangeLength(range) / length };
 }
 
+/** A position on the strip, from 0 to 1, for a style. */
+export const percent = (position: number) => `${position * 100}%`;
+
 export function monthRange(year: number, month: number, today: string) {
 	const from = new Date(Date.UTC(year, month - 1, 1))
 		.toISOString()

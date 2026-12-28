@@ -16,7 +16,10 @@ test.describe("a server with sign-up closed", () => {
 
 		// The build made this page before the server had its value.
 		await open(page, "/");
-		await page.getByRole("link", { name: "Sign in to your journal" }).click();
+		await page
+			.getByRole("link", { name: "Sign in to your journal" })
+			.first()
+			.click();
 		await expect(page.getByLabel("Email")).toBeVisible();
 		await expect(page.getByRole("button", { name: /Google/ })).toBeVisible();
 		await expect(page.locator('a[href="/sign-up"]')).toHaveCount(0);
