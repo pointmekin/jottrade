@@ -126,9 +126,11 @@ export function ReviewPhones() {
 					looked at, close the week, and make one promise for the next.
 				</Lead>
 			</div>
-			<div className="mt-16 flex flex-col items-center justify-center gap-16 xl:flex-row xl:items-start xl:gap-20">
-				<figure className="max-xl:order-2 xl:mt-28 xl:[transform:translateX(calc((1-var(--p))*-120px))_rotate(calc(-7deg-(1-var(--p))*14deg))]">
-					<figcaption className={CAPTION}>See which days paid.</figcaption>
+			<div className="mt-16 flex flex-col items-center justify-center gap-16 lg:flex-row lg:items-start lg:gap-0 xl:gap-20">
+				<figure className="max-lg:order-2 lg:mt-28 lg:[transform:translateX(calc((1-var(--p))*-120px))_rotate(calc(-7deg-(1-var(--p))*14deg))]">
+					<figcaption className={`${CAPTION} lg:max-xl:pl-5`}>
+						See which days paid.
+					</figcaption>
 					<Picture label="The Calendar page: December, with the result of each day.">
 						<Phone>
 							<CalendarScreen />
@@ -144,7 +146,7 @@ export function ReviewPhones() {
 						<Deck />
 					</Phone>
 				</figure>
-				<figure className="max-xl:order-3 xl:mt-40 xl:[transform:translateX(calc((1-var(--p))*120px))_rotate(calc(6deg+(1-var(--p))*14deg))]">
+				<figure className="max-lg:order-3 lg:mt-40 lg:[transform:translateX(calc((1-var(--p))*120px))_rotate(calc(6deg+(1-var(--p))*14deg))]">
 					<figcaption className={CAPTION}>
 						It asks if you kept your word.
 					</figcaption>

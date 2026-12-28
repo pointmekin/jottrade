@@ -63,7 +63,12 @@
 
 	.pen-stroke-now {
 		stroke-dashoffset: 0;
-		animation: pen-draw 700ms var(--ease-smooth) 500ms backwards;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.pen-stroke-now {
+			animation: pen-draw 700ms var(--ease-smooth) 500ms backwards;
+		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) and (min-height: 600px) {

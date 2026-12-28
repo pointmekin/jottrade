@@ -109,8 +109,8 @@ export function CandleScene() {
 			<div className={WIDTH}>
 				<BigTitle first="Not only if you won." second="How you held it." />
 				<Lead className="mt-8 md:ml-(--poster-step)">
-					Each trade gets the candles of your broker around it: your entry, your
-					exit, and the best price in between.
+					Connect Exness or Binance, and a trade from there gets its candles:
+					your entry, your exit, and the best price in between.
 				</Lead>
 			</div>
 			<div
