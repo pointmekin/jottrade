@@ -65,7 +65,7 @@ function HabitRow({
 			</span>
 			<span aria-hidden className="h-1.5 max-sm:hidden">
 				<span
-					className="scene-part ml-auto block h-full w-(--bar) origin-right bg-destructive [transform:scaleX(var(--e))]"
+					className="scene-part ml-auto block h-full origin-right bg-destructive [transform:scaleX(var(--e))]"
 					style={during(0.45, 0.75, {
 						width: `${(habit.total / WORST.total) * 100}%`,
 					})}
