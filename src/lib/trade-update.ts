@@ -48,15 +48,12 @@ export function hasPnlChanges(existing: Trade, changes: TradeUpdateFields) {
 }
 
 export function savedUnitQuote(existing: Trade) {
-	const context = existing.pnlCalculationSnapshot ?? openContractOf(existing);
+	// An open trade has no P&L yet, so the currency of its contract is only in the plan.
+	const context =
+		existing.pnlCalculationSnapshot ?? existing.initialRiskSnapshot;
 	if (context?.specSource === SpecSource.ConfirmedUnits)
 		return context.quoteCurrency ?? "";
 	return "";
-}
-
-/** An open trade has no P&L yet, so the currency of its contract is only in the plan. */
-function openContractOf({ initialRiskSnapshot: plan }: Trade) {
-	return plan && Number(plan.contractSize) !== 1 ? plan : null;
 }
 
 /** The plan comes first, because a correction of the point value always writes it. */

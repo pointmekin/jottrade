@@ -181,6 +181,33 @@ describe("the size label", () => {
 		).toBe("contracts");
 	});
 
+	it("keeps the quote currency when an open trade with a point value of 1 closes", () => {
+		const values = {
+			...captureOf({
+				market: InstrumentKind.Cfd,
+				pointValue: "1",
+				confirmedUnitQuoteCurrency: "EUR",
+			}),
+			symbol: "GER40",
+			entryQuoteToAccountRate: "1.1",
+		};
+		const plan = calculateInitialRisk({ ...values, accountCurrency: "USD" });
+		const trade = {
+			...values,
+			importHash: null,
+			entryDate: new Date("2026-10-01T10:00:00Z"),
+			initialRiskSnapshot: plan.initialRiskSnapshot,
+		} as unknown as StoredTrade;
+		const change = { exitPrice: "6900", exitDate: "2026-10-01T12:00:00Z" };
+		expect(() => manualPnlForUpdate(trade, change, "USD")).toThrow(
+			"exit FX rate from EUR to USD",
+		);
+		const rated = { ...change, exitQuoteToAccountRate: "1.2" };
+		expect(manualPnlForUpdate(trade, rated, "USD")).toMatchObject({
+			netPnl: "240.00",
+		});
+	});
+
 	it("keeps the words of a trade from before the markets", () => {
 		const old = calculateManualPnl({
 			...captureOf(),
