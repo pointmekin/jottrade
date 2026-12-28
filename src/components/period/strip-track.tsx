@@ -1,23 +1,21 @@
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import { useCurrency } from "@/hooks/use-currency";
 import type { StripDraft } from "@/hooks/use-strip-draft";
+import { useStripDrag } from "@/hooks/use-strip-drag";
 import type { DailyResults } from "@/lib/calendar-days";
 import { formatMoney } from "@/lib/currency";
 import {
 	type DayRange,
-	dayAt,
 	dayLabel,
-	dragRange,
-	monthTicks,
+	percent,
 	rangeLength,
 	rangePosition,
-	StripUnit,
+	type StripUnit,
 	shiftRange,
 } from "@/lib/period-strip";
-import { cn } from "@/lib/utils";
 import { StripBars } from "./strip-bars";
+import { MonthLabels, Selection } from "./strip-marks";
 
-const HANDLE_REACH_PX = { mouse: 6, touch: 14 };
 const BIG_STEP = 5;
 const KEY_STEP: Record<string, number> = {
 	ArrowLeft: -1,
@@ -25,8 +23,6 @@ const KEY_STEP: Record<string, number> = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 };
-
-const percent = (position: number) => `${position * 100}%`;
 
 interface StripTrackProps {
 	label: string;
@@ -40,73 +36,6 @@ interface StripTrackProps {
 	/** The first day is not known yet, so a choice would lose the days before it. */
 	isLocked?: boolean;
 	emptyText?: string;
-}
-
-function useStripDrag(props: StripTrackProps) {
-	const { unit, days, today, draft } = props;
-	const drag = useRef<{
-		pointerId: number;
-		anchor: string;
-		hasMoved: boolean;
-	}>(undefined);
-	const { shown } = draft;
-
-	const dayUnder = (event: PointerEvent<HTMLElement>) => {
-		const { left, width } = event.currentTarget.getBoundingClientRect();
-		return dayAt((event.clientX - left) / width, days);
-	};
-	const rangeUnder = (event: PointerEvent<HTMLElement>, anchor: string) =>
-		dragRange(anchor, dayUnder(event), unit, today);
-
-	/** The end that stays when the pointer takes the handle of the other end. */
-	const oppositeEnd = (event: PointerEvent<HTMLElement>) => {
-		if (unit === StripUnit.Month) return undefined;
-		const { left, width } = event.currentTarget.getBoundingClientRect();
-		const { start, end } = rangePosition(shown, days);
-		const x = event.clientX - left;
-		const toStart = Math.abs(x - start * width);
-		const toEnd = Math.abs(x - end * width);
-		const reach =
-			event.pointerType === "touch"
-				? HANDLE_REACH_PX.touch
-				: HANDLE_REACH_PX.mouse;
-		if (Math.min(toStart, toEnd) > reach) return undefined;
-		return toStart < toEnd ? shown.to : shown.from;
-	};
-
-	return {
-		dayUnder,
-		isActive: () => drag.current !== undefined,
-		start: (event: PointerEvent<HTMLElement>) => {
-			if (props.isLocked || !event.isPrimary || event.button !== 0) return;
-			event.currentTarget.setPointerCapture(event.pointerId);
-			const heldEnd = oppositeEnd(event);
-			const anchor = heldEnd ?? dayUnder(event);
-			drag.current = {
-				pointerId: event.pointerId,
-				anchor,
-				hasMoved: !heldEnd,
-			};
-			draft.startDrag();
-			if (!heldEnd) draft.preview(rangeUnder(event, anchor));
-		},
-		move: (event: PointerEvent<HTMLElement>) => {
-			if (drag.current?.pointerId !== event.pointerId) return;
-			drag.current.hasMoved = true;
-			draft.preview(rangeUnder(event, drag.current.anchor));
-		},
-		end: (event: PointerEvent<HTMLElement>) => {
-			if (drag.current?.pointerId !== event.pointerId) return;
-			const { anchor, hasMoved } = drag.current;
-			drag.current = undefined;
-			draft.endDrag(hasMoved ? rangeUnder(event, anchor) : undefined);
-		},
-		cancel: (event: PointerEvent<HTMLElement>) => {
-			if (drag.current?.pointerId !== event.pointerId) return;
-			drag.current = undefined;
-			draft.cancel();
-		},
-	};
 }
 
 function DayTooltip({
@@ -136,41 +65,6 @@ function DayTooltip({
 			<span className="mr-2 text-muted-foreground">{dayLabel(day, today)}</span>
 			<span>{text}</span>
 		</div>
-	);
-}
-
-function MonthLabels({ days }: { days: DayRange }) {
-	return (
-		<div className="@container pointer-events-none absolute inset-x-0 bottom-0 h-3">
-			{monthTicks(days).map(({ day, label, position }, index) => (
-				<span
-					key={day}
-					className={cn(
-						"absolute bottom-0 text-[11px] leading-3 whitespace-nowrap text-faint",
-						// A label with a year needs twice the room.
-						index % 2 && label.length > 3 && "@max-[24rem]:hidden",
-					)}
-					style={{ left: percent(position) }}
-				>
-					{label}
-				</span>
-			))}
-		</div>
-	);
-}
-
-function Selection({ range, days }: { range: DayRange; days: DayRange }) {
-	const { start, end } = rangePosition(range, days);
-	const veil = "pointer-events-none absolute inset-y-0 bg-background/68";
-	const handle =
-		"pointer-events-none absolute inset-y-1.5 w-px -translate-x-1/2 bg-muted-foreground group-hover/strip:bg-foreground after:absolute after:top-1/2 after:-left-0.5 after:h-3 after:w-[5px] after:-translate-y-1/2 after:rounded-full after:bg-inherit";
-	return (
-		<>
-			<div className={cn(veil, "left-0")} style={{ width: percent(start) }} />
-			<div className={cn(veil, "right-0")} style={{ left: percent(end) }} />
-			<div className={handle} style={{ left: percent(start) }} />
-			<div className={handle} style={{ left: percent(end) }} />
-		</>
 	);
 }
 
