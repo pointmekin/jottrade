@@ -39,6 +39,11 @@ const open = (query: string) => openPalette(query);
 const fallback = () => screen.queryByText("Interpret with Gemini");
 
 describe("Gemini fallback", () => {
+	it("is not offered when the server has no Gemini key", () => {
+		openPalette("something vague", undefined, false);
+		expect(document.body.textContent).not.toMatch(/Gemini/);
+	});
+
 	it("stays hidden for an empty query and a confident local command", () => {
 		open("");
 		expect(fallback()).toBeNull();

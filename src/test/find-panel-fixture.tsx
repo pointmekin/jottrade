@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { vi } from "vitest";
 import { CommandPalette } from "@/components/command-palette/command-palette";
+import { serverSetupQuery } from "@/hooks/use-server-setup";
 import type { FoundTrade, FoundTrades } from "@/lib/find-trades";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 
@@ -43,6 +44,7 @@ export function stubListLayout() {
 export function openPalette(
 	text?: string,
 	modifier: { ctrlKey?: boolean; metaKey?: boolean } = { metaKey: true },
+	gemini = true,
 ) {
 	const palette = { close: () => {} };
 	function Harness() {
@@ -52,6 +54,12 @@ export function openPalette(
 	}
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
+	});
+	client.setQueryData(serverSetupQuery.queryKey, {
+		google: false,
+		gemini,
+		screenshots: false,
+		email: false,
 	});
 	const view = render(
 		<QueryClientProvider client={client}>

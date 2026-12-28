@@ -1,4 +1,9 @@
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	redirect,
+	useLoaderData,
+	useRouter,
+} from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import {
 	AuthField,
@@ -39,6 +44,7 @@ const SIGN_UP_FAILED = "Couldn't create the account. Try again.";
 function SignUp() {
 	const { data: session, isPending } = authClient.useSession();
 	const router = useRouter();
+	const setup = useLoaderData({ from: "/_unauthenticated" });
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
@@ -91,11 +97,13 @@ function SignUp() {
 			}
 		>
 			{session ? (
-				<AuthFormSkeleton fields={3} />
+				<AuthFormSkeleton fields={3} hasGoogle={setup?.google} />
 			) : (
 				<>
-					<GoogleAuthSection label="Sign up with Google" flow={flow} />
-					<form onSubmit={handleSignUp} className="mt-4">
+					{setup?.google && (
+						<GoogleAuthSection label="Sign up with Google" flow={flow} />
+					)}
+					<form onSubmit={handleSignUp}>
 						<fieldset disabled={flow.busy} className="min-w-0 space-y-4">
 							<AuthField
 								id={nameId}

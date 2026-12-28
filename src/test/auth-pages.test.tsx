@@ -21,12 +21,14 @@ const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	search: {} as { next?: string },
 	hydrated: true,
+	setup: { google: true } as { google: boolean } | null,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
 	redirect: vi.fn(),
 	useSearch: () => mocks.search,
+	useLoaderData: () => mocks.setup,
 	useHydrated: () => mocks.hydrated,
 	useRouter: () => ({ navigate: mocks.navigate }),
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
@@ -73,11 +75,27 @@ beforeEach(() => {
 	mocks.session.isPending = false;
 	mocks.search = {};
 	mocks.hydrated = true;
+	mocks.setup = { google: true };
 });
 
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+});
+
+describe("a server without Google", () => {
+	it.each([
+		["sign-in", SignIn, { google: false }],
+		["sign-up", SignUp, { google: false }],
+		["sign-in with no answer", SignIn, null],
+	])("shows only the email form on %s", (_, Page, setup) => {
+		mocks.setup = setup;
+		const html = document.createElement("div");
+		html.innerHTML = renderToString(<Page />);
+
+		expect(within(html).getByLabelText("Email")).toBeDefined();
+		expect(html.textContent).not.toMatch(/Google|or with email/);
+	});
 });
 
 describe("Google button", () => {

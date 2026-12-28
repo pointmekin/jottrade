@@ -15,6 +15,7 @@ import { reviewPeriods, user as userTable } from "@/db/schema";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { deleteGcpPrefix, userObjectPrefix } from "@/lib/gcp";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
+import { serverSetup } from "@/lib/server-setup";
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: "pg" }),
@@ -26,16 +27,21 @@ export const auth = betterAuth({
 		revokeSessionsOnPasswordReset: true,
 		// Better Auth logs a failed send and still gives the generic response,
 		// so the response does not disclose whether the account exists.
-		sendResetPassword: async ({ user, url }) => {
-			await sendPasswordResetEmail(user.email, url);
-		},
+		// Without it, Better Auth refuses the request before it looks for the account.
+		sendResetPassword: serverSetup.email
+			? async ({ user, url }) => {
+					await sendPasswordResetEmail(user.email, url);
+				}
+			: undefined,
 	},
-	socialProviders: {
-		google: {
-			clientId: process.env.GOOGLE_CLIENT_ID as string,
-			clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-		},
-	},
+	socialProviders: serverSetup.google
+		? {
+				google: {
+					clientId: process.env.GOOGLE_CLIENT_ID as string,
+					clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+				},
+			}
+		: {},
 	user: {
 		deleteUser: {
 			enabled: true,

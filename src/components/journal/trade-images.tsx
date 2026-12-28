@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { ErrorCode, type FileRejection, useDropzone } from "react-dropzone";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import { useServerSetup } from "@/hooks/use-server-setup";
 import type { Trade } from "@/lib/trade";
 import { cn } from "@/lib/utils";
 import { getSignedUploadUrl, saveTradeImage } from "@/server/imageActions";
@@ -149,6 +150,7 @@ export function TradeImages({
 	onChange: () => void;
 }) {
 	const limitsId = useId();
+	const canUpload = useServerSetup()?.screenshots !== false;
 	const uploads = useImageUploads(trade.id, onChange);
 	const [rejected, setRejected] = useState<FileRejection[]>([]);
 	const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -167,25 +169,31 @@ export function TradeImages({
 
 	return (
 		<Panel title="Screenshots" className="space-y-3">
-			<div
-				{...getRootProps({
-					role: "button",
-					"aria-describedby": limitsId,
-				})}
-				className={cn(
-					"cursor-pointer rounded-md border border-dashed border-edge px-4 py-4 text-center transition-colors",
-					isDragActive ? "border-ring bg-pressed" : "hover:bg-pressed",
-				)}
-			>
-				<input {...getInputProps()} aria-label="Screenshot files" />
-				<Upload className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
-				<p className="text-sm font-medium">
-					{dropzoneLabel(isUploading, isDragActive)}
+			{canUpload ? (
+				<div
+					{...getRootProps({
+						role: "button",
+						"aria-describedby": limitsId,
+					})}
+					className={cn(
+						"cursor-pointer rounded-md border border-dashed border-edge px-4 py-4 text-center transition-colors",
+						isDragActive ? "border-ring bg-pressed" : "hover:bg-pressed",
+					)}
+				>
+					<input {...getInputProps()} aria-label="Screenshot files" />
+					<Upload className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
+					<p className="text-sm font-medium">
+						{dropzoneLabel(isUploading, isDragActive)}
+					</p>
+					<p id={limitsId} className="mt-1 text-xs text-muted-foreground">
+						JPEG, PNG, WebP or GIF. Up to 10 files, 10 MB each.
+					</p>
+				</div>
+			) : (
+				<p className="text-sm text-muted-foreground">
+					This server has no storage for screenshots, so you cannot add one.
 				</p>
-				<p id={limitsId} className="mt-1 text-xs text-muted-foreground">
-					JPEG, PNG, WebP or GIF. Up to 10 files, 10 MB each.
-				</p>
-			</div>
+			)}
 			{rejected.length > 0 && (
 				<div role="alert" className="text-sm text-warning">
 					{rejected.map(({ file, errors }) => (

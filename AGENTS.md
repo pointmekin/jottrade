@@ -72,7 +72,9 @@ Key server modules include:
 - `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
 
-Every server function starts with `createServerFn(...).middleware([authMiddleware])` (`src/server/auth-middleware.ts`) and reads the user from `context.userId`. A POST validates its input with `.validator()`. A test in `src/test/server-boundaries.test.ts` enforces these rules; see "Server boundaries" in [docs/quality-gate.md](docs/quality-gate.md). Pure logic (metrics, CSV parsing, search params) lives in `src/lib/` with tests in `src/test/`.
+`setupActions.ts` is the one public server function: which optional services this server has.
+
+Every other server function starts with `createServerFn(...).middleware([authMiddleware])` (`src/server/auth-middleware.ts`) and reads the user from `context.userId`. A POST validates its input with `.validator()`. A test in `src/test/server-boundaries.test.ts` enforces these rules; see "Server boundaries" in [docs/quality-gate.md](docs/quality-gate.md). Pure logic (metrics, CSV parsing, search params) lives in `src/lib/` with tests in `src/test/`.
 
 ### Database
 
@@ -157,10 +159,10 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - `DATABASE_URL`: required. Server-only; never use a `VITE_` prefix.
 - `DATABASE_DRIVER`: optional. `neon` (default) or `pg`.
 - `BETTER_AUTH_SECRET`: required in production. `BETTER_AUTH_URL`: required in production (the reset link in the email starts with it).
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: optional, Google sign-in.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: optional, Google sign-in. An optional service without all its values is hidden (`src/lib/server-setup.ts`).
 - `GCP_BUCKET_NAME`, `GCP_SERVICE_ACCOUNT_KEY`: trade screenshots.
 - `GEMINI_API_KEY`: optional command palette fallback.
-- `RESEND_API_KEY`, `EMAIL_FROM`: required in production for password reset emails (Resend). Without them, production logs an error and sends nothing; development writes the reset link to the server log.
+- `RESEND_API_KEY`, `EMAIL_FROM`: required in production for password reset emails (Resend). `RESEND_API_URL`: optional, another API address for tests. Without the first two, "Forgot password?" says that the server cannot send email; development writes the reset link to the server log.
 - `CRON_SECRET`: required in production for the daily broker sync. `EXNESS_API_URL`, `BINANCE_API_URL`: optional, another API address for tests.
 - `DATABASE_URL_POOLER`: not read today.
 

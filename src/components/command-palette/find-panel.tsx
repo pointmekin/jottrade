@@ -14,6 +14,7 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { isMoveKey, NO_ROW, useChosenRow } from "@/hooks/use-chosen-row";
 import { FindStatus, useFindTrades } from "@/hooks/use-find-trades";
 import { useGeminiIntent } from "@/hooks/use-gemini-intent";
+import { useServerSetup } from "@/hooks/use-server-setup";
 import { useSpeechInput } from "@/hooks/use-speech-input";
 import { matchCommands } from "@/lib/commands/matcher";
 import { type CommandCandidate, isWriteIntent } from "@/lib/commands/types";
@@ -64,6 +65,7 @@ export function FindPanel({
 	const text = query.trim();
 	const find = useFindTrades(query);
 	const gemini = useGeminiIntent(onChoose);
+	const setup = useServerSetup();
 	const commands = matchCommands(query);
 	const lead = commands[0]?.isComplete ? commands[0] : undefined;
 	const chosen = useChosenRow(firstRow(find.status, find.found, commands));
@@ -151,7 +153,9 @@ export function FindPanel({
 				)}
 				<CommandResults
 					commands={lead ? commands.slice(1) : commands}
-					canInterpret={canAskGemini(text, find, commands)}
+					canInterpret={
+						Boolean(setup?.gemini) && canAskGemini(text, find, commands)
+					}
 					isInterpreting={gemini.isInterpreting}
 					onChoose={onChoose}
 					onInterpret={() => {

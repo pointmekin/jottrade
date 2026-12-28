@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as UnauthenticatedRouteRouteImport } from './routes/_unauthenticated/route'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -53,6 +54,10 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnauthenticatedRouteRoute = UnauthenticatedRouteRouteImport.update({
+  id: '/_unauthenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
@@ -107,31 +112,31 @@ const AuthenticatedTradesRoute = AuthenticatedTradesRouteImport.update({
 } as any)
 const UnauthenticatedForgotPasswordRoute =
   UnauthenticatedForgotPasswordRouteImport.update({
-    id: '/_unauthenticated/forgot-password',
+    id: '/forgot-password',
     path: '/forgot-password',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => UnauthenticatedRouteRoute,
   } as any)
 const UnauthenticatedResetPasswordRoute =
   UnauthenticatedResetPasswordRouteImport.update({
-    id: '/_unauthenticated/reset-password',
+    id: '/reset-password',
     path: '/reset-password',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => UnauthenticatedRouteRoute,
   } as any)
 const UnauthenticatedSignInRoute = UnauthenticatedSignInRouteImport.update({
-  id: '/_unauthenticated/sign-in',
+  id: '/sign-in',
   path: '/sign-in',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => UnauthenticatedRouteRoute,
 } as any)
 const UnauthenticatedSignUpRoute = UnauthenticatedSignUpRouteImport.update({
-  id: '/_unauthenticated/sign-up',
+  id: '/sign-up',
   path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => UnauthenticatedRouteRoute,
 } as any)
 const UnauthenticatedTwoFactorRoute =
   UnauthenticatedTwoFactorRouteImport.update({
-    id: '/_unauthenticated/two-factor',
+    id: '/two-factor',
     path: '/two-factor',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => UnauthenticatedRouteRoute,
   } as any)
 const AuthenticatedInsightsIndexRoute =
   AuthenticatedInsightsIndexRouteImport.update({
@@ -322,6 +327,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_unauthenticated': typeof UnauthenticatedRouteRouteWithChildren
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -434,6 +440,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_unauthenticated'
     | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
     | '/_authenticated/home'
@@ -473,11 +480,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  UnauthenticatedForgotPasswordRoute: typeof UnauthenticatedForgotPasswordRoute
-  UnauthenticatedResetPasswordRoute: typeof UnauthenticatedResetPasswordRoute
-  UnauthenticatedSignInRoute: typeof UnauthenticatedSignInRoute
-  UnauthenticatedSignUpRoute: typeof UnauthenticatedSignUpRoute
-  UnauthenticatedTwoFactorRoute: typeof UnauthenticatedTwoFactorRoute
+  UnauthenticatedRouteRoute: typeof UnauthenticatedRouteRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronBrokerSyncRoute: typeof ApiCronBrokerSyncRoute
 }
@@ -496,6 +499,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_unauthenticated': {
+      id: '/_unauthenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof UnauthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/calendar': {
@@ -573,35 +583,35 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof UnauthenticatedForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof UnauthenticatedRouteRoute
     }
     '/_unauthenticated/reset-password': {
       id: '/_unauthenticated/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof UnauthenticatedResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof UnauthenticatedRouteRoute
     }
     '/_unauthenticated/sign-in': {
       id: '/_unauthenticated/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof UnauthenticatedSignInRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof UnauthenticatedRouteRoute
     }
     '/_unauthenticated/sign-up': {
       id: '/_unauthenticated/sign-up'
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof UnauthenticatedSignUpRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof UnauthenticatedRouteRoute
     }
     '/_unauthenticated/two-factor': {
       id: '/_unauthenticated/two-factor'
       path: '/two-factor'
       fullPath: '/two-factor'
       preLoaderRoute: typeof UnauthenticatedTwoFactorRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof UnauthenticatedRouteRoute
     }
     '/_authenticated/insights/': {
       id: '/_authenticated/insights/'
@@ -824,14 +834,29 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+interface UnauthenticatedRouteRouteChildren {
+  UnauthenticatedForgotPasswordRoute: typeof UnauthenticatedForgotPasswordRoute
+  UnauthenticatedResetPasswordRoute: typeof UnauthenticatedResetPasswordRoute
+  UnauthenticatedSignInRoute: typeof UnauthenticatedSignInRoute
+  UnauthenticatedSignUpRoute: typeof UnauthenticatedSignUpRoute
+  UnauthenticatedTwoFactorRoute: typeof UnauthenticatedTwoFactorRoute
+}
+
+const UnauthenticatedRouteRouteChildren: UnauthenticatedRouteRouteChildren = {
   UnauthenticatedForgotPasswordRoute: UnauthenticatedForgotPasswordRoute,
   UnauthenticatedResetPasswordRoute: UnauthenticatedResetPasswordRoute,
   UnauthenticatedSignInRoute: UnauthenticatedSignInRoute,
   UnauthenticatedSignUpRoute: UnauthenticatedSignUpRoute,
   UnauthenticatedTwoFactorRoute: UnauthenticatedTwoFactorRoute,
+}
+
+const UnauthenticatedRouteRouteWithChildren =
+  UnauthenticatedRouteRoute._addFileChildren(UnauthenticatedRouteRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  UnauthenticatedRouteRoute: UnauthenticatedRouteRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronBrokerSyncRoute: ApiCronBrokerSyncRoute,
 }

@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	search: {} as { token?: string; error?: string },
+	setup: { email: true },
 	requestPasswordReset: vi.fn(),
 	resetPassword: vi.fn(),
 	changePassword: vi.fn(),
@@ -22,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options }),
 	useSearch: () => mocks.search,
+	useLoaderData: () => mocks.setup,
 	useHydrated: () => true,
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
@@ -35,6 +37,10 @@ vi.mock("@/lib/auth-client", () => ({
 		changePassword: mocks.changePassword,
 		listAccounts: mocks.listAccounts,
 	},
+}));
+
+vi.mock("@/server/setupActions", () => ({
+	getServerSetup: async () => mocks.setup,
 }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -83,6 +89,34 @@ afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 	mocks.search = {};
+	mocks.setup = { email: true };
+});
+
+describe("a server without email", () => {
+	it("says who can help, and asks for no address", () => {
+		mocks.setup = { email: false };
+		render(<ForgotPassword />);
+
+		expect(
+			screen.getByText(
+				/cannot send email.*Ask the person who runs this server/,
+			),
+		).toBeTruthy();
+		expect(screen.queryByLabelText("Email")).toBeNull();
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
+	it("does not send a Google-only user to the reset page", async () => {
+		mocks.setup = { email: false };
+		mocks.listAccounts.mockResolvedValue({
+			data: [{ providerId: "google" }],
+			error: null,
+		});
+		renderWithQuery(<PasswordSettings />);
+
+		expect(await screen.findByText(/it cannot send email/)).toBeTruthy();
+		expect(screen.queryByText(/forgot password\?/i)).toBeNull();
+	});
 });
 
 describe("forgot password page", () => {

@@ -7,8 +7,7 @@ const PASSWORD = "jottrade-old-password";
 const NEW_PASSWORD = "jottrade-new-password";
 const SENT = /^If an account exists for this email, we sent a reset link\./;
 
-// Production has no email key in the verify run, so the server does not send
-// or log the link. The spec reads the token from the disposable database.
+// The verify run sends the email to a local fake, and the server does not log the link. The spec reads the token from the disposable database.
 const pool = new Pool({ connectionString: process.env.VERIFY_DATABASE_URL });
 test.afterAll(() => pool.end());
 // One worker can get this file twice when its tests run apart, and `end` works only once.

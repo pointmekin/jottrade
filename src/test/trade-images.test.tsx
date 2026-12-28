@@ -18,6 +18,11 @@ vi.mock("@/server/imageActions", () => ({
 	deleteTradeImage: vi.fn(),
 }));
 
+const setup = vi.hoisted(() => ({ screenshots: true }));
+vi.mock("@/server/setupActions", () => ({
+	getServerSetup: async () => setup,
+}));
+
 const trade = { id: 7, screenshots: [] } as unknown as Trade;
 const fetchMock = vi.fn();
 
@@ -59,6 +64,15 @@ afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 	vi.unstubAllGlobals();
+	setup.screenshots = true;
+});
+
+it("offers no upload without storage, and says why", async () => {
+	setup.screenshots = false;
+	renderImages();
+
+	expect(await screen.findByText(/no storage for screenshots/)).toBeTruthy();
+	expect(document.querySelector('input[type="file"]')).toBeNull();
 });
 
 describe("TradeImages uploads", () => {

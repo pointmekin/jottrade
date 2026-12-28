@@ -9,7 +9,10 @@ const AUTH_MIDDLEWARE = "src/server/auth-middleware.ts";
 
 // Narrow, documented exceptions. Each entry needs a reason.
 export const SERVER_MODULE_EXPORTS: Record<string, string> = {};
-export const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {};
+export const PUBLIC_SERVER_FUNCTIONS: Record<string, string> = {
+	getServerSetup:
+		"The sign-in page needs it before a session exists. It answers only yes or no for each service.",
+};
 export const NO_INPUT_POSTS: Record<string, string> = {
 	exportArchive:
 		"Reads the signed-in user's whole journal and takes no input. POST keeps the large response out of HTTP caches.",

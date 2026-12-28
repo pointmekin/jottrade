@@ -10,6 +10,7 @@ export const SERVER_ONLY_FILES = [
 	"src/lib/auth.ts",
 	"src/lib/email.ts",
 	"src/lib/gcp.ts",
+	"src/lib/server-setup.ts",
 ];
 
 /** Package specifiers: database drivers, the auth server adapter, storage. */
