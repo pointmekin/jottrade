@@ -1,4 +1,4 @@
-import { rangeLabel } from "./period-strip";
+import { rangeLabel, sameRange } from "./period-strip";
 import type { Drawdown } from "./risk-metrics";
 import { plural } from "./risk-rule-format";
 
@@ -7,8 +7,7 @@ export function twoFallsText(
 	{ dollarDays, percentDays }: Drawdown,
 	today: string,
 ) {
-	if (!dollarDays || !percentDays) return null;
-	if (dollarDays.from === percentDays.from && dollarDays.to === percentDays.to)
+	if (!dollarDays || !percentDays || sameRange(dollarDays, percentDays))
 		return null;
 	return {
 		dollars: rangeLabel(dollarDays, today),

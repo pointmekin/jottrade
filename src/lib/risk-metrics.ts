@@ -1,6 +1,7 @@
 import type { EquityPoint, TradeRecord } from "./analytics";
 import { roundCents } from "./currency";
 import { isWeekdayKey, nextDayKey } from "./date";
+import type { DayRange } from "./period-strip";
 import { TradeStatus } from "./trade";
 
 /** Below this many eligible days a Sharpe ratio is noise. */
@@ -11,16 +12,13 @@ const HOUR_MS = 3_600_000;
 
 export type SharpeResult = { value: number | null; days: number };
 
-/** The day of the high and the day of the low, as day keys. */
-export type FallDays = { from: string; to: string };
-
 export type Drawdown = {
 	dollars: number;
 	percent: number | null;
-	/** Null without a fall. */
-	dollarDays: FallDays | null;
+	/** From the day of the high to the day of the low. Null without a fall. */
+	dollarDays: DayRange | null;
 	/** Null without a percent. */
-	percentDays: FallDays | null;
+	percentDays: DayRange | null;
 };
 
 export type HoldTime = { hours: number | null; withoutExit: number };
@@ -99,56 +97,82 @@ export function computeSharpe(
 	};
 }
 
-/** The share of the balance that stays after a withdrawal. A deposit takes nothing away. */
-function shareKept(balance: number, cashFlow: number): number {
-	if (cashFlow >= 0) return 1;
-	return balance > 0 ? Math.max(0, balance + cashFlow) / balance : 0;
+type Day = { date: string; balance: number; pnl: number; cashFlow: number };
+
+const daysOf = (curve: EquityPoint[]): Day[] =>
+	curve.slice(1).map(({ date, balance, performance }, i) => {
+		const pnl = performance - curve[i].performance;
+		const cashFlow = roundCents(balance - curve[i].balance - pnl);
+		return { date, balance, pnl, cashFlow };
+	});
+
+function deepestAmount(start: string, days: Day[]) {
+	let high = start;
+	let fall = 0;
+	let dollars = 0;
+	let dollarDays: DayRange | null = null;
+	for (const { date, pnl } of days) {
+		fall = roundCents(Math.max(0, fall - pnl));
+		if (fall === 0) high = date;
+		if (fall > dollars) {
+			dollars = fall;
+			dollarDays = { from: high, to: date };
+		}
+	}
+	return { dollars, dollarDays };
+}
+
+/** The share of the balance that stays after a withdrawal. */
+const shareKept = (before: number, after: number) =>
+	before > 0 ? Math.max(0, after) / before : 0;
+
+/**
+ * The fall as a share of its high, on each day with a loss. In a day, a deposit
+ * counts before the result and a withdrawal after it. A withdrawal takes the
+ * same share from the balance and from the fall, so no cash flow raises a share.
+ */
+function fallShares(start: EquityPoint, days: Day[]) {
+	let high = start.date;
+	let fall = 0;
+	let hasFunds = start.balance > 0;
+	return days.flatMap(({ date, balance, pnl, cashFlow }) => {
+		hasFunds ||= cashFlow > 0;
+		fall = roundCents(Math.max(0, fall - pnl));
+		if (fall === 0) high = date;
+		const beforeWithdrawal = balance - Math.min(0, cashFlow);
+		const highBalance = beforeWithdrawal + fall;
+		const found =
+			pnl < 0 && fall > 0 && highBalance > 0
+				? [{ share: fall / highBalance, hasFunds, from: high, to: date }]
+				: [];
+		if (cashFlow < 0) fall *= shareKept(beforeWithdrawal, balance);
+		return found;
+	});
 }
 
 /**
  * The deepest fall in money and the deepest in percent, which can be two falls.
- * A day has its result after its cash flows. A withdrawal takes the same share
- * from the balance and from the fall behind the percent, so no cash flow raises
- * that percent. Points must be sorted by date.
+ * Without recorded money the first highs are only small profits, so the percent
+ * is then that of the deepest fall in money. Points must be sorted by date.
  */
 export function computeMaxDrawdown(curve: EquityPoint[]): Drawdown {
-	const worst: Drawdown = {
-		dollars: 0,
-		percent: 0,
-		dollarDays: null,
-		percentDays: null,
-	};
-	let fall = 0;
-	let fallForPercent = 0;
-	let high = curve[0]?.date;
-	let highForPercent = high;
-	let deepestShare = 0;
-	for (let i = 1; i < curve.length; i++) {
-		const previous = curve[i - 1];
-		const { date, balance, performance } = curve[i];
-		const pnl = performance - previous.performance;
-		const cashFlow = balance - previous.balance - pnl;
-		const kept = shareKept(previous.balance, roundCents(cashFlow));
-		fall = roundCents(Math.max(0, fall - pnl));
-		fallForPercent = roundCents(Math.max(0, fallForPercent * kept - pnl));
-		if (fall === 0) high = date;
-		if (fallForPercent === 0) highForPercent = date;
-		if (pnl >= 0) continue;
+	const [start] = curve;
+	const days = daysOf(curve);
+	const amount = deepestAmount(start?.date, days);
+	if (!amount.dollarDays) return { ...amount, percent: 0, percentDays: null };
 
-		if (fall > worst.dollars) {
-			worst.dollars = fall;
-			worst.dollarDays = { from: high, to: date };
-		}
-		const highBalance = balance + fallForPercent;
-		const share = highBalance > 0 ? fallForPercent / highBalance : 0;
-		if (share > deepestShare) {
-			deepestShare = share;
-			worst.percentDays = { from: highForPercent, to: date };
-		}
-	}
-	const isUnavailable = worst.dollars > 0 && deepestShare === 0;
-	worst.percent = isUnavailable ? null : roundCents(deepestShare * 100);
-	return worst;
+	const shares = fallShares(start, days);
+	const funded = shares.filter(({ hasFunds }) => hasFunds);
+	const deepest = funded.length
+		? funded.reduce((worst, item) => (item.share > worst.share ? item : worst))
+		: shares.find(({ to }) => to === amount.dollarDays?.to);
+	if (!deepest) return { ...amount, percent: null, percentDays: null };
+	const { share, from, to } = deepest;
+	return {
+		...amount,
+		percent: roundCents(share * 100),
+		percentDays: { from, to },
+	};
 }
 
 export function computePayoffRatio(trades: TradeRecord[]): PayoffRatio {

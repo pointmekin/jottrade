@@ -70,10 +70,12 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 
 ## Risk metrics
 
-- **Max drawdown** is the largest fall of trading P&L from an earlier high, at the end of each day. A loss that is won back on the same day does not count. A deposit or a withdrawal moves the high by the same amount as the balance. Thus a cash flow never creates or hides a drawdown.
+- **Max drawdown** is the largest fall of trading P&L from an earlier high, at the end of each day. A loss that is won back on the same day does not count. A deposit or a withdrawal moves the high by the same amount as the balance. Thus a cash flow never creates or hides a drawdown in money.
   - **Percent.** The percent of a fall divides it by the balance at its high. JotTrade finds the largest percent apart from the largest amount. Example: a balance falls from $1,000 to $500, then the trader deposits $99,500 and loses $600. The largest amount is $1,100 and the largest percent is 50%. When the two are not the same fall, the app shows the days of each, from the day of the high to the day of the low.
-  - **Cash flows during a fall.** They count before the result of their day. For the percent, a deposit raises the high by its amount. A withdrawal takes the same share from the fall and from the balance, so the percent stays the same. Example: after a fall from $1,000 to $500 the trader withdraws $400. The fall stays 50%, not $500 of $600.
-  - The percent is unavailable when no fall has a positive balance at its high.
+  - **Cash flows and the percent.** A deposit raises the high by its amount. A withdrawal takes the same share from the fall and from the balance, so the percent stays the same. Example: after a fall from $1,000 to $500 the trader withdraws $400. The fall stays 50%, not $500 of $600. So a cash flow never raises a percent, and never removes one that was reached. A deposit during a fall makes the later percents of that fall smaller, also when the money was withdrawn before.
+  - **Same day.** The daily results have no times. A deposit counts before the result of its day, and a withdrawal after it. A loss after a withdrawal on the same day can thus show a percent that is too small.
+  - **No recorded money.** Before the first deposit, with no balance from before the period, the first highs are only small profits. Then the percent is that of the largest fall in money, and it can be above 100%.
+  - The percent is unavailable when no such fall has a positive balance at its high.
 - **Sharpe (realized)** is the annualized Sharpe ratio of daily account returns.
   - A day's return = trading P&L of the day ÷ (previous balance + same-day deposits and withdrawals).
   - Eligible days are every weekday from the first active day to the end of the period, plus active weekend days. The period ends today at the latest. An idle weekday is a zero return. A day without positive capital is not eligible.

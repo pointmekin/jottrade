@@ -306,13 +306,49 @@ describe("computeMaxDrawdown", () => {
 		).toMatchObject({ dollars: 400, percent: 40 });
 	});
 
-	it("counts a withdrawal before the loss of the same day", () => {
+	it.each([0, 100])(
+		"counts a withdrawal that leaves $%d after the loss of the same day",
+		(left) => {
+			expect(
+				computeMaxDrawdown([
+					point("2025-01-01", 10000, 0),
+					point("2025-01-02", 9000, -1000),
+					point("2025-01-03", 11000, 1000),
+					point("2025-01-06", left, 950),
+				]),
+			).toMatchObject({ dollars: 1000, percent: 10 });
+		},
+	);
+
+	it("counts a deposit before the loss of the same day", () => {
 		expect(
 			computeMaxDrawdown([
-				point("2025-01-01", 1000, 0),
-				point("2025-01-02", 50, -50),
+				point("2025-01-01", 0, 0),
+				point("2025-01-02", 900, -100),
 			]),
-		).toMatchObject({ dollars: 50, percent: 50 });
+		).toMatchObject({ dollars: 100, percent: 10 });
+	});
+
+	it("reads the percent of the largest amount without recorded money", () => {
+		const noDeposit = [
+			point("2025-01-01", 0, 0),
+			point("2025-01-02", 10, 10),
+			point("2025-01-03", -50, -50),
+			point("2025-01-06", 20000, 20000),
+			point("2025-01-07", 19000, 19000),
+		];
+		expect(computeMaxDrawdown(noDeposit)).toMatchObject({
+			dollars: 1000,
+			percent: 5,
+			percentDays: { from: "2025-01-06", to: "2025-01-07" },
+		});
+		expect(
+			computeMaxDrawdown([
+				...noDeposit.slice(0, 3),
+				point("2025-01-06", 1950, -50),
+				point("2025-01-07", 1750, -250),
+			]),
+		).toMatchObject({ dollars: 260, percent: 12.94 });
 	});
 
 	it("computes peak-to-trough correctly", () => {
