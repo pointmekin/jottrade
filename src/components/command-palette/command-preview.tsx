@@ -69,12 +69,10 @@ function useSaveTradeCommand() {
 				clientDraftId: attempt.draftId,
 			},
 		});
-		if (result.duplicate && attempt.sent.size > 1) {
-			toast.warning("An earlier try had already saved this trade.", {
-				description: "Your last changes may not be in it. Check it in Trades.",
-			});
-		}
-		return result;
+		return {
+			ruleCheck: result.ruleCheck,
+			mayMissEdit: result.duplicate && attempt.sent.size > 1,
+		};
 	};
 }
 
@@ -172,7 +170,7 @@ function initialAmount(intent: WriteIntent) {
 function useSaveIntent(
 	intent: WriteIntent,
 	handlers: {
-		save: () => Promise<void>;
+		save: () => Promise<{ mayMissEdit: boolean }>;
 		onSaved: () => void;
 		onFailed: (cause: Error) => void;
 		onSettled: () => void;
@@ -185,9 +183,14 @@ function useSaveIntent(
 		: invalidateAccountEntryQueries;
 	return useMutation({
 		mutationFn: handlers.save,
-		onSuccess: () => {
+		onSuccess: ({ mayMissEdit }) => {
 			void invalidate(queryClient);
-			toast.success(isTrade ? "Trade logged" : "Account entry added");
+			if (mayMissEdit)
+				toast.warning("An earlier try had already saved this trade.", {
+					description:
+						"Your last changes may not be in it. Check it in Trades.",
+				});
+			else toast.success(isTrade ? "Trade logged" : "Account entry added");
 			handlers.onSaved();
 		},
 		onError: handlers.onFailed,
@@ -233,14 +236,15 @@ export function CommandPreview({
 		save: async () => {
 			if (!account) throw new Error("Choose an account before saving.");
 			if (isTrade) {
-				const { ruleCheck } = await saveTrade(account.id, {
+				const { ruleCheck, mayMissEdit } = await saveTrade(account.id, {
 					...draft,
 					symbol: resolveCommandSymbol(draft.symbol.trim()),
 				});
 				notifyStored(ruleCheck);
-				return;
+				return { mayMissEdit };
 			}
 			await saveAccountEntry(account.id, intent.params, amount);
+			return { mayMissEdit: false };
 		},
 		onSaved: onSuccess,
 		onFailed: (cause) => setError(`Could not save. ${cause.message}`),

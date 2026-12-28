@@ -275,6 +275,7 @@ describe("command confirmation", () => {
 				"An earlier try had already saved this trade.",
 				expect.anything(),
 			);
+			expect(toast.success).not.toHaveBeenCalled();
 		});
 
 		it("saves the edit with no warning when the first try did not save", async () => {
