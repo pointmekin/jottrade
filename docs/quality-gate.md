@@ -199,6 +199,25 @@ Conditions: production build, Nitro `node-server`, local PostgreSQL, seeded data
 
 These numbers are a record. They are not budgets. Set a budget only after several CI runs show the normal spread.
 
+## Image check
+
+`.github/workflows/image.yml` runs on every pull request, on amd64 and arm64. It is not in the `main` ruleset. The release workflow runs it before it publishes.
+
+1. It builds the image of the pull request. The build fails when the client bundle check fails, for example without the landing page.
+2. `scripts/docker/older-image.sh` gets the last released image. While no release exists, it builds the image of the base commit.
+3. `scripts/docker/check.ts` starts servers with the files in `self-host/`. It saves trades on the older image, changes to the new image, and compares the results to the cent. It also checks the other promises of [self-hosting.md](self-hosting.md).
+
+`scripts/docker/journal.ts` logs the trades and reads the results in a browser. The browser runs in the Playwright container, because network changes on the Docker host stop the connections of a browser there. The older image runs with its own copy of this file, so a change of the pages needs a change only in the new copy. Keep its arguments and the names of the results.
+
+To run it on your computer, with Docker:
+
+```sh
+docker build -t jottrade:local .
+npm run image:check jottrade:local
+```
+
+It takes about 2 minutes, because the first broker sync is one minute after the start. Docker must be able to mount the repository and the folder for temporary files (`TMPDIR`).
+
 ## Server boundaries
 
 Three layers stop the most common server mistakes. Each layer fails with a message that names the file, the line and the fix.

@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
+import { copyText } from "@/lib/copy-text";
 import { ReviewKind } from "@/lib/review";
 import { reviewChanges } from "@/lib/review-discrepancies";
 import { reviewText } from "@/lib/review-prompts";
@@ -54,9 +55,7 @@ function SaveNotices({
 			{(status === "storage-error" || isPendingAfterFinish) && (
 				<Button
 					variant="outline"
-					onClick={() =>
-						navigator.clipboard.writeText(reviewText(autosave.fields))
-					}
+					onClick={() => copyText(reviewText(autosave.fields))}
 				>
 					Copy review text
 				</Button>

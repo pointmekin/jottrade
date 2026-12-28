@@ -47,6 +47,7 @@ To run one file: `npx vitest run src/test/<file>`.
 | `/settings/data` | `settings.data.tsx` | Signed in | Search: `batch` opens one import. |
 | `/profile` | `src/routes/_authenticated/profile.tsx` | Signed in | Old address. Redirects to `/settings/security` with its search and hash. |
 | `/api/auth/*` | `src/routes/api/auth/$.ts` | Public | Better Auth handler (GET, POST). |
+| `/api/health` | `src/routes/api/health.ts` | Public | 200 when the server and the database work, 503 when the database does not. Docker reads it (see "Self-hosting"). |
 
 The `_authenticated` guard (`src/routes/_authenticated/route.tsx`) runs on the client. The server renders a spinner, then the client redirects to `/sign-in` when there is no session.
 
@@ -74,6 +75,13 @@ Each page sets the title of the browser tab with `pageTitle` (`src/lib/page-titl
 - **Flows**: Google sign-in, Gemini, screenshot storage and email each need all their values. With a part of them, the service counts as not set up, and the server log names the missing variable. Without Google, `/sign-in` and `/sign-up` show only the email form, and Better Auth has no Google provider. Without email, `/forgot-password` says that the server cannot send email and who can help, and the reset request gives the same refusal for each address. Outside production, email always counts as set up, because the server log shows the reset link.
 - **Code**: `src/lib/server-setup.ts` (server-only) reads the variables when the process starts, not in the build. `getServerSetup` (`src/server/setupActions.ts`) is public and answers only yes or no. The loader of `src/routes/_unauthenticated/route.tsx` gives the answer to the public pages, also in the first HTML, so the form does not move. Other components use `useServerSetup` (`src/hooks/use-server-setup.ts`). A prerendered page must use this hook and no loader.
 - **Verification**: Unit `server-setup.test.ts` (each service with all, no and a part of its values; the log), `auth-pages.test.tsx`, `password-forms.test.tsx`, `trade-images.test.tsx`, `command-palette-fallback.test.tsx`. E2E `server-setup.spec.ts` (one build and two servers: one with invented values, one without). Gap: an upload to a real bucket.
+
+### Self-hosting
+
+- **Entry**: [self-hosting.md](self-hosting.md) and the files in `self-host/` (compose file, `example.env`, Caddy proxy, `backup.sh`, `restore.sh`).
+- **Flows**: the container checks its settings, runs the migrations in one transaction, starts the server, and syncs the brokers one minute after the start and then each 24 hours (`scripts/docker/`). A missing or example secret, a wrong database password or a failed migration stops the start, and the log says why. A person can use the app at a plain HTTP address in the home network: `newId` (`src/lib/new-id.ts`) and `copyText` (`src/lib/copy-text.ts`) work without HTTPS.
+- **Data**: a PostgreSQL volume. A backup is one file with the database and `.env`. Screenshots stay in the Google Cloud Storage bucket.
+- **Verification**: Unit `docker-start.test.ts` (settings, daily sync), `new-id.test.ts`, `copy-text.test.ts`. CI: the **Image** check (`scripts/docker/check.ts`) on amd64 and arm64: first start, update and way back with the same results, the same tables, failures, database restart, backup and restore, two people behind the proxy. Gap: a real phone, and a certificate from a public authority.
 
 ### Who can sign up
 

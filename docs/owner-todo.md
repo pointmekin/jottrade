@@ -151,3 +151,15 @@ These items are not about deploys. They come from the audit of the merged work f
   - When a review protects a cash flow, a delete shows "Cash flow not found" instead of a review message (`src/server/cashFlowActions.ts`).
 - [ ] Resolve or answer the open Codex review threads on #35, #36 and #37.
 - [ ] Optional: collect real, sanitised Exness exports with partial closes to verify imports (#10 release evidence). Issue #17 slice E2 shipped with a synthetic fixture (`e2e/fixtures/exness-partial-close.csv`). It assumes that Exness writes each partial close as its own row with the open time and open price of the original order. Import a real export and check that "Review groups" suggests the partial closes. If it does not, tell Claude which columns differ.
+
+## 13. Image for self-hosting: the first release
+
+`.github/workflows/release.yml` publishes `ghcr.io/pointmekin/jottrade` for amd64 and arm64. It runs only when you push a version tag. It uses the token of GitHub Actions, so it needs no secret and no registry account.
+
+- [ ] Choose the version, for example `1.0.0`. On an up-to-date `main`, run `git tag v1.0.0`, then `git push origin v1.0.0`.
+- [ ] Go to **Actions → Release**. Make sure that the image checks and **Publish the image** pass.
+- [ ] Open your GitHub profile, then **Packages → jottrade → Package settings**. Set the visibility to **Public**. A new package is private, and then nobody else can get the image.
+- [ ] In the same settings, make sure that the repository `pointmekin/jottrade` has access to the package.
+- [ ] Make sure that `docker logout ghcr.io` and then `docker pull ghcr.io/pointmekin/jottrade:1.0.0` work.
+- [ ] Create a GitHub release for the tag. Write in the notes if the version before it does not work with the new tables. The guide sends people to these notes.
+- [ ] Optional: add `Image (amd64)` and `Image (arm64)` to the required checks of the `main` ruleset. See [quality-gate.md](quality-gate.md), section "Add a required check".

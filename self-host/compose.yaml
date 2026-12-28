@@ -1,0 +1,54 @@
+# JotTrade and its database on your own computer. The guide: docs/self-hosting.md
+name: jottrade
+
+services:
+  app:
+    image: ${JOTTRADE_IMAGE:?Set JOTTRADE_IMAGE in .env}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://jottrade:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/jottrade
+      DATABASE_DRIVER: pg
+      PORT: "3000"
+    ports:
+      - "${JOTTRADE_BIND:-127.0.0.1}:${JOTTRADE_PORT:-3000}:3000"
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jottrade
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: jottrade
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # The address is necessary: while PostgreSQL makes a new database, it answers only on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "jottrade"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # HTTPS. It starts only with COMPOSE_PROFILES=https in .env.
+  proxy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      JOTTRADE_DOMAIN: ${JOTTRADE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+volumes:
+  database:
+  certificates:

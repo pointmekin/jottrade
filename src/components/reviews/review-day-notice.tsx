@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { Review } from "@/hooks/use-review-editor";
+import { copyText } from "@/lib/copy-text";
 import { nextDayKey } from "@/lib/date";
 import {
 	followsAccountDay,
@@ -66,11 +67,7 @@ export function ReviewDayNotice({
 				</p>
 			)}
 			{text && (
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => navigator.clipboard.writeText(text)}
-				>
+				<Button variant="outline" size="sm" onClick={() => copyText(text)}>
 					Copy review text
 				</Button>
 			)}

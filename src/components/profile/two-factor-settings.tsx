@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useHasPassword } from "@/hooks/use-has-password";
 import { authClient } from "@/lib/auth-client";
+import { copyText } from "@/lib/copy-text";
 import { AddPasswordHint } from "./add-password-hint";
 
 const REQUEST_FAILED = "The request failed. Try again.";
@@ -93,7 +94,7 @@ function FieldError({ message }: { message: string }) {
 function RecoveryCodes({ codes }: { codes: string[] }) {
 	const copy = async () => {
 		try {
-			await navigator.clipboard.writeText(codes.join("\n"));
+			await copyText(codes.join("\n"));
 			toast.success("Recovery codes copied.");
 		} catch {
 			toast.error("Could not copy. Select the codes and copy them.");

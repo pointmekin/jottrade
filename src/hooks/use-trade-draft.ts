@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { newId } from "@/lib/new-id";
 import { DEVICE_STORAGE_ERROR, type DraftStorage } from "@/lib/review-autosave";
 import {
 	readTradeDraft,
@@ -29,7 +30,7 @@ class TradeDraftController {
 		private storage: DraftStorage | undefined,
 	) {
 		this.state = {
-			draftId: crypto.randomUUID(),
+			draftId: newId(),
 			savedAt: null,
 			isUnreadable: false,
 			storageError: null,
@@ -91,7 +92,7 @@ class TradeDraftController {
 			storageError = DEVICE_STORAGE_ERROR;
 		}
 		this.publish({
-			draftId: crypto.randomUUID(),
+			draftId: newId(),
 			savedAt: null,
 			isUnreadable: false,
 			storageError,
@@ -101,7 +102,7 @@ class TradeDraftController {
 		if (!this.state.isUnreadable) return this.discard();
 		clearTimeout(this.timer);
 		this.pending = null;
-		this.publish({ draftId: crypto.randomUUID() });
+		this.publish({ draftId: newId() });
 	}
 }
 

@@ -27,6 +27,7 @@ import { Route as UnauthenticatedResetPasswordRouteImport } from './routes/_unau
 import { Route as UnauthenticatedSignInRouteImport } from './routes/_unauthenticated/sign-in'
 import { Route as UnauthenticatedSignUpRouteImport } from './routes/_unauthenticated/sign-up'
 import { Route as UnauthenticatedTwoFactorRouteImport } from './routes/_unauthenticated/two-factor'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthenticatedInsightsIndexRouteImport } from './routes/_authenticated/insights.index'
 import { Route as AuthenticatedInsightsHabitsRouteImport } from './routes/_authenticated/insights.habits'
 import { Route as AuthenticatedInsightsPerformanceRouteImport } from './routes/_authenticated/insights.performance'
@@ -138,6 +139,11 @@ const UnauthenticatedTwoFactorRoute =
     path: '/two-factor',
     getParentRoute: () => UnauthenticatedRouteRoute,
   } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedInsightsIndexRoute =
   AuthenticatedInsightsIndexRouteImport.update({
     id: '/',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof UnauthenticatedSignInRoute
   '/sign-up': typeof UnauthenticatedSignUpRoute
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/api/health': typeof ApiHealthRoute
   '/insights/habits': typeof AuthenticatedInsightsHabitsRoute
   '/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
   '/insights/rules': typeof AuthenticatedInsightsRulesRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof UnauthenticatedSignInRoute
   '/sign-up': typeof UnauthenticatedSignUpRoute
   '/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/api/health': typeof ApiHealthRoute
   '/insights/habits': typeof AuthenticatedInsightsHabitsRoute
   '/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
   '/insights/rules': typeof AuthenticatedInsightsRulesRoute
@@ -343,6 +351,7 @@ export interface FileRoutesById {
   '/_unauthenticated/sign-in': typeof UnauthenticatedSignInRoute
   '/_unauthenticated/sign-up': typeof UnauthenticatedSignUpRoute
   '/_unauthenticated/two-factor': typeof UnauthenticatedTwoFactorRoute
+  '/api/health': typeof ApiHealthRoute
   '/_authenticated/insights/habits': typeof AuthenticatedInsightsHabitsRoute
   '/_authenticated/insights/performance': typeof AuthenticatedInsightsPerformanceRoute
   '/_authenticated/insights/rules': typeof AuthenticatedInsightsRulesRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/two-factor'
+    | '/api/health'
     | '/insights/habits'
     | '/insights/performance'
     | '/insights/rules'
@@ -417,6 +427,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/two-factor'
+    | '/api/health'
     | '/insights/habits'
     | '/insights/performance'
     | '/insights/rules'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/_unauthenticated/sign-in'
     | '/_unauthenticated/sign-up'
     | '/_unauthenticated/two-factor'
+    | '/api/health'
     | '/_authenticated/insights/habits'
     | '/_authenticated/insights/performance'
     | '/_authenticated/insights/rules'
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   UnauthenticatedRouteRoute: typeof UnauthenticatedRouteRouteWithChildren
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronBrokerSyncRoute: typeof ApiCronBrokerSyncRoute
 }
@@ -612,6 +625,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/two-factor'
       preLoaderRoute: typeof UnauthenticatedTwoFactorRouteImport
       parentRoute: typeof UnauthenticatedRouteRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/insights/': {
       id: '/_authenticated/insights/'
@@ -857,6 +877,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   UnauthenticatedRouteRoute: UnauthenticatedRouteRouteWithChildren,
+  ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronBrokerSyncRoute: ApiCronBrokerSyncRoute,
 }
