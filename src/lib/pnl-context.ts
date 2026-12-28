@@ -1,9 +1,14 @@
 import { z } from "zod";
 import { calculatePnL } from "./finance";
 import { resolveQuoteToAccountConversion } from "./fx";
+import { InstrumentKind, QuantityUnit } from "./instruments";
 import { TradeSide } from "./trade";
 import { resolveRiskInstrument, riskDecimal } from "./trade-risk";
-import { ConversionSource, SpecSource } from "./trade-risk-schema";
+import {
+	ConversionSource,
+	type RiskInputs,
+	SpecSource,
+} from "./trade-risk-schema";
 
 export const pnlCalculationSnapshotSchema = z.object({
 	version: z.literal(1),
@@ -15,8 +20,8 @@ export const pnlCalculationSnapshotSchema = z.object({
 	quantity: z.string(),
 	feesAccount: z.string(),
 	instrumentSymbol: z.string(),
-	instrumentKind: z.enum(["FOREX", "METAL", "UNIT"]),
-	quantityUnit: z.enum(["LOTS", "UNITS"]),
+	instrumentKind: z.enum(InstrumentKind),
+	quantityUnit: z.enum(QuantityUnit),
 	contractSize: z.string(),
 	quoteCurrency: z.string().nullable(),
 	accountCurrency: z.string(),
@@ -41,7 +46,7 @@ export type ManualPnlInput = {
 	exitQuoteToAccountRate?: string | null;
 	confirmedUnitQuoteCurrency?: string;
 	pointValue?: string;
-};
+} & Pick<RiskInputs, "market" | "sizeUnit">;
 
 function exitConversion(
 	input: ManualPnlInput,
@@ -88,6 +93,7 @@ export function calculateManualPnl(
 		input.symbol,
 		input.confirmedUnitQuoteCurrency,
 		input.pointValue,
+		input,
 	);
 	const conversion = exitConversion(
 		input,

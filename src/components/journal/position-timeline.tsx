@@ -8,7 +8,6 @@ import { useCurrency } from "@/hooks/use-currency";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { toNumber } from "@/lib/journal-format";
 import {
 	ExecutionKind,
@@ -18,6 +17,7 @@ import {
 	positionSummary,
 } from "@/lib/position";
 import type { Trade } from "@/lib/trade";
+import { unitOfTrade } from "@/lib/trade-update";
 import { ExecutionDrawer, type FillDraft } from "./execution-form";
 import { type FillContext, FillRow } from "./position-fill-row";
 
@@ -32,7 +32,7 @@ export function PositionTimeline({
 	const currency = useCurrency();
 	const [draft, setDraft] = useState<FillDraft | null>(null);
 	const isImported = Boolean(trade.importHash || trade.brokerSource);
-	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
+	const unit = unitOfTrade(trade);
 	const query = usePositionExecutions(trade.id);
 	const replay = query.data?.replay;
 	const steps = replay?.ok ? replay.steps : [];

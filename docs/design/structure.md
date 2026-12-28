@@ -9,7 +9,7 @@
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
 | Reviews | What did I learn? | Catch up first, while trades wait. Then sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
 | Catch up, from the sidebar, Home and Reviews | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
-| Settings | | Accounts, brokers, rules, tags, reviews, appearance, data, security | Recent syncs |
+| Settings | | Accounts, brokers, rules, saved symbols, tags, reviews, appearance, data, security | Recent syncs |
 
 Find or ask (Command K) and Log trade (N) open over any page.
 
@@ -46,7 +46,7 @@ Three things decide what every number is about, and all three are always on scre
 | Strategies | Insights, Strategies |
 | Reviews: six prompts | Promise, each trade, plan, next promise. "Add another question" adds the others. Saved answers always show |
 | Reviews: queue of trades below the form | Catch up, and "Trades to review" below the list of days |
-| Settings: eight sections on one page | Eight pages with a side menu |
+| Settings: eight sections on one page | Nine pages with a side menu |
 | Profile | Settings, Profile and security |
 
 ## Adding a feature

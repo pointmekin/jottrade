@@ -8,6 +8,7 @@ import {
 	type RiskInputs,
 	type RiskPlan,
 	RiskUnavailableReason,
+	SIZE_UNIT_OF,
 	SpecSource,
 } from "./trade-risk-schema";
 
@@ -34,11 +35,18 @@ export function resolveRiskInstrument(
 	symbol: string,
 	confirmedUnitQuoteCurrency?: string,
 	pointValue?: string,
+	{ market, sizeUnit }: Pick<RiskInputs, "market" | "sizeUnit"> = {},
 ) {
 	const known = resolveInstrumentSpec(symbol);
 	if (known.quoteCurrency) return { spec: known, source: SpecSource.Registry };
 	const size = Number(pointValue);
-	const spec = isPositive(size) ? { ...known, contractSize: size } : known;
+	const spec = {
+		...known,
+		kind: market || known.kind,
+		quantityUnit:
+			sizeUnit || (market ? SIZE_UNIT_OF[market] : known.quantityUnit),
+		contractSize: isPositive(size) ? size : known.contractSize,
+	};
 	if (
 		confirmedUnitQuoteCurrency &&
 		/^[A-Za-z]{3}$/.test(confirmedUnitQuoteCurrency)
@@ -76,6 +84,7 @@ export function resolveRiskConversion(input: RiskCalculationInput) {
 		input.symbol,
 		input.confirmedUnitQuoteCurrency,
 		input.pointValue,
+		input,
 	);
 	if (!spec.quoteCurrency)
 		return { spec, source, rate: null, conversionSource: null };
@@ -142,6 +151,11 @@ function missingRiskReason(
 	return null;
 }
 
+const knownTick = (
+	{ tickSize }: RiskInputs,
+	source: InitialRiskSnapshot["specSource"],
+) => (tickSize && source !== SpecSource.Registry ? { tickSize } : {});
+
 export function calculateInitialRisk(
 	input: RiskCalculationInput,
 	capturedAt = new Date().toISOString(),
@@ -167,6 +181,7 @@ export function calculateInitialRisk(
 		instrumentKind: spec.kind,
 		quantityUnit: spec.quantityUnit,
 		contractSize: riskDecimal(spec.contractSize),
+		...knownTick(input, source),
 		quoteCurrency: spec.quoteCurrency,
 		accountCurrency: input.accountCurrency.toUpperCase(),
 		specSource: source,
@@ -269,6 +284,7 @@ function riskContext(input: RiskCalculationInput) {
 			input.symbol,
 			input.confirmedUnitQuoteCurrency,
 			input.pointValue,
+			input,
 		),
 		rate: null,
 		conversionSource: null,

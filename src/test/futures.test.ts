@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contractDefaults, contractPatch, findFuture } from "@/lib/futures";
+import { contractDefaults } from "@/lib/contract";
+import { findFuture } from "@/lib/futures";
 import { toOpenRisk } from "@/lib/open-risk";
 import { calculateManualPnl } from "@/lib/pnl-context";
 import { ExecutionKind, replayPosition } from "@/lib/position";
@@ -53,7 +54,11 @@ describe("findFuture", () => {
 		["6EZ6", "6E", "125000"],
 		["SIH7", "SI", "5000"],
 	])("reads %s", (symbol, root, pointValue) => {
-		expect(findFuture(symbol)).toEqual({ root, pointValue, isCertain: true });
+		expect(findFuture(symbol)).toMatchObject({
+			root,
+			pointValue,
+			isCertain: true,
+		});
 	});
 
 	it.each(["AAPL", "ESTC", "EURUSD", "", "ZZ", "CLF"])(
@@ -66,24 +71,6 @@ describe("findFuture", () => {
 	it("does not fill the value of a symbol that is more likely a stock", () => {
 		expect(contractDefaults("ZM").pointValue).toBe("");
 		expect(contractDefaults("ZMZ6").pointValue).toBe("100");
-	});
-});
-
-describe("contractPatch", () => {
-	it("fills and clears its own values while the symbol is typed", () => {
-		const blank = contractDefaults("");
-		const filled = contractPatch(blank, "E", "ES");
-		expect(filled).toEqual({
-			pointValue: "50",
-			confirmedUnitQuoteCurrency: "USD",
-		});
-		expect(contractPatch(filled, "ES", "EST")).toEqual(blank);
-	});
-
-	it("keeps a value that the trader typed", () => {
-		const typed = { pointValue: "1", confirmedUnitQuoteCurrency: "USD" };
-		expect(contractPatch(typed, "ES", "ESZ6")).toEqual({});
-		expect(contractPatch(typed, "ES", "NQ")).toEqual({});
 	});
 });
 

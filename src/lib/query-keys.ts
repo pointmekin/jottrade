@@ -38,6 +38,7 @@ export const QueryKey = {
 	Strategies: "strategies",
 	Tags: "tags",
 	SavedViews: "saved-views",
+	SavedSymbols: "saved-symbols",
 	RiskRules: "risk-rules",
 	RuleContext: "rule-context",
 	OpenRisk: "open-risk",

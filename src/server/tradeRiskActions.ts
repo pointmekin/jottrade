@@ -136,7 +136,11 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			: {};
 		const pnlChanges = data.correctExecutionInputs
 			? data
-			: { pointValue: data.pointValue };
+			: {
+					pointValue: data.pointValue,
+					market: data.market,
+					sizeUnit: data.sizeUnit,
+				};
 		const pnl =
 			existing.executionCount > 0
 				? {}

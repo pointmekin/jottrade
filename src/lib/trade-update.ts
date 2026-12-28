@@ -10,7 +10,7 @@ import {
 	newCloseIssues,
 } from "./trade-close";
 import { resolveRiskInstrument } from "./trade-risk";
-import { pointValueOf, SpecSource } from "./trade-risk-schema";
+import { marketOf, pointValueOf, SpecSource } from "./trade-risk-schema";
 
 export type TradeUpdateFields = Partial<TradeCaptureValues> & {
 	portfolioId?: number;
@@ -67,6 +67,29 @@ export function savedPointValue(
 	return (plan && pointValueOf(plan)) ?? (pnl ? pointValueOf(pnl) : undefined);
 }
 
+/** The market and the size unit that the trade keeps, also after its saved symbol changes. */
+export function savedMarket({
+	initialRiskSnapshot: plan,
+	pnlCalculationSnapshot: pnl,
+}: Pick<Trade, "initialRiskSnapshot" | "pnlCalculationSnapshot">) {
+	const snapshot = plan ?? pnl;
+	return snapshot ? marketOf(snapshot) : {};
+}
+
+/** "shares": the word after the size of a saved trade. */
+export function unitOfTrade(
+	trade: Pick<
+		Trade,
+		"symbol" | "initialRiskSnapshot" | "pnlCalculationSnapshot"
+	>,
+) {
+	const { quantityUnit } =
+		trade.initialRiskSnapshot ??
+		trade.pnlCalculationSnapshot ??
+		resolveInstrumentSpec(trade.symbol);
+	return quantityUnit.toLowerCase();
+}
+
 /** A blank point value is 1. */
 export const isPointValueChanged = (
 	existing: Trade,
@@ -104,6 +127,11 @@ export function manualPnlForUpdate(
 			changes.exitQuoteToAccountRate ?? existing.exitQuoteToAccountRate,
 		confirmedUnitQuoteCurrency: unitQuote,
 		pointValue: changes.pointValue ?? savedPointValue(existing),
+		...savedMarket(existing),
+		...(changes.market && {
+			market: changes.market,
+			sizeUnit: changes.sizeUnit,
+		}),
 	});
 	return { ...pnl, isRecalculated: true as const };
 }

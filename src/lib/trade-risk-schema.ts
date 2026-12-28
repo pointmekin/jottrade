@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InstrumentKind, QuantityUnit } from "./instruments";
 import { TradeSide } from "./trade";
 
 export const RiskCaptureSource = {
@@ -40,6 +41,23 @@ export const positiveDecimal = z
 export const optionalPositiveDecimal = z
 	.union([positiveDecimal, z.literal("")])
 	.optional();
+/** The markets that a trader can choose for a symbol that JotTrade does not know. */
+export const MARKETS = [
+	InstrumentKind.Stock,
+	InstrumentKind.Index,
+	InstrumentKind.Cfd,
+	InstrumentKind.Future,
+	InstrumentKind.Unit,
+] as const;
+export type Market = (typeof MARKETS)[number];
+/** How a market usually counts a size. The trader can choose another unit. */
+export const SIZE_UNIT_OF: Record<Market, QuantityUnit> = {
+	[InstrumentKind.Stock]: QuantityUnit.Shares,
+	[InstrumentKind.Index]: QuantityUnit.Contracts,
+	[InstrumentKind.Cfd]: QuantityUnit.Lots,
+	[InstrumentKind.Future]: QuantityUnit.Contracts,
+	[InstrumentKind.Unit]: QuantityUnit.Units,
+};
 export const riskInputSchema = z.object({
 	initialStopPrice: optionalPositiveDecimal,
 	entryQuoteToAccountRate: optionalPositiveDecimal,
@@ -65,6 +83,9 @@ export const riskInputSchema = z.object({
 		.optional(),
 	/** The money of a price move of 1.00, for a quantity of 1. Blank is 1, as for a share. */
 	pointValue: optionalPositiveDecimal,
+	market: z.union([z.enum(MARKETS), z.literal("")]).optional(),
+	sizeUnit: z.union([z.enum(QuantityUnit), z.literal("")]).optional(),
+	tickSize: optionalPositiveDecimal,
 	captureSource: z.enum(RiskCaptureSource).optional(),
 });
 export type RiskInputs = z.infer<typeof riskInputSchema>;
@@ -78,9 +99,11 @@ export const initialRiskSnapshotSchema = z.object({
 	stopPrice: z.string().nullable(),
 	targetPrice: z.string().nullable(),
 	instrumentSymbol: z.string(),
-	instrumentKind: z.enum(["FOREX", "METAL", "UNIT"]),
-	quantityUnit: z.enum(["LOTS", "UNITS"]),
+	instrumentKind: z.enum(InstrumentKind),
+	quantityUnit: z.enum(QuantityUnit),
 	contractSize: z.string(),
+	/** Only when the trader or a saved symbol gave it. */
+	tickSize: z.string().optional(),
 	quoteCurrency: z.string().nullable(),
 	accountCurrency: z.string(),
 	specSource: z.enum(SpecSource),
@@ -97,6 +120,19 @@ export const initialRiskSnapshotSchema = z.object({
 	unavailableReason: z.enum(RiskUnavailableReason).nullable(),
 });
 export type InitialRiskSnapshot = z.infer<typeof initialRiskSnapshotSchema>;
+/** The market and the size unit that a snapshot holds. Empty when JotTrade knows the instrument. */
+export function marketOf({
+	specSource,
+	instrumentKind,
+	quantityUnit,
+}: Pick<
+	InitialRiskSnapshot,
+	"specSource" | "instrumentKind" | "quantityUnit"
+>): Pick<RiskInputs, "market" | "sizeUnit"> {
+	const market = MARKETS.find((kind) => kind === instrumentKind);
+	if (specSource === SpecSource.Registry || !market) return {};
+	return { market, sizeUnit: quantityUnit };
+}
 /** The point value that a snapshot holds. Undefined when the instrument has a contract size of its own. */
 export const pointValueOf = ({
 	specSource,

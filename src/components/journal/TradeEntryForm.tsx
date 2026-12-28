@@ -1,31 +1,32 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type FieldErrors, useForm, useWatch } from "react-hook-form";
+import { type FieldErrors, useWatch } from "react-hook-form";
 import { AccountChoices } from "@/components/account/account-choices";
 import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useContractDefaults } from "@/hooks/use-contract-defaults";
+import {
+	blankCapture,
+	type StartDraft,
+	useCaptureForm,
+} from "@/hooks/use-capture-form";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
 import { formatMoney } from "@/lib/currency";
-import { toDateTimeLocalValue } from "@/lib/date";
-import { contractDefaults } from "@/lib/futures";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
-import { TradeSide, TradeStatus } from "@/lib/trade";
-import {
-	newTradeSchema,
-	type TradeCaptureDraft,
-	type TradeCaptureValues,
+import { TradeStatus } from "@/lib/trade";
+import type {
+	TradeCaptureDraft,
+	TradeCaptureValues,
 } from "@/lib/trade-capture";
 import { newCloseIssues } from "@/lib/trade-close";
 import { hasDraftContent } from "@/lib/trade-draft";
 import type { AccountRecord } from "@/server/portfolioActions";
+import { ContractFields } from "./contract-fields";
 import { LogTradeCore, LogTradeExit, LogTradeMore } from "./log-trade-fields";
 import {
 	LogTradeFooter,
@@ -36,7 +37,7 @@ import {
 import { TradeDraftChoice, TradeDraftNotice } from "./trade-draft-notice";
 import type { CaptureForm } from "./trade-entry-fields";
 import { TradeStrategyField } from "./trade-entry-fields";
-import { ContractFields, RiskSummary } from "./trade-risk-fields";
+import { RiskSummary } from "./trade-risk-fields";
 
 type TradeEntryFormProps = LogTradePanelParts & {
 	onSuccess?: () => void;
@@ -81,31 +82,6 @@ export function TradeEntryForm(props: TradeEntryFormProps) {
 			onAccountChange={setStart}
 		/>
 	);
-}
-
-/** `isMoved` marks values that came from the form of another account. */
-type StartDraft = TradeCaptureDraft & { isMoved?: boolean };
-
-function blankCapture(): TradeCaptureValues {
-	return {
-		symbol: "",
-		side: TradeSide.Long,
-		entryPrice: "",
-		quantity: "",
-		entryDate: toDateTimeLocalValue(new Date()),
-		targetPrice: "",
-		initialStopPrice: "",
-		entryQuoteToAccountRate: "",
-		balanceAccount: "",
-		confirmedUnitQuoteCurrency: "",
-		pointValue: "",
-		exitPrice: "",
-		exitDate: "",
-		fees: "",
-		notes: "",
-		ruleNote: "",
-		exitQuoteToAccountRate: "",
-	};
 }
 
 const EXIT_FIELDS = [
@@ -189,24 +165,6 @@ function startInAccount(
 	};
 }
 
-function startValuesOf(initial: Partial<StartDraft>): TradeCaptureValues {
-	const values: TradeCaptureValues & Partial<StartDraft> = {
-		...blankCapture(),
-		...contractDefaults(initial.symbol ?? ""),
-		...initial,
-	};
-	delete values.isMoved;
-	delete values.portfolioId;
-	return values;
-}
-
-function patchForm(form: CaptureForm, changes: Partial<TradeCaptureValues>) {
-	for (const [key, value] of Object.entries(changes))
-		form.setValue(key as keyof TradeCaptureValues, value, {
-			shouldValidate: true,
-		});
-}
-
 function TradeEntryCapture({
 	onSuccess,
 	onCancel,
@@ -229,11 +187,9 @@ function TradeEntryCapture({
 	const [isChoosing, setIsChoosing] = useState(
 		Boolean(draft.restored) && Object.keys(initialDraft).length > 1,
 	);
-	const form = useForm<TradeCaptureValues>({
-		resolver: zodResolver(newTradeSchema),
-		defaultValues: startValuesOf(draft.restored ?? initialDraft),
-	});
-	useContractDefaults(form);
+	const { form, patch, startValues } = useCaptureForm(
+		draft.restored ?? initialDraft,
+	);
 	const exit = useExitFields(form);
 	const [isMoreOpen, setIsMoreOpen] = useState(() => hasMore(form.getValues()));
 	const more = useRef<HTMLDetailsElement>(null);
@@ -254,7 +210,7 @@ function TradeEntryCapture({
 	const isLocked = save.isPending || save.isSuccess;
 	const discard = () => {
 		draft.discard();
-		form.reset(isMoved ? blankCapture() : startValuesOf(initialDraft));
+		form.reset(isMoved ? blankCapture() : startValues(initialDraft));
 		exit.sync();
 		setIsMoreOpen(hasMore(form.getValues()));
 	};
@@ -308,8 +264,6 @@ function TradeEntryCapture({
 			onDiscard={discard}
 		/>
 	);
-	const patch = (changes: Partial<TradeCaptureValues>) =>
-		patchForm(form, changes);
 	return (
 		<Form {...form}>
 			<form

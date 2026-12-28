@@ -7,6 +7,7 @@ import {
 	reviewSourceCashFlows,
 	reviewSourceTrades,
 	riskRuleVersions,
+	savedSymbols,
 	savedViews,
 	strategies,
 	tags,
@@ -36,6 +37,7 @@ export async function loadArchiveTables(userId: string) {
 		tagRows,
 		tradeTagRows,
 		savedViewRows,
+		savedSymbolRows,
 		riskRuleVersionRows,
 		tradeExecutionRows,
 	] = await Promise.all([
@@ -67,6 +69,7 @@ export async function loadArchiveTables(userId: string) {
 			.innerJoin(tags, eq(tradeTags.tagId, tags.id))
 			.where(eq(tags.userId, userId)),
 		db.select().from(savedViews).where(eq(savedViews.userId, userId)),
+		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
 		db
 			.select()
 			.from(riskRuleVersions)
@@ -86,6 +89,7 @@ export async function loadArchiveTables(userId: string) {
 		tags: tagRows.map(withoutUserId),
 		tradeTags: tradeTagRows.map((row) => row.link),
 		savedViews: savedViewRows.map(withoutUserId),
+		savedSymbols: savedSymbolRows.map(withoutUserId),
 		riskRuleVersions: riskRuleVersionRows.map(withoutUserId),
 		tradeExecutions: tradeExecutionRows.map(withoutUserId),
 	};

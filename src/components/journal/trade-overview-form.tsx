@@ -20,14 +20,17 @@ import {
 } from "@/components/ui/select";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { zoneOffsetMs } from "@/lib/date";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import {
 	TRADE_CONFIDENCE_LABEL,
 	type Trade,
 	TradeConfidence,
 } from "@/lib/trade";
-import { closeIssuesForUpdate, savedPointValue } from "@/lib/trade-update";
+import {
+	closeIssuesForUpdate,
+	savedPointValue,
+	unitOfTrade,
+} from "@/lib/trade-update";
 import { instantOf } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { updateTrade } from "@/server/tradeActions";
@@ -320,7 +323,7 @@ function PriceFields({
 	const isLocked = Boolean(trade.initialRiskSnapshot);
 	const isManual = !trade.importHash && !trade.brokerSource;
 	const pointValue = isManual && savedPointValue(trade);
-	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
+	const unit = unitOfTrade(trade);
 	return (
 		<>
 			<Field label="Entry price">

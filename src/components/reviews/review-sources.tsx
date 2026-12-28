@@ -4,11 +4,10 @@ import type { Review } from "@/hooks/use-review-editor";
 import { ACCOUNT_ENTRY_LABEL } from "@/lib/account-entry";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { formatEntryDate } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
 import type { ReviewCashFlowSnapshot, ReviewTradeSnapshot } from "@/lib/review";
-import { frozenTrades } from "@/lib/review-trades";
+import { frozenTrades, unitOfReviewTrade } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
 import { TRADE_SIDE_LABEL, type TradeSide } from "@/lib/trade";
 import { traderNote } from "@/lib/trade-note";
@@ -17,12 +16,13 @@ import { ReviewSourceFills } from "./review-source-fills";
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
 /** The size and prices that the review counted. An old review can have fewer of them. */
-function factsText({ symbol, side, executionFacts }: ReviewTradeSnapshot) {
+function factsText(trade: ReviewTradeSnapshot) {
+	const { symbol, side, executionFacts } = trade;
 	const facts = executionFacts?.execution ?? {};
 	const quantity = text(facts.quantity);
 	const entry = text(facts.entryPrice);
 	const exit = text(facts.exitPrice);
-	const unit = resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
+	const unit = unitOfReviewTrade(trade);
 	return [
 		TRADE_SIDE_LABEL[side as TradeSide],
 		quantity && `${formatQuantity(Number(quantity))} ${unit}`,
@@ -59,7 +59,7 @@ function SourceTrade({
 			<p className="text-muted-foreground">{factsText(trade)}</p>
 			{trade.fills && (
 				<ReviewSourceFills
-					symbol={trade.symbol}
+					unit={unitOfReviewTrade(trade)}
 					fills={trade.fills}
 					currency={currency}
 				/>

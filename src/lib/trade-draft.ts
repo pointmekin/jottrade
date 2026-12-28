@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { DraftStorage } from "./review-autosave";
 import { TradeConfidence, TradeSide } from "./trade";
-import { RiskCaptureSource } from "./trade-risk-schema";
+import { RiskCaptureSource, riskInputSchema } from "./trade-risk-schema";
 
 export const TRADE_DRAFT_PREFIX = "jottrade.trade-draft.v1:";
 export const TRADE_DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -25,6 +25,9 @@ const tradeDraftSchema = z.object({
 		balanceAccount: draftText,
 		confirmedUnitQuoteCurrency: draftText,
 		pointValue: draftText,
+		market: riskInputSchema.shape.market,
+		sizeUnit: riskInputSchema.shape.sizeUnit,
+		tickSize: draftText,
 		captureSource: z.enum(RiskCaptureSource).optional(),
 		exitPrice: draftText,
 		exitDate: draftText,
@@ -63,6 +66,7 @@ const DRAFT_TEXT_FIELDS = [
 	"balanceAccount",
 	"confirmedUnitQuoteCurrency",
 	"pointValue",
+	"tickSize",
 	"exitPrice",
 	"exitDate",
 	"exitQuoteToAccountRate",

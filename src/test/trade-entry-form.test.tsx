@@ -25,6 +25,9 @@ const state = vi.hoisted(() => ({
 	activeAccount: { id: 7, name: "USD account", currency: "USD" },
 	strategies: [] as { id: number; name: string; archivedAt: Date | null }[],
 }));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: async () => [],
+}));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/lib/auth-client", () => ({
@@ -113,7 +116,7 @@ describe("log trade draft", () => {
 		[RATE, "oops", "1", "Enter a positive decimal number."],
 		["Stop", "-1", "90", "Enter a positive decimal number."],
 		[
-			"Confirm unit-based quantity: quote currency",
+			"Quote currency",
 			"US1",
 			"USD",
 			"Enter a three-letter quote currency, e.g. USD, or leave blank.",
@@ -125,8 +128,7 @@ describe("log trade draft", () => {
 			fillTrade();
 			fill("Symbol", "SYNTHETIC");
 			// The rate shows only for a quote currency that is not the account currency.
-			if (label === RATE)
-				fill("Confirm unit-based quantity: quote currency", "THB");
+			if (label === RATE) fill("Quote currency", "THB");
 			fill(label, invalid);
 			await waitFor(() =>
 				expect(stored(KEY_7)?.values.symbol).toBe("SYNTHETIC"),
@@ -165,15 +167,13 @@ describe("log trade draft", () => {
 		setup();
 		fillTrade();
 		fill("Symbol", "SYNTHETIC");
-		fill("Confirm unit-based quantity: quote currency", "US1");
+		fill("Quote currency", "US1");
 		fill("Symbol", "EURUSD");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				input("Confirm unit-based quantity: quote currency"),
-			),
+			expect(document.activeElement).toBe(input("Quote currency")),
 		);
-		fill("Confirm unit-based quantity: quote currency", "");
+		fill("Quote currency", "");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 	});

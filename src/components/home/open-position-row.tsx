@@ -7,7 +7,6 @@ import { useTradeAccount } from "@/hooks/use-trade-account";
 import { formatMoney } from "@/lib/currency";
 import { averageRText } from "@/lib/insight-text";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { unitOf } from "@/lib/log-trade";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { describePriceAge } from "@/lib/open-position";
 import { PeriodPreset } from "@/lib/period";
@@ -81,7 +80,7 @@ function PositionDetail({
 	track: PositionTrack | null;
 }) {
 	const currency = useCurrency();
-	const { symbol, price, risk, quantity } = position;
+	const { symbol, price, risk, quantity, unit } = position;
 	const { entry, stop, movedStop, target } = knownPrices(position);
 	const stopText = (movedStop ?? stop)?.text;
 	return (
@@ -93,7 +92,7 @@ function PositionDetail({
 			</p>
 			<p className="flex justify-between gap-2">
 				<span>
-					{`${formatQuantity(quantity)} ${unitOf(symbol)} at ${formatInstrumentPrice(entry?.text, symbol)}`}
+					{`${formatQuantity(quantity)} ${unit} at ${formatInstrumentPrice(entry?.text, symbol)}`}
 				</span>
 				{track?.r != null && <span>{averageRText(track.r)}</span>}
 			</p>

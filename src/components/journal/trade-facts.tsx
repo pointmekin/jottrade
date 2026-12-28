@@ -8,7 +8,6 @@ import { useCurrency } from "@/hooks/use-currency";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { toNumber } from "@/lib/journal-format";
 import { strategyLabel } from "@/lib/playbook";
 import {
@@ -20,6 +19,7 @@ import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import { TRADE_CONFIDENCE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
 import { heldText, knownPrices } from "@/lib/trade-story";
+import { unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeDialog } from "./DeleteTradeDialog";
 import { TradeOverviewForm } from "./trade-overview-form";
@@ -162,7 +162,7 @@ function PriceFacts({ trade }: { trade: Trade }) {
 /** The size, and for a position that is partly closed what is open and what the rest made. */
 function SizeFacts({ trade, currency }: { trade: Trade; currency: string }) {
 	const openPart = useOpenPart(trade);
-	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
+	const unit = unitOfTrade(trade);
 	const quantity = toNumber(trade.quantity);
 	const size =
 		quantity === null ? "Not recorded" : `${formatQuantity(quantity)} ${unit}`;

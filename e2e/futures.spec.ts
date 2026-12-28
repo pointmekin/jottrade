@@ -25,9 +25,15 @@ for (const { width, symbol, point, profit, risk } of CASES)
 		const form = page.getByRole("dialog", { name: "Log trade" });
 		await form.getByLabel("Symbol", { exact: true }).pressSequentially(symbol);
 		const pointInput = form.getByLabel(POINT, { exact: true });
+		// The contract is known, so its fields are behind one line.
+		await form.getByText("From the built-in list").click();
 		await expect(pointInput).toHaveValue(point);
+		await form.getByLabel("Entry", { exact: true }).fill("6800.10");
+		await expect(form).toContainText(
+			`${symbol} moves in steps of 0.25. Check the entry.`,
+		);
 		await form.getByLabel("Entry", { exact: true }).fill("6800");
-		await form.getByLabel("Size, units").fill("2");
+		await form.getByLabel("Size, contracts").fill("2");
 		await form.getByLabel("Stop", { exact: true }).fill("6790");
 		await form.getByText("Closed", { exact: true }).click();
 		await form.getByLabel("Exit", { exact: true }).fill("6818");
