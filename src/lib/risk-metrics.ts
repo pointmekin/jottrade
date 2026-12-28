@@ -145,15 +145,19 @@ function fallShares(start: EquityPoint, days: Day[]) {
 			pnl < 0 && fall > 0 && highBalance > 0
 				? [{ share: fall / highBalance, hasFunds, from: high, to: date }]
 				: [];
-		if (cashFlow < 0) fall *= shareKept(beforeWithdrawal, balance);
+		if (cashFlow < 0) {
+			fall = roundCents(fall * shareKept(beforeWithdrawal, balance));
+			if (fall === 0) high = date;
+		}
 		return found;
 	});
 }
 
 /**
  * The deepest fall in money and the deepest in percent, which can be two falls.
- * Without recorded money the first highs are only small profits, so the percent
- * is then that of the deepest fall in money. Points must be sorted by date.
+ * Without recorded money the first highs are only small profits, so a fall from
+ * that time has a percent only when it is the deepest in money. Points must be
+ * sorted by date.
  */
 export function computeMaxDrawdown(curve: EquityPoint[]): Drawdown {
 	const [start] = curve;
@@ -161,13 +165,15 @@ export function computeMaxDrawdown(curve: EquityPoint[]): Drawdown {
 	const amount = deepestAmount(start?.date, days);
 	if (!amount.dollarDays) return { ...amount, percent: 0, percentDays: null };
 
-	const shares = fallShares(start, days);
-	const funded = shares.filter(({ hasFunds }) => hasFunds);
-	const deepest = funded.length
-		? funded.reduce((worst, item) => (item.share > worst.share ? item : worst))
-		: shares.find(({ to }) => to === amount.dollarDays?.to);
-	if (!deepest) return { ...amount, percent: null, percentDays: null };
-	const { share, from, to } = deepest;
+	const lowDay = amount.dollarDays.to;
+	const candidates = fallShares(start, days).filter(
+		({ hasFunds, to }) => hasFunds || to === lowDay,
+	);
+	if (!candidates.length)
+		return { ...amount, percent: null, percentDays: null };
+	const { share, from, to } = candidates.reduce((worst, item) =>
+		item.share > worst.share ? item : worst,
+	);
 	return {
 		...amount,
 		percent: roundCents(share * 100),

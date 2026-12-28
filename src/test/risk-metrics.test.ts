@@ -320,6 +320,39 @@ describe("computeMaxDrawdown", () => {
 		},
 	);
 
+	it("starts a new fall after a full withdrawal", () => {
+		expect(
+			computeMaxDrawdown([
+				point("2025-01-01", 1000, 0),
+				point("2025-01-02", 600, -400),
+				point("2025-01-03", 0, -400),
+				point("2025-01-06", 100, -1300),
+			]),
+		).toEqual({
+			dollars: 1300,
+			percent: 90,
+			dollarDays: { from: "2025-01-01", to: "2025-01-06" },
+			percentDays: { from: "2025-01-03", to: "2025-01-06" },
+		});
+	});
+
+	it("does not let a first deposit hide the largest fall", () => {
+		expect(
+			computeMaxDrawdown([
+				point("2025-01-01", 0, 0),
+				point("2025-01-02", 20000, 20000),
+				point("2025-01-03", 1000, 1000),
+				point("2025-01-06", 21000, 21000),
+				point("2025-01-07", 21100, 21000),
+				point("2025-01-08", 21090, 20990),
+			]),
+		).toMatchObject({
+			dollars: 19000,
+			percent: 95,
+			percentDays: { from: "2025-01-02", to: "2025-01-03" },
+		});
+	});
+
 	it("counts a deposit before the loss of the same day", () => {
 		expect(
 			computeMaxDrawdown([
