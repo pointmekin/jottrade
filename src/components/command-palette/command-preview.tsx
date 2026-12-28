@@ -15,6 +15,7 @@ import {
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { contractDefaults } from "@/lib/futures";
+import { newId } from "@/lib/new-id";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -39,19 +40,42 @@ const isPositive = (value: string) =>
 
 type TradeDraft = TradeCaptureValues;
 
-async function saveTrade(accountId: number, draft: TradeDraft) {
-	const capture = tradeCaptureSchema.parse(draft);
-	return createTrade({
-		data: {
-			...capture,
-			portfolioId: accountId,
-			entryDate: localDateTimeToIso(capture.entryDate),
-			exitDate: capture.exitDate
-				? localDateTimeToIso(capture.exitDate)
-				: undefined,
-			captureSource: RiskCaptureSource.Command,
-		},
-	});
+/**
+ * One preview is one trade, so its identity stays the same for each retry, also after an edit.
+ * A lost response can hide a saved trade. Each account has its own identity, because the
+ * server returns the stored trade of an identity and ignores the account of the retry.
+ */
+function useSaveTradeCommand() {
+	const attempts = useRef(
+		new Map<number, { draftId: string; sent: Set<string> }>(),
+	);
+	return async (accountId: number, draft: TradeDraft) => {
+		const capture = tradeCaptureSchema.parse(draft);
+		const attempt = attempts.current.get(accountId) ?? {
+			draftId: newId(),
+			sent: new Set(),
+		};
+		attempts.current.set(accountId, attempt);
+		attempt.sent.add(JSON.stringify(capture));
+		const result = await createTrade({
+			data: {
+				...capture,
+				portfolioId: accountId,
+				entryDate: localDateTimeToIso(capture.entryDate),
+				exitDate: capture.exitDate
+					? localDateTimeToIso(capture.exitDate)
+					: undefined,
+				captureSource: RiskCaptureSource.Command,
+				clientDraftId: attempt.draftId,
+			},
+		});
+		if (result.duplicate && attempt.sent.size > 1) {
+			toast.warning("An earlier try had already saved this trade.", {
+				description: "Your last changes may not be in it. Check it in Trades.",
+			});
+		}
+		return result;
+	};
 }
 
 async function saveAccountEntry(
@@ -200,6 +224,7 @@ export function CommandPreview({
 	);
 	const [error, setError] = useState<string>();
 	const saving = useRef(false);
+	const saveTrade = useSaveTradeCommand();
 	const requestedCurrency = requestedCurrencyOf(intent);
 	const hasCurrencyMismatch = Boolean(
 		requestedCurrency && account && requestedCurrency !== account.currency,

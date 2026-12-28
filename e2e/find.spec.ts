@@ -135,6 +135,44 @@ test("opens one page of Settings by its name", async ({ page }) => {
 	).toBeVisible();
 });
 
+test("a lost response and a retry make one trade", async ({ page }) => {
+	const symbol = "FINDRETRY";
+	await signIn(page, SeedUser.Erin);
+	await openPanel(page, "/trades?period=all");
+	await field(page).fill(`long ${symbol} 50 3 units`);
+	await panel(page)
+		.getByRole("option", { name: new RegExp(`Log long ${symbol}`) })
+		.click();
+	const confirm = panel(page).getByRole("button", { name: "Confirm and save" });
+	await expect(panel(page).getByLabel("Entry price")).toHaveValue("50");
+
+	// The server saves the trade, but the browser does not get the response.
+	let isLost = false;
+	await page.route("**/_serverFn/**", async (route) => {
+		if (isLost || route.request().method() !== "POST") return route.continue();
+		isLost = true;
+		await route.fetch();
+		return route.abort();
+	});
+	await confirm.click();
+	await expect(panel(page).getByText(/^Could not save/)).toBeVisible();
+	await expect(panel(page).getByLabel("Entry price")).toHaveValue("50");
+	await confirm.click();
+	await expect(panel(page)).toBeHidden();
+	await expect(page.getByText("Trade logged")).toBeVisible();
+
+	await page.reload();
+	const rows = page.getByRole("link", { name: new RegExp(symbol) });
+	await expect(rows).toHaveCount(1);
+	await openTradePage(page, rows);
+	await page.getByRole("button", { name: "Delete trade" }).click();
+	await page
+		.getByRole("alertdialog", { name: "Delete trade?" })
+		.getByRole("button", { name: "Delete permanently" })
+		.click();
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
+});
+
 for (const width of [320, 375]) {
 	test(`the results fit a phone of ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 700 });
