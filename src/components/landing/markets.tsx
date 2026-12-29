@@ -42,7 +42,7 @@ export function Markets() {
 						{[...words, ...words].map((word, index) => (
 							<span
 								key={`${word}${index < words.length}`}
-								className={cn(index % 2 === 1 && "text-pressed")}
+								className={cn(index % 2 === 1 && "text-faint")}
 							>
 								{word}
 							</span>

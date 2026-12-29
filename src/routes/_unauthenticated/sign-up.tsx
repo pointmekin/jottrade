@@ -27,6 +27,8 @@ export const Route = createFileRoute("/_unauthenticated/sign-up")({
 		// "no session". SignUp redirects a signed-in visitor after the first load.
 		if (typeof window === "undefined") return;
 		try {
+			// With a direct import, the first script of each page would hold the auth client.
+			const { authClient } = await import("@/lib/auth-client");
 			const { data } = await authClient.getSession();
 			if (data) {
 				throw redirect({

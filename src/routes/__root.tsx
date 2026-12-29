@@ -1,3 +1,4 @@
+import fontUrl from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -5,19 +6,13 @@ import {
 	HeadContent,
 	ScriptOnce,
 	Scripts,
-	useLocation,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { AppSidebar } from "@/components/app-sidebar";
-import { BottomNav } from "@/components/bottom-nav";
-import { LazyCommandPalette } from "@/components/command-palette/lazy-command-palette";
 import { NotFound } from "@/components/not-found";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { cn } from "@/lib/utils";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
-import appCss from "../styles.css?url";
+import "../styles.css";
 
 const THEME_STORAGE_KEY = "vite-ui-theme";
 const DEFAULT_THEME = "dark";
@@ -57,7 +52,13 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			},
 		],
 		links: [
-			{ rel: "stylesheet", href: appCss },
+			{
+				rel: "preload",
+				href: fontUrl,
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
 			{ rel: "manifest", href: "/manifest.webmanifest" },
 			{ rel: "icon", href: "/favicon.ico", sizes: "48x48" },
 			{ rel: "icon", href: "/icons/icon.svg", type: "image/svg+xml" },
@@ -70,22 +71,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-	const location = useLocation();
-
-	const hideSidebarRoutes = [
-		"/sign-in",
-		"/sign-up",
-		"/forgot-password",
-		"/reset-password",
-		"/two-factor",
-	];
-	const shouldHideSidebar =
-		location.pathname === "/" ||
-		hideSidebarRoutes.some((route) => location.pathname.startsWith(route));
-
-	// Catch up has its own two buttons at the bottom of a phone.
-	const isFullScreen = location.pathname.startsWith("/reviews/catch-up");
-
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
@@ -93,31 +78,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<ScriptOnce>{themeScript}</ScriptOnce>
 			</head>
 			<body className="bg-background antialiased">
-				<SidebarProvider>
-					{!shouldHideSidebar && (
-						<>
-							<aside aria-label="Sidebar" className="hidden md:block">
-								<AppSidebar />
-							</aside>
-							{!isFullScreen && <BottomNav />}
-						</>
-					)}
-					<ThemeProvider
-						defaultTheme={DEFAULT_THEME}
-						storageKey={THEME_STORAGE_KEY}
-					>
-						{!shouldHideSidebar && <LazyCommandPalette />}
-						<div
-							className={cn(
-								"w-full min-w-0 transform-gpu",
-								!shouldHideSidebar && !isFullScreen && "pb-16 md:pb-0",
-							)}
-						>
-							{children}
-						</div>
-						<Toaster />
-					</ThemeProvider>
-				</SidebarProvider>
+				<ThemeProvider
+					defaultTheme={DEFAULT_THEME}
+					storageKey={THEME_STORAGE_KEY}
+				>
+					{children}
+					<Toaster />
+				</ThemeProvider>
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[

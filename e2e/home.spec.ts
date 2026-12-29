@@ -213,5 +213,7 @@ for (const width of [375, 1280]) {
 		await expect(
 			page.getByRole("region", { name: "Key numbers" }),
 		).toBeVisible();
+		// The last "Try again" can still wait for its answer when the test ends.
+		await page.unrouteAll({ behavior: "wait" });
 	});
 }
