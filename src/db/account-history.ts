@@ -63,7 +63,9 @@ export async function loadAccountHistories(
 							eq(trades.userId, userId),
 							inArray(trades.portfolioId, portfolioIds),
 						),
-					),
+					)
+					// PostgreSQL can move a row after an update, so equal groups would change places.
+					.orderBy(trades.id),
 				db
 					.select({
 						portfolioId: cashFlows.portfolioId,
@@ -131,7 +133,8 @@ export async function loadMatchingTrades(
 					dateTo: undefined,
 				}),
 			),
-		);
+		)
+		.orderBy(trades.id);
 	return withRealizations(userId, rows.map(toTradeRecord));
 }
 

@@ -49,7 +49,9 @@ export async function loadArchiveTables(userId: string) {
 		db
 			.select()
 			.from(trades)
-			.where(and(liveTrade, eq(trades.userId, userId))),
+			.where(and(liveTrade, eq(trades.userId, userId)))
+			// PostgreSQL can move a row after an update, so a restore would change the order.
+			.orderBy(trades.id),
 		db.select().from(cashFlows).where(eq(cashFlows.userId, userId)),
 		db.select().from(strategies).where(eq(strategies.userId, userId)),
 		db.select().from(reviewPeriods).where(eq(reviewPeriods.userId, userId)),
@@ -75,7 +77,8 @@ export async function loadArchiveTables(userId: string) {
 			.from(tradeTags)
 			.innerJoin(tags, eq(tradeTags.tagId, tags.id))
 			.innerJoin(trades, and(liveTrade, eq(tradeTags.tradeId, trades.id)))
-			.where(eq(tags.userId, userId)),
+			.where(eq(tags.userId, userId))
+			.orderBy(tradeTags.tradeId, tradeTags.tagId),
 		db.select().from(savedViews).where(eq(savedViews.userId, userId)),
 		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
 		db
@@ -86,7 +89,8 @@ export async function loadArchiveTables(userId: string) {
 			.select({ fill: tradeExecutions })
 			.from(tradeExecutions)
 			.innerJoin(trades, and(liveTrade, eq(tradeExecutions.tradeId, trades.id)))
-			.where(eq(tradeExecutions.userId, userId)),
+			.where(eq(tradeExecutions.userId, userId))
+			.orderBy(tradeExecutions.id),
 	]);
 	return {
 		accounts: accountRows.map(withoutUserId),
