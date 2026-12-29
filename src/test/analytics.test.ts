@@ -218,7 +218,7 @@ describe("summarizeTrades", () => {
 		expect(stats.totalBalance).toBe(3000);
 		expect(stats.totalPnL).toBe(0);
 		expect(equityCurve.map((p) => p.performance)).toEqual([0, 0, 0]);
-		expect(computeMaxDrawdown(equityCurve).dollars).toBe(0);
+		expect(computeMaxDrawdown(equityCurve, null).dollars).toBe(0);
 	});
 
 	it("ignores trades and deposits after the window", () => {

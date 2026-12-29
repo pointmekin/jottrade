@@ -92,6 +92,16 @@ export function closedTradesInRange<T extends TradeRecord>(
 	});
 }
 
+/** The first trading day with a recorded deposit in the whole history, whatever the period is. */
+function firstDepositDay(cashFlows: CashFlow[], clock: DayClock) {
+	const times = cashFlows
+		.filter(
+			({ kind, amount }) => kind !== AccountEntryKind.Adjustment && amount > 0,
+		)
+		.map(({ occurredAt }) => occurredAt.getTime());
+	return times.length ? tradingDay(new Date(Math.min(...times)), clock) : null;
+}
+
 /** Broker adjustments (swaps, dividends) are trading P&L. Deposits and withdrawals are not. */
 function bucketCashFlows(
 	cashFlows: CashFlow[],
@@ -186,7 +196,11 @@ export function summarizeTrades(
 	cashFlows: CashFlow[] = [],
 	range: DateRange = UNBOUNDED,
 	clock: DayClock = UTC_DAY,
-): { stats: TradeStats; equityCurve: EquityPoint[] } {
+): {
+	stats: TradeStats;
+	equityCurve: EquityPoint[];
+	firstDepositDay: string | null;
+} {
 	const flows = bucketCashFlows(cashFlows, range, clock);
 	const inRange = closedTradesInRange(records, range);
 	const pnls = inRange.map((trade) => finite(trade.netPnl));
@@ -229,6 +243,7 @@ export function summarizeTrades(
 			...countResults(pnls),
 		},
 		equityCurve,
+		firstDepositDay: firstDepositDay(cashFlows, clock),
 	};
 }
 
@@ -273,6 +288,7 @@ export function summarizeScope(
 	return {
 		stats: { ...stats, openingBalance, netDeposits, totalBalance },
 		equityCurve: account.equityCurve,
+		firstDepositDay: account.firstDepositDay,
 		resultCurve,
 		scope: { isFiltered: true, excludedAdjustments },
 	};

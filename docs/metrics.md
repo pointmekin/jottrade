@@ -70,11 +70,18 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 
 ## Risk metrics
 
-- **Max drawdown** is the largest fall of trading P&L from an earlier high. A deposit or a withdrawal moves the high by the same amount as the balance. Thus a cash flow never creates or hides a drawdown. The percent divides the fall by the balance at the high. It is unavailable when that balance is not positive.
+- **Max drawdown** is the largest fall of trading P&L from an earlier high, at the end of each day. A loss that is won back on the same day does not count. A deposit or a withdrawal moves the high by the same amount as the balance. Thus a cash flow never creates or hides a drawdown in money.
+  - **Percent.** The percent of a fall divides it by the balance at its high. JotTrade finds the largest percent apart from the largest amount. Example: a balance falls from $1,000 to $500, then the trader deposits $99,500 and loses $600. The largest amount is $1,100 and the largest percent is 50%. When the two are not the same fall, the app shows the days of each, from the day of the high to the day of the low.
+  - **Cash flows and the percent.** A deposit raises the high by its amount. A withdrawal takes the same share from the fall and from the balance, so the percent stays the same. Example: after a fall from $1,000 to $500 the trader withdraws $400. The fall stays 50%, not $500 of $600. So a cash flow never raises a percent, and never removes one that was reached. A deposit during a fall makes the later percents of that fall smaller. This is also so when a withdrawal comes back during the fall.
+  - **Same day.** The daily results have no times. A deposit counts before the result of its day, and a withdrawal after it. A loss after a withdrawal, or before a deposit, on the same day can thus show a percent that is too small. JotTrade uses the net of the deposits and withdrawals of a day, so a day with both can show a percent that is too large.
+  - **Before the first deposit.** A fall before the first recorded deposit counts for the percent only when it is the largest in money, because its high is only profit. Its percent can be above 100%. Without a recorded deposit, this is the rule for every fall. JotTrade looks for the first deposit in all cash flows of the account, so the selected period does not change the rule.
+  - **Equal percents.** When two falls have the same percent, to two decimals, JotTrade uses the one that is the largest in money.
+  - The percent is unavailable when no such fall has a positive balance at its high.
 - **Sharpe (realized)** is the annualized Sharpe ratio of daily account returns.
   - A day's return = trading P&L of the day ÷ (previous balance + same-day deposits and withdrawals).
   - Eligible days are every weekday from the first active day to the end of the period, plus active weekend days. The period ends today at the latest. An idle weekday is a zero return. A day without positive capital is not eligible.
-  - Risk-free rate is 0. The standard deviation is the sample one (n − 1). Annualization is √252.
+  - Risk-free rate is 0. The standard deviation is the sample one (n − 1). Annualization is √365 when the period has a result on a weekend day, and √252 when it has none.
+  - A weekend day is a Saturday or a Sunday trading day with a trading P&L that is not zero. It comes from the same daily results as the returns: the same period, the closed trades and partial exits of the whole account, the broker adjustments, and the same trading day (see "Trading day"). A deposit, a withdrawal or an entry on a weekend day does not decide it. An idle weekend day stays out of the returns with both rules.
   - It is unavailable below 20 eligible days, or when every return is equal. The app shows the day count.
   - Only realized P&L counts. Open positions are not marked to market, so the value can be higher than a mark-to-market Sharpe.
 - **Payoff ratio** = average win ÷ absolute average loss. Breakeven trades are out. It is unavailable without at least one win and one loss. It is not a reward-to-risk ratio.
@@ -90,7 +97,7 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
 - **Realized net R** = stored closed net P&L ÷ positive saved initial risk. Fees remain in the numerator. A closed trade with zero net P&L shows 0R. Open trades, missing risk or P&L, and a changed account currency show an unavailable reason. **Average R** is the mean over the trades that have an R. A page says how many do ("138 of 154 closed trades have an R"). The spread rounds each R to the nearest 0.5R; the first and the last bar also hold everything beyond them.
 - Current management stop, target and quantity do not resize initial risk. An explicit original-plan correction requires a reason, checks the trade revision and appends the complete previous and replacement plan to history. Legacy and imported trades have no inferred original plan; a user can attest one without changing broker P&L.
 - A manual close uses its actual exit-time conversion, separately from entry risk FX. For example, EURJPY at 169 with stop 168, 0.15 lots and entry JPY/USD rate 1/150 has 100 USD initial risk. Exit at 171 with exit rate 1/160 and 5 USD fees gives 182.50 USD net P&L and 1.825R. Imported trades retain broker-reported net P&L.
-- **Avg hold time** is the mean time from entry to exit of the closed trades in the period.
+- **Avg hold time** is the mean time from entry to exit of the closed trades in the period. A trade without an exit time is left out, and the page says how many are ("1 trade has no exit time"). It is unavailable when no trade has an exit time. "Time held" of the winners and the losers uses the same rule.
 
 ## Habits
 
@@ -154,7 +161,7 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 - **Today** = the realized results of the exits of today, partial exits included, plus the floating result of every open trade with a price. Broker adjustments are not in it. The figure names the trades that it leaves out. The floating part has the limits of the broker price: for Exness, JotTrade calculates it from the last one-minute price, without swap and commission.
 - **Result line** = the running sum of the daily result of the scope, from zero. Without a trade filter it includes broker adjustments, as Net P&L does. Its last point equals Net P&L.
 - **In R** = the running sum of the R of the closed trades with an original stop, on the day of the exit. Trades without one are counted beside it.
-- **Deepest drop** = the largest fall of the running result from its highest point in the scope, never below zero. Without a trade filter it equals Max drawdown. With a filter, it is the drop of the matching trades, and Max drawdown on Insights stays the whole account.
+- **Deepest drop** = the largest fall of the running result from its highest point in the scope, never below zero. It uses the result at the end of each day. Without a trade filter it equals Max drawdown, and its detail shows the largest percent with the same rule. With a filter, it is the drop of the matching trades, and Max drawdown on Insights stays the whole account.
 - **At risk** beside "Open" = the current risk to the stop of the open trades. A trade without a stop or a rate counts as unknown, not as zero.
 
 ## Prop challenge limits

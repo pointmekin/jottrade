@@ -329,8 +329,11 @@ describe.skipIf(!verifyUrl)("all accounts together", () => {
 		]);
 		expect(findings.sizing).toBeNull();
 		expect(usualRisk).toBeNull();
-		expect(riskMetrics.sharpe.value).toBeNull();
-		expect(riskMetrics.maxDrawdown.percent).toBeNull();
+		expect(riskMetrics.sharpe).toEqual({ value: null, days: 0 });
+		expect(riskMetrics.maxDrawdown).toMatchObject({
+			percent: null,
+			percentDays: null,
+		});
 		expect(riskMetrics.maxDrawdown.dollars).toBeGreaterThan(0);
 	});
 
