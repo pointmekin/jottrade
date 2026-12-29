@@ -26,6 +26,8 @@ const config = defineConfig({
     }),
     tailwindcss(),
     tanstackStart({
+      // `src/server.ts` selects the pages that get the styles in their HTML.
+      server: { build: { inlineCss: true } },
       // The production build fails when client code imports a server-only
       // module; dev serves a mock instead. Lists: scripts/quality/server-only.ts.
       importProtection: {

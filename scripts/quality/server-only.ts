@@ -12,6 +12,7 @@ export const SERVER_ONLY_FILES = [
 	"src/lib/gcp.ts",
 	"src/lib/server-setup.ts",
 	"src/lib/server-setup-plugin.ts",
+	"src/server.ts",
 ];
 
 /** Package specifiers: database drivers, the auth server adapter, storage. */
