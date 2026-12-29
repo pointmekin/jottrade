@@ -13,7 +13,8 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Find or ask" });
 const field = (page: Page) =>
 	panel(page).getByRole("combobox", { name: "Find or ask" });
 
-const PALETTE_CODE = "**/assets/command-palette-*.js";
+/** Not the code that the panel shares with the navigation (`command-palette-store-*.js`). */
+const PALETTE_CODE = /\/assets\/command-palette-(?!store-)[^/]+\.js$/;
 
 async function openPanel(page: Page, path: string) {
 	// An early shortcut counts, so a second one while the code loads would close the panel.
