@@ -15,6 +15,7 @@ import {
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { contractDefaults } from "@/lib/futures";
+import { newId } from "@/lib/new-id";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -39,19 +40,40 @@ const isPositive = (value: string) =>
 
 type TradeDraft = TradeCaptureValues;
 
-async function saveTrade(accountId: number, draft: TradeDraft) {
-	const capture = tradeCaptureSchema.parse(draft);
-	return createTrade({
-		data: {
-			...capture,
-			portfolioId: accountId,
-			entryDate: localDateTimeToIso(capture.entryDate),
-			exitDate: capture.exitDate
-				? localDateTimeToIso(capture.exitDate)
-				: undefined,
-			captureSource: RiskCaptureSource.Command,
-		},
-	});
+/**
+ * One preview is one trade, so its identity stays the same for each retry, also after an edit.
+ * A lost response can hide a saved trade. Each account has its own identity, because the
+ * server returns the stored trade of an identity and ignores the account of the retry.
+ */
+function useSaveTradeCommand() {
+	const attempts = useRef(
+		new Map<number, { draftId: string; sent: Set<string> }>(),
+	);
+	return async (accountId: number, draft: TradeDraft) => {
+		const capture = tradeCaptureSchema.parse(draft);
+		const attempt = attempts.current.get(accountId) ?? {
+			draftId: newId(),
+			sent: new Set(),
+		};
+		attempts.current.set(accountId, attempt);
+		attempt.sent.add(JSON.stringify(capture));
+		const result = await createTrade({
+			data: {
+				...capture,
+				portfolioId: accountId,
+				entryDate: localDateTimeToIso(capture.entryDate),
+				exitDate: capture.exitDate
+					? localDateTimeToIso(capture.exitDate)
+					: undefined,
+				captureSource: RiskCaptureSource.Command,
+				clientDraftId: attempt.draftId,
+			},
+		});
+		return {
+			ruleCheck: result.ruleCheck,
+			mayMissEdit: result.duplicate && attempt.sent.size > 1,
+		};
+	};
 }
 
 async function saveAccountEntry(
@@ -148,7 +170,7 @@ function initialAmount(intent: WriteIntent) {
 function useSaveIntent(
 	intent: WriteIntent,
 	handlers: {
-		save: () => Promise<void>;
+		save: () => Promise<{ mayMissEdit: boolean }>;
 		onSaved: () => void;
 		onFailed: (cause: Error) => void;
 		onSettled: () => void;
@@ -161,9 +183,14 @@ function useSaveIntent(
 		: invalidateAccountEntryQueries;
 	return useMutation({
 		mutationFn: handlers.save,
-		onSuccess: () => {
+		onSuccess: ({ mayMissEdit }) => {
 			void invalidate(queryClient);
-			toast.success(isTrade ? "Trade logged" : "Account entry added");
+			if (mayMissEdit)
+				toast.warning("An earlier try had already saved this trade.", {
+					description:
+						"Your last changes may not be in it. Check it in Trades.",
+				});
+			else toast.success(isTrade ? "Trade logged" : "Account entry added");
 			handlers.onSaved();
 		},
 		onError: handlers.onFailed,
@@ -200,6 +227,7 @@ export function CommandPreview({
 	);
 	const [error, setError] = useState<string>();
 	const saving = useRef(false);
+	const saveTrade = useSaveTradeCommand();
 	const requestedCurrency = requestedCurrencyOf(intent);
 	const hasCurrencyMismatch = Boolean(
 		requestedCurrency && account && requestedCurrency !== account.currency,
@@ -208,14 +236,15 @@ export function CommandPreview({
 		save: async () => {
 			if (!account) throw new Error("Choose an account before saving.");
 			if (isTrade) {
-				const { ruleCheck } = await saveTrade(account.id, {
+				const { ruleCheck, mayMissEdit } = await saveTrade(account.id, {
 					...draft,
 					symbol: resolveCommandSymbol(draft.symbol.trim()),
 				});
 				notifyStored(ruleCheck);
-				return;
+				return { mayMissEdit };
 			}
 			await saveAccountEntry(account.id, intent.params, amount);
+			return { mayMissEdit: false };
 		},
 		onSaved: onSuccess,
 		onFailed: (cause) => setError(`Could not save. ${cause.message}`),
