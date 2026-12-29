@@ -46,7 +46,7 @@ function isInGroup(
 	habit: HabitGroup,
 	{ portfolioId, ...filter }: AccountFilter,
 ): SQL {
-	const account = sql`user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null`;
+	const account = sql`user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null and deleted_at is null`;
 	/**
 	 * Entries and matching exits in one list by time. An entry is the first one
 	 * after an exit when the row before it is an exit, and that exit is the latest.

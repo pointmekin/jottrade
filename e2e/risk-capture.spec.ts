@@ -84,10 +84,6 @@ for (const width of [1440, 768, 390, 375, 320]) {
 			);
 			expect(overflow).toBe(0);
 			await page.getByRole("button", { name: "Delete trade" }).click();
-			await page
-				.getByRole("alertdialog", { name: "Delete trade?" })
-				.getByRole("button", { name: "Delete permanently" })
-				.click();
 			await expect(page).toHaveURL(/\/trades(\?|$)/);
 		});
 	});

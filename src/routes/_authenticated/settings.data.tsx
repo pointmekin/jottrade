@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ImportHistory } from "@/components/journal/import-history";
 import { DataExport } from "@/components/settings/data-export";
+import { DeletedTrades } from "@/components/settings/deleted-trades";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { pageTitle } from "@/lib/page-title";
 
@@ -25,6 +26,7 @@ function DataPage() {
 				batchId={batch}
 				onBatchChange={(next) => navigate({ search: { batch: next } })}
 			/>
+			<DeletedTrades />
 			<DataExport />
 		</SettingsSection>
 	);

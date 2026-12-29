@@ -65,7 +65,7 @@ Key server modules include:
 - `homeActions.ts` for Home: today, the open trades, the focus and the latest trades.
 - `findActions.ts` for the trade search in Find or ask.
 - `getAnalytics.ts` and `getAdvancedAnalytics.ts` for trading analytics.
-- `tradeActions.ts` for trade mutations.
+- `tradeActions.ts` for trade mutations, and `tradeBinActions.ts` for deleted trades: the list, a restore and "Delete now". A read of `trades` leaves them out with `positionRow`, `liveTrade` or `ownedTrade` (`src/db/trade-filter.ts`).
 - `importActions.ts` for trade and adjustment imports, import history, and batch undo.
 - `tradeRiskActions.ts` for original-risk corrections.
 - `reviewActions.ts`, `reviewPreferenceActions.ts`, `reviewQueueActions.ts`, and `tradeReviewActions.ts` for daily and weekly reviews.

@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { lockPortfolio } from "@/db/portfolios";
 import { strategies, trades } from "@/db/schema";
-import { positionRow } from "@/db/trade-filter";
+import { ownedTrade, positionRow } from "@/db/trade-filter";
 import {
 	buildPlaybookCheck,
 	type CriterionResult,
@@ -38,13 +38,7 @@ export async function loadPlaybookCheck(
 				eq(strategies.userId, trades.userId),
 			),
 		)
-		.where(
-			and(
-				eq(trades.userId, userId),
-				eq(trades.portfolioId, portfolioId),
-				eq(trades.id, id),
-			),
-		);
+		.where(and(ownedTrade(userId, id), eq(trades.portfolioId, portfolioId)));
 	if (!row) throw new Error("Trade not found.");
 	const check = row.playbookCheck
 		? playbookCheckSchema.parse(row.playbookCheck)
@@ -112,9 +106,8 @@ export async function writePlaybookCheck(
 			})
 			.where(
 				and(
-					eq(trades.id, data.id),
+					ownedTrade(userId, data.id),
 					eq(trades.portfolioId, data.portfolioId),
-					eq(trades.userId, userId),
 					eq(trades.editRevision, data.expectedRevision),
 					eq(trades.setupId, strategy.id),
 					sql`EXISTS(SELECT 1 FROM ${strategies} WHERE ${strategies.id}=${strategy.id} AND ${strategies.userId}=${userId} AND ${strategies.criteriaVersion}=${strategy.criteriaVersion})`,

@@ -9,7 +9,12 @@ import {
 	type ImportPreviewRow,
 } from "./import-batch";
 import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
-import { isSyncSource, recordNet, storedTicket } from "./import-record";
+import {
+	IN_BIN_REASON,
+	isSyncSource,
+	recordNet,
+	storedTicket,
+} from "./import-record";
 import { sumImportMoney } from "./import-values";
 
 /** Exness books the dividends of one day in the same seconds. */
@@ -47,7 +52,14 @@ const undecided = (
 });
 
 const recorded = (row: ImportPreviewRow, items: ExistingImportRecord[]) =>
-	as(row, ImportAction.Duplicate, "Already in your journal.", items);
+	as(
+		row,
+		ImportAction.Duplicate,
+		items.some(({ isInBin }) => isInBin)
+			? IN_BIN_REASON
+			: "Already in your journal.",
+		items,
+	);
 
 /** A statement has one row for each position. A CSV and a sync have one for each partial close. */
 function matchTicket(
@@ -65,6 +77,7 @@ function matchTicket(
 		isSameMoney(legs, trade.netPnl ?? "0")
 	)
 		return recorded(row, legs);
+	if (legs.every(({ isInBin }) => isInBin)) return recorded(row, legs);
 	const [only] = legs;
 	if (
 		legs.length === 1 &&
@@ -79,7 +92,9 @@ function matchTicket(
 		);
 	return undecided(
 		row,
-		"Your journal has a part of this trade, with other figures.",
+		legs.some(({ isInBin }) => isInBin)
+			? "You deleted a part of this trade, and your journal has the rest."
+			: "Your journal has a part of this trade, with other figures.",
 		legs,
 	);
 }
@@ -119,6 +134,7 @@ function matchEntry(
 function matchIdentity(
 	row: ImportPreviewRow,
 	identity: ImportIdentity | undefined,
+	deletedIds: Set<number>,
 ) {
 	if (!identity) return null;
 	if (identity.state === "undone")
@@ -139,7 +155,9 @@ function matchIdentity(
 			identity.state === "superseded"
 				? ImportAction.Superseded
 				: ImportAction.Duplicate,
-			"Already in your journal.",
+			deletedIds.has(identity.recordId)
+				? IN_BIN_REASON
+				: "Already in your journal.",
 		),
 		targetId: identity.recordId,
 	};
@@ -163,7 +181,14 @@ export function matchStatementRows(
 		identities.map((item) => [item.fingerprint, item]),
 	);
 	const byTicket = new Map<string, ExistingImportRecord[]>();
-	const byHand = existing.filter(({ importHash }) => !importHash);
+	const deletedIds = new Set(
+		existing.filter(({ isInBin }) => isInBin).map(({ id }) => id),
+	);
+	const byHand = existing
+		.filter(({ importHash }) => !importHash)
+		.sort(
+			(a, b) => Number(deletedIds.has(a.id)) - Number(deletedIds.has(b.id)),
+		);
 	const isKnown = (row: ImportPreviewRow) => {
 		const identity = identityOf.get(row.fingerprint ?? "");
 		return identity !== undefined && !isGone(identity);
@@ -206,15 +231,23 @@ export function matchStatementRows(
 		);
 		if (!likely) return null;
 		takenByHand.add(likely);
-		return undecided(row, "This looks like a record you added yourself.", [
-			likely,
-		]);
+		return undecided(
+			row,
+			likely.isInBin
+				? "This looks like a trade that you deleted."
+				: "This looks like a record you added yourself.",
+			[likely],
+		);
 	};
 
 	return rows.map((row) => {
 		const { record } = row;
 		if (!record) return row;
-		const known = matchIdentity(row, identityOf.get(row.fingerprint ?? ""));
+		const known = matchIdentity(
+			row,
+			identityOf.get(row.fingerprint ?? ""),
+			deletedIds,
+		);
 		if (known && isKnown(row)) return known;
 		const matched = matchRecorded(row) ?? matchByHand(row, record);
 		if (!matched) return known ?? row;

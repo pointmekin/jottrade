@@ -14,10 +14,6 @@ const BEFORE_ENTRY = "A trade cannot close before it opened.";
 
 async function deleteTrade(page: Page) {
 	await page.getByRole("button", { name: "Delete trade" }).click();
-	await page
-		.getByRole("alertdialog", { name: "Delete trade?" })
-		.getByRole("button", { name: "Delete permanently" })
-		.click();
 	await expect(page).toHaveURL(/\/trades(\?|$)/);
 }
 

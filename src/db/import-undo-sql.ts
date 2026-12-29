@@ -17,6 +17,7 @@ export function undoClassificationSql(
  WHEN p->>'undoState' IN ('undone','none') THEN 'No remaining mutation.'
  WHEN p->'after'->>'kind'='trades' AND t.id IS NULL THEN 'Record is already absent.'
  WHEN p->'after'->>'kind'='adjustments' AND f.id IS NULL THEN 'Record is already absent.'
+ WHEN t.deleted_at IS NOT NULL THEN 'Trade is in Deleted trades. Restore it or delete it for good, then undo the import again.'
  WHEN t.grouped_into_id IS NOT NULL THEN 'Trade is grouped into a position. Ungroup it first.'
  WHEN t.id IS NOT NULL AND t.edit_revision<>(p->>'afterRevision')::int THEN 'Trade changed after this import.'
  WHEN f.id IS NOT NULL AND f.edit_revision<>(p->>'afterRevision')::int THEN 'Account entry changed after this import.'
@@ -31,9 +32,9 @@ export function undoClassificationSql(
  WHERE b.id=${batchId} AND b.user_id=${userId} AND b.portfolio_id=${portfolioId}`;
 }
 function restoreTrades(userId: string, portfolioId: number) {
-	return sql`deleted_trades AS (DELETE FROM trades t USING eligible e WHERE e.p->'after'->>'kind'='trades' AND e.p->>'action' IN ('insert','reimport') AND t.id=(e.p->>'recordId')::int AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.edit_revision=(e.p->>'afterRevision')::int RETURNING t.id),
+	return sql`deleted_trades AS (DELETE FROM trades t USING eligible e WHERE e.p->'after'->>'kind'='trades' AND e.p->>'action' IN ('insert','reimport') AND t.id=(e.p->>'recordId')::int AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.edit_revision=(e.p->>'afterRevision')::int AND t.deleted_at IS NULL RETURNING t.id),
  restored_trades AS (UPDATE trades t SET symbol=r->>'symbol',side=r->>'side',status=r->>'status',entry_date=(r->>'entryDate')::timestamp,entry_price=(r->>'entryPrice')::numeric,quantity=(r->>'quantity')::numeric,exit_date=(r->>'exitDate')::timestamp,exit_price=(r->>'exitPrice')::numeric,fees=(r->>'fees')::numeric,net_pnl=(r->>'netPnl')::numeric,return_percent=(r->>'returnPercent')::numeric,broker_source=r->>'brokerSource',broker_ticket=r->>'brokerTicket',broker_profit=(r->>'brokerProfit')::numeric,broker_commission=(r->>'brokerCommission')::numeric,broker_swap=(r->>'brokerSwap')::numeric,broker_close_reason=r->>'brokerCloseReason',edit_revision=t.edit_revision+1
- FROM eligible e CROSS JOIN LATERAL (SELECT e.p->'before' AS r) data WHERE e.p->'after'->>'kind'='trades' AND e.p->>'action' IN ('correct','adopt') AND t.id=(e.p->>'recordId')::int AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.edit_revision=(e.p->>'afterRevision')::int RETURNING t.id)`;
+ FROM eligible e CROSS JOIN LATERAL (SELECT e.p->'before' AS r) data WHERE e.p->'after'->>'kind'='trades' AND e.p->>'action' IN ('correct','adopt') AND t.id=(e.p->>'recordId')::int AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.edit_revision=(e.p->>'afterRevision')::int AND t.deleted_at IS NULL RETURNING t.id)`;
 }
 function restoreFlows(userId: string, portfolioId: number) {
 	return sql`deleted_flows AS (DELETE FROM cash_flows f USING eligible e WHERE e.p->'after'->>'kind'='adjustments' AND e.p->>'action' IN ('insert','reimport') AND f.id=(e.p->>'recordId')::int AND f.user_id=${userId} AND f.portfolio_id=${portfolioId} AND f.edit_revision=(e.p->>'afterRevision')::int RETURNING f.id),

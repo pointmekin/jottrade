@@ -66,6 +66,8 @@ export type ImportCandidate = {
 	initialRiskAmount?: string | null;
 	initialRiskSnapshot?: InitialRiskSnapshot | null;
 	isGroupedLeg?: boolean;
+	/** The trader deleted this trade, and a restore can still bring it back. */
+	isInBin?: boolean;
 };
 export type ImportPreviewRow = {
 	rowNumber: number;

@@ -74,8 +74,6 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(result).toContainText("+$30.00");
 
 	await page.getByRole("button", { name: "Delete trade" }).click();
-	const confirm = page.getByRole("alertdialog", { name: "Delete trade?" });
-	await confirm.getByRole("button", { name: "Delete permanently" }).click();
 	await expect(page).toHaveURL(/\/trades\?/);
 	await expect(page).toHaveURL(/period=all/);
 	await expect(page).toHaveURL(new RegExp(`symbol=${SYMBOL}`));
@@ -146,10 +144,6 @@ test.describe("log trade draft on a phone", () => {
 
 		await rows.click();
 		await page.getByRole("button", { name: "Delete trade" }).click();
-		await page
-			.getByRole("alertdialog", { name: "Delete trade?" })
-			.getByRole("button", { name: "Delete permanently" })
-			.click();
 		await expect(page).toHaveURL(/\/trades(\?|$)/);
 	});
 });

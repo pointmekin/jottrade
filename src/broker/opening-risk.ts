@@ -1,6 +1,7 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { trades } from "@/db/schema";
+import { ownedTrade } from "@/db/trade-filter";
 import {
 	OPENING_STOP_COLUMN,
 	OPENING_TARGET_COLUMN,
@@ -102,8 +103,7 @@ export async function saveOpeningRisk(
 			.set({ ...risk, reviewedEditRevision: null })
 			.where(
 				and(
-					eq(trades.id, tradeId),
-					eq(trades.userId, userId),
+					ownedTrade(userId, tradeId),
 					isNull(trades.riskCorrectionHistory),
 					or(
 						isNull(trades.initialRiskSnapshot),

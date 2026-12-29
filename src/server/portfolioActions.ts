@@ -6,6 +6,7 @@ import { loadAccountBalances } from "@/db/account-balances";
 import { loadCurrencyUse, saveAccount } from "@/db/account-currency";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { portfolios, trades } from "@/db/schema";
+import { liveTrade } from "@/db/trade-filter";
 import { AccountKind } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
@@ -85,7 +86,7 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				tradeCount: count(trades.id),
 			})
 			.from(portfolios)
-			.leftJoin(trades, eq(trades.portfolioId, portfolios.id))
+			.leftJoin(trades, and(liveTrade, eq(trades.portfolioId, portfolios.id)))
 			.where(eq(portfolios.userId, userId))
 			.groupBy(portfolios.id)
 			.orderBy(desc(portfolios.isDefault), asc(portfolios.id)),

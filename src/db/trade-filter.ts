@@ -71,8 +71,21 @@ function mistakeCondition(mistakes: AccountFilter["mistake"]) {
 	return sql`exists (select 1 from unnest(string_to_array(${trades.mistake}, ',')) as one(word) where ${isChosen})`;
 }
 
-/** A leg is a broker row grouped into a position. Only by-id reads return it. */
-export const positionRow = isNull(trades.groupedIntoId);
+/** Not in the bin. */
+export const liveTrade = isNull(trades.deletedAt);
+
+/** A leg is a broker row grouped into a position. Only by-id reads return it. A trade in the bin counts nowhere. */
+export const positionRow = sql`(${isNull(trades.groupedIntoId)} and ${liveTrade})`;
+
+const isOwned = (userId: string, id: number) =>
+	and(eq(trades.id, id), eq(trades.userId, userId));
+
+/** One trade of the user, for a read or a write by id. */
+export const ownedTrade = (userId: string, id: number) =>
+	and(liveTrade, isOwned(userId, id));
+
+/** Also finds a trade in the bin. Only the bin itself needs it. */
+export const ownedTradeOrDeleted = isOwned;
 
 export function tradeConditions(userId: string, filter: AccountFilter) {
 	return and(

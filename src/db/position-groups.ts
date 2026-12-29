@@ -8,7 +8,7 @@ import {
 } from "@/db/portfolios";
 import { loadPosition } from "@/db/positions";
 import { tradeExecutions, trades, tradeTags } from "@/db/schema";
-import { positionRow } from "@/db/trade-filter";
+import { liveTrade, ownedTrade, positionRow } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
 	PositionError,
@@ -71,7 +71,9 @@ export function loadGroupLegs(userId: string, tradeIds: number[]) {
 	return db
 		.select({ id: trades.id, brokerTicket: trades.brokerTicket })
 		.from(trades)
-		.where(and(inArray(trades.id, tradeIds), eq(trades.userId, userId)))
+		.where(
+			and(liveTrade, inArray(trades.id, tradeIds), eq(trades.userId, userId)),
+		)
 		.orderBy(asc(trades.id));
 }
 
@@ -104,6 +106,7 @@ export async function groupBrokerRows(
 		.from(trades)
 		.where(
 			and(
+				liveTrade,
 				inArray(trades.id, tradeIds),
 				eq(trades.userId, userId),
 				eq(trades.portfolioId, portfolioId),
@@ -140,7 +143,7 @@ export async function groupBrokerRows(
 		lockPortfolioInCurrency(userId, portfolioId, accountCurrency),
 		// Division by zero rolls back the batch when a leg changed or was grouped.
 		db.execute(
-			sql`SELECT 1/(count(*) = ${legs.length})::int FROM (SELECT id FROM trades WHERE ${legsAtRevision} AND user_id = ${userId} AND portfolio_id = ${portfolioId} AND grouped_into_id IS NULL FOR UPDATE) AS locked`,
+			sql`SELECT 1/(count(*) = ${legs.length})::int FROM (SELECT id FROM trades WHERE ${legsAtRevision} AND user_id = ${userId} AND portfolio_id = ${portfolioId} AND grouped_into_id IS NULL AND deleted_at IS NULL FOR UPDATE) AS locked`,
 		),
 		db.insert(trades).values({
 			id: positionId,
@@ -211,9 +214,7 @@ export async function ungroupBrokerRows(userId: string, tradeId: number) {
 			),
 		db
 			.delete(trades)
-			.where(
-				and(eq(trades.id, tradeId), eq(trades.userId, userId), isNotInReview),
-			)
+			.where(and(ownedTrade(userId, tradeId), isNotInReview))
 			.returning({ id: trades.id }),
 	]);
 	if (!(results.at(-1) as { id: number }[]).length)

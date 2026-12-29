@@ -32,7 +32,12 @@ describe("trade writes", () => {
 		const missed = updates.filter(
 			({ set }) =>
 				!/editRevision:|edit_revision=|reviewedEditRevision: null/.test(set) &&
-				!/^\s*\.set\(\{ groupedIntoId: \w+ \}\)\s*$/.test(set),
+				!/^\s*\.set\(\{ groupedIntoId: \w+ \}\)\s*$/.test(set) &&
+				// A restore must give back the same trade, with the same revision.
+				!set
+					.replace(/\/\/.*/g, "")
+					.replace(/\s+/g, " ")
+					.startsWith(" .set({ deletedAt: "),
 		);
 		expect(missed).toEqual([]);
 	});

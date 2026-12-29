@@ -92,7 +92,7 @@ A service without its values is off, and the app does not show it. If a service 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Add `<your address>/api/auth/callback/google` as a redirect address in the Google Cloud console. |
 | `GCP_BUCKET_NAME`, `GCP_SERVICE_ACCOUNT_KEY` | Trade screenshots, in a Google Cloud Storage bucket. The key is the service account JSON in base64. JotTrade cannot keep screenshots in a local folder today. |
 | `GEMINI_API_KEY` | "Interpret with Gemini" in Find or ask |
-| `CRON_SECRET` | A fixed secret for the [daily broker sync](#daily-broker-sync). Without it, the server makes one at each start. |
+| `CRON_SECRET` | A fixed secret for the [daily job](#daily-broker-sync). Without it, the server makes one at each start. |
 
 ## Your home network, without HTTPS
 
@@ -157,6 +157,10 @@ Brokers delete old history, so JotTrade must sync also when nobody opens it. The
 ```sh
 docker compose logs app | grep "Daily broker sync"
 ```
+
+The same job removes the deleted trades that are older than 30 days, with their screenshots. `trades` in the log line says how many. If the storage does not delete a file, the trade stays hidden and the job tries again the next day. If you turn off the screenshot storage, deleted trades with screenshots stay in the database until it is on again.
+
+Before you go back to a version without "Deleted trades", empty that list in **Settings → Your data**. An older version does not know the list, so it shows and counts these trades again.
 
 ## Backup
 
@@ -234,7 +238,7 @@ JotTrade sends no data about its use, to nobody. It has no analytics and no upda
 | Binance | A person connected a Binance account: sync and price charts | `fapi.binance.com` |
 | Resend | Somebody asks for a password reset | `api.resend.com` |
 | Google sign-in | Somebody signs in with Google. The browser also loads the profile picture from Google. | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `googleusercontent.com` |
-| Google Cloud Storage | Somebody adds, opens or deletes a screenshot | `storage.googleapis.com`, `oauth2.googleapis.com` |
+| Google Cloud Storage | Somebody adds, opens or deletes a screenshot, or a deleted trade with screenshots goes away for good | `storage.googleapis.com`, `oauth2.googleapis.com` |
 | Gemini | Somebody selects "Interpret with Gemini". The request has the text that the person typed. | `generativelanguage.googleapis.com` |
 
 Two parts of the setup also use the internet: Docker, when it gets an image, and Caddy, when it gets the certificate for your domain.

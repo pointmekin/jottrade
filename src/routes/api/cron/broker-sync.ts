@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isCronRequest, syncAllStale } from "@/broker/scheduled-sync";
+import { isCronRequest, runDailyJob } from "@/broker/scheduled-sync";
 
-/** vite.config.ts sets the schedule. */
+/** The one daily job: the broker sync, and the removal of old deleted trades. vite.config.ts sets the schedule. */
 export const Route = createFileRoute("/api/cron/broker-sync")({
 	server: {
 		handlers: {
-			GET: async ({ request }: { request: Request }) =>
-				isCronRequest(request)
-					? Response.json(await syncAllStale())
-					: new Response("Unauthorized", { status: 401 }),
+			GET: async ({ request }: { request: Request }) => {
+				if (!isCronRequest(request))
+					return new Response("Unauthorized", { status: 401 });
+				const { isComplete, report } = await runDailyJob();
+				return Response.json(report, { status: isComplete ? 200 : 500 });
+			},
 		},
 	},
 });

@@ -23,7 +23,8 @@ export function DataExport() {
 				<p className="max-w-prose text-sm text-muted-foreground">
 					One JSON file with all your accounts, trades, funding entries,
 					strategies, tags and reviews. Screenshots are listed by link and are
-					not included. It holds no password or sign-in data.
+					not included. Deleted trades are not in it: restore one first to keep
+					it. It holds no password or sign-in data.
 				</p>
 				<Button
 					variant="outline"

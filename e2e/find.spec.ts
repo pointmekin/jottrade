@@ -167,10 +167,6 @@ test("a lost response and a retry make one trade", async ({ page }) => {
 	await expect(rows).toHaveCount(1);
 	await openTradePage(page, rows);
 	await page.getByRole("button", { name: "Delete trade" }).click();
-	await page
-		.getByRole("alertdialog", { name: "Delete trade?" })
-		.getByRole("button", { name: "Delete permanently" })
-		.click();
 	await expect(page).toHaveURL(/\/trades(\?|$)/);
 });
 

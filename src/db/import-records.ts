@@ -22,7 +22,7 @@ import {
 	type ImportIdentity,
 	matchImportRows,
 } from "@/lib/import-matching";
-import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import { BROKER_SYNC_SOURCES, removedTicketKey } from "@/lib/import-record";
 import { matchStatementRows } from "@/lib/statement-match";
 import { TradeStatus } from "@/lib/trade";
 
@@ -52,10 +52,14 @@ const TRADE_COLUMNS = {
 	initialRiskAmount: trades.initialRiskAmount,
 	initialRiskSnapshot: trades.initialRiskSnapshot,
 	groupedIntoId: trades.groupedIntoId,
+	deletedAt: trades.deletedAt,
 };
 
 export function storedTradeSnapshot(
-	row: Pick<typeof trades.$inferSelect, keyof typeof TRADE_COLUMNS>,
+	row: Pick<
+		typeof trades.$inferSelect,
+		Exclude<keyof typeof TRADE_COLUMNS, "deletedAt">
+	>,
 ): BrokerTrade {
 	return {
 		kind: ImportKind.Trades,
@@ -119,6 +123,7 @@ async function loadExisting(
 			initialRiskAmount: row.initialRiskAmount,
 			initialRiskSnapshot: row.initialRiskSnapshot,
 			isGroupedLeg: row.groupedIntoId !== null,
+			isInBin: row.deletedAt !== null,
 			reason: "Existing trade",
 		}));
 	}
@@ -233,6 +238,15 @@ function comparableRecords(kind: ImportKind, rows: ImportPreviewRow[]) {
 	);
 }
 
+const identityKeys = ({ fingerprint, record }: ImportPreviewRow) => {
+	const ticket =
+		record?.kind === ImportKind.Trades ? record.brokerTicket : null;
+	return [
+		...(fingerprint ? [fingerprint] : []),
+		...(ticket ? [removedTicketKey(ticket)] : []),
+	];
+};
+
 /** The same step for rows that a broker sync made. */
 export async function loadBrokerMatches(
 	userId: string,
@@ -245,7 +259,7 @@ export async function loadBrokerMatches(
 			userId,
 			portfolioId,
 			kind,
-			sql`${importIdentities.fingerprint} in ${itemsOf(items.flatMap((row) => row.fingerprint ?? []))}`,
+			sql`${importIdentities.fingerprint} in ${itemsOf(items.flatMap(identityKeys))}`,
 		);
 	const recorded = await loadIdentitiesOf(rows);
 	const known = new Set(recorded.map((item) => item.fingerprint));
