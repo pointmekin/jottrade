@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useRuleCheck } from "@/hooks/use-rule-check";
+import { useSavedSymbols } from "@/hooks/use-saved-symbols";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
 import {
@@ -12,23 +13,29 @@ import {
 	IntentType,
 	type WriteIntent,
 } from "@/lib/commands/types";
+import {
+	contractDefaults,
+	type FilledContract,
+	refillContract,
+} from "@/lib/contract";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { contractDefaults } from "@/lib/futures";
+import { newId } from "@/lib/new-id";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
 } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
-import {
-	type TradeCaptureValues,
-	tradeCaptureSchema,
-} from "@/lib/trade-capture";
+import { newTradeSchema, type TradeCaptureValues } from "@/lib/trade-capture";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { addCashFlow } from "@/server/cashFlowActions";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { createTrade } from "@/server/tradeActions";
-import { TextField, TradeFields } from "./command-trade-fields";
+import {
+	TextField,
+	type TradeErrors,
+	TradeFields,
+} from "./command-trade-fields";
 
 const SELECT_CLASS = `w-full ${FIELD_CLASS}`;
 const DECIMAL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
@@ -39,19 +46,77 @@ const isPositive = (value: string) =>
 
 type TradeDraft = TradeCaptureValues;
 
-async function saveTrade(accountId: number, draft: TradeDraft) {
-	const capture = tradeCaptureSchema.parse(draft);
-	return createTrade({
-		data: {
-			...capture,
-			portfolioId: accountId,
-			entryDate: localDateTimeToIso(capture.entryDate),
-			exitDate: capture.exitDate
-				? localDateTimeToIso(capture.exitDate)
-				: undefined,
-			captureSource: RiskCaptureSource.Command,
-		},
-	});
+const withKnownSymbol = (draft: TradeDraft): TradeDraft => ({
+	...draft,
+	symbol: resolveCommandSymbol(draft.symbol.trim()),
+});
+
+function tradeErrorsOf(draft: TradeDraft) {
+	const errors: TradeErrors = {};
+	const { error } = newTradeSchema.safeParse(withKnownSymbol(draft));
+	for (const { path, message } of error?.issues ?? [])
+		errors[path[0] as keyof TradeDraft] ??= message;
+	return errors;
+}
+
+/** Shows the errors at their fields after the first try, and follows each correction. */
+function useTradeErrors(draft: TradeDraft, id: string) {
+	const [isChecked, setIsChecked] = useState(false);
+	const check = () => {
+		setIsChecked(true);
+		const errors = Object.entries(tradeErrorsOf(draft)).map(
+			([name, message]) => ({
+				message,
+				input: document.getElementById(`${id}-${name}`),
+			}),
+		);
+		const input = errors.find((item) => item.input)?.input;
+		const fold = input?.closest("details");
+		if (fold) fold.open = true;
+		input?.focus();
+		return {
+			isValid: !errors.length,
+			/** The risk fields have no place for a message of their own here. */
+			otherError: errors.find((item) => !item.input)?.message,
+		};
+	};
+	return { errors: isChecked ? tradeErrorsOf(draft) : {}, check };
+}
+
+/**
+ * One preview is one trade, so its identity stays the same for each retry, also after an edit.
+ * A lost response can hide a saved trade. Each account has its own identity, because the
+ * server returns the stored trade of an identity and ignores the account of the retry.
+ */
+function useSaveTradeCommand() {
+	const attempts = useRef(
+		new Map<number, { draftId: string; sent: Set<string> }>(),
+	);
+	return async (accountId: number, draft: TradeDraft) => {
+		const capture = newTradeSchema.parse(draft);
+		const attempt = attempts.current.get(accountId) ?? {
+			draftId: newId(),
+			sent: new Set(),
+		};
+		attempts.current.set(accountId, attempt);
+		attempt.sent.add(JSON.stringify(capture));
+		const result = await createTrade({
+			data: {
+				...capture,
+				portfolioId: accountId,
+				entryDate: localDateTimeToIso(capture.entryDate),
+				exitDate: capture.exitDate
+					? localDateTimeToIso(capture.exitDate)
+					: undefined,
+				captureSource: RiskCaptureSource.Command,
+				clientDraftId: attempt.draftId,
+			},
+		});
+		return {
+			ruleCheck: result.ruleCheck,
+			mayMissEdit: result.duplicate && attempt.sent.size > 1,
+		};
+	};
 }
 
 async function saveAccountEntry(
@@ -126,12 +191,31 @@ function initialDraft(intent: WriteIntent): TradeDraft {
 		entryDate: toDateTimeLocalValue(new Date()),
 		entryQuoteToAccountRate: "",
 		balanceAccount: "",
-		...contractDefaults(params.symbol ?? ""),
+		...contractDefaults(resolveCommandSymbol(params.symbol ?? "")),
 		exitPrice: "",
 		exitDate: "",
 		exitQuoteToAccountRate: "",
 		fees: "",
 	};
+}
+
+/** The values of the trade, with the contract of its symbol filled in. */
+function useTradeDraftState(intent: WriteIntent) {
+	const [draft, setDraft] = useState(() => initialDraft(intent));
+	const { data: saved = [] } = useSavedSymbols();
+	const { symbol } = withKnownSymbol(draft);
+	const [filled, setFilled] = useState<FilledContract>(() => ({
+		symbol,
+		facts: contractDefaults(symbol),
+	}));
+	const next = refillContract(filled, symbol, draft, saved);
+	if (next) {
+		setFilled(next.filled);
+		setDraft({ ...draft, ...next.patch });
+	}
+	const patchDraft = (patch: Partial<TradeDraft>) =>
+		setDraft((current) => ({ ...current, ...patch }));
+	return [draft, patchDraft] as const;
 }
 
 function requestedCurrencyOf(intent: WriteIntent) {
@@ -148,7 +232,7 @@ function initialAmount(intent: WriteIntent) {
 function useSaveIntent(
 	intent: WriteIntent,
 	handlers: {
-		save: () => Promise<void>;
+		save: () => Promise<{ mayMissEdit: boolean }>;
 		onSaved: () => void;
 		onFailed: (cause: Error) => void;
 		onSettled: () => void;
@@ -161,9 +245,14 @@ function useSaveIntent(
 		: invalidateAccountEntryQueries;
 	return useMutation({
 		mutationFn: handlers.save,
-		onSuccess: () => {
+		onSuccess: ({ mayMissEdit }) => {
 			void invalidate(queryClient);
-			toast.success(isTrade ? "Trade logged" : "Account entry added");
+			if (mayMissEdit)
+				toast.warning("An earlier try had already saved this trade.", {
+					description:
+						"Your last changes may not be in it. Check it in Trades.",
+				});
+			else toast.success(isTrade ? "Trade logged" : "Account entry added");
 			handlers.onSaved();
 		},
 		onError: handlers.onFailed,
@@ -191,7 +280,7 @@ export function CommandPreview({
 	// Freeze the reviewed account even if another part of the app changes the active account.
 	const [accountId, setAccountId] = useState(activeAccount?.id);
 	const account = accounts.find((item) => item.id === accountId);
-	const [draft, setDraft] = useState(() => initialDraft(intent));
+	const [draft, patchDraft] = useTradeDraftState(intent);
 	const [amount, setAmount] = useState(() => initialAmount(intent));
 	const isTrade = intent.type === IntentType.Trade;
 	const { notifyStored } = useRuleCheck(
@@ -200,6 +289,8 @@ export function CommandPreview({
 	);
 	const [error, setError] = useState<string>();
 	const saving = useRef(false);
+	const saveTrade = useSaveTradeCommand();
+	const { errors, check } = useTradeErrors(draft, id);
 	const requestedCurrency = requestedCurrencyOf(intent);
 	const hasCurrencyMismatch = Boolean(
 		requestedCurrency && account && requestedCurrency !== account.currency,
@@ -208,14 +299,15 @@ export function CommandPreview({
 		save: async () => {
 			if (!account) throw new Error("Choose an account before saving.");
 			if (isTrade) {
-				const { ruleCheck } = await saveTrade(account.id, {
-					...draft,
-					symbol: resolveCommandSymbol(draft.symbol.trim()),
-				});
+				const { ruleCheck, mayMissEdit } = await saveTrade(
+					account.id,
+					withKnownSymbol(draft),
+				);
 				notifyStored(ruleCheck);
-				return;
+				return { mayMissEdit };
 			}
 			await saveAccountEntry(account.id, intent.params, amount);
+			return { mayMissEdit: false };
 		},
 		onSaved: onSuccess,
 		onFailed: (cause) => setError(`Could not save. ${cause.message}`),
@@ -231,6 +323,11 @@ export function CommandPreview({
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (saving.current) return;
+				if (isTrade) {
+					const { isValid, otherError } = check();
+					setError(otherError && `Could not save. ${otherError}`);
+					if (!isValid) return;
+				}
 				saving.current = true;
 				onSavingChange?.(true);
 				setError(undefined);
@@ -256,7 +353,8 @@ export function CommandPreview({
 						currency={account?.currency ?? "USD"}
 						portfolioId={account?.id}
 						draft={draft}
-						onChange={(patch) => setDraft({ ...draft, ...patch })}
+						errors={errors}
+						onChange={patchDraft}
 					/>
 				)}
 				{intent.type === IntentType.AccountEntry && (

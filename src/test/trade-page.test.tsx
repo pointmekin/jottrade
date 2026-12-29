@@ -46,6 +46,7 @@ vi.mock("@/server/strategyActions", () => ({ getStrategies: async () => [] }));
 vi.mock("@/server/riskRuleActions", () => ({}));
 vi.mock("@/server/tradeRiskActions", () => ({}));
 vi.mock("@/server/tradeReviewActions", () => ({ saveTradeMistake: vi.fn() }));
+vi.mock("@/server/tradeBinActions", () => ({}));
 vi.mock("@/server/tradeActions", () => ({
 	deleteTrade: vi.fn(),
 }));

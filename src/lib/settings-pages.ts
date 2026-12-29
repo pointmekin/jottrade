@@ -3,6 +3,7 @@ export const settingsPages = [
 	{ title: "Accounts", url: "/settings/accounts" },
 	{ title: "Brokers", url: "/settings/brokers" },
 	{ title: "Trading rules", url: "/settings/rules" },
+	{ title: "Saved symbols", url: "/settings/symbols" },
 	{ title: "Tags and mistakes", url: "/settings/tags" },
 	{ title: "Reviews", url: "/settings/reviews" },
 	{ title: "Appearance", url: "/settings/appearance" },

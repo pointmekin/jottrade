@@ -13,6 +13,14 @@ const bucketName = () => requireEnv("GCP_BUCKET_NAME");
 
 export const userObjectPrefix = (userId: string) => `trades/${userId}/`;
 
+/** The folder of the screenshots of one trade. */
+export const tradeObjectPrefix = (userId: string, tradeId: number) =>
+	`${userObjectPrefix(userId)}${tradeId}/`;
+
+/** Without both values no upload is possible. */
+export const hasStorage = () =>
+	Boolean(process.env.GCP_BUCKET_NAME && process.env.GCP_SERVICE_ACCOUNT_KEY);
+
 export const publicObjectUrl = (objectName: string) =>
 	`https://${STORAGE_HOST}/${bucketName()}/${objectName}`;
 

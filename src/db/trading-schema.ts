@@ -273,6 +273,8 @@ export const trades = pgTable(
 		groupedIntoId: integer("grouped_into_id").references(
 			(): AnyPgColumn => trades.id,
 		),
+		/** When the trader deleted it. The trade stays in the bin for `TRADE_BIN_DAYS`. */
+		deletedAt: timestamp("deleted_at", { withTimezone: true }),
 	},
 	(t) => [
 		index("idx_trades_user").on(t.userId),
@@ -289,6 +291,9 @@ export const trades = pgTable(
 		index("idx_trades_grouped_into")
 			.on(t.groupedIntoId)
 			.where(sql`${t.groupedIntoId} IS NOT NULL`),
+		index("idx_trades_deleted")
+			.on(t.deletedAt)
+			.where(sql`${t.deletedAt} IS NOT NULL`),
 	],
 );
 

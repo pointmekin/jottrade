@@ -120,6 +120,7 @@ The command needs PostgreSQL on `127.0.0.1:54329`. `scripts/db` starts the local
 4. It runs the database tests:
    - `src/test/user-isolation.integration.test.ts`: as Bob, the real server handlers cannot read, create, edit, move or delete Alice's trades, accounts, cash flows or strategies, and Alice's rows stay the same. Without a session, reads and writes fail. Account provisioning is checked under concurrent calls.
    - `src/test/all-accounts.integration.test.ts`: every server function that takes several accounts reads only the accounts of the user in that currency, and nothing for a foreign, deleted or empty list. Each total equals the sum of the single accounts.
+   - `src/test/saved-symbols.integration.test.ts`: another user cannot see, change or remove a saved symbol. A change or a removal changes no saved trade. The archive holds only the symbols of the user.
    - `src/test/strategy-isolation.integration.test.ts`: the strategy rules. Another user cannot edit, archive, restore or delete a strategy, or put it on a trade with a create, an edit or a bulk edit. An archived strategy stays on its trades and is refused on a new assignment.
    - `src/test/sign-up-provisioning.integration.test.ts`: a sign-up through the real Better Auth instance creates one default account.
    - `src/test/sign-up-mode.integration.test.ts`: each value of `SIGN_UP_MODE`. It makes a second, empty database for `first`, and drops it.
@@ -135,7 +136,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and
 | --- | --- | --- |
 | `auth.spec.ts` | Redirect to sign-in; sign in and reload; wrong password; another user's trade URL | Alice, Bob |
 | `server-setup.spec.ts` | A server with and without Google, Gemini, email and storage: what each page offers, and no value in an answer | Alice (read only), new users |
-| `landing.spec.ts` | The scroll plays the landing page until the visitor takes over; the habits, the strip and the cards; reduced motion and no scripts; 320px to 1440px | None |
+| `landing.spec.ts` | The scroll plays the landing page until the visitor takes over; the habits, the strip and the cards; reduced motion and no scripts; 320px to 1440px; the styles, canonical address and structured data in the first HTML; the styles on the next page; the navigation on an unknown address | None |
 | `sign-up-mode.spec.ts` | A server with sign-up closed: the pages, a direct call, a sign-in. An unknown value stops the start | Alice (read only) |
 | `accounts.spec.ts` | Switch the account; Trades follows; the choice survives a reload | Alice |
 | `all-accounts.spec.ts` | All accounts: the sums, demo and euro accounts, the day of each account, the pages and panels that ask for one account, a delete, 320px | New users, Sam (read only) |
@@ -225,7 +226,7 @@ Three layers stop the most common server mistakes. Each layer fails with a messa
 
 | Check | Runs in | Fails when |
 | --- | --- | --- |
-| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts`, `src/lib/server-setup.ts`, `src/lib/server-setup-plugin.ts` or a driver package |
+| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts`, `src/lib/server-setup.ts`, `src/lib/server-setup-plugin.ts`, `src/server.ts` or a driver package |
 | TanStack Start import protection (`vite.config.ts`) | `bun run build`: the **Build** check, and the focused build check when `src/server/` or `src/db/` changes | Any module in the client graph, also through other files, imports a module in `scripts/quality/server-only.ts` |
 | Client bundle check (`scripts/verify/check-client-bundle.ts`) | **Build** and `npm run verify` | The built client files contain a server-only marker, variable name or secret value |
 

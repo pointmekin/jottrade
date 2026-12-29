@@ -1,14 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { DeviceTimeHint } from "@/components/journal/device-time-hint";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useContractDefaults } from "@/hooks/use-contract-defaults";
+import { useContractForm } from "@/hooks/use-contract-form";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
@@ -17,7 +17,11 @@ import {
 	tradeCaptureSchema,
 } from "@/lib/trade-capture";
 import { SpecSource } from "@/lib/trade-risk-schema";
-import { savedPointValue } from "@/lib/trade-update";
+import {
+	closeIssuesForUpdate,
+	savedMarket,
+	savedPointValue,
+} from "@/lib/trade-update";
 import { correctTradeInitialRisk } from "@/server/tradeRiskActions";
 import { TradeEntryFields } from "./trade-entry-fields";
 import { RiskFields } from "./trade-risk-fields";
@@ -40,13 +44,25 @@ export function TradeRiskCorrectionForm({
 	const id = useId();
 	const [reason, setReason] = useState("");
 	const [correctExecutionInputs, setCorrectExecutionInputs] = useState(false);
-	const form = useForm<TradeCaptureValues>({
-		resolver: zodResolver(tradeCaptureSchema),
-		defaultValues: correctionValues(trade),
-	});
-	useContractDefaults(form);
+	const form = useContractForm(
+		{
+			resolver: zodResolver(tradeCaptureSchema),
+			defaultValues: correctionValues(trade),
+		},
+		true,
+	);
 	const observed = useWatch({ control: form.control });
 	const values = { ...form.getValues(), ...observed };
+	const patch = (changes: Partial<TradeCaptureValues>) => {
+		for (const [key, value] of Object.entries(changes))
+			form.setValue(key as keyof TradeCaptureValues, value, {
+				shouldValidate: true,
+			});
+	};
+	const entryDateOf = ({ entryDate }: TradeCaptureValues) =>
+		entryDate === toDateTimeLocalValue(new Date(initialEntryDate))
+			? initialEntryDate
+			: localDateTimeToIso(entryDate);
 	const save = useMutation({
 		mutationFn: (values: TradeCaptureValues) =>
 			correctTradeInitialRisk({
@@ -56,11 +72,7 @@ export function TradeRiskCorrectionForm({
 					expectedRevision,
 					reason,
 					correctExecutionInputs,
-					entryDate:
-						values.entryDate ===
-						toDateTimeLocalValue(new Date(initialEntryDate))
-							? initialEntryDate
-							: localDateTimeToIso(values.entryDate),
+					entryDate: entryDateOf(values),
 				},
 			}),
 		onSuccess: async () => {
@@ -68,11 +80,23 @@ export function TradeRiskCorrectionForm({
 			onClose();
 		},
 	});
+	const submit = (values: TradeCaptureValues) => {
+		const [issue] = correctExecutionInputs
+			? closeIssuesForUpdate(trade, { entryDate: entryDateOf(values) })
+			: [];
+		if (issue)
+			return form.setError(
+				issue.field,
+				{ message: issue.message },
+				{ shouldFocus: true },
+			);
+		save.mutate(values);
+	};
 	return (
 		<Form {...form}>
 			<form
 				className="space-y-4 border-t pt-4"
-				onSubmit={form.handleSubmit((values) => save.mutate(values))}
+				onSubmit={form.handleSubmit(submit)}
 			>
 				<p className="text-sm">
 					Review the actual original inputs. Current initial risk:{" "}
@@ -86,12 +110,7 @@ export function TradeRiskCorrectionForm({
 					<RiskFields
 						values={values}
 						currency={account?.currency ?? snapshot?.accountCurrency ?? "USD"}
-						onChange={(patch) => {
-							for (const [key, value] of Object.entries(patch))
-								form.setValue(key as keyof TradeCaptureValues, value, {
-									shouldValidate: true,
-								});
-						}}
+						onChange={patch}
 					/>
 					<div className="space-y-1.5">
 						<Label htmlFor={`${id}-reason`}>Correction reason</Label>
@@ -160,5 +179,9 @@ function correctionValues(trade: Trade): TradeCaptureValues {
 				? (snapshot.quoteCurrency ?? "")
 				: "",
 		pointValue: savedPointValue(trade) ?? "",
+		market: "",
+		sizeUnit: "",
+		...savedMarket(trade),
+		tickSize: snapshot?.tickSize ?? "",
 	};
 }

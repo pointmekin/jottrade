@@ -10,6 +10,7 @@ import { useAccountBalance } from "@/hooks/use-account-balance";
 import { formatMoney } from "@/lib/currency";
 import { FIELD_CLASS } from "@/lib/field-class";
 import {
+	CLOSE_RULES,
 	isEntryRateShown,
 	isOnToday,
 	stopSideError,
@@ -24,8 +25,8 @@ import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { needsExternalRate } from "@/lib/trade-risk";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { DeviceTimeHint } from "./device-time-hint";
+import { RiskInput } from "./risk-input";
 import { CaptureField, type CaptureForm } from "./trade-entry-fields";
-import { RiskInput } from "./trade-risk-fields";
 
 const DECIMAL = { type: "text", inputMode: "decimal" } as const;
 
@@ -105,6 +106,7 @@ function OpenedField({
 		<FormField
 			control={form.control}
 			name="entryDate"
+			rules={CLOSE_RULES.entryDate}
 			render={({ field, fieldState }) => (
 				<FormItem>
 					<div className="flex items-center justify-between">
@@ -204,7 +206,7 @@ export function LogTradeCore({
 			<CaptureField
 				form={form}
 				name="quantity"
-				label={`Size, ${unitOf(values.symbol)}`}
+				label={`Size, ${unitOf(values)}`}
 				{...DECIMAL}
 			/>
 			<RiskInput

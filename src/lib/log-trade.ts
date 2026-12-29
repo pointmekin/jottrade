@@ -1,5 +1,4 @@
 import { toDateTimeLocalValue } from "@/lib/date";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { TRADE_SIDE_LABEL, TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import {
@@ -7,13 +6,31 @@ import {
 	isPositive,
 	isStopOnLossSide,
 	needsExternalRate,
+	resolveRiskInstrument,
 } from "@/lib/trade-risk";
 
 export const isOnToday = (value: string) =>
 	value.slice(0, 10) === toDateTimeLocalValue(new Date()).slice(0, 10);
 
-export const unitOf = (symbol: string) =>
-	resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
+/** The check of a close reads these fields together, so a correction in one clears the error of another. */
+export const CLOSE_RULES: Partial<
+	Record<keyof TradeCaptureValues, { deps: (keyof TradeCaptureValues)[] }>
+> = {
+	entryDate: { deps: ["exitDate"] },
+	exitDate: { deps: ["exitPrice"] },
+	exitPrice: { deps: ["exitDate"] },
+};
+
+/** "shares": the word after a size, from the contract in the form. */
+export const unitOf = ({
+	symbol,
+	market,
+	sizeUnit,
+}: Pick<TradeCaptureValues, "symbol" | "market" | "sizeUnit">) =>
+	resolveRiskInstrument(symbol, undefined, undefined, {
+		market,
+		sizeUnit,
+	}).spec.quantityUnit.toLowerCase();
 
 export function stopSideError(values: TradeCaptureValues): string | null {
 	const { side, entryPrice, initialStopPrice } = values;

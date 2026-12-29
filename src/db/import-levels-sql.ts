@@ -11,7 +11,7 @@ const fillLevels = (
 	batchId: string,
 	levels: SQL,
 ) => sql`UPDATE trades t SET management_stop_price=COALESCE(t.management_stop_price,l.stop),target_price=COALESCE(t.target_price,l.target),reviewed_edit_revision=NULL
- FROM (${levels}) l WHERE t.id=l.trade_id AND t.user_id=${userId} AND t.portfolio_id=${portfolioId}
+ FROM (${levels}) l WHERE t.id=l.trade_id AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.deleted_at IS NULL
  AND EXISTS(SELECT 1 FROM import_batches WHERE id=${batchId} AND user_id=${userId} AND state='applied')
  AND ((t.management_stop_price IS NULL AND l.stop IS NOT NULL) OR (t.target_price IS NULL AND l.target IS NOT NULL))`;
 
@@ -40,5 +40,5 @@ export const groupedLevelsSql = (
 		portfolioId,
 		batchId,
 		sql`SELECT grouped_into_id AS trade_id,CASE WHEN COUNT(DISTINCT management_stop_price)=1 AND COUNT(management_stop_price)=COUNT(*) THEN MAX(management_stop_price) END AS stop,CASE WHEN COUNT(DISTINCT target_price)=1 AND COUNT(target_price)=COUNT(*) THEN MAX(target_price) END AS target
- FROM trades WHERE user_id=${userId} AND portfolio_id=${portfolioId} AND grouped_into_id IS NOT NULL GROUP BY grouped_into_id`,
+ FROM trades WHERE user_id=${userId} AND portfolio_id=${portfolioId} AND grouped_into_id IS NOT NULL AND deleted_at IS NULL GROUP BY grouped_into_id`,
 	);

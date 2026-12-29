@@ -23,7 +23,7 @@ export function reviewSignatureCheck(
 	const inWindow = (day: SQL) =>
 		sql`${day} >= ${window.periodStart} and ${day} < ${window.periodEndExclusive}`;
 	const tradeInWindow = sql`case when trades.execution_count > 0 then exists(select 1 from trade_executions where trade_executions.trade_id = trades.id and trade_executions.user_id = ${userId} and ${inWindow(fillDay)}) else ${inWindow(tradeDay)} end`;
-	return sql`coalesce((select jsonb_agg(jsonb_build_array(id,md5(to_jsonb(trades)::text)) order by id) from trades where user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null and ${tradeInWindow}),'[]'::jsonb) = ${JSON.stringify(sources.tradeSignatures)}::jsonb
+	return sql`coalesce((select jsonb_agg(jsonb_build_array(id,md5(to_jsonb(trades)::text)) order by id) from trades where user_id = ${userId} and portfolio_id = ${portfolioId} and grouped_into_id is null and deleted_at is null and ${tradeInWindow}),'[]'::jsonb) = ${JSON.stringify(sources.tradeSignatures)}::jsonb
  and coalesce((select jsonb_agg(jsonb_build_array(id,md5(to_jsonb(cash_flows)::text)) order by id) from cash_flows where user_id = ${userId} and portfolio_id = ${portfolioId} and ${inWindow(flowDay)}),'[]'::jsonb) = ${JSON.stringify(sources.flowSignatures)}::jsonb`;
 }
 export function reviewSourceWrites(review: LoadedReview, complete: boolean) {
@@ -61,6 +61,6 @@ export function reviewedTradesWrite(
 ) {
 	const ids = sources.trades.filter(closedInReview).map(({ id }) => id);
 	return sql`reviewed_trades as (
- update trades set reviewed_at=now(),reviewed_execution_fingerprint=${executionFingerprintSql},reviewed_edit_revision=edit_revision+1,annotation_revision=annotation_revision+1,edit_revision=edit_revision+1 where ${isMarking} and exists(select 1 from saved) and user_id=${userId} and portfolio_id=${portfolioId} and status=${TradeStatus.Closed} and id in(select value::int from jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)) and (reviewed_at is null or reviewed_execution_fingerprint is distinct from ${executionFingerprintSql}) returning id
+ update trades set reviewed_at=now(),reviewed_execution_fingerprint=${executionFingerprintSql},reviewed_edit_revision=edit_revision+1,annotation_revision=annotation_revision+1,edit_revision=edit_revision+1 where ${isMarking} and exists(select 1 from saved) and user_id=${userId} and portfolio_id=${portfolioId} and status=${TradeStatus.Closed} and deleted_at is null and id in(select value::int from jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)) and (reviewed_at is null or reviewed_execution_fingerprint is distinct from ${executionFingerprintSql}) returning id
  )`;
 }

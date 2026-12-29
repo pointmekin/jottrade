@@ -33,6 +33,12 @@ function brokerSource(value: { brokerRecordId?: string; brokerName?: string }) {
 		: BROKER_SYNC_SOURCES[Broker.Exness];
 }
 
+/** Without the word "removed": the plan offers a new import only for a record with that word. */
+export const IN_BIN_REASON =
+	"You deleted this trade, so it is not added again. For 30 days after the delete, you can restore it in Settings, Your data.";
+/** Marks the ticket of a position that was open when it left the bin for good. */
+export const removedTicketKey = (ticket: string) => `removed-ticket:${ticket}`;
+
 const FUNDING_KINDS: Record<string, AccountEntryKind> = {
 	Deposit: AccountEntryKind.Deposit,
 	Withdrawal: AccountEntryKind.Withdrawal,

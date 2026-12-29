@@ -10,6 +10,7 @@ import {
 } from "@/db/portfolios";
 import { loadPosition, writePositionFills } from "@/db/positions";
 import { trades } from "@/db/schema";
+import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { shouldRecalculatePnl } from "@/lib/finance";
 import { tradeCaptureSchema } from "@/lib/trade-capture";
@@ -20,6 +21,7 @@ import {
 	type RiskPlan,
 } from "@/lib/trade-risk-schema";
 import {
+	assertCloseIsValid,
 	isPointValueChanged,
 	manualPnlFieldsForUpdate,
 } from "@/lib/trade-update";
@@ -78,7 +80,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 		const [existing] = await db
 			.select()
 			.from(trades)
-			.where(and(eq(trades.id, data.id), eq(trades.userId, userId)));
+			.where(ownedTrade(userId, data.id));
 		if (!existing) throw new Error("Trade not found");
 		if (
 			data.correctExecutionInputs &&
@@ -93,6 +95,8 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			throw new Error(
 				"Trade changed. Reload before correcting the original plan.",
 			);
+		if (data.correctExecutionInputs)
+			assertCloseIsValid(existing, { entryDate: data.entryDate });
 		const portfolio = await requireOwnedPortfolio(userId, existing.portfolioId);
 		const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		const replacement = calculateInitialRisk({
@@ -133,7 +137,11 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			: {};
 		const pnlChanges = data.correctExecutionInputs
 			? data
-			: { pointValue: data.pointValue };
+			: {
+					pointValue: data.pointValue,
+					market: data.market,
+					sizeUnit: data.sizeUnit,
+				};
 		const pnl =
 			existing.executionCount > 0
 				? {}
@@ -149,8 +157,7 @@ export const correctTradeInitialRisk = createServerFn({ method: "POST" })
 			})
 			.where(
 				and(
-					eq(trades.id, data.id),
-					eq(trades.userId, userId),
+					ownedTrade(userId, data.id),
 					eq(trades.portfolioId, existing.portfolioId),
 					eq(trades.editRevision, revision),
 				),

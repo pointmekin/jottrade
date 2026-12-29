@@ -7,7 +7,7 @@ import { loadBalanceAtEntry } from "@/db/balance-at-entry";
 import { readFloatingResults } from "@/db/position-prices";
 import { waitsForReview } from "@/db/review-queue";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
-import { listOf, tradeOrder } from "@/db/trade-filter";
+import { listOf, ownedTrade, tradeOrder } from "@/db/trade-filter";
 import { countLists, loadListDays, loadListTotals } from "@/db/trade-list";
 import { loadTagsByTrade, withTags } from "@/db/trade-tags";
 import { accountScopeSchema, isAccountGroup } from "@/lib/account-scope";
@@ -186,11 +186,10 @@ export const getTradeById = createServerFn({ method: "GET" })
 				.from(trades)
 				.where(
 					and(
-						eq(trades.id, data.id),
+						ownedTrade(userId, data.id),
 						isAccountGroup(portfolioId)
 							? undefined
 							: eq(trades.portfolioId, portfolioId),
-						eq(trades.userId, userId),
 					),
 				),
 			loadTagsByTrade(userId, [data.id]),

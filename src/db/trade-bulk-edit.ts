@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { lockPortfolios } from "@/db/portfolios";
 import { tags, trades } from "@/db/schema";
 import { activeStrategySql, requireOwnedStrategy } from "@/db/strategies";
+import { liveTrade } from "@/db/trade-filter";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
 import {
 	type BulkEditInput,
@@ -20,7 +21,11 @@ const idSet = (ids: number[]) =>
 type Scope = { userId: string; portfolioIds: number[]; tradeIds: number[] };
 
 const inOwnedAccounts = ({ userId, portfolioIds }: Scope) =>
-	and(eq(trades.userId, userId), inArray(trades.portfolioId, portfolioIds));
+	and(
+		liveTrade,
+		eq(trades.userId, userId),
+		inArray(trades.portfolioId, portfolioIds),
+	);
 
 function requireEveryTrade({ portfolioIds, tradeIds }: Scope, found: number) {
 	const missing = tradeIds.length - found;
@@ -63,7 +68,7 @@ async function requireOwnedTags(userId: string, tagIds: number[]) {
  */
 function guardedSql(scope: Scope, extraGuard: SQL, change: SQL) {
 	const { userId, portfolioIds, tradeIds } = scope;
-	return sql`WITH owned AS MATERIALIZED (SELECT id, edit_revision FROM trades WHERE user_id=${userId} AND portfolio_id IN ${idSet(portfolioIds)} AND id IN ${idSet(tradeIds)} ORDER BY id FOR UPDATE),
+	return sql`WITH owned AS MATERIALIZED (SELECT id, edit_revision FROM trades WHERE user_id=${userId} AND portfolio_id IN ${idSet(portfolioIds)} AND id IN ${idSet(tradeIds)} AND deleted_at IS NULL ORDER BY id FOR UPDATE),
  allowed AS MATERIALIZED (SELECT (SELECT count(*) FROM owned)=${tradeIds.length} AND ${extraGuard} AS ok),
  ${change}
  SELECT (SELECT ok FROM allowed) AS ok, (SELECT count(*)::int FROM changed) AS changed`;

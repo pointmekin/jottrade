@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
 import { NotebookPen } from "lucide-react";
 import { useState } from "react";
@@ -15,10 +14,7 @@ import {
 	ReviewList,
 	ReviewQueueButton,
 } from "@/components/reviews/review-list";
-import {
-	ReviewPreferences,
-	useReviewPreferences,
-} from "@/components/reviews/review-preferences";
+import { ReviewPreferences } from "@/components/reviews/review-preferences";
 import { ReviewTradeQueue } from "@/components/reviews/review-trade-queue";
 import { ReviewsSkeleton } from "@/components/reviews/reviews-skeleton";
 import { Button } from "@/components/ui/button";
@@ -31,23 +27,21 @@ import {
 } from "@/components/ui/sheet";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useOnboarding } from "@/hooks/use-onboarding";
-import { type Review, reviewPeriodKey } from "@/hooks/use-review-editor";
-import { useReviewList } from "@/hooks/use-review-list";
-import { useReviewRouteAccount } from "@/hooks/use-review-route-account";
-import { authClient } from "@/lib/auth-client";
+import type { Review } from "@/hooks/use-review-editor";
+import {
+	type ReviewsPageState,
+	useReviewsPage,
+} from "@/hooks/use-reviews-page";
 import { scopeSearchSchema, toPeriodSearch } from "@/lib/journal-search";
 import { pageTitle } from "@/lib/page-title";
 import { ReviewKind, ReviewStatus } from "@/lib/review";
-import { neighbourStart, rowOfReview } from "@/lib/review-list";
+import { neighbourStart } from "@/lib/review-list";
 import {
 	reviewDaySchema,
 	reviewHeading,
-	reviewPeriod,
 	shiftReviewDay,
 } from "@/lib/review-period";
-import { accountClock, tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
-import { getReviewPeriod } from "@/server/reviewActions";
 
 const periodSearchSchema = scopeSearchSchema.pick({
 	period: true,
@@ -71,83 +65,6 @@ export const Route = createFileRoute("/_authenticated/reviews")({
 
 const Panel = { List: "list", Queue: "queue" } as const;
 type Panel = (typeof Panel)[keyof typeof Panel];
-
-/** The day or week in the address, its review, and the list around it. */
-function useReviewsPage() {
-	const { activeAccount } = useAccounts();
-	const { data: session } = authClient.useSession();
-	const preferences = useReviewPreferences();
-	const search = Route.useSearch();
-	const { kind } = search;
-	const navigate = Route.useNavigate();
-	const isAccountReady = useReviewRouteAccount(search.account);
-	const timezone = preferences.data?.timezone;
-	const today = tradingDay(
-		new Date(),
-		accountClock({
-			timezone: timezone ?? "UTC",
-			dayEndsAt: preferences.data?.dayEndsAt,
-		}),
-	);
-	const selectedDay = search.day ?? search.start ?? today;
-	const period = reviewPeriod(
-		search.start ?? selectedDay,
-		kind,
-		preferences.data?.weekStartsOn ?? 1,
-	);
-	const start = search.start ?? period.periodStart;
-	const portfolioId = activeAccount?.id;
-	const userId = session?.user.id;
-	const isReady =
-		!!userId && portfolioId !== undefined && !!timezone && isAccountReady;
-	const query = useQuery({
-		queryKey: reviewPeriodKey({ userId, portfolioId, kind }, start),
-		queryFn: () =>
-			getReviewPeriod({
-				data: { portfolioId: portfolioId as number, kind, start },
-			}),
-		enabled: isReady,
-	});
-	const { query: list, lastDay } = useReviewList(search, kind, isReady);
-	const chosen = query.data
-		? rowOfReview(query.data, today)
-		: {
-				start,
-				endExclusive: period.periodEndExclusive,
-				netPnl: null,
-				isDue: false,
-			};
-	const handleOpenReview = (nextKind: ReviewKind, day: string) => {
-		void navigate({
-			search: (previous) => ({
-				...previous,
-				kind: nextKind,
-				day,
-				start: undefined,
-				account: portfolioId,
-			}),
-			resetScroll: false,
-		});
-	};
-	return {
-		userId,
-		portfolioId,
-		isAccountReady,
-		search,
-		navigate,
-		preferences,
-		timezone,
-		today,
-		selectedDay,
-		chosen,
-		query,
-		list,
-		lastDay,
-		handleOpenReview,
-	};
-}
-
-type ReviewsPageState = ReturnType<typeof useReviewsPage>;
 
 function RetryAlert({
 	message,

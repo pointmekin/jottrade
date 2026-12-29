@@ -102,8 +102,8 @@ export function DeleteAccountDialog({
 						{account?.tradeCount === 1
 							? "1 trade"
 							: `${account?.tradeCount ?? 0} trades`}
-						, all of its reviews, deposits, withdrawals, and adjustments. This
-						cannot be undone.
+						, all of its reviews, deposits, withdrawals, and adjustments. Its
+						trades in “Deleted trades” go too. This cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 

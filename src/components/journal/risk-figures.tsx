@@ -92,7 +92,7 @@ export function RiskAgainstAccount({
 	if (openRisk.isError)
 		return <p>Could not read your open trades, so there is no size here.</p>;
 	if (!openRisk.data) return null;
-	const unit = unitOf(values.symbol);
+	const unit = unitOf(values);
 	const inSymbol = openTradesOf(openRisk.data, values.symbol);
 	const risk = plannedRiskOf(values, currency);
 	const together = togetherText(

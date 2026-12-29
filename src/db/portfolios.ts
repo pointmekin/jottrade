@@ -43,6 +43,12 @@ export const lockPortfolio = (userId: string, portfolioId: number) =>
 		sql`SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} FOR UPDATE`,
 	);
 
+/** For a write of one trade that does not know its account yet. In the order of the ids, as `lockPortfolios`. */
+export const lockEveryPortfolio = (userId: string) =>
+	db.execute(
+		sql`SELECT id FROM portfolios WHERE user_id=${userId} ORDER BY id FOR UPDATE`,
+	);
+
 /**
  * Locks the account and rolls back the batch when its currency is not the one that the
  * amounts of this write are in. Run the batch in `inCurrency`.

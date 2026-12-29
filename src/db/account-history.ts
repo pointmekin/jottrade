@@ -4,6 +4,7 @@ import { withRealizations } from "@/db/positions";
 import { cashFlows, trades } from "@/db/schema";
 import {
 	inAnyAccount,
+	liveTrade,
 	positionRow,
 	tradeAdherence,
 	tradeConditions,
@@ -62,7 +63,9 @@ export async function loadAccountHistories(
 							eq(trades.userId, userId),
 							inArray(trades.portfolioId, portfolioIds),
 						),
-					),
+					)
+					// PostgreSQL can move a row after an update, so equal groups would change places.
+					.orderBy(trades.id),
 				db
 					.select({
 						portfolioId: cashFlows.portfolioId,
@@ -130,7 +133,8 @@ export async function loadMatchingTrades(
 					dateTo: undefined,
 				}),
 			),
-		);
+		)
+		.orderBy(trades.id);
 	return withRealizations(userId, rows.map(toTradeRecord));
 }
 
@@ -201,7 +205,9 @@ export async function withNotes<T extends { id: number }>(
 		await db
 			.select({ id: trades.id, notes: trades.notes })
 			.from(trades)
-			.where(and(eq(trades.userId, userId), inArray(trades.id, ids))),
+			.where(
+				and(liveTrade, eq(trades.userId, userId), inArray(trades.id, ids)),
+			),
 	);
 	return listed.map((trade) => ({
 		...trade,

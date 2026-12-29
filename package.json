@@ -19,6 +19,7 @@
     "verify": "tsx scripts/verify/run.ts",
     "image:check": "tsx scripts/docker/check.ts",
     "icons": "tsx scripts/brand/icons.ts",
+    "share-image": "tsx scripts/brand/share-image.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",

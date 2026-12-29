@@ -21,6 +21,7 @@ const DEFAULT_PORT = 3101;
 const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
+	"src/test/saved-symbols.integration.test.ts",
 	"src/test/all-accounts.integration.test.ts",
 	"src/test/trade-neighbours.integration.test.ts",
 	"src/test/trade-list.integration.test.ts",
@@ -34,6 +35,11 @@ const DATABASE_TESTS = [
 	"src/test/account-deletion.integration.test.ts",
 	"src/test/trade-images.integration.test.ts",
 	"src/test/trade-create-idempotency.integration.test.ts",
+	"src/test/trade-close.integration.test.ts",
+	"src/test/trade-bin.integration.test.ts",
+	"src/test/trade-bin-totals.integration.test.ts",
+	"src/test/trade-bin-removal.integration.test.ts",
+	"src/test/trade-bin-imports.integration.test.ts",
 	"src/test/risk-rules.integration.test.ts",
 	"src/test/rule-compliance.integration.test.ts",
 	"src/test/home.integration.test.ts",

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { TradeSide } from "@/lib/trade";
+import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -20,7 +21,8 @@ const BOB = "seed-bob";
 const ALICE_ACCOUNT = 1;
 const BOB_ACCOUNT = 4;
 const DRAFT_ID = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
-const SYMBOLS = ["DRAFTA", "DRAFTB", "NODRAFT"];
+const COMMAND_DRAFT_ID = "2d9b7c1e-5a40-4f6b-8c3d-7e8f9a0b1c2d";
+const SYMBOLS = ["DRAFTA", "DRAFTB", "NODRAFT", "COMMAND"];
 
 const capture = (portfolioId: number, symbol: string) => ({
 	portfolioId,
@@ -110,6 +112,23 @@ describe.skipIf(!verifyUrl)("idempotent trade create", () => {
 		const [bob] = await tradesWithSymbol("DRAFTB");
 		expect(bob).toMatchObject({ id: result.id, userId: BOB });
 		expect(await tradesWithSymbol("DRAFTA")).toEqual([alice]);
+	});
+
+	it("keeps the first trade when a command retry sends an edited price", async () => {
+		session.userId = ALICE;
+		const data = {
+			...capture(ALICE_ACCOUNT, "COMMAND"),
+			captureSource: RiskCaptureSource.Command,
+			clientDraftId: COMMAND_DRAFT_ID,
+		};
+
+		const first = await createTrade({ data });
+		const retry = await createTrade({ data: { ...data, entryPrice: "101" } });
+
+		expect(retry).toMatchObject({ id: first.id, duplicate: true });
+		const rows = await tradesWithSymbol("COMMAND");
+		expect(rows.map((row) => row.id)).toEqual([first.id]);
+		expect(Number(rows[0].entryPrice)).toBe(100);
 	});
 
 	it("inserts each call when no draft id is sent", async () => {

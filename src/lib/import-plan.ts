@@ -67,6 +67,8 @@ function findTarget(
 		(candidate) => candidate.id === (decision?.targetId ?? row.targetId),
 	);
 	if (!target) throw Error("Choose an existing candidate from this account.");
+	if (target.isInBin)
+		throw Error("This trade is in Deleted trades. Restore it first.");
 	if (target.isGroupedLeg && action !== ImportAction.Adopt)
 		throw Error("Trade is grouped into a position. Ungroup it first.");
 	if (

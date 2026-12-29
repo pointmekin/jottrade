@@ -28,6 +28,9 @@ import { bulkEditTrades } from "@/server/tagActions";
 import { createTrade } from "@/server/tradeActions";
 
 const account = { id: 7, name: "Main", currency: "USD" };
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: async () => [],
+}));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
 		accounts: [account],

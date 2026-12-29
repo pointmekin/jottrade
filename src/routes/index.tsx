@@ -11,21 +11,10 @@ import { RulesFirst } from "@/components/landing/rules-first";
 import { StripScene } from "@/components/landing/strip-scene";
 import { TradesComeIn } from "@/components/landing/trades-come-in";
 import { YourServer } from "@/components/landing/your-server";
-
-const TITLE = "JotTrade: a trading journal for the numbers and the reasons";
-const DESCRIPTION =
-	"A free, open source trading journal. It puts each result next to what you thought, checks your own rules before a trade, and shows what your habits add up to.";
+import { landingHead } from "@/lib/landing-head";
 
 export const Route = createFileRoute("/")({
-	head: () => ({
-		meta: [
-			{ title: TITLE },
-			{ name: "description", content: DESCRIPTION },
-			{ property: "og:title", content: TITLE },
-			{ property: "og:description", content: DESCRIPTION },
-			{ property: "og:type", content: "website" },
-		],
-	}),
+	head: landingHead,
 	component: Landing,
 });
 

@@ -28,6 +28,9 @@ const state = vi.hoisted(() => ({
 	],
 	activeAccount: { id: 7, name: "USD account", currency: "USD" },
 }));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: async () => [],
+}));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
@@ -332,6 +335,7 @@ describe("risk capture flows", () => {
 			/>,
 		);
 		fill("Entry FX rate (account money per quote unit)", String(1 / 150));
+		fill("Entry date", "2026-10-01T10:00");
 		fill("Exit price", "171");
 		fill("Exit date", "2026-10-01T12:00");
 		fill("Exit FX rate (account money per quote unit)", "0.00625");

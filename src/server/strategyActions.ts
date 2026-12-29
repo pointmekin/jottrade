@@ -151,7 +151,7 @@ export const deleteStrategy = createServerFn({ method: "POST" })
 				sql`SELECT id FROM trades WHERE user_id=${userId} AND setup_id=${id} ORDER BY id FOR UPDATE`,
 			),
 			db.execute(
-				sql`WITH owned AS (SELECT id FROM strategies WHERE id=${id} AND user_id=${userId}), used AS (SELECT count(*)::int AS n FROM trades WHERE setup_id=${id} AND user_id=${userId}), deleted AS (DELETE FROM strategies WHERE id IN (SELECT id FROM owned) AND (SELECT n FROM used)=0 RETURNING id) SELECT (SELECT count(*) FROM owned)::int AS owned, (SELECT n FROM used) AS used`,
+				sql`WITH owned AS (SELECT id FROM strategies WHERE id=${id} AND user_id=${userId}), used AS (SELECT count(*)::int AS n FROM trades WHERE setup_id=${id} AND user_id=${userId} AND deleted_at IS NULL), deleted AS (DELETE FROM strategies WHERE id IN (SELECT id FROM owned) AND (SELECT n FROM used)=0 RETURNING id) SELECT (SELECT count(*) FROM owned)::int AS owned, (SELECT n FROM used) AS used`,
 			),
 		]);
 		const [{ owned, used }] = results[2].rows as {

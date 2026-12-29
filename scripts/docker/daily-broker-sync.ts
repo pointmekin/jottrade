@@ -15,7 +15,8 @@ async function syncBrokers(serverUrl: string, secret: string) {
 }
 
 /**
- * Does the work of the cron job in vite.config.ts. The first sync is soon after
+ * Calls the daily job in vite.config.ts: the broker sync, and the removal of trades
+ * that are in the bin for more than 30 days. The first call is soon after
  * the start, because a computer at home can be off at a fixed hour.
  */
 export function startDailyBrokerSync(serverUrl: string, secret: string) {

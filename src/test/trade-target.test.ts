@@ -86,6 +86,7 @@ describe("planned trade targets", () => {
 			{
 				...data,
 				id: 2,
+				entryDate: new Date(data.entryDate),
 				userId: "user1",
 				status: TradeStatus.Open,
 				importHash: null,
@@ -102,6 +103,7 @@ describe("planned trade targets", () => {
 		const existing = {
 			...data,
 			id: 2,
+			entryDate: new Date(data.entryDate),
 			userId: "user1",
 			status: TradeStatus.Open,
 			importHash: "fixed-broker-hash",
@@ -126,6 +128,7 @@ describe("planned trade targets", () => {
 			{
 				...data,
 				id: 2,
+				entryDate: new Date(data.entryDate),
 				userId: "user1",
 				status: TradeStatus.Closed,
 				importHash: "fixed-broker-hash",
@@ -151,6 +154,7 @@ describe("planned trade targets", () => {
 			{
 				...data,
 				id: 2,
+				entryDate: new Date(data.entryDate),
 				userId: "user1",
 				status: TradeStatus.Open,
 				importHash: null,

@@ -43,6 +43,7 @@ import { Route as AuthenticatedSettingsDataRouteImport } from './routes/_authent
 import { Route as AuthenticatedSettingsReviewsRouteImport } from './routes/_authenticated/settings.reviews'
 import { Route as AuthenticatedSettingsRulesRouteImport } from './routes/_authenticated/settings.rules'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings.security'
+import { Route as AuthenticatedSettingsSymbolsRouteImport } from './routes/_authenticated/settings.symbols'
 import { Route as AuthenticatedSettingsTagsRouteImport } from './routes/_authenticated/settings.tags'
 import { Route as AuthenticatedTradesTradeIdRouteImport } from './routes/_authenticated/trades_.$tradeId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -234,6 +235,12 @@ const AuthenticatedSettingsSecurityRoute =
     path: '/security',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsSymbolsRoute =
+  AuthenticatedSettingsSymbolsRouteImport.update({
+    id: '/symbols',
+    path: '/symbols',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsTagsRoute =
   AuthenticatedSettingsTagsRouteImport.update({
     id: '/tags',
@@ -288,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -324,6 +332,7 @@ export interface FileRoutesByTo {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -365,6 +374,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/_authenticated/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/_authenticated/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/_authenticated/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/_authenticated/trades_/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/symbols'
     | '/settings/tags'
     | '/trades/$tradeId'
     | '/api/auth/$'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/symbols'
     | '/settings/tags'
     | '/trades/$tradeId'
     | '/api/auth/$'
@@ -481,6 +493,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/reviews'
     | '/_authenticated/settings/rules'
     | '/_authenticated/settings/security'
+    | '/_authenticated/settings/symbols'
     | '/_authenticated/settings/tags'
     | '/_authenticated/trades_/$tradeId'
     | '/api/auth/$'
@@ -738,6 +751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsSecurityRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/symbols': {
+      id: '/_authenticated/settings/symbols'
+      path: '/symbols'
+      fullPath: '/settings/symbols'
+      preLoaderRoute: typeof AuthenticatedSettingsSymbolsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/settings/tags': {
       id: '/_authenticated/settings/tags'
       path: '/tags'
@@ -798,6 +818,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsReviewsRoute: typeof AuthenticatedSettingsReviewsRoute
   AuthenticatedSettingsRulesRoute: typeof AuthenticatedSettingsRulesRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
+  AuthenticatedSettingsSymbolsRoute: typeof AuthenticatedSettingsSymbolsRoute
   AuthenticatedSettingsTagsRoute: typeof AuthenticatedSettingsTagsRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
@@ -810,6 +831,7 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsReviewsRoute: AuthenticatedSettingsReviewsRoute,
   AuthenticatedSettingsRulesRoute: AuthenticatedSettingsRulesRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
+  AuthenticatedSettingsSymbolsRoute: AuthenticatedSettingsSymbolsRoute,
   AuthenticatedSettingsTagsRoute: AuthenticatedSettingsTagsRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
 }

@@ -32,6 +32,7 @@ const EMPTY: CurrencyUse = {
 	broker: null,
 	brokerCurrency: null,
 	calculatedTrades: 0,
+	deletedTrades: 0,
 };
 const holds = (use: Partial<CurrencyUse>) =>
 	vi.mocked(getCurrencyUse).mockResolvedValue({ ...EMPTY, ...use });

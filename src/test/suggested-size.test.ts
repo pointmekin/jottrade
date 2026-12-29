@@ -47,6 +47,7 @@ const openTrade = (patch: Partial<OpenRisk> = {}): OpenRisk => ({
 	entryDate: "2026-12-24T20:58:00Z",
 	quantity: 0.14,
 	risk: 116.2,
+	unit: "lots",
 	...patch,
 });
 const amount = (value: string) => ({

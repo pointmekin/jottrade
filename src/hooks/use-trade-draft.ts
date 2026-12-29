@@ -127,7 +127,15 @@ export function useTradeDraft(
 		controller.getSnapshot,
 		controller.getSnapshot,
 	);
-	useEffect(() => () => controller.flush(), [controller]);
+	useEffect(() => {
+		const flush = () => controller.flush();
+		// A reload or a closed tab does not unmount the form.
+		window.addEventListener("pagehide", flush);
+		return () => {
+			window.removeEventListener("pagehide", flush);
+			flush();
+		};
+	}, [controller]);
 	return {
 		...state,
 		restored: controller.restored,

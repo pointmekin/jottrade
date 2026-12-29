@@ -1,8 +1,26 @@
 import { Link } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { SIGNED_IN_HOME } from "@/lib/return-path";
+
+// The root route holds this page, so a direct import would load the shell on the public pages too.
+const AppShell = lazy(() =>
+	import("@/components/app-shell").then((module) => ({
+		default: module.AppShell,
+	})),
+);
 
 /** An address that the app does not have. */
 export function NotFound() {
+	return (
+		<Suspense fallback={<Message />}>
+			<AppShell>
+				<Message />
+			</AppShell>
+		</Suspense>
+	);
+}
+
+function Message() {
 	return (
 		<main className="px-4 py-16 md:px-7">
 			<h1 className="text-2xl font-medium">This page is not here</h1>

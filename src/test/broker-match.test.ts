@@ -8,7 +8,11 @@ import {
 	type ImportPreviewRow,
 } from "@/lib/import-batch";
 import type { ExistingImportRecord } from "@/lib/import-matching";
-import { BROKER_SYNC_SOURCES } from "@/lib/import-record";
+import {
+	BROKER_SYNC_SOURCES,
+	IN_BIN_REASON,
+	removedTicketKey,
+} from "@/lib/import-record";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 
 const trade = (values: Partial<BrokerTrade> = {}): BrokerTrade => ({
@@ -160,5 +164,62 @@ describe("matching of synced rows with the journal", () => {
 			ImportAction.Ambiguous,
 		);
 		expect(match([row(source)], [later])[0].action).toBe(ImportAction.Insert);
+	});
+});
+
+describe("a broker row and a deleted trade", () => {
+	const inBin = (id: number, values: Partial<BrokerTrade>) => ({
+		...saved(id, trade(values)),
+		isInBin: true,
+	});
+	const open = { status: TradeStatus.Open, exitDate: null, exitPrice: null };
+	const csv = { brokerSource: "exness" };
+
+	it("holds every row of an open position in the bin", () => {
+		const rows = [row(trade(), "close"), row(trade(open), "open")];
+		const result = matchBrokerRows(rows, [inBin(7, open)], []);
+		expect(result.map(({ action }) => action)).toEqual([
+			ImportAction.Exclude,
+			ImportAction.Exclude,
+		]);
+		expect(result[0].reason).toBe(IN_BIN_REASON);
+	});
+
+	it("knows the same CSV trade in the bin, and never changes it", () => {
+		const [result] = matchBrokerRows([row(trade())], [inBin(7, csv)], []);
+		expect(result).toMatchObject({
+			action: ImportAction.Duplicate,
+			reason: IN_BIN_REASON,
+			targetId: 7,
+		});
+	});
+
+	it("prefers the same trade in the journal", () => {
+		const existing = [inBin(7, csv), saved(8, trade(csv))];
+		const [result] = matchBrokerRows([row(trade())], existing, []);
+		expect(result).toMatchObject({ action: ImportAction.Adopt, targetId: 8 });
+	});
+
+	it("asks about a deleted trade that only looks the same", () => {
+		const manual = { brokerSource: null, brokerTicket: null };
+		const [result] = matchBrokerRows([row(trade())], [inBin(7, manual)], []);
+		expect(result.action).toBe(ImportAction.Ambiguous);
+		expect(result.reason).toContain("a trade that you deleted");
+	});
+
+	it("does not add a position that left the bin while it was open", () => {
+		const [result] = matchBrokerRows(
+			[row(trade())],
+			[],
+			[
+				{
+					fingerprint: removedTicketKey("500"),
+					occurrence: 0,
+					recordId: null,
+					state: "undone",
+				},
+			],
+		);
+		expect(result.action).toBe(ImportAction.Duplicate);
 	});
 });

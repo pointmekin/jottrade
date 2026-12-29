@@ -186,7 +186,8 @@ export async function importLedger(
 	{ trades, adjustments, deals, heldDealIds = [], readContract }: LedgerRows,
 ) {
 	const counts = { [ImportKind.Trades]: 0, [ImportKind.Adjustments]: 0 };
-	const review: ImportPreviewRow[] = [];
+	const undecidedRows: ImportPreviewRow[] = [];
+	let needsReview = 0;
 	for (const [kind, source] of [
 		[ImportKind.Trades, trades],
 		[ImportKind.Adjustments, adjustments],
@@ -201,11 +202,17 @@ export async function importLedger(
 			matched,
 			readContract,
 		);
-		review.push(...(await stageReview(connection, currency, kind, matched)));
+		const review = await stageReview(connection, currency, kind, matched);
+		needsReview += review.length;
+		// The matcher excludes only the rows of an open position that is in the bin.
+		undecidedRows.push(
+			...review,
+			...matched.filter((row) => row.action === ImportAction.Exclude),
+		);
 	}
 	const undecided = new Set([
 		...heldDealIds,
-		...review.map((row) => dealIdOf(recordIdOf(row))),
+		...undecidedRows.map((row) => dealIdOf(recordIdOf(row))),
 	]);
 	await markDealsProcessed(
 		connection.id,
@@ -214,6 +221,6 @@ export async function importLedger(
 	return {
 		trades: counts[ImportKind.Trades],
 		accountEntries: counts[ImportKind.Adjustments],
-		needsReview: review.length,
+		needsReview,
 	};
 }

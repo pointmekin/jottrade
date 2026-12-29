@@ -14,6 +14,8 @@ import {
 	assertActiveStrategySql,
 	requireOwnedStrategy,
 } from "@/db/strategies";
+import { moveToBin } from "@/db/trade-bin";
+import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { calculateManualPnl } from "@/lib/pnl-context";
 import {
@@ -24,13 +26,14 @@ import {
 	type StoredRuleCheck,
 } from "@/lib/risk-rule-evaluation";
 import { TradeConfidence, TradeStatus } from "@/lib/trade";
-import { tradeCaptureSchema } from "@/lib/trade-capture";
+import { refineNewClose, tradeCaptureSchema } from "@/lib/trade-capture";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import {
 	optionalPositiveDecimal,
 	RiskCaptureSource,
 } from "@/lib/trade-risk-schema";
 import {
+	assertCloseIsValid,
 	assertExitKept,
 	assertFillFieldsKept,
 	assertInitialPlanPreserved,
@@ -42,15 +45,18 @@ import { authMiddleware } from "./auth-middleware";
 const tradeSchema = tradeCaptureSchema.extend({
 	portfolioId: z.number().int().positive(),
 });
-const createTradeSchema = tradeSchema.extend({
-	clientDraftId: z.uuid().optional(),
-});
+const createTradeSchema = tradeSchema
+	.extend({ clientDraftId: z.uuid().optional() })
+	.superRefine(refineNewClose);
 const updateTradeSchema = tradeSchema
 	.omit({
 		initialStopPrice: true,
 		entryQuoteToAccountRate: true,
 		balanceAccount: true,
 		pointValue: true,
+		market: true,
+		sizeUnit: true,
+		tickSize: true,
 		captureSource: true,
 		ruleNote: true,
 	})
@@ -116,6 +122,9 @@ export const createTrade = createServerFn({ method: "POST" })
 		delete execution.balanceAccount;
 		delete execution.confirmedUnitQuoteCurrency;
 		delete execution.pointValue;
+		delete execution.market;
+		delete execution.sizeUnit;
+		delete execution.tickSize;
 		delete execution.captureSource;
 		delete execution.ruleNote;
 		const plan = calculateInitialRisk({ ...data, accountCurrency });
@@ -186,10 +195,18 @@ export const createTrade = createServerFn({ method: "POST" })
 			return { success: true, id: created.id, duplicate: false, ruleCheck };
 		if (!clientDraftId) throw new Error("Trade was not saved.");
 		const [existing] = await db
-			.select({ id: trades.id, ruleCheck: trades.ruleCheck })
+			.select({
+				id: trades.id,
+				ruleCheck: trades.ruleCheck,
+				deletedAt: trades.deletedAt,
+			})
 			.from(trades)
 			.where(
 				and(eq(trades.userId, userId), eq(trades.clientDraftId, clientDraftId)),
+			);
+		if (existing.deletedAt)
+			throw new Error(
+				"You saved this trade before and then deleted it. Restore it in Settings, Your data.",
 			);
 		return {
 			success: true,
@@ -198,6 +215,8 @@ export const createTrade = createServerFn({ method: "POST" })
 			ruleCheck: existing.ruleCheck,
 		};
 	});
+
+const tradeIdSchema = z.object({ id: z.number().int().positive() });
 
 type ExistingTrade = typeof trades.$inferSelect;
 type TradeChanges = Omit<
@@ -240,6 +259,16 @@ function validateUpdateRevision(
 		throw new Error("Notes changed. Reload before saving.");
 }
 
+/** Only a trade that is not closed can lose its exit time. */
+function exitDateForUpdate(
+	existing: ExistingTrade,
+	{ exitDate }: TradeChanges,
+) {
+	if (exitDate) return new Date(exitDate);
+	const isCleared = exitDate === "" && existing.status !== TradeStatus.Closed;
+	return isCleared ? null : undefined;
+}
+
 export const updateTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(updateTradeSchema)
@@ -252,7 +281,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 			const [existing] = await db
 				.select()
 				.from(trades)
-				.where(and(eq(trades.id, id), eq(trades.userId, userId)));
+				.where(ownedTrade(userId, id));
 			if (!existing) throw new Error("Trade not found");
 			validateUpdateRevision(
 				existing,
@@ -263,6 +292,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 			assertFillFieldsKept(existing, changes);
 			assertInitialPlanPreserved(existing, changes);
 			assertExitKept(existing, changes);
+			assertCloseIsValid(existing, changes);
 			const portfolio = await requireOwnedPortfolio(
 				userId,
 				changes.portfolioId ?? existing.portfolioId,
@@ -292,7 +322,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 					entryDate: changes.entryDate
 						? new Date(changes.entryDate)
 						: undefined,
-					exitDate: changes.exitDate ? new Date(changes.exitDate) : undefined,
+					exitDate: exitDateForUpdate(existing, changes),
 					editRevision: sql`${trades.editRevision} + 1`,
 					annotationRevision:
 						changes.notes !== undefined
@@ -301,8 +331,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 				})
 				.where(
 					and(
-						eq(trades.id, id),
-						eq(trades.userId, userId),
+						ownedTrade(userId, id),
 						eq(trades.editRevision, revision),
 						changes.notes !== undefined &&
 							expectedAnnotationRevision !== undefined
@@ -331,35 +360,8 @@ export const updateTrade = createServerFn({ method: "POST" })
 
 export const deleteTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(z.object({ id: z.number() }))
+	.validator(tradeIdSchema)
 	.handler(async ({ data, context }) => {
-		const { userId } = context;
-		const deleted = await db
-			.delete(trades)
-			.where(
-				and(
-					eq(trades.id, data.id),
-					eq(trades.userId, userId),
-					sql`NOT EXISTS (SELECT 1 FROM review_source_trades WHERE trade_id=${trades.id})`,
-					sql`NOT EXISTS (SELECT 1 FROM trades leg WHERE leg.grouped_into_id=${trades.id})`,
-				),
-			)
-			.returning({ id: trades.id });
-		if (!deleted.length) {
-			const [kept] = await db
-				.select({
-					isInReview: sql<boolean>`EXISTS (SELECT 1 FROM review_source_trades WHERE trade_id=${trades.id})`,
-				})
-				.from(trades)
-				.where(and(eq(trades.id, data.id), eq(trades.userId, userId)));
-			if (!kept) throw new Error("This trade is not in your journal any more.");
-			if (kept.isInReview)
-				throw new Error(
-					"This trade is part of a saved review, so you cannot delete it.",
-				);
-			throw new Error(
-				"This trade is a grouped position. Ungroup it first, then delete it.",
-			);
-		}
+		await moveToBin(context.userId, data.id);
 		return { success: true };
 	});

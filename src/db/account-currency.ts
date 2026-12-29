@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	inCurrency,
@@ -7,6 +7,7 @@ import {
 } from "@/db/portfolios";
 import { executionFingerprintSql } from "@/db/review-fingerprint-sql";
 import { portfolios, trades } from "@/db/schema";
+import { isRestorable } from "@/db/trade-bin";
 import { positionRow } from "@/db/trade-filter";
 import { isDivisionByZero } from "@/db/unique-violation";
 import {
@@ -80,6 +81,7 @@ function currencyUseSql(change: CurrencyChange) {
 	// The broker says which currency a synced account has. A risk in another one keeps its own currency.
 	return sql`SELECT coalesce(p.currency, ${DEFAULT_CURRENCY}) AS currency,
 	(SELECT count(*)::int FROM trades WHERE ${ofAccount(change)} AND ${positionRow}) AS trades,
+	(SELECT count(*)::int FROM trades WHERE ${ofAccount(change)} AND ${isRestorable}) AS "deletedTrades",
 	${entries(sql`f.kind = ${AccountEntryKind.Deposit}`)} AS deposits,
 	${entries(sql`f.kind <> ${AccountEntryKind.Deposit}`)} AS "otherEntries",
 	(p.starting_balance IS NOT NULL OR p.overall_loss_limit IS NOT NULL OR p.profit_target IS NOT NULL) AS "hasLimits",
@@ -96,10 +98,13 @@ async function readChange(
 	from: string,
 	to: string,
 ): Promise<CurrencyChange> {
+	// With the bin: a restore must find each amount in the currency of the account.
 	const symbols = await db
 		.selectDistinct({ symbol: trades.symbol })
 		.from(trades)
-		.where(and(positionRow, ofAccount({ userId, portfolioId })));
+		.where(
+			and(isNull(trades.groupedIntoId), ofAccount({ userId, portfolioId })),
+		);
 	return {
 		userId,
 		portfolioId,
@@ -128,7 +133,7 @@ export async function loadCurrencyUse(account: AccountRef, to?: string) {
 
 /** Division by zero rolls back the batch. The rules are the same as in `currencyProblem`. */
 function assertAllowedSql(change: CurrencyChange, isRename: boolean) {
-	const isEmpty = sql`(u.trades + u.deposits + u."otherEntries" = 0 AND NOT u."hasLimits" AND NOT u."hasRuleAmounts")`;
+	const isEmpty = sql`(u.trades + u."deletedTrades" + u.deposits + u."otherEntries" = 0 AND NOT u."hasLimits" AND NOT u."hasRuleAmounts")`;
 	return sql`SELECT 1/(CASE WHEN u.broker IS NULL THEN ${isEmpty} OR ${isRename} ELSE u."brokerCurrency" IS NOT DISTINCT FROM ${change.to} END AND u."calculatedTrades" = 0)::int FROM (${currencyUseSql(change)}) u`;
 }
 

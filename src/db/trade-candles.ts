@@ -7,6 +7,7 @@ import {
 	tradeCandles,
 	trades,
 } from "@/db/schema";
+import { liveTrade } from "@/db/trade-filter";
 import { Broker } from "@/lib/broker";
 import type { Candle } from "@/lib/trade-candles";
 
@@ -44,7 +45,11 @@ export async function loadCandleTrade(userId: string, tradeId: number) {
 					})
 					.from(trades)
 					.where(
-						and(eq(trades.groupedIntoId, tradeId), eq(trades.userId, userId)),
+						and(
+							liveTrade,
+							eq(trades.groupedIntoId, tradeId),
+							eq(trades.userId, userId),
+						),
 					),
 	]);
 	return { trade, fills, connections, legs };

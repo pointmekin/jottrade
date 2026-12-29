@@ -6,6 +6,7 @@ import {
 	useLocation,
 } from "@tanstack/react-router";
 import { useState } from "react";
+import { AppShell } from "@/components/app-shell";
 import { Spinner } from "@/components/ui/spinner";
 import { useBrokerAutoSync } from "@/hooks/use-broker";
 import { serverSetupQuery } from "@/hooks/use-server-setup";
@@ -29,6 +30,14 @@ function ToSignIn({ from }: { from: string }) {
 }
 
 function RouteComponent() {
+	return (
+		<AppShell>
+			<SignedInPage />
+		</AppShell>
+	);
+}
+
+function SignedInPage() {
 	const { data: session, isPending } = authClient.useSession();
 	// The server has no session, so the first client render must match it.
 	const isHydrated = useHydrated();

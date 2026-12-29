@@ -190,6 +190,20 @@
       "when": 1798211855781,
       "tag": "0026_chart_broker_source",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798488839112,
+      "tag": "0027_saved_symbols",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798491158022,
+      "tag": "0028_trade_bin",
+      "breakpoints": true
     }
   ]
 }

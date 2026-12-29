@@ -11,6 +11,7 @@ import {
 	trades,
 	userOnboarding,
 } from "@/db/schema";
+import { liveTrade } from "@/db/trade-filter";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { firstAccountSchema, type OnboardingFacts } from "@/lib/onboarding";
 import { ReviewKind, ReviewStatus } from "@/lib/review";
@@ -50,7 +51,7 @@ export const getOnboarding = createServerFn({ method: "GET" })
 			db
 				.select({ id: trades.id })
 				.from(trades)
-				.where(eq(trades.userId, userId))
+				.where(and(liveTrade, eq(trades.userId, userId)))
 				.limit(1),
 			db
 				.select({ id: reviewPeriods.id })

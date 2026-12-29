@@ -43,7 +43,7 @@ import {
 	tradeExecutions,
 	trades,
 } from "./schema";
-import { positionRow, tradeScopeDate } from "./trade-filter";
+import { liveTrade, positionRow, tradeScopeDate } from "./trade-filter";
 import { nearTradingDays } from "./trading-day-sql";
 
 type StoredExecution = typeof tradeExecutions.$inferSelect;
@@ -250,7 +250,9 @@ async function daysOfTrades(
 				netPnl: trades.netPnl,
 			})
 			.from(trades)
-			.where(and(eq(trades.userId, userId), inArray(trades.id, ids))),
+			.where(
+				and(liveTrade, eq(trades.userId, userId), inArray(trades.id, ids)),
+			),
 		fillsByTrade(userId, ids),
 	]);
 	const clock = reviewClock(now);

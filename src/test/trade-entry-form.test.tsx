@@ -25,6 +25,9 @@ const state = vi.hoisted(() => ({
 	activeAccount: { id: 7, name: "USD account", currency: "USD" },
 	strategies: [] as { id: number; name: string; archivedAt: Date | null }[],
 }));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: async () => [],
+}));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/lib/auth-client", () => ({
@@ -113,7 +116,7 @@ describe("log trade draft", () => {
 		[RATE, "oops", "1", "Enter a positive decimal number."],
 		["Stop", "-1", "90", "Enter a positive decimal number."],
 		[
-			"Confirm unit-based quantity: quote currency",
+			"Quote currency",
 			"US1",
 			"USD",
 			"Enter a three-letter quote currency, e.g. USD, or leave blank.",
@@ -125,8 +128,7 @@ describe("log trade draft", () => {
 			fillTrade();
 			fill("Symbol", "SYNTHETIC");
 			// The rate shows only for a quote currency that is not the account currency.
-			if (label === RATE)
-				fill("Confirm unit-based quantity: quote currency", "THB");
+			if (label === RATE) fill("Quote currency", "THB");
 			fill(label, invalid);
 			await waitFor(() =>
 				expect(stored(KEY_7)?.values.symbol).toBe("SYNTHETIC"),
@@ -165,15 +167,13 @@ describe("log trade draft", () => {
 		setup();
 		fillTrade();
 		fill("Symbol", "SYNTHETIC");
-		fill("Confirm unit-based quantity: quote currency", "US1");
+		fill("Quote currency", "US1");
 		fill("Symbol", "EURUSD");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				input("Confirm unit-based quantity: quote currency"),
-			),
+			expect(document.activeElement).toBe(input("Quote currency")),
 		);
-		fill("Confirm unit-based quantity: quote currency", "");
+		fill("Quote currency", "");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 	});
@@ -206,6 +206,14 @@ describe("log trade draft", () => {
 		expect(input("Symbol").value).toBe("AAPL");
 		expect(input("Note").value).toBe("Changed before close.");
 		expect(screen.getByText(/Last change/)).toBeTruthy();
+	});
+
+	it("writes the last change when the page goes away before the pause ends", () => {
+		setup();
+		fill("Symbol", "AAPL");
+		expect(stored(KEY_7)).toBeNull();
+		window.dispatchEvent(new Event("pagehide"));
+		expect(stored(KEY_7)?.values.symbol).toBe("AAPL");
 	});
 
 	it("keeps the draft on its account and shows only the draft of the active account", () => {
@@ -452,7 +460,7 @@ describe("open and closed", () => {
 		fillTrade();
 		status("Closed");
 		fireEvent.click(screen.getByRole("button", { name: "Log trade" }));
-		await screen.findByText("Enter the exit price, or switch to Open.");
+		await screen.findByText("Enter the exit price to close the trade.");
 		expect(document.activeElement).toBe(input("Exit"));
 		expect(createTrade).not.toHaveBeenCalled();
 	});

@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { contractPatch } from "@/lib/futures";
-import { resolveInstrumentSpec } from "@/lib/instruments";
+import { unitOf } from "@/lib/log-trade";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 
 type TradeDraft = TradeCaptureValues;
+/** The message of each field that the trader must correct. */
+export type TradeErrors = Partial<Record<keyof TradeDraft, string>>;
 const SELECT_CLASS = `w-full ${FIELD_CLASS}`;
 export function TextField({
 	id,
@@ -19,6 +20,7 @@ export function TextField({
 	onChange,
 	isRequired = true,
 	type = "text",
+	error,
 }: {
 	id: string;
 	label: string;
@@ -26,7 +28,9 @@ export function TextField({
 	onChange: (value: string) => void;
 	isRequired?: boolean;
 	type?: string;
+	error?: string;
 }) {
+	const errorId = `${id}-error`;
 	return (
 		<div className="space-y-1.5">
 			<Label htmlFor={id}>{label}</Label>
@@ -37,7 +41,14 @@ export function TextField({
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
 				required={isRequired}
+				aria-invalid={Boolean(error)}
+				aria-describedby={error ? errorId : undefined}
 			/>
+			{error && (
+				<p id={errorId} role="alert" className="text-sm text-warning">
+					{error}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -48,18 +59,19 @@ export function TradeFields({
 	onChange,
 	currency,
 	portfolioId,
+	errors,
 }: {
 	id: string;
 	currency: string;
 	portfolioId?: number;
 	draft: TradeDraft;
+	errors: TradeErrors;
 	onChange: (patch: Partial<TradeDraft>) => void;
 }) {
-	const unit =
-		resolveInstrumentSpec(resolveCommandSymbol(draft.symbol.trim()))
-			.quantityUnit === "LOTS"
-			? "lots"
-			: "units";
+	const values = {
+		...draft,
+		symbol: resolveCommandSymbol(draft.symbol.trim()),
+	};
 
 	return (
 		<>
@@ -68,9 +80,8 @@ export function TradeFields({
 					id={`${id}-symbol`}
 					label="Symbol"
 					value={draft.symbol}
-					onChange={(symbol) =>
-						onChange({ symbol, ...contractPatch(draft, draft.symbol, symbol) })
-					}
+					error={errors.symbol}
+					onChange={(symbol) => onChange({ symbol })}
 				/>
 				<div className="space-y-1.5">
 					<Label htmlFor={`${id}-side`}>Side</Label>
@@ -94,29 +105,32 @@ export function TradeFields({
 			</div>
 			<div className="grid grid-cols-2 gap-3">
 				<TextField
-					id={`${id}-entry`}
+					id={`${id}-entryPrice`}
 					label="Entry price"
 					value={draft.entryPrice}
+					error={errors.entryPrice}
 					onChange={(entryPrice) => onChange({ entryPrice })}
 				/>
 				<TextField
 					id={`${id}-quantity`}
-					label={`Quantity (${unit})`}
+					label={`Quantity (${unitOf(values)})`}
 					value={draft.quantity}
+					error={errors.quantity}
 					onChange={(quantity) => onChange({ quantity })}
 				/>
 			</div>
 			<RiskFields
-				values={draft}
+				values={values}
 				currency={currency}
 				portfolioId={portfolioId}
 				onChange={onChange}
 				isCompact
 				leading={
 					<TextField
-						id={`${id}-target`}
+						id={`${id}-targetPrice`}
 						label="Planned target price (optional)"
 						value={draft.targetPrice ?? ""}
+						error={errors.targetPrice}
 						onChange={(targetPrice) => onChange({ targetPrice })}
 						isRequired={false}
 					/>
@@ -126,6 +140,7 @@ export function TradeFields({
 				id={id}
 				portfolioId={portfolioId}
 				draft={draft}
+				errors={errors}
 				onChange={onChange}
 			/>
 		</>
@@ -136,11 +151,13 @@ function CommandCloseFields({
 	id,
 	portfolioId,
 	draft,
+	errors,
 	onChange,
 }: {
 	id: string;
 	portfolioId?: number;
 	draft: TradeDraft;
+	errors: TradeErrors;
 	onChange: (patch: Partial<TradeDraft>) => void;
 }) {
 	const hasExit = Boolean(draft.exitPrice || draft.exitDate || draft.fees);
@@ -153,6 +170,7 @@ function CommandCloseFields({
 			<section aria-label="Optional closed trade" className="space-y-3">
 				{(
 					[
+						["entryDate", "Entry date", "datetime-local"],
 						["exitPrice", "Exit price", "text"],
 						["exitDate", "Exit date", "datetime-local"],
 						["fees", "Fees (account currency)", "text"],
@@ -170,6 +188,7 @@ function CommandCloseFields({
 						type={type}
 						isRequired={false}
 						value={draft[name] ?? ""}
+						error={errors[name]}
 						onChange={(value) => onChange({ [name]: value })}
 					/>
 				))}

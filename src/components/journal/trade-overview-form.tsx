@@ -1,7 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
-import { type UseFormRegister, useForm } from "react-hook-form";
+import {
+	type FieldErrors,
+	type UseFormRegister,
+	useForm,
+} from "react-hook-form";
 import { z } from "zod";
 import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
@@ -16,14 +20,17 @@ import {
 } from "@/components/ui/select";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { zoneOffsetMs } from "@/lib/date";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import {
 	TRADE_CONFIDENCE_LABEL,
 	type Trade,
 	TradeConfidence,
 } from "@/lib/trade";
-import { savedPointValue } from "@/lib/trade-update";
+import {
+	closeIssuesForUpdate,
+	savedPointValue,
+	unitOfTrade,
+} from "@/lib/trade-update";
 import { instantOf } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import { updateTrade } from "@/server/tradeActions";
@@ -47,19 +54,35 @@ type OverviewValues = z.infer<typeof overviewSchema>;
 function Field({
 	label,
 	className,
+	error,
 	children,
 }: {
 	label: string;
 	className?: string;
-	children: (id: string) => ReactNode;
+	error?: string;
+	children: (
+		id: string,
+		invalid?: { "aria-invalid": true; "aria-describedby": string },
+	) => ReactNode;
 }) {
 	const id = useId();
+	const errorId = `${id}-error`;
 	return (
 		<div className={cn("min-w-0 space-y-1.5", className)}>
 			<Label htmlFor={id} className="text-xs text-muted-foreground">
 				{label}
 			</Label>
-			{children(id)}
+			{children(
+				id,
+				error
+					? { "aria-invalid": true, "aria-describedby": errorId }
+					: undefined,
+			)}
+			{error && (
+				<p id={errorId} role="alert" className="text-sm text-warning">
+					{error}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -135,7 +158,8 @@ export function TradeOverviewForm({
 		handleSubmit,
 		setValue,
 		watch,
-		formState: { isDirty },
+		setError,
+		formState: { isDirty, errors },
 	} = useForm<OverviewValues>({
 		resolver: zodResolver(overviewSchema),
 		values: valuesOf(trade, timeZone),
@@ -146,15 +170,12 @@ export function TradeOverviewForm({
 	const hasFills = Boolean(trade.executionCount || trade.groupedIntoId);
 	const isImported = Boolean(trade.importHash || trade.brokerSource);
 	const save = useMutation({
-		mutationFn: (values: OverviewValues) =>
+		mutationFn: (changes: OverviewValues) =>
 			updateTrade({
 				data: {
 					id: trade.id,
 					expectedRevision: trade.editRevision,
-					...values,
-					exitDate: values.exitDate
-						? overviewExitDate(values.exitDate, trade.exitDate, timeZone)
-						: undefined,
+					...changes,
 				},
 			}),
 		onSuccess: async () => {
@@ -163,16 +184,35 @@ export function TradeOverviewForm({
 		},
 	});
 
+	const submit = (values: OverviewValues) => {
+		const changes = {
+			...values,
+			exitDate:
+				values.exitDate &&
+				overviewExitDate(values.exitDate, trade.exitDate, timeZone),
+		};
+		const issues = closeIssuesForUpdate(trade, changes);
+		for (const [index, { field, message }] of issues.entries())
+			if (field !== "entryDate")
+				setError(field, { message }, { shouldFocus: index === 0 });
+		if (!issues.length) save.mutate(changes);
+	};
+
 	return (
 		<form
-			onSubmit={handleSubmit((values) => save.mutate(values))}
+			onSubmit={handleSubmit(submit)}
 			aria-label="Edit facts"
 			className="space-y-4"
 		>
 			<UnsavedFactsDialog isUnsaved={isDirty} />
 			<div className="grid grid-cols-2 gap-3">
 				{!hasFills && (
-					<PriceFields trade={trade} timeZone={timeZone} register={register} />
+					<PriceFields
+						trade={trade}
+						timeZone={timeZone}
+						register={register}
+						errors={errors}
+					/>
 				)}
 				<Field label="Current target price">
 					{(id) => (
@@ -269,10 +309,12 @@ function PriceFields({
 	trade,
 	timeZone,
 	register,
+	errors,
 }: {
 	trade: Trade;
 	timeZone: string;
 	register: UseFormRegister<OverviewValues>;
+	errors: FieldErrors<OverviewValues>;
 }) {
 	// React Compiler caches register("field") on the stable register identity.
 	"use no memo";
@@ -281,7 +323,7 @@ function PriceFields({
 	const isLocked = Boolean(trade.initialRiskSnapshot);
 	const isManual = !trade.importHash && !trade.brokerSource;
 	const pointValue = isManual && savedPointValue(trade);
-	const unit = resolveInstrumentSpec(trade.symbol).quantityUnit.toLowerCase();
+	const unit = unitOfTrade(trade);
 	return (
 		<>
 			<Field label="Entry price">
@@ -305,15 +347,25 @@ function PriceFields({
 					</>
 				)}
 			</Field>
-			<Field label="Exit price">
-				{(id) => (
-					<Input id={id} {...register("exitPrice")} className={INPUT_CLASS} />
-				)}
-			</Field>
-			<Field label={`Exit date (${timeZone})`} className="col-span-2">
-				{(id) => (
+			<Field label="Exit price" error={errors.exitPrice?.message}>
+				{(id, invalid) => (
 					<Input
 						id={id}
+						{...invalid}
+						{...register("exitPrice")}
+						className={INPUT_CLASS}
+					/>
+				)}
+			</Field>
+			<Field
+				label={`Exit date (${timeZone})`}
+				className="col-span-2"
+				error={errors.exitDate?.message}
+			>
+				{(id, invalid) => (
+					<Input
+						id={id}
+						{...invalid}
 						type="datetime-local"
 						{...register("exitDate")}
 						className={INPUT_CLASS}

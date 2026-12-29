@@ -73,7 +73,7 @@ describe.skipIf(!verifyUrl)("records that a broker sync loads", () => {
 	};
 
 	const tradeValues = ({ account, snapshots }: SavedCase) =>
-		snapshots.flatMap((item) => {
+		snapshots.flatMap((item, index) => {
 			if (item.kind !== ImportKind.Trades) return [];
 			return {
 				...item,
@@ -82,6 +82,7 @@ describe.skipIf(!verifyUrl)("records that a broker sync loads", () => {
 				status: item.status as TradeStatus,
 				entryDate: new Date(item.entryDate),
 				exitDate: item.exitDate ? new Date(item.exitDate) : null,
+				deletedAt: index % 3 === 2 ? new Date() : null,
 			};
 		});
 	const flowValues = ({ account, snapshots }: SavedCase) =>
@@ -151,6 +152,7 @@ describe.skipIf(!verifyUrl)("records that a broker sync loads", () => {
 						initialRiskAmount: row.initialRiskAmount,
 						initialRiskSnapshot: row.initialRiskSnapshot,
 						isGroupedLeg: row.groupedIntoId !== null,
+						isInBin: row.deletedAt !== null,
 						reason: "Existing trade",
 					}))
 				: (

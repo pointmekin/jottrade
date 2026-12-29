@@ -105,3 +105,51 @@ for (const width of [320, 390, 820, 1440])
 			),
 		).toBeLessThanOrEqual(0);
 	});
+
+test("the first answer holds the text, the styles and the facts for a search engine", async ({
+	request,
+}) => {
+	const html = await (await request.get("/")).text();
+	expect(html).toContain("keeps score.");
+	expect(html).toContain('<link rel="canonical"');
+	expect(html).toContain('"@type":"WebApplication"');
+	expect(html).toContain("--poster:");
+	expect(html).not.toContain('rel="stylesheet"');
+	expect(html).not.toContain('<link rel="modulepreload" href');
+	for (const path of ["/share.png", "/sitemap.xml", "/robots.txt"])
+		expect((await request.get(path)).status(), path).toBe(200);
+
+	const app = await (await request.get("/sign-in")).text();
+	expect(app).toContain('rel="stylesheet"');
+	expect(app).not.toContain("--poster:");
+});
+
+test("the page starts without an error, and the next page keeps the styles", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	await open(page, "/");
+	await ready(page);
+	await page
+		.getByRole("navigation", { name: "Main" })
+		.getByRole("link", { name: "Sign in" })
+		.click();
+	const heading = page.getByRole("heading", { level: 1 });
+	await expect(page).toHaveURL(/sign-in/);
+	await expect(heading).toHaveCSS("font-weight", "500");
+	expect(errors).toEqual([]);
+});
+
+test("an unknown address keeps the navigation of the app", async ({ page }) => {
+	await open(page, "/no-such-page");
+	await expect(
+		page.getByRole("heading", { name: "This page is not here" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("complementary", { name: "Sidebar" }),
+	).toBeVisible();
+});
