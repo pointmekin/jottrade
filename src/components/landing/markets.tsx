@@ -11,15 +11,15 @@ const LINES = [
 const FACTS = [
 	{
 		title: "Several accounts",
-		text: "Real, demo and prop, each with its own rules and currency. See one, or all of one currency together.",
+		text: "Keep real, demo and prop accounts apart, each with its own rules and currency. View one, or all accounts in the same currency.",
 	},
 	{
 		title: "Prop challenges",
-		text: "Set the daily and the overall loss limit. Home says how much is left before each one.",
+		text: "Set the daily and the overall loss limit. Home shows how much you can still lose before you reach each one.",
 	},
 	{
-		title: "The money adds up",
-		text: "Fees, swaps, partial closes, deposits and withdrawals all count, not only the wins and the losses.",
+		title: "Fees and deposits",
+		text: "Your balance includes fees, swaps, partial closes, deposits and withdrawals.",
 	},
 ];
 

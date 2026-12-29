@@ -6,16 +6,16 @@ import { LICENCE_URL, REPOSITORY_URL } from "@/components/landing/links";
  */
 export const SITE_URL = "https://jottrade.vercel.app/";
 
-const TITLE = "JotTrade: a trading journal for the numbers and the reasons";
+const TITLE = "JotTrade: a free, open source trading journal";
 const DESCRIPTION =
-	"A free, open source trading journal. It puts each result next to what you thought, checks your own rules before a trade, and shows what your habits add up to.";
+	"Import trades from Exness and Binance, check them against your own rules, write down why you took them, and see how much each kind of mistake costs.";
 
 /** `npm run share-image` draws it. */
 export const SHARE_IMAGE = {
 	path: "share.png",
 	width: 1200,
 	height: 630,
-	alt: "JotTrade. Your broker keeps score. Write down why.",
+	alt: "JotTrade. See which trading mistakes cost you money.",
 } as const;
 
 const SHARE_IMAGE_URL = `${SITE_URL}${SHARE_IMAGE.path}`;

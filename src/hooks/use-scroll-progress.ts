@@ -7,10 +7,6 @@ export const ScrollPart = {
 	Enter: "enter",
 	/** While the scene stands still in the window. */
 	Pinned: "pinned",
-	/** From the bottom of the window until a pinned scene moves on. */
-	Whole: "whole",
-	/** From the top of the page until the scene is gone. */
-	Leave: "leave",
 } as const;
 
 export type ScrollPart = (typeof ScrollPart)[keyof typeof ScrollPart];
@@ -24,8 +20,6 @@ export function progressOf(
 	view: number,
 ) {
 	const isLong = height > stage * 1.5;
-	if (part === ScrollPart.Leave) return clamp(-top / height);
-	if (part === ScrollPart.Whole && isLong) return clamp((view - top) / height);
 	// A pinned scene on a low window is as high as its content, and does not stand still.
 	if (part === ScrollPart.Pinned && isLong)
 		return clamp((Math.min(0, view - stage) - top) / (height - stage));
@@ -33,7 +27,7 @@ export function progressOf(
 }
 
 const stageOf = (part: ScrollPart, scene: HTMLElement) =>
-	part === ScrollPart.Pinned || part === ScrollPart.Whole
+	part === ScrollPart.Pinned
 		? (scene.firstElementChild as HTMLElement).offsetHeight
 		: undefined;
 

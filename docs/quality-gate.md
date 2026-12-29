@@ -136,7 +136,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and
 | --- | --- | --- |
 | `auth.spec.ts` | Redirect to sign-in; sign in and reload; wrong password; another user's trade URL | Alice, Bob |
 | `server-setup.spec.ts` | A server with and without Google, Gemini, email and storage: what each page offers, and no value in an answer | Alice (read only), new users |
-| `landing.spec.ts` | The scroll plays the landing page until the visitor takes over; the habits, the strip and the cards; reduced motion and no scripts; 320px to 1440px; the styles, canonical address and structured data in the first HTML; the styles on the next page; the navigation on an unknown address | None |
+| `landing.spec.ts` | The scroll plays the rule check until the visitor takes over; a scene plays one time; the habits, the strip and the cards; reduced motion and no scripts; 320px to 1440px; the styles, canonical address and structured data in the first HTML; the styles on the next page; the navigation on an unknown address | None |
 | `sign-up-mode.spec.ts` | A server with sign-up closed: the pages, a direct call, a sign-in. An unknown value stops the start | Alice (read only) |
 | `accounts.spec.ts` | Switch the account; Trades follows; the choice survives a reload | Alice |
 | `all-accounts.spec.ts` | All accounts: the sums, demo and euro accounts, the day of each account, the pages and panels that ask for one account, a delete, 320px | New users, Sam (read only) |
@@ -200,6 +200,21 @@ Conditions: production build, Nitro `node-server`, local PostgreSQL, seeded data
 | 2026-10-07 | GitHub Actions `ubuntu-latest`, E2E job (1 run) | 7 ms | 309 ms | 289 ms | 349 ms |
 
 These numbers are a record. They are not budgets. Set a budget only after several CI runs show the normal spread.
+
+### Lighthouse
+
+Measure the landing page on the production build, in a private window. The performance score must be 90 or more.
+
+1. Run `npm run build`.
+2. Run `npm run serve -- --port 4173`.
+3. Run Lighthouse on `http://localhost:4173/`.
+
+Do not measure `npm run dev`. It sends each source file separately and does not minify it, so the score is always low.
+
+| Date | Server | Mobile score | Largest contentful paint | Size |
+| --- | --- | --- | --- | --- |
+| 2026-12-30 | Production build (3 runs) | 99–100 | 1.0 s | 0.3 MB |
+| 2026-12-30 | `npm run dev` (1 run) | 35 | 6.7 s | 14.8 MB |
 
 ## Image check
 

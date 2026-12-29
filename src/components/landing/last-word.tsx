@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { ScrollPart, useScrollProgress } from "@/hooks/use-scroll-progress";
+import { usePlayInView } from "@/hooks/use-play-in-view";
 import { MARK_BAR, MARK_BARS, MARK_DOT, MARK_SIZE } from "@/lib/brand-mark";
 import { cn } from "@/lib/utils";
+import { GithubMark } from "./github-mark";
 import { LICENCE_URL, REPOSITORY_URL, SELF_HOSTING_URL } from "./links";
 import { BigTitle, WIDTH } from "./scene";
 import { StartLink } from "./start-link";
 import { during } from "./values";
 
-/** The mark builds itself: one bar up, one bar down, and the dot of the pen falls in its place. */
+/** The mark builds itself: one bar up, one bar down, and the dot of the pen drops in its place. It stays inside the space above the mark. */
 function BigMark() {
 	return (
 		<svg
@@ -24,20 +25,20 @@ function BigMark() {
 						"scene-part fill-foreground [transform:scaleY(var(--e))]",
 						index === 0 ? "origin-[0_11px]" : "origin-[0_7px]",
 					)}
-					style={during(0.35 + index * 0.13, 0.55 + index * 0.13)}
+					style={during(0.05 + index * 0.2, 0.4 + index * 0.2)}
 				/>
 			))}
 			<circle
 				{...MARK_DOT}
-				className="scene-part fill-pen [transform:translateY(calc((1-var(--e))*-20px))]"
-				style={during(0.62, 0.92)}
+				className="scene-part fill-pen scene-show [transform:translateY(calc((1-var(--e))*-4px))]"
+				style={during(0.6, 0.95)}
 			/>
 		</svg>
 	);
 }
 
 export function LastWord() {
-	const scene = useScrollProgress<HTMLElement>(ScrollPart.Enter);
+	const scene = usePlayInView<HTMLElement>();
 	return (
 		<section ref={scene} className="scene overflow-x-clip py-28 lg:py-40">
 			<div
@@ -49,8 +50,8 @@ export function LastWord() {
 				<div>
 					<BigTitle first="Start with" second="today's trades." />
 					<p className="mt-8 mb-8 max-w-[28rem] text-lg/6 text-muted-foreground sm:text-[1.125rem] sm:leading-7 md:ml-(--poster-step)">
-						Up, down, and what you wrote about it. That is the whole idea, and
-						the logo.
+						Create a free account. Then import your trades, or log the first one
+						by hand.
 					</p>
 					<StartLink className="md:ml-(--poster-step)" />
 				</div>
@@ -77,6 +78,7 @@ export function LandingFooter() {
 				</p>
 				<nav aria-label="More" className="flex flex-wrap gap-x-6 gap-y-2">
 					<a className={LINK} href={REPOSITORY_URL}>
+						<GithubMark className="mr-1.5 inline-block align-[-0.125em]" />
 						GitHub
 					</a>
 					<a className={LINK} href={SELF_HOSTING_URL}>

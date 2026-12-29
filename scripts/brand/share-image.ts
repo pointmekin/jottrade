@@ -21,7 +21,7 @@ h1 { margin: 0 0 24px; font-size: 116px; line-height: 1; font-weight: 500; lette
 .why svg { position: absolute; left: 0; top: 94%; width: 100%; height: 0.24em; overflow: visible; }
 </style>
 <div class="name">${tabIconSvg()}JotTrade</div>
-<h1>Your broker<br>keeps score.<br><span class="why">Write down why.<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 15C52 7 118 5 172 8c44 2 84 3 122 1-52 1-104 5-150 12" fill="none" stroke="${pen}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span></h1>`;
+<h1>See which<br>trading mistakes<br><span class="why">cost you money.<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 15C52 7 118 5 172 8c44 2 84 3 122 1-52 1-104 5-150 12" fill="none" stroke="${pen}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span></h1>`;
 
 const browser = await chromium.launch({ channel: "chromium" });
 const page = await browser.newPage({ viewport: { width, height } });

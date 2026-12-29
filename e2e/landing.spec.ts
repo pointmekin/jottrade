@@ -43,6 +43,23 @@ test("the scroll plays the size, until the visitor takes it", async ({
 	await expect(panel.getByText("nothing is saved")).toBeVisible();
 });
 
+test("a scene plays one time when it comes into view", async ({ page }) => {
+	await open(page, "/");
+	await ready(page);
+	const trades = page.locator(".scene", { hasText: "Fri Dec 18" });
+	const first = trades.getByRole("listitem").first();
+	await expect(trades).toHaveAttribute("data-play", "wait");
+	await expect(first).toHaveCSS("opacity", "0");
+
+	await trades.scrollIntoViewIfNeeded();
+	await expect(trades).toHaveAttribute("data-play", "run");
+	await expect(first).toHaveCSS("opacity", "1");
+	await expect(first).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect(first).toHaveCSS("opacity", "1");
+});
+
 test("a habit, the days and the cards answer the visitor", async ({ page }) => {
 	await open(page, "/");
 	await ready(page);
@@ -83,14 +100,14 @@ for (const { name, options } of [
 		const context = await browser.newContext({ ...options, baseURL });
 		const page = await context.newPage();
 		await open(page, "/");
-		await expect(page.getByText("You add the why.")).toBeVisible();
+		await expect(
+			page.getByText("Waited for the retest. It came.").first(),
+		).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Log anyway, breaks 2 rules" }),
 		).toBeVisible();
-		await expect(page.locator(".scene").nth(1)).not.toHaveAttribute(
-			"style",
-			/--p/,
-		);
+		await expect(page.locator("#rules")).not.toHaveAttribute("style", /--p/);
+		await expect(page.locator("[data-play]")).toHaveCount(0);
 		await context.close();
 	});
 
@@ -110,7 +127,7 @@ test("the first answer holds the text, the styles and the facts for a search eng
 	request,
 }) => {
 	const html = await (await request.get("/")).text();
-	expect(html).toContain("keeps score.");
+	expect(html).toContain("cost you money.");
 	expect(html).toContain('<link rel="canonical"');
 	expect(html).toContain('"@type":"WebApplication"');
 	expect(html).toContain("--poster:");

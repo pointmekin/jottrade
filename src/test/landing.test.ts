@@ -31,14 +31,8 @@ describe("the progress of a scene", () => {
 	it("finishes a scene that does not stand still when it is in the middle", () => {
 		const at = (part: ScrollPart, top: number) =>
 			progressOf(part, { top, height: 400, stage: 400 }, VIEW);
-		for (const part of [ScrollPart.Enter, ScrollPart.Pinned, ScrollPart.Whole])
+		for (const part of [ScrollPart.Enter, ScrollPart.Pinned])
 			expect([at(part, 800), at(part, 200)]).toEqual([0, 1]);
-	});
-
-	it("follows a scene from the top of the page until it is gone", () => {
-		const at = (top: number) =>
-			progressOf(ScrollPart.Leave, { top, height: 1000, stage: VIEW }, VIEW);
-		expect([at(0), at(-500), at(-1000)]).toEqual([0, 0.5, 1]);
 	});
 });
 
