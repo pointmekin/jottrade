@@ -1,7 +1,14 @@
 /*
- * The motion of the landing page. `useScrollProgress` writes `--p` on a scene, from 0 to 1.
+ * The motion of the landing page. `--p` of a scene goes from 0 to 1. `usePlayInView` starts it one
+ * time, and it then runs on its own clock. `useScrollProgress` ties it to the scroll.
  * The values here show the finished scene, for a visitor without scripts or with reduced motion.
  */
+@property --p {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+
 @layer components {
 	:root {
 		/* The size of a section title, and the step to the right of what stands under it. */
@@ -13,8 +20,12 @@
 		--p: 1;
 	}
 
-	.scene-start {
+	.scene[data-play="wait"] {
 		--p: 0;
+	}
+
+	.scene[data-play="run"] {
+		animation: scene-play var(--time, 1600ms) linear;
 	}
 
 	/* The part of the scene that one thing takes: `--from` to `--to`. `--e` has a soft start and end. */
@@ -41,15 +52,22 @@
 		clip-path: inset(0 calc((1 - var(--e)) * 100%) 0 0);
 	}
 
-	/* Falls from its own place, turned, and lands flat. */
-	.scene-land {
-		transform: translate3d(
-				calc((1 - var(--e)) * var(--x)),
-				calc((1 - var(--e)) * var(--y)),
-				0
-			)
-			rotate(calc((1 - var(--e)) * var(--turn)))
-			scale(calc(0.72 + 0.28 * var(--e)));
+	/* Drops in its place from a little above, turned, and settles. `--e` goes a little past 1 and back. */
+	.scene-drop {
+		--left: calc(var(--t) - 1);
+		--e: calc(
+			1 +
+			2.2 *
+			var(--left) *
+			var(--left) *
+			var(--left) +
+			1.2 *
+			var(--left) *
+			var(--left)
+		);
+		opacity: calc(var(--t) * 5);
+		transform: translateY(calc((var(--e) - 1) * var(--drop)))
+			rotate(calc((1 - var(--e)) * var(--turn)));
 	}
 
 	.pen-stroke {
@@ -81,6 +99,12 @@
 			top: min(0px, calc(-1 * var(--over, 0px)));
 			min-height: 100svh;
 		}
+	}
+}
+
+@keyframes scene-play {
+	from {
+		--p: 0;
 	}
 }
 

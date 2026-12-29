@@ -2,15 +2,16 @@ import { Link } from "@tanstack/react-router";
 import { BrandLink } from "@/components/brand-link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { GithubMark } from "./github-mark";
 import { Place, REPOSITORY_URL } from "./links";
 import { WIDTH } from "./scene";
 import { StartLink } from "./start-link";
 
 const PLACES = [
 	{ place: Place.Rules, name: "Rules" },
-	{ place: Place.Habits, name: "Habits" },
+	{ place: Place.Habits, name: "Mistakes" },
 	{ place: Place.Reviews, name: "Reviews" },
-	{ place: Place.YourServer, name: "Your own server" },
+	{ place: Place.YourServer, name: "Self-hosting" },
 ];
 
 export function LandingHeader() {
@@ -32,7 +33,10 @@ export function LandingHeader() {
 						</Button>
 					))}
 					<Button asChild variant="ghost" className="max-sm:hidden">
-						<a href={REPOSITORY_URL}>GitHub</a>
+						<a href={REPOSITORY_URL}>
+							<GithubMark />
+							GitHub
+						</a>
 					</Button>
 					<Button asChild variant="ghost">
 						<Link to="/sign-in">Sign in</Link>

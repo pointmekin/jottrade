@@ -1,5 +1,6 @@
+import type { CSSProperties } from "react";
 import { TraderNote } from "@/components/trader-note";
-import { ScrollPart, useScrollProgress } from "@/hooks/use-scroll-progress";
+import { usePlayInView } from "@/hooks/use-play-in-view";
 import {
 	BEST,
 	CANDLES,
@@ -17,7 +18,7 @@ const STEP = 24;
 const HEIGHT = 380;
 const CHART_WIDTH = CANDLES.length * STEP;
 /** The candles take this part of the scene, and the words come after them. */
-const DRAWN = { from: 0.28, to: 0.86 };
+const DRAWN = { from: 0.02, to: 0.8 };
 
 const xOf = (at: number) => at * STEP + STEP / 2;
 const yOf = (price: number) =>
@@ -103,18 +104,19 @@ function Levels() {
 
 /** One trade, candle by candle, with its entry, its exit and the best price in between. */
 export function CandleScene() {
-	const scene = useScrollProgress<HTMLDivElement>(ScrollPart.Enter);
+	const scene = usePlayInView<HTMLDivElement>();
 	return (
 		<section className="py-24 lg:py-36">
 			<div className={WIDTH}>
-				<BigTitle first="Not only if you won." second="How you held it." />
+				<BigTitle first="See your entry" second="and exit on a chart." />
 				<Lead className="mt-8 md:ml-(--poster-step)">
-					Connect Exness or Binance, and a trade from there gets its candles:
-					your entry, your exit, and the best price in between.
+					Trades from Exness or Binance can show a price chart. It marks where
+					you got in, where you got out, and the best price in between.
 				</Lead>
 			</div>
 			<div
 				ref={scene}
+				style={{ "--time": "2800ms" } as CSSProperties}
 				className="scene mx-auto mt-14 w-full max-w-[80rem] overflow-hidden px-4 md:px-8"
 			>
 				<svg

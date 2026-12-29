@@ -169,8 +169,7 @@ function LogPanel({
 					{logButtonText(broken)}
 				</Button>
 				<output className="mt-2 block min-h-[1.125rem] text-center text-sm text-muted-foreground">
-					{isLogged &&
-						"A try, so nothing is saved. Your journal keeps the reason too."}
+					{isLogged && "This is a demo, so nothing is saved."}
 				</output>
 			</div>
 		</section>
@@ -197,14 +196,19 @@ export function RulesFirst() {
 					)}
 				>
 					<div>
-						<BigTitle first="Your rules" second="speak first." />
+						<BigTitle
+							className="text-[clamp(2.75rem,5.6vw,4.75rem)] leading-[0.98]"
+							secondClassName="md:pl-0"
+							first="See when a trade"
+							second="breaks your rules."
+						/>
 						<Lead className="mt-8">
-							Before you log a trade, you see what it does to your own limits:
-							risk, trades in a day, daily loss, a break after losses. JotTrade
-							never blocks you. It asks why.
+							Set your own limits: risk per trade, trades per day, daily loss,
+							and a break after losses. The form shows which limits a trade
+							breaks before you log it. You can still log it and write down why.
 						</Lead>
 						<p className="mt-4 text-base text-muted-foreground max-lg:hidden">
-							Go on, drag the size.
+							Drag the size to break a rule.
 						</p>
 					</div>
 					<div className="flex justify-center lg:justify-end">

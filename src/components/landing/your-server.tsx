@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { ScrollPart, useScrollProgress } from "@/hooks/use-scroll-progress";
+import { usePlayInView } from "@/hooks/use-play-in-view";
 import { cn } from "@/lib/utils";
-import { Place, REPOSITORY_URL, SELF_HOSTING_URL } from "./links";
+import { Place, SELF_HOSTING_URL } from "./links";
 import { PenStroke } from "./pen";
+import { RepositoryLink } from "./repository-link";
 import { BigTitle, Lead, WIDTH } from "./scene";
 import { during } from "./values";
 
@@ -21,22 +22,22 @@ const STEPS = [
 ];
 
 const OWNED = [
-	"Take everything with you: a CSV of your trades, or one file with the whole journal.",
-	"A saved broker key is encrypted. JotTrade asks for a read-only one.",
-	"Delete your account, and your journal goes with it.",
+	"Export your trades as a CSV, or your whole journal as one file.",
+	"Broker keys are encrypted, and JotTrade asks only for read-only keys.",
+	"If you delete your account, your journal is deleted too.",
 ];
 
 export function YourServer() {
-	const scene = useScrollProgress<HTMLElement>(ScrollPart.Enter);
+	const scene = usePlayInView<HTMLOListElement>();
 	return (
-		<section ref={scene} id={Place.YourServer} className="scene py-24 lg:py-36">
+		<section id={Place.YourServer} className="py-24 lg:py-36">
 			<div className={WIDTH}>
-				<BigTitle first="It is your journal." second="Keep it at home." />
+				<BigTitle first="Open source." second="Host it yourself." />
 				<div className="mt-14 grid gap-x-16 gap-y-12 lg:grid-cols-2">
 					<div>
 						<Lead>
-							JotTrade is open source. Use it here, or run the same app on your
-							own computer with Docker.
+							Use JotTrade on this site, or run the same app on your own
+							computer or server with Docker.
 						</Lead>
 						<ul className="mt-8 max-w-[34rem] space-y-4 text-lg/6">
 							{OWNED.map((text) => (
@@ -50,19 +51,15 @@ export function YourServer() {
 								size="lg"
 								className="h-12 px-5 text-base"
 							>
-								<a href={SELF_HOSTING_URL}>Read the guide</a>
+								<a href={SELF_HOSTING_URL}>Read the setup guide</a>
 							</Button>
-							<Button
-								asChild
-								variant="ghost"
-								size="lg"
-								className="h-12 px-5 text-base"
-							>
-								<a href={REPOSITORY_URL}>See the code</a>
-							</Button>
+							<RepositoryLink />
 						</div>
 					</div>
-					<ol className="rounded-xl bg-card px-5 py-2 md:px-7">
+					<ol
+						ref={scene}
+						className="scene rounded-xl bg-card px-5 py-2 md:px-7"
+					>
 						{STEPS.map(({ does, types }, index) => (
 							<li
 								key={does}
@@ -74,7 +71,7 @@ export function YourServer() {
 								<PenStroke
 									shape="tick"
 									className="h-5 w-6 shrink-0"
-									style={during(0.42 + index * 0.13, 0.52 + index * 0.13)}
+									style={during(0.1 + index * 0.2, 0.25 + index * 0.2)}
 								/>
 								<span className="min-w-0">
 									<span className="block text-lg font-medium">{does}</span>

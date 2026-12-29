@@ -172,10 +172,11 @@ export function StripScene() {
 		>
 			<div className="scene-stage flex flex-col justify-center py-16">
 				<div className={WIDTH}>
-					<BigTitle first="Drag across your days." second="It all follows." />
+					<BigTitle first="Pick any dates." second="See those trades." />
 					<Lead className="mt-6 mb-12 md:ml-(--poster-step)">
-						One strip, a bar for every day. Choose a week or a season, and each
-						page of the app is about those days.
+						Each bar is the profit or loss of one day. Drag across the bars to
+						choose a week or a few months. The totals change to match, here and
+						in the app.
 					</Lead>
 					<Strip draft={draft} />
 					<Numbers range={draft.shown} />

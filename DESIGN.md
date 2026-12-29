@@ -103,16 +103,19 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Motion answers an action: 150ms for a press or a colour, 250ms for a menu, a swap or a sliding choice, 300ms for a panel. Everything uses `ease-smooth`, a fast start and a soft stop. The timing comes from [transitions.dev](https://transitions.dev).
 - A choice never changes the size or the place of another. Show it with a fill, not with an added icon.
 - A mark that changes swaps in place, as the review tick does. The log panel slides in over 200ms. Dragging the strip updates numbers at once, with no easing.
-- Pages do not animate in and numbers do not count up. Only the landing page moves with the scroll.
+- Pages do not animate in and numbers do not count up. Only the landing page has scenes that play.
 - With reduced motion on, changes are instant.
 
 ## The landing page
 
-The landing page is the one page for a person who does not know JotTrade yet. It keeps the colours, the font and the words of the app, and differs in three things.
+The landing page is the one page for a person who does not know JotTrade yet. It keeps the colours, the font and the words of the app, and differs in four things.
 
 - **Large titles.** Section titles use `--poster`, up to 100px, at weight 500. The second line steps to the right.
 - **Real parts.** A picture is built from the app's own parts, sentences and rules, never from an image. All of them show one invented trader (`src/lib/landing-sample.ts`), so the same figure is the same everywhere. The page says that the trades are invented.
-- **The scroll plays it, touch takes over.** The scroll moves a scene and never the page itself. When the visitor touches a control, it is theirs and the scroll leaves it alone.
+- **A scene plays one time.** It starts when it comes into view, runs on its own clock, and stays finished. Nothing in it covers the text of another section, at any width. The hero holds still.
+- **The scroll plays two demos, touch takes over.** Only the rule check and the period strip stand still and follow the scroll. The scroll never moves the page itself. When the visitor touches a control, it is theirs and the scroll leaves it alone.
+
+A title says what the visitor can do or see, in plain words. It names the feature, and it makes sense without the picture. The text under it says how the feature works. Do not use a slogan, a metaphor or a joke that needs an explanation.
 
 `pen` keeps its meaning: it writes only what the trader adds. Its strokes underline or circle one thing in a section.
 

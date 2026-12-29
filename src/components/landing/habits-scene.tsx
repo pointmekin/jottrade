@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollPart, useScrollProgress } from "@/hooks/use-scroll-progress";
+import { usePlayInView } from "@/hooks/use-play-in-view";
 import { formatMoney } from "@/lib/currency";
 import { SAMPLE_HABITS, withoutHabits } from "@/lib/landing-sample";
 import { plural } from "@/lib/risk-rule-format";
@@ -66,7 +66,7 @@ function HabitRow({
 			<span aria-hidden className="h-1.5 max-sm:hidden">
 				<span
 					className="scene-part ml-auto block h-full origin-right bg-destructive [transform:scaleX(var(--e))]"
-					style={during(0.45, 0.75, {
+					style={during(0.05, 0.5, {
 						width: `${(habit.total / WORST.total) * 100}%`,
 					})}
 				/>
@@ -76,7 +76,7 @@ function HabitRow({
 				<PenStroke
 					shape="circle"
 					className="absolute -top-2 -right-3 h-[calc(100%+1rem)] w-36"
-					style={during(0.76, 0.96)}
+					style={during(0.55, 0.95)}
 				/>
 			)}
 		</button>
@@ -123,7 +123,7 @@ function ResultLines({ without }: { without: Points }) {
 
 /** What each habit came to, and the result without the ones that the visitor skips. */
 export function HabitsScene() {
-	const scene = useScrollProgress<HTMLDivElement>(ScrollPart.Enter);
+	const scene = usePlayInView<HTMLDivElement>();
 	const [skipped, setSkipped] = useState([WORST.name]);
 	const { points, actual, without, skipped: count } = withoutHabits(skipped);
 	const toggle = (name: string) =>
@@ -138,10 +138,11 @@ export function HabitsScene() {
 			className="overflow-x-clip bg-card py-24 lg:py-36"
 		>
 			<div className={WIDTH}>
-				<BigTitle first="Your habits" second="have a number." />
+				<BigTitle first="What each mistake" second="costs you." />
 				<Lead className="mt-8 md:ml-(--poster-step)">
-					Mark a chased entry or a moved stop with one press. JotTrade adds them
-					up, and shows your result without them.
+					Tag a trade as chased, revenge trading or moved stop. JotTrade adds up
+					the results of each tag, and shows what your result would be without
+					those trades.
 				</Lead>
 				<div
 					ref={scene}
@@ -149,7 +150,7 @@ export function HabitsScene() {
 				>
 					<fieldset className="min-w-0 space-y-1">
 						<legend className="mb-3 px-4 text-base text-muted-foreground">
-							What if you had skipped these?
+							Press a mistake to leave its trades out.
 						</legend>
 						{SAMPLE_HABITS.map((habit) => (
 							<HabitRow
@@ -169,8 +170,8 @@ export function HabitsScene() {
 							</p>
 							<p className="mt-1 text-base text-muted-foreground">
 								{count === 0
-									? "Choose a habit to see your result without its trades."
-									: `${formatMoney(without - actual)} better than your ${signed(actual)}. A best case, chosen after the fact.`}
+									? "Press a mistake to see your result without its trades."
+									: `${formatMoney(without - actual)} better than your ${signed(actual)}. This is hindsight, not a forecast.`}
 							</p>
 						</div>
 						<ResultLines without={points} />

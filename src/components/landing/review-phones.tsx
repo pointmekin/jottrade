@@ -1,6 +1,6 @@
 import { Check, Flag } from "lucide-react";
 import { TraderNote } from "@/components/trader-note";
-import { ScrollPart, useScrollProgress } from "@/hooks/use-scroll-progress";
+import { usePlayInView } from "@/hooks/use-play-in-view";
 import {
 	LAST_TRADES,
 	SAMPLE_RESULTS,
@@ -107,29 +107,32 @@ function PromiseScreen() {
 	);
 }
 
+const OPENING = during(0, 0.6);
 const CAPTION =
 	"mb-5 max-w-64 text-[1.375rem] leading-7 font-medium tracking-[-0.02em]";
 
 /** Three phones. The one in the middle works. */
 export function ReviewPhones() {
-	const scene = useScrollProgress<HTMLElement>(ScrollPart.Enter);
+	const scene = usePlayInView<HTMLDivElement>();
 	return (
-		<section
-			ref={scene}
-			id={Place.Reviews}
-			className="scene overflow-x-clip py-24 lg:py-36"
-		>
+		<section id={Place.Reviews} className="overflow-x-clip py-24 lg:py-36">
 			<div className={WIDTH}>
-				<BigTitle first="Look back" second="from the sofa." />
+				<BigTitle first="Review trades" second="on your phone." />
 				<Lead className="mt-8 md:ml-(--poster-step)">
-					JotTrade works on your phone. Swipe through the trades you have not
-					looked at, close the week, and make one promise for the next.
+					Swipe through the trades you have not reviewed yet. At the end of the
+					week, see which rules you broke and write down one thing to change.
 				</Lead>
 			</div>
-			<div className="mt-16 flex flex-col items-center justify-center gap-16 lg:flex-row lg:items-start lg:gap-0 xl:gap-20">
-				<figure className="max-lg:order-2 lg:mt-28 lg:[transform:translateX(calc((1-var(--p))*-120px))_rotate(calc(-7deg-(1-var(--p))*14deg))]">
+			<div
+				ref={scene}
+				className="scene mt-16 flex flex-col items-center justify-center gap-16 lg:flex-row lg:items-start lg:gap-0 xl:gap-20"
+			>
+				<figure
+					className="max-lg:order-2 lg:mt-28 scene-part lg:[transform:translateX(calc((1-var(--e))*-120px))_rotate(calc(-7deg-(1-var(--e))*14deg))]"
+					style={OPENING}
+				>
 					<figcaption className={`${CAPTION} lg:max-xl:pl-5`}>
-						See which days paid.
+						The calendar shows the result of each day.
 					</figcaption>
 					<Picture label="The Calendar page: December, with the result of each day.">
 						<Phone>
@@ -140,15 +143,18 @@ export function ReviewPhones() {
 				</figure>
 				<figure className="relative z-10">
 					<figcaption className={CAPTION}>
-						Right is done. Left is later. Try it.
+						Try it: swipe right if reviewed, left for later.
 					</figcaption>
 					<Phone>
 						<Deck />
 					</Phone>
 				</figure>
-				<figure className="max-lg:order-3 lg:mt-40 lg:[transform:translateX(calc((1-var(--p))*120px))_rotate(calc(6deg+(1-var(--p))*14deg))]">
+				<figure
+					className="max-lg:order-3 lg:mt-40 scene-part lg:[transform:translateX(calc((1-var(--e))*120px))_rotate(calc(6deg+(1-var(--e))*14deg))]"
+					style={OPENING}
+				>
 					<figcaption className={CAPTION}>
-						It asks if you kept your word.
+						The weekly review checks your last promise.
 					</figcaption>
 					<Picture label="A weekly review: the last promise, kept, and one new promise for the next week.">
 						<Phone>

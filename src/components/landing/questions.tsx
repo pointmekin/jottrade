@@ -6,27 +6,26 @@ const QUESTIONS = [
 	{
 		asks: "What does it cost?",
 		answer:
-			"Nothing. JotTrade is free software, and there is no paid plan. All of it is in the version you get.",
+			"Nothing. JotTrade is free and open source, and there is no paid plan.",
 	},
 	{
 		asks: "Which brokers work with it?",
 		answer:
-			"Exness and Binance USDⓈ-M Futures sync by themselves. You can also import an Exness account statement (PDF) or its trade history (CSV). With any other broker, you log trades by hand.",
+			"Exness and Binance USDⓈ-M Futures sync every day. You can also import an Exness account statement (PDF) or its trade history (CSV). With any other broker, you log trades by hand.",
 	},
 	{
 		asks: "Can JotTrade trade on my account?",
-		answer:
-			"No. It only reads. It asks for a read-only key, and it has no button that sends an order.",
+		answer: "No. It asks for a read-only key, which cannot place orders.",
 	},
 	{
 		asks: "Do I have to write about every trade?",
 		answer:
-			"No. One press marks a mistake, and one line is enough for a note. Catch up brings back the trades you have not looked at, a few at a time.",
+			"No. Notes are optional, and one line is enough. Catch up shows you the trades you have not reviewed, a few at a time.",
 	},
 	{
 		asks: "Will it tell me what to trade?",
 		answer:
-			"No signals and no advice. It shows what your own trades did, and what you wrote about them.",
+			"No. It gives no signals and no advice. It shows the results of your own trades and the notes you wrote.",
 	},
 ];
 
@@ -40,7 +39,7 @@ export function Questions() {
 				)}
 			>
 				<h2 className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-medium tracking-[-0.04em]">
-					Before you ask
+					Questions
 				</h2>
 				<div className="divide-y">
 					{QUESTIONS.map(({ asks, answer }) => (
