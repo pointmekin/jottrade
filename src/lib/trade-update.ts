@@ -10,7 +10,7 @@ import {
 	newCloseIssues,
 } from "./trade-close";
 import { resolveRiskInstrument } from "./trade-risk";
-import { pointValueOf, SpecSource } from "./trade-risk-schema";
+import { marketOf, pointValueOf, SpecSource } from "./trade-risk-schema";
 
 export type TradeUpdateFields = Partial<TradeCaptureValues> & {
 	portfolioId?: number;
@@ -48,15 +48,12 @@ export function hasPnlChanges(existing: Trade, changes: TradeUpdateFields) {
 }
 
 export function savedUnitQuote(existing: Trade) {
-	const context = existing.pnlCalculationSnapshot ?? openContractOf(existing);
+	// An open trade has no P&L yet, so the currency of its contract is only in the plan.
+	const context =
+		existing.pnlCalculationSnapshot ?? existing.initialRiskSnapshot;
 	if (context?.specSource === SpecSource.ConfirmedUnits)
 		return context.quoteCurrency ?? "";
 	return "";
-}
-
-/** An open trade has no P&L yet, so the currency of its contract is only in the plan. */
-function openContractOf({ initialRiskSnapshot: plan }: Trade) {
-	return plan && Number(plan.contractSize) !== 1 ? plan : null;
 }
 
 /** The plan comes first, because a correction of the point value always writes it. */
@@ -65,6 +62,29 @@ export function savedPointValue(
 ): string | undefined {
 	const { initialRiskSnapshot: plan, pnlCalculationSnapshot: pnl } = existing;
 	return (plan && pointValueOf(plan)) ?? (pnl ? pointValueOf(pnl) : undefined);
+}
+
+/** The market and the size unit that the trade keeps, also after its saved symbol changes. */
+export function savedMarket({
+	initialRiskSnapshot: plan,
+	pnlCalculationSnapshot: pnl,
+}: Pick<Trade, "initialRiskSnapshot" | "pnlCalculationSnapshot">) {
+	const snapshot = plan ?? pnl;
+	return snapshot ? marketOf(snapshot) : {};
+}
+
+/** "shares": the word after the size of a saved trade. */
+export function unitOfTrade(
+	trade: Pick<
+		Trade,
+		"symbol" | "initialRiskSnapshot" | "pnlCalculationSnapshot"
+	>,
+) {
+	const { quantityUnit } =
+		trade.initialRiskSnapshot ??
+		trade.pnlCalculationSnapshot ??
+		resolveInstrumentSpec(trade.symbol);
+	return quantityUnit.toLowerCase();
 }
 
 /** A blank point value is 1. */
@@ -104,6 +124,11 @@ export function manualPnlForUpdate(
 			changes.exitQuoteToAccountRate ?? existing.exitQuoteToAccountRate,
 		confirmedUnitQuoteCurrency: unitQuote,
 		pointValue: changes.pointValue ?? savedPointValue(existing),
+		...savedMarket(existing),
+		...(changes.market && {
+			market: changes.market,
+			sizeUnit: changes.sizeUnit,
+		}),
 	});
 	return { ...pnl, isRecalculated: true as const };
 }

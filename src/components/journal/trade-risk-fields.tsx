@@ -1,23 +1,12 @@
-import { type ReactNode, useId } from "react";
-import { useFormContext } from "react-hook-form";
+import type { ReactNode } from "react";
 import { FoldedFields } from "@/components/folded-fields";
-import {
-	FormControl,
-	FormDescription,
-	FormField,
-	FormItem,
-	FormLabel,
-	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { findFuture } from "@/lib/futures";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { isEntryRateShown } from "@/lib/log-trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import type { RiskInputs } from "@/lib/trade-risk-schema";
+import { ContractFields } from "./contract-fields";
 import { OverallAfterTrade } from "./overall-after-trade";
 import { RiskAgainstAccount, RiskFigures } from "./risk-figures";
+import { RiskInput } from "./risk-input";
 import { RuleCheckPreview } from "./rule-check-preview";
 
 const FIELDS = [
@@ -105,50 +94,6 @@ export function RiskFields({
 	);
 }
 
-function pointValueHint(symbol: string) {
-	const future = findFuture(symbol);
-	if (!future)
-		return "What one contract gains when the price moves by 1. Leave blank for shares and coins.";
-	const value = Number(future.pointValue).toLocaleString("en-US");
-	return `One ${future.root} futures contract gains $${value} when the price moves by 1. For a stock, enter 1.`;
-}
-
-/** The facts that JotTrade cannot know from the symbol alone. */
-export function ContractFields({
-	values,
-	onChange,
-}: {
-	values: TradeCaptureValues;
-	onChange: (patch: RiskPatch) => void;
-}) {
-	const isUnknown =
-		Boolean(values.symbol.trim()) &&
-		!resolveInstrumentSpec(values.symbol).quoteCurrency;
-	if (!isUnknown && !values.confirmedUnitQuoteCurrency) return null;
-	return (
-		<>
-			{isUnknown && (
-				<RiskInput
-					name="pointValue"
-					label="Value of one point"
-					value={values.pointValue ?? ""}
-					onChange={(pointValue) => onChange({ pointValue })}
-					description={pointValueHint(values.symbol)}
-				/>
-			)}
-			<RiskInput
-				name="confirmedUnitQuoteCurrency"
-				label="Confirm unit-based quantity: quote currency"
-				value={values.confirmedUnitQuoteCurrency ?? ""}
-				onChange={(value) =>
-					onChange({ confirmedUnitQuoteCurrency: value.toUpperCase() })
-				}
-				description="Entering a currency confirms this quantity is units, not broker lots. Leave blank if the contract is unknown."
-			/>
-		</>
-	);
-}
-
 /** The risk, the open trades and the rules of the account, from the same values. */
 export function RiskSummary({
 	values,
@@ -187,75 +132,5 @@ export function RiskSummary({
 				/>
 			)}
 		</>
-	);
-}
-
-type RiskFieldName =
-	| (typeof FIELDS)[number][0]
-	| "confirmedUnitQuoteCurrency"
-	| "pointValue";
-
-export function RiskInput({
-	name,
-	label,
-	value,
-	onChange,
-	isInvalid,
-	errorId,
-	description,
-}: {
-	name: RiskFieldName;
-	label: string;
-	value: string;
-	onChange: (value: string) => void;
-	/** An error that depends on other fields. `errorId` names its sentence. */
-	isInvalid?: boolean;
-	errorId?: string;
-	description?: string;
-}) {
-	const form = useFormContext<TradeCaptureValues>();
-	const id = useId();
-	const isQuote = name === "confirmedUnitQuoteCurrency";
-	const inputProps = {
-		inputMode: isQuote ? ("text" as const) : ("decimal" as const),
-		maxLength: isQuote ? 3 : undefined,
-		placeholder: isQuote ? "e.g. USD" : undefined,
-		value,
-		onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
-			onChange(event.target.value),
-		...(isInvalid && { "aria-invalid": true, "aria-describedby": errorId }),
-	};
-	if (!form)
-		return (
-			<div className="space-y-1.5">
-				<Label htmlFor={id}>{label}</Label>
-				<Input {...inputProps} id={id} />
-				{description && (
-					<p className="text-xs text-muted-foreground">{description}</p>
-				)}
-			</div>
-		);
-	return (
-		<FormField
-			control={form.control}
-			name={name}
-			render={({ field }) => (
-				<FormItem>
-					<FormLabel>{label}</FormLabel>
-					<FormControl>
-						<Input
-							{...inputProps}
-							name={field.name}
-							ref={field.ref}
-							onBlur={field.onBlur}
-						/>
-					</FormControl>
-					{description && (
-						<FormDescription className="text-xs">{description}</FormDescription>
-					)}
-					<FormMessage role="alert" />
-				</FormItem>
-			)}
-		/>
 	);
 }

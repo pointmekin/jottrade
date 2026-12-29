@@ -5,8 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { contractPatch } from "@/lib/futures";
-import { resolveInstrumentSpec } from "@/lib/instruments";
+import { unitOf } from "@/lib/log-trade";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 
@@ -69,11 +68,10 @@ export function TradeFields({
 	errors: TradeErrors;
 	onChange: (patch: Partial<TradeDraft>) => void;
 }) {
-	const unit =
-		resolveInstrumentSpec(resolveCommandSymbol(draft.symbol.trim()))
-			.quantityUnit === "LOTS"
-			? "lots"
-			: "units";
+	const values = {
+		...draft,
+		symbol: resolveCommandSymbol(draft.symbol.trim()),
+	};
 
 	return (
 		<>
@@ -83,9 +81,7 @@ export function TradeFields({
 					label="Symbol"
 					value={draft.symbol}
 					error={errors.symbol}
-					onChange={(symbol) =>
-						onChange({ symbol, ...contractPatch(draft, draft.symbol, symbol) })
-					}
+					onChange={(symbol) => onChange({ symbol })}
 				/>
 				<div className="space-y-1.5">
 					<Label htmlFor={`${id}-side`}>Side</Label>
@@ -117,14 +113,14 @@ export function TradeFields({
 				/>
 				<TextField
 					id={`${id}-quantity`}
-					label={`Quantity (${unit})`}
+					label={`Quantity (${unitOf(values)})`}
 					value={draft.quantity}
 					error={errors.quantity}
 					onChange={(quantity) => onChange({ quantity })}
 				/>
 			</div>
 			<RiskFields
-				values={draft}
+				values={values}
 				currency={currency}
 				portfolioId={portfolioId}
 				onChange={onChange}

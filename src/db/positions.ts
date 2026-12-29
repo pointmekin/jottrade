@@ -58,6 +58,25 @@ function implicitFills(trade: StoredTrade): ExecutionFill[] {
 	];
 }
 
+/**
+ * An exit from before JotTrade read the currency of an open plan can have no rate.
+ * Its result was never converted, so it stays that way and the fills stay readable.
+ */
+function quoteOfFills(
+	trade: StoredTrade,
+	fills: ExecutionFill[],
+	accountCurrency: string,
+) {
+	const quote = savedUnitQuote(trade);
+	const isUnconverted =
+		quote !== accountCurrency &&
+		fills.some(
+			(fill) =>
+				fill.kind === ExecutionKind.Exit && !fill.exitQuoteToAccountRate,
+		);
+	return isUnconverted ? undefined : quote || undefined;
+}
+
 export async function loadPosition(
 	userId: string,
 	tradeId: number,
@@ -68,14 +87,18 @@ export async function loadPosition(
 		.where(and(eq(trades.id, tradeId), eq(trades.userId, userId)));
 	if (!trade) throw new Error("Trade not found");
 	const portfolio = await requireOwnedPortfolio(userId, trade.portfolioId);
-	const instrument = {
-		symbol: trade.symbol,
-		accountCurrency: portfolio.currency ?? DEFAULT_CURRENCY,
-		confirmedUnitQuoteCurrency: savedUnitQuote(trade) || undefined,
-		pointValue: savedPointValue(trade),
-	};
-	if (trade.executionCount === 0)
-		return { trade, instrument, fills: implicitFills(trade) };
+	const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
+	const toPosition = (fills: ExecutionFill[]) => ({
+		trade,
+		instrument: {
+			symbol: trade.symbol,
+			accountCurrency,
+			confirmedUnitQuoteCurrency: quoteOfFills(trade, fills, accountCurrency),
+			pointValue: savedPointValue(trade),
+		},
+		fills,
+	});
+	if (trade.executionCount === 0) return toPosition(implicitFills(trade));
 	const rows = await db
 		.select()
 		.from(tradeExecutions)
@@ -97,7 +120,7 @@ export async function loadPosition(
 		sourceTradeId: row.sourceTradeId,
 		brokerRealizedPnl: row.sourceTradeId ? row.realizedPnl : undefined,
 	}));
-	return { trade, instrument, fills };
+	return toPosition(fills);
 }
 
 function assertMaterializable({ trade, instrument, fills }: Position) {

@@ -1,6 +1,22 @@
-export type InstrumentKind = "FOREX" | "METAL" | "UNIT";
+export const InstrumentKind = {
+	Forex: "FOREX",
+	Metal: "METAL",
+	Unit: "UNIT",
+	Stock: "STOCK",
+	Index: "INDEX",
+	Cfd: "CFD",
+	Future: "FUTURE",
+} as const;
+export type InstrumentKind =
+	(typeof InstrumentKind)[keyof typeof InstrumentKind];
 
-export type QuantityUnit = "LOTS" | "UNITS";
+export const QuantityUnit = {
+	Lots: "LOTS",
+	Units: "UNITS",
+	Shares: "SHARES",
+	Contracts: "CONTRACTS",
+} as const;
+export type QuantityUnit = (typeof QuantityUnit)[keyof typeof QuantityUnit];
 
 export type InstrumentSpec = {
 	symbol: string;
@@ -69,8 +85,8 @@ function defineForexPair(symbol: string): InstrumentSpec {
 
 	return {
 		symbol,
-		kind: "FOREX",
-		quantityUnit: "LOTS",
+		kind: InstrumentKind.Forex,
+		quantityUnit: QuantityUnit.Lots,
 		contractSize: 100_000,
 		baseCurrency,
 		quoteCurrency,
@@ -84,8 +100,8 @@ const instrumentRegistry = new Map<string, InstrumentSpec>(
 
 instrumentRegistry.set("XAUUSD", {
 	symbol: "XAUUSD",
-	kind: "METAL",
-	quantityUnit: "LOTS",
+	kind: InstrumentKind.Metal,
+	quantityUnit: QuantityUnit.Lots,
 	contractSize: 100,
 	baseCurrency: "XAU",
 	quoteCurrency: "USD",
@@ -105,8 +121,8 @@ export function resolveInstrumentSpec(symbol: string): InstrumentSpec {
 	if (normalizedSymbol.endsWith("USDT") && normalizedSymbol !== "USDT")
 		return {
 			symbol: normalizedSymbol,
-			kind: "UNIT",
-			quantityUnit: "UNITS",
+			kind: InstrumentKind.Unit,
+			quantityUnit: QuantityUnit.Units,
 			contractSize: 1,
 			baseCurrency: null,
 			quoteCurrency: "USD",
@@ -119,8 +135,8 @@ export function resolveInstrumentSpec(symbol: string): InstrumentSpec {
 
 	return {
 		symbol: normalizedSymbol,
-		kind: "UNIT",
-		quantityUnit: "UNITS",
+		kind: InstrumentKind.Unit,
+		quantityUnit: QuantityUnit.Units,
 		contractSize: 1,
 		baseCurrency: null,
 		quoteCurrency: null,

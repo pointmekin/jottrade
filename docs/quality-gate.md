@@ -120,6 +120,7 @@ The command needs PostgreSQL on `127.0.0.1:54329`. `scripts/db` starts the local
 4. It runs the database tests:
    - `src/test/user-isolation.integration.test.ts`: as Bob, the real server handlers cannot read, create, edit, move or delete Alice's trades, accounts, cash flows or strategies, and Alice's rows stay the same. Without a session, reads and writes fail. Account provisioning is checked under concurrent calls.
    - `src/test/all-accounts.integration.test.ts`: every server function that takes several accounts reads only the accounts of the user in that currency, and nothing for a foreign, deleted or empty list. Each total equals the sum of the single accounts.
+   - `src/test/saved-symbols.integration.test.ts`: another user cannot see, change or remove a saved symbol. A change or a removal changes no saved trade. The archive holds only the symbols of the user.
    - `src/test/strategy-isolation.integration.test.ts`: the strategy rules. Another user cannot edit, archive, restore or delete a strategy, or put it on a trade with a create, an edit or a bulk edit. An archived strategy stays on its trades and is refused on a new assignment.
    - `src/test/sign-up-provisioning.integration.test.ts`: a sign-up through the real Better Auth instance creates one default account.
    - `src/test/sign-up-mode.integration.test.ts`: each value of `SIGN_UP_MODE`. It makes a second, empty database for `first`, and drops it.

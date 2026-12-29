@@ -1,5 +1,4 @@
 import { formatMoney } from "@/lib/currency";
-import { resolveInstrumentSpec } from "@/lib/instruments";
 import { ExecutionKind, formatQuantity } from "@/lib/position";
 import type { ReviewFillSnapshot } from "@/lib/review";
 
@@ -17,15 +16,14 @@ function fillLabel(fill: ReviewFillSnapshot, unit: string, currency: string) {
 }
 
 export function ReviewSourceFills({
-	symbol,
+	unit,
 	fills,
 	currency,
 }: {
-	symbol: string;
+	unit: string;
 	fills: ReviewFillSnapshot[];
 	currency: string;
 }) {
-	const unit = resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
 	return (
 		<ul className="text-xs tabular-nums text-muted-foreground">
 			{fills.map((fill) => (

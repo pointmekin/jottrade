@@ -1,5 +1,9 @@
 import { roundCents } from "./currency";
-import { type InstrumentSpec, resolveInstrumentSpec } from "./instruments";
+import {
+	InstrumentKind,
+	QuantityUnit,
+	resolveInstrumentSpec,
+} from "./instruments";
 import { type OpenRisk, openTradesOf, sumRisk } from "./open-risk";
 import { type OverallFacts, overallRoom } from "./prop-limits";
 import { dailyLossLimit, type RuleContext } from "./risk-rule-evaluation";
@@ -21,8 +25,15 @@ const hasLossLimit = (rules: RiskRules) =>
 	);
 
 // Most brokers take 0.01 lots or units. Binance takes 0.001 of a coin. A future is one whole contract.
-function stepDecimals({ symbol, quoteCurrency }: InstrumentSpec, point = "") {
-	if (!quoteCurrency && Number(point || 1) !== 1) return 0;
+function stepDecimals(values: TradeCaptureValues) {
+	const { symbol, quoteCurrency } = resolveInstrumentSpec(values.symbol);
+	const { market, sizeUnit, pointValue } = values;
+	const isUnnamedFuture =
+		(!market || market === InstrumentKind.Unit) &&
+		sizeUnit !== QuantityUnit.Lots &&
+		Number(pointValue || 1) !== 1;
+	if (!quoteCurrency && (market === InstrumentKind.Future || isUnnamedFuture))
+		return 0;
 	return symbol.endsWith("USDT") ? 3 : 2;
 }
 
@@ -159,10 +170,7 @@ export function suggestSize(
 		...overallRooms(overall, openTrades),
 	];
 	const risk = { ...values, accountCurrency: context.currency };
-	const decimals = stepDecimals(
-		resolveInstrumentSpec(values.symbol),
-		values.pointValue,
-	);
+	const decimals = stepDecimals(values);
 	const riskOf = (quantity: number) =>
 		Number(
 			calculateInitialRisk({ ...risk, quantity: String(quantity) })

@@ -22,6 +22,9 @@ const state = vi.hoisted(() => {
 	const account = { id: 7, name: "USD account", currency: "USD" };
 	return { accounts: [account], activeAccount: account };
 });
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: async () => [],
+}));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
 vi.mock("@/hooks/use-day-clock", () => ({

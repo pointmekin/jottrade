@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import { ExecutionKind, type executionInputSchema } from "@/lib/position";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { SpecSource } from "@/lib/trade-risk-schema";
 import {
 	addExecution,
 	deleteExecution,
@@ -180,6 +181,66 @@ describe("first fill on a legacy manual trade", () => {
 		]);
 		expect(result.replay).toMatchObject({ ok: true });
 		expect(mocks.batch).not.toHaveBeenCalled();
+	});
+});
+
+describe("a contract in another currency with a point value of 1", () => {
+	const euroCfd = (overrides = {}) =>
+		legacyTrade({
+			symbol: "GER40",
+			entryPrice: "100",
+			quantity: "3",
+			initialRiskSnapshot: {
+				specSource: SpecSource.ConfirmedUnits,
+				contractSize: "1",
+				quoteCurrency: "EUR",
+			},
+			...overrides,
+		});
+	const stored = (id: number, kind: ExecutionKind, price: string) => ({
+		id,
+		kind,
+		executedAt: at(id),
+		price,
+		quantity: kind === ExecutionKind.Entry ? "3" : "1",
+		fees: "0",
+		exitQuoteToAccountRate: null,
+		sourceTradeId: null,
+	});
+	const oldFills = [
+		stored(1, ExecutionKind.Entry, "100"),
+		stored(2, ExecutionKind.Exit, "110"),
+		stored(3, ExecutionKind.Exit, "120"),
+	];
+
+	it("asks for the rate of the first exit", async () => {
+		givenTrade(euroCfd());
+		await expect(add(exitAt(2, "1", "110"))).rejects.toThrow(
+			"exit FX rate from EUR to USD",
+		);
+		expect(mocks.batch).not.toHaveBeenCalled();
+	});
+
+	it("converts the first exit with its rate", async () => {
+		givenTrade(euroCfd());
+		await add({ ...exitAt(2, "1", "110"), exitQuoteToAccountRate: "1.2" });
+		expect(mocks.values.mock.calls[0][0][1]).toMatchObject({
+			realizedPnl: "12.00",
+		});
+	});
+
+	it("reads and extends the old exits that have no rate", async () => {
+		givenTrade(euroCfd({ executionCount: 3 }), oldFills);
+		const { replay } = await getPositionExecutions({ data: { tradeId: 2 } });
+		expect(replay.ok && replay.steps.map((step) => step.realizedPnl)).toEqual([
+			null,
+			10,
+			20,
+		]);
+
+		givenTrade(euroCfd({ executionCount: 3 }), oldFills);
+		await add(exitAt(4, "1", "130"));
+		expect(mocks.set.mock.calls[0][0]).toMatchObject({ netPnl: "60.00" });
 	});
 });
 

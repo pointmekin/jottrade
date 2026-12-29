@@ -1,5 +1,6 @@
 import { realizedAt } from "./analytics";
 import { roundCents } from "./currency";
+import { resolveInstrumentSpec } from "./instruments";
 import { ExecutionKind } from "./position";
 import type { ReviewTradeSnapshot } from "./review";
 import { TradeStatus } from "./trade";
@@ -70,6 +71,18 @@ export function reviewDays(trades: ReviewTradeSnapshot[], clock: DayClock) {
 			tradeCount: ids.size,
 		}))
 		.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** "shares": the word after a size, as the trade had it in the review. */
+export function unitOfReviewTrade({
+	symbol,
+	executionFacts,
+}: ReviewTradeSnapshot) {
+	const { risk, pnlContext } = executionFacts ?? {};
+	const unit = risk?.quantityUnit ?? pnlContext?.quantityUnit;
+	return String(
+		unit ?? resolveInstrumentSpec(symbol).quantityUnit,
+	).toLowerCase();
 }
 
 /** The trades that a completed review froze. */

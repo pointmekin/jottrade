@@ -12,8 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { resolveInstrumentSpec } from "@/lib/instruments";
-import { CLOSE_RULES } from "@/lib/log-trade";
+import { CLOSE_RULES, unitOf } from "@/lib/log-trade";
 import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -75,8 +74,11 @@ export function CaptureField({
 
 export function TradeEntryFields({ form }: { form: CaptureForm }) {
 	const sideId = useId();
-	const symbol = useWatch({ control: form.control, name: "symbol" });
-	const unit = resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
+	const [symbol, market, sizeUnit] = useWatch({
+		control: form.control,
+		name: ["symbol", "market", "sizeUnit"],
+	});
+	const unit = unitOf({ symbol, market, sizeUnit });
 	return (
 		<>
 			{CORE_FIELDS.map(([name, label, type]) => (

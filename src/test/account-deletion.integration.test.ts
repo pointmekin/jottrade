@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
+import { InstrumentKind, QuantityUnit } from "@/lib/instruments";
 import { ExecutionKind } from "@/lib/position";
 import { ReviewKind } from "@/lib/review";
 import { TradeSide } from "@/lib/trade";
@@ -106,6 +107,14 @@ async function seedUser() {
 		portfolioId,
 		name: "Fixture view",
 		scope: {},
+	});
+	await db.insert(schema.savedSymbols).values({
+		userId,
+		symbol: "AAPL",
+		market: InstrumentKind.Stock,
+		sizeUnit: QuantityUnit.Shares,
+		pointValue: "1",
+		quoteCurrency: "USD",
 	});
 	await db.insert(schema.tradeExecutions).values({
 		userId,

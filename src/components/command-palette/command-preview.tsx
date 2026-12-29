@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useRuleCheck } from "@/hooks/use-rule-check";
+import { useSavedSymbols } from "@/hooks/use-saved-symbols";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { resolveCommandSymbol } from "@/lib/commands/aliases";
 import {
@@ -12,9 +13,13 @@ import {
 	IntentType,
 	type WriteIntent,
 } from "@/lib/commands/types";
+import {
+	contractDefaults,
+	type FilledContract,
+	refillContract,
+} from "@/lib/contract";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { FIELD_CLASS } from "@/lib/field-class";
-import { contractDefaults } from "@/lib/futures";
 import { newId } from "@/lib/new-id";
 import {
 	invalidateAccountEntryQueries,
@@ -186,12 +191,31 @@ function initialDraft(intent: WriteIntent): TradeDraft {
 		entryDate: toDateTimeLocalValue(new Date()),
 		entryQuoteToAccountRate: "",
 		balanceAccount: "",
-		...contractDefaults(params.symbol ?? ""),
+		...contractDefaults(resolveCommandSymbol(params.symbol ?? "")),
 		exitPrice: "",
 		exitDate: "",
 		exitQuoteToAccountRate: "",
 		fees: "",
 	};
+}
+
+/** The values of the trade, with the contract of its symbol filled in. */
+function useTradeDraftState(intent: WriteIntent) {
+	const [draft, setDraft] = useState(() => initialDraft(intent));
+	const { data: saved = [] } = useSavedSymbols();
+	const { symbol } = withKnownSymbol(draft);
+	const [filled, setFilled] = useState<FilledContract>(() => ({
+		symbol,
+		facts: contractDefaults(symbol),
+	}));
+	const next = refillContract(filled, symbol, draft, saved);
+	if (next) {
+		setFilled(next.filled);
+		setDraft({ ...draft, ...next.patch });
+	}
+	const patchDraft = (patch: Partial<TradeDraft>) =>
+		setDraft((current) => ({ ...current, ...patch }));
+	return [draft, patchDraft] as const;
 }
 
 function requestedCurrencyOf(intent: WriteIntent) {
@@ -256,7 +280,7 @@ export function CommandPreview({
 	// Freeze the reviewed account even if another part of the app changes the active account.
 	const [accountId, setAccountId] = useState(activeAccount?.id);
 	const account = accounts.find((item) => item.id === accountId);
-	const [draft, setDraft] = useState(() => initialDraft(intent));
+	const [draft, patchDraft] = useTradeDraftState(intent);
 	const [amount, setAmount] = useState(() => initialAmount(intent));
 	const isTrade = intent.type === IntentType.Trade;
 	const { notifyStored } = useRuleCheck(
@@ -330,7 +354,7 @@ export function CommandPreview({
 						portfolioId={account?.id}
 						draft={draft}
 						errors={errors}
-						onChange={(patch) => setDraft({ ...draft, ...patch })}
+						onChange={patchDraft}
 					/>
 				)}
 				{intent.type === IntentType.AccountEntry && (

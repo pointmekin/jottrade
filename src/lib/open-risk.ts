@@ -34,6 +34,8 @@ export type OpenRisk = {
 	entryDate: string;
 	quantity: number;
 	risk: number | null;
+	/** "shares": the word after the size. */
+	unit: string;
 };
 
 const roundQuantity = (value: number) => Number(value.toFixed(8));
@@ -52,6 +54,9 @@ export function toOpenRisk(
 		entryDate: trade.entryDate.toISOString(),
 		quantity,
 		risk: currentRisk(trade, quantity, accountCurrency),
+		unit: (
+			trade.initialRiskSnapshot ?? resolveInstrumentSpec(trade.symbol)
+		).quantityUnit.toLowerCase(),
 	};
 }
 
