@@ -142,6 +142,21 @@ describe("rule check preview", () => {
 		});
 	});
 
+	it("keeps the values of a close when the trader clears the entry date", async () => {
+		setup(
+			<CommandPreview intent={trade} onBack={vi.fn()} onSuccess={vi.fn()} />,
+		);
+		await ruleCheck();
+		fill("Exit price", "1.2");
+		fill("Entry date", "");
+		expect(screen.queryByRole("region", { name: "Rule check" })).toBeNull();
+		expect(screen.getByLabelText<HTMLInputElement>("Exit price").value).toBe(
+			"1.2",
+		);
+		fill("Entry date", "2026-10-09T10:00");
+		await ruleCheck();
+	});
+
 	it("shows Unknown for a missing stop and does not block the log button", async () => {
 		setup(<TradeEntryForm />);
 		fill("Symbol", "EURUSD");

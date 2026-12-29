@@ -24,13 +24,14 @@ import {
 	type StoredRuleCheck,
 } from "@/lib/risk-rule-evaluation";
 import { TradeConfidence, TradeStatus } from "@/lib/trade";
-import { tradeCaptureSchema } from "@/lib/trade-capture";
+import { refineNewClose, tradeCaptureSchema } from "@/lib/trade-capture";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import {
 	optionalPositiveDecimal,
 	RiskCaptureSource,
 } from "@/lib/trade-risk-schema";
 import {
+	assertCloseIsValid,
 	assertExitKept,
 	assertFillFieldsKept,
 	assertInitialPlanPreserved,
@@ -42,9 +43,9 @@ import { authMiddleware } from "./auth-middleware";
 const tradeSchema = tradeCaptureSchema.extend({
 	portfolioId: z.number().int().positive(),
 });
-const createTradeSchema = tradeSchema.extend({
-	clientDraftId: z.uuid().optional(),
-});
+const createTradeSchema = tradeSchema
+	.extend({ clientDraftId: z.uuid().optional() })
+	.superRefine(refineNewClose);
 const updateTradeSchema = tradeSchema
 	.omit({
 		initialStopPrice: true,
@@ -240,6 +241,16 @@ function validateUpdateRevision(
 		throw new Error("Notes changed. Reload before saving.");
 }
 
+/** Only a trade that is not closed can lose its exit time. */
+function exitDateForUpdate(
+	existing: ExistingTrade,
+	{ exitDate }: TradeChanges,
+) {
+	if (exitDate) return new Date(exitDate);
+	const isCleared = exitDate === "" && existing.status !== TradeStatus.Closed;
+	return isCleared ? null : undefined;
+}
+
 export const updateTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(updateTradeSchema)
@@ -263,6 +274,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 			assertFillFieldsKept(existing, changes);
 			assertInitialPlanPreserved(existing, changes);
 			assertExitKept(existing, changes);
+			assertCloseIsValid(existing, changes);
 			const portfolio = await requireOwnedPortfolio(
 				userId,
 				changes.portfolioId ?? existing.portfolioId,
@@ -292,7 +304,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 					entryDate: changes.entryDate
 						? new Date(changes.entryDate)
 						: undefined,
-					exitDate: changes.exitDate ? new Date(changes.exitDate) : undefined,
+					exitDate: exitDateForUpdate(existing, changes),
 					editRevision: sql`${trades.editRevision} + 1`,
 					annotationRevision:
 						changes.notes !== undefined

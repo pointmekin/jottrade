@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
+import { newCloseIssues } from "./trade-close";
 import {
 	optionalPositiveDecimal,
 	positiveDecimal,
@@ -44,6 +45,17 @@ export const tradeCaptureSchema = riskInputSchema.extend({
 	setupId: z.number().int().positive().nullable().optional(),
 	confidence: z.enum(TradeConfidence).nullable().optional(),
 });
+
+export function refineNewClose(
+	values: Parameters<typeof newCloseIssues>[0],
+	context: z.RefinementCtx,
+) {
+	for (const { field, message } of newCloseIssues(values))
+		context.addIssue({ code: "custom", path: [field], message });
+}
+
+/** A trade that is not saved yet. An edit compares with the saved trade: `closeIssuesForUpdate`. */
+export const newTradeSchema = tradeCaptureSchema.superRefine(refineNewClose);
 export type TradeCaptureValues = z.infer<typeof tradeCaptureSchema>;
 export type TradeCaptureDraft = Partial<TradeCaptureValues> & {
 	portfolioId: number;

@@ -1,8 +1,14 @@
 import { shouldRecalculatePnl } from "./finance";
 import { resolveInstrumentSpec } from "./instruments";
 import { calculateManualPnl } from "./pnl-context";
-import type { Trade } from "./trade";
+import { type Trade, TradeStatus } from "./trade";
 import type { TradeCaptureValues } from "./trade-capture";
+import {
+	CloseError,
+	type CloseIssue,
+	isExitBeforeEntry,
+	newCloseIssues,
+} from "./trade-close";
 import { resolveRiskInstrument } from "./trade-risk";
 import { pointValueOf, SpecSource } from "./trade-risk-schema";
 
@@ -25,10 +31,7 @@ const PNL_FIELDS = [
 	"portfolioId",
 ] as const;
 
-export function hasPnlChanges(
-	existing: StoredTrade,
-	changes: TradeUpdateFields,
-) {
+export function hasPnlChanges(existing: Trade, changes: TradeUpdateFields) {
 	return PNL_FIELDS.some((key) => {
 		const value = changes[key];
 		if (value === undefined) return false;
@@ -44,7 +47,7 @@ export function hasPnlChanges(
 	});
 }
 
-export function savedUnitQuote(existing: StoredTrade) {
+export function savedUnitQuote(existing: Trade) {
 	const context = existing.pnlCalculationSnapshot ?? openContractOf(existing);
 	if (context?.specSource === SpecSource.ConfirmedUnits)
 		return context.quoteCurrency ?? "";
@@ -52,7 +55,7 @@ export function savedUnitQuote(existing: StoredTrade) {
 }
 
 /** An open trade has no P&L yet, so the currency of its contract is only in the plan. */
-function openContractOf({ initialRiskSnapshot: plan }: StoredTrade) {
+function openContractOf({ initialRiskSnapshot: plan }: Trade) {
 	return plan && Number(plan.contractSize) !== 1 ? plan : null;
 }
 
@@ -66,7 +69,7 @@ export function savedPointValue(
 
 /** A blank point value is 1. */
 export const isPointValueChanged = (
-	existing: StoredTrade,
+	existing: Trade,
 	pointValue: string | undefined,
 ) =>
 	!resolveInstrumentSpec(existing.symbol).quoteCurrency &&
@@ -143,6 +146,56 @@ export function assertExitKept(
 		);
 }
 
+/**
+ * Checks only what the edit changes, so an old trade with no exit time stays editable.
+ * Fills, grouped rows and broker trades have their own rules.
+ */
+export function closeIssuesForUpdate(
+	existing: Trade,
+	changes: TradeUpdateFields,
+): CloseIssue[] {
+	const hasOwnRules =
+		existing.importHash ||
+		existing.brokerSource ||
+		existing.executionCount ||
+		existing.groupedIntoId;
+	if (hasOwnRules) return [];
+	const isClosed = existing.status === TradeStatus.Closed;
+	const isExitChanged = isDateChanged(changes.exitDate, existing.exitDate);
+	const isEntryChanged = isDateChanged(changes.entryDate, existing.entryDate);
+	if (isClosed && isExitChanged && !changes.exitDate)
+		return [{ field: "exitDate", message: CloseError.TimeKept }];
+	const next = {
+		entryDate: changes.entryDate ?? existing.entryDate.toISOString(),
+		exitDate: changes.exitDate ?? existing.exitDate?.toISOString(),
+		exitPrice: changes.exitPrice ?? existing.exitPrice,
+	};
+	if (!isClosed && closesTrade(existing, changes))
+		return newCloseIssues({ ...next, status: TradeStatus.Closed });
+	if (!isClosed && isExitChanged) return newCloseIssues(next);
+	if (!(isExitChanged || isEntryChanged) || !isExitBeforeEntry(next)) return [];
+	return isExitChanged
+		? [{ field: "exitDate", message: CloseError.ExitBeforeEntry }]
+		: [{ field: "entryDate", message: CloseError.EntryAfterExit }];
+}
+
+const isDateChanged = (
+	value: string | undefined,
+	stored: Date | null | undefined,
+) => value !== undefined && dateDiffers(value, stored);
+
+const closesTrade = (existing: Trade, changes: TradeUpdateFields) =>
+	changes.status === TradeStatus.Closed ||
+	(Boolean(changes.exitPrice) && hasPnlChanges(existing, changes));
+
+export function assertCloseIsValid(
+	existing: Trade,
+	changes: TradeUpdateFields,
+) {
+	const [issue] = closeIssuesForUpdate(existing, changes);
+	if (issue) throw new Error(issue.message);
+}
+
 export function assertFillFieldsKept(
 	existing: StoredTrade & {
 		executionCount: number;
@@ -156,8 +209,7 @@ export function assertFillFieldsKept(
 			...changes,
 			fees: changes.fees === "" ? "0" : changes.fees,
 		}) ||
-		(changes.entryDate !== undefined &&
-			dateDiffers(changes.entryDate, existing.entryDate)) ||
+		isDateChanged(changes.entryDate, existing.entryDate) ||
 		(changes.status !== undefined && changes.status !== existing.status);
 	if (isChanged && existing.groupedIntoId)
 		throw new Error(

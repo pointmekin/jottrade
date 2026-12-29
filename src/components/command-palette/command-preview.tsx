@@ -21,15 +21,16 @@ import {
 	invalidateTradeQueries,
 } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
-import {
-	type TradeCaptureValues,
-	tradeCaptureSchema,
-} from "@/lib/trade-capture";
+import { newTradeSchema, type TradeCaptureValues } from "@/lib/trade-capture";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { addCashFlow } from "@/server/cashFlowActions";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { createTrade } from "@/server/tradeActions";
-import { TextField, TradeFields } from "./command-trade-fields";
+import {
+	TextField,
+	type TradeErrors,
+	TradeFields,
+} from "./command-trade-fields";
 
 const SELECT_CLASS = `w-full ${FIELD_CLASS}`;
 const DECIMAL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
@@ -39,6 +40,43 @@ const isPositive = (value: string) =>
 	DECIMAL_PATTERN.test(value) && Number(value) > 0;
 
 type TradeDraft = TradeCaptureValues;
+
+const withKnownSymbol = (draft: TradeDraft): TradeDraft => ({
+	...draft,
+	symbol: resolveCommandSymbol(draft.symbol.trim()),
+});
+
+function tradeErrorsOf(draft: TradeDraft) {
+	const errors: TradeErrors = {};
+	const { error } = newTradeSchema.safeParse(withKnownSymbol(draft));
+	for (const { path, message } of error?.issues ?? [])
+		errors[path[0] as keyof TradeDraft] ??= message;
+	return errors;
+}
+
+/** Shows the errors at their fields after the first try, and follows each correction. */
+function useTradeErrors(draft: TradeDraft, id: string) {
+	const [isChecked, setIsChecked] = useState(false);
+	const check = () => {
+		setIsChecked(true);
+		const errors = Object.entries(tradeErrorsOf(draft)).map(
+			([name, message]) => ({
+				message,
+				input: document.getElementById(`${id}-${name}`),
+			}),
+		);
+		const input = errors.find((item) => item.input)?.input;
+		const fold = input?.closest("details");
+		if (fold) fold.open = true;
+		input?.focus();
+		return {
+			isValid: !errors.length,
+			/** The risk fields have no place for a message of their own here. */
+			otherError: errors.find((item) => !item.input)?.message,
+		};
+	};
+	return { errors: isChecked ? tradeErrorsOf(draft) : {}, check };
+}
 
 /**
  * One preview is one trade, so its identity stays the same for each retry, also after an edit.
@@ -50,7 +88,7 @@ function useSaveTradeCommand() {
 		new Map<number, { draftId: string; sent: Set<string> }>(),
 	);
 	return async (accountId: number, draft: TradeDraft) => {
-		const capture = tradeCaptureSchema.parse(draft);
+		const capture = newTradeSchema.parse(draft);
 		const attempt = attempts.current.get(accountId) ?? {
 			draftId: newId(),
 			sent: new Set(),
@@ -228,6 +266,7 @@ export function CommandPreview({
 	const [error, setError] = useState<string>();
 	const saving = useRef(false);
 	const saveTrade = useSaveTradeCommand();
+	const { errors, check } = useTradeErrors(draft, id);
 	const requestedCurrency = requestedCurrencyOf(intent);
 	const hasCurrencyMismatch = Boolean(
 		requestedCurrency && account && requestedCurrency !== account.currency,
@@ -236,10 +275,10 @@ export function CommandPreview({
 		save: async () => {
 			if (!account) throw new Error("Choose an account before saving.");
 			if (isTrade) {
-				const { ruleCheck, mayMissEdit } = await saveTrade(account.id, {
-					...draft,
-					symbol: resolveCommandSymbol(draft.symbol.trim()),
-				});
+				const { ruleCheck, mayMissEdit } = await saveTrade(
+					account.id,
+					withKnownSymbol(draft),
+				);
 				notifyStored(ruleCheck);
 				return { mayMissEdit };
 			}
@@ -260,6 +299,11 @@ export function CommandPreview({
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (saving.current) return;
+				if (isTrade) {
+					const { isValid, otherError } = check();
+					setError(otherError && `Could not save. ${otherError}`);
+					if (!isValid) return;
+				}
 				saving.current = true;
 				onSavingChange?.(true);
 				setError(undefined);
@@ -285,6 +329,7 @@ export function CommandPreview({
 						currency={account?.currency ?? "USD"}
 						portfolioId={account?.id}
 						draft={draft}
+						errors={errors}
 						onChange={(patch) => setDraft({ ...draft, ...patch })}
 					/>
 				)}

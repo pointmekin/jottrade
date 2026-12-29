@@ -17,12 +17,13 @@ import { toDateTimeLocalValue } from "@/lib/date";
 import { contractDefaults } from "@/lib/futures";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
-import { TradeSide } from "@/lib/trade";
+import { TradeSide, TradeStatus } from "@/lib/trade";
 import {
+	newTradeSchema,
 	type TradeCaptureDraft,
 	type TradeCaptureValues,
-	tradeCaptureSchema,
 } from "@/lib/trade-capture";
+import { newCloseIssues } from "@/lib/trade-close";
 import { hasDraftContent } from "@/lib/trade-draft";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { LogTradeCore, LogTradeExit, LogTradeMore } from "./log-trade-fields";
@@ -229,7 +230,7 @@ function TradeEntryCapture({
 		Boolean(draft.restored) && Object.keys(initialDraft).length > 1,
 	);
 	const form = useForm<TradeCaptureValues>({
-		resolver: zodResolver(tradeCaptureSchema),
+		resolver: zodResolver(newTradeSchema),
 		defaultValues: startValuesOf(draft.restored ?? initialDraft),
 	});
 	useContractDefaults(form);
@@ -266,12 +267,13 @@ function TradeEntryCapture({
 	};
 	const submit = (capture: TradeCaptureValues) => {
 		if (stopSideError(capture)) return form.setFocus("initialStopPrice");
-		if (exit.isClosed && !capture.exitPrice)
-			return form.setError(
-				"exitPrice",
-				{ message: "Enter the exit price, or switch to Open." },
-				{ shouldFocus: true },
-			);
+		// The schema does not know that the trader chose Closed and left the exit empty.
+		const issues = exit.isClosed
+			? newCloseIssues({ ...capture, status: TradeStatus.Closed })
+			: [];
+		for (const [index, { field, message }] of issues.entries())
+			form.setError(field, { message }, { shouldFocus: index === 0 });
+		if (issues.length) return;
 		draft.flush();
 		save.mutate(capture);
 	};

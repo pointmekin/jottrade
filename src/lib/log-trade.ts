@@ -12,6 +12,15 @@ import {
 export const isOnToday = (value: string) =>
 	value.slice(0, 10) === toDateTimeLocalValue(new Date()).slice(0, 10);
 
+/** The check of a close reads these fields together, so a correction in one clears the error of another. */
+export const CLOSE_RULES: Partial<
+	Record<keyof TradeCaptureValues, { deps: (keyof TradeCaptureValues)[] }>
+> = {
+	entryDate: { deps: ["exitDate"] },
+	exitDate: { deps: ["exitPrice"] },
+	exitPrice: { deps: ["exitDate"] },
+};
+
 export const unitOf = (symbol: string) =>
 	resolveInstrumentSpec(symbol).quantityUnit.toLowerCase();
 
