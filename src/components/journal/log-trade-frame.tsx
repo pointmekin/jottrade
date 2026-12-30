@@ -52,6 +52,7 @@ export function LogTradeFooter({
 	isDisabled,
 	canKeepDraft,
 	error,
+	storageAlert,
 	onCancel,
 }: {
 	broken: PreviewResult[];
@@ -59,15 +60,18 @@ export function LogTradeFooter({
 	isDisabled: boolean;
 	canKeepDraft: boolean;
 	error: Error | null;
+	storageAlert: ReactNode;
 	onCancel?: () => void;
 }) {
 	return (
 		<div className="shrink-0 space-y-2 border-t border-border px-5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 			{error && (
 				<p role="alert" className="text-sm text-warning">
-					Not saved. Your draft stays on this device. {error.message}
+					Not saved. {canKeepDraft && "Your draft stays on this device. "}
+					{error.message}
 				</p>
 			)}
+			{storageAlert}
 			<div className="flex gap-2">
 				<Button
 					type="submit"

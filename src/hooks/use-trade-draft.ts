@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { newId } from "@/lib/new-id";
-import { DEVICE_STORAGE_ERROR, type DraftStorage } from "@/lib/review-autosave";
+import { DEVICE_STORAGE_ERROR } from "@/lib/review-autosave";
 import {
 	readTradeDraft,
 	TRADE_DRAFT_SAVE_DELAY_MS,
+	TRADE_DRAFTS_CLEARED_EVENT,
 	TradeDraftStatus,
 	type TradeDraftValues,
 	tradeDraftKey,
@@ -25,19 +26,17 @@ class TradeDraftController {
 	private pending: TradeDraftValues | null = null;
 	private timer: ReturnType<typeof setTimeout> | undefined;
 	private listeners = new Set<() => void>();
-	constructor(
-		private key: string | undefined,
-		private storage: DraftStorage | undefined,
-	) {
+	constructor(private key: string | undefined) {
 		this.state = {
 			draftId: newId(),
 			savedAt: null,
 			isUnreadable: false,
 			storageError: null,
 		};
-		if (!key || !storage) return;
+		if (!key || typeof window === "undefined") return;
 		try {
-			const stored = readTradeDraft(storage, key);
+			// A browser that blocks storage throws when a script reads window.localStorage.
+			const stored = readTradeDraft(window.localStorage, key);
 			if (stored.status === TradeDraftStatus.Ready) {
 				this.restored = stored.draft.values;
 				this.state.draftId = stored.draft.draftId;
@@ -67,27 +66,30 @@ class TradeDraftController {
 	flush() {
 		clearTimeout(this.timer);
 		const values = this.pending;
-		if (!values || !this.key || !this.storage) return;
-		this.pending = null;
+		if (!values || !this.key) return;
 		const savedAt = new Date().toISOString();
 		try {
-			writeTradeDraft(this.storage, this.key, {
+			writeTradeDraft(window.localStorage, this.key, {
 				v: 1,
 				draftId: this.state.draftId,
 				savedAt,
 				values,
 			});
+			this.pending = null;
 			this.publish({ savedAt, storageError: null });
 		} catch {
 			this.publish({ storageError: DEVICE_STORAGE_ERROR });
 		}
 	}
-	discard() {
+	forget() {
 		clearTimeout(this.timer);
 		this.pending = null;
+	}
+	discard() {
+		this.forget();
 		let storageError: string | null = null;
 		try {
-			if (this.key) this.storage?.removeItem(this.key);
+			if (this.key) window.localStorage.removeItem(this.key);
 		} catch {
 			storageError = DEVICE_STORAGE_ERROR;
 		}
@@ -100,14 +102,9 @@ class TradeDraftController {
 	}
 	logged() {
 		if (!this.state.isUnreadable) return this.discard();
-		clearTimeout(this.timer);
-		this.pending = null;
+		this.forget();
 		this.publish({ draftId: newId() });
 	}
-}
-
-function browserStorage() {
-	return typeof window === "undefined" ? undefined : window.localStorage;
 }
 
 function draftKey(userId: string | undefined, portfolioId: number | undefined) {
@@ -119,8 +116,7 @@ export function useTradeDraft(
 	portfolioId: number | undefined,
 ) {
 	const [controller] = useState(
-		() =>
-			new TradeDraftController(draftKey(userId, portfolioId), browserStorage()),
+		() => new TradeDraftController(draftKey(userId, portfolioId)),
 	);
 	const state = useSyncExternalStore(
 		controller.subscribe,
@@ -129,10 +125,19 @@ export function useTradeDraft(
 	);
 	useEffect(() => {
 		const flush = () => controller.flush();
+		// A phone can end a hidden page with no later event.
+		const flushHidden = () => {
+			if (document.visibilityState === "hidden") flush();
+		};
+		const forget = () => controller.forget();
 		// A reload or a closed tab does not unmount the form.
 		window.addEventListener("pagehide", flush);
+		document.addEventListener("visibilitychange", flushHidden);
+		window.addEventListener(TRADE_DRAFTS_CLEARED_EVENT, forget);
 		return () => {
 			window.removeEventListener("pagehide", flush);
+			document.removeEventListener("visibilitychange", flushHidden);
+			window.removeEventListener(TRADE_DRAFTS_CLEARED_EVENT, forget);
 			flush();
 		};
 	}, [controller]);

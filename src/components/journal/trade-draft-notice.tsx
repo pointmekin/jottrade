@@ -1,6 +1,13 @@
 import { format, isToday } from "date-fns";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/copy-text";
+import {
+	hasDraftContent,
+	type TradeDraftValues,
+	tradeDraftText,
+} from "@/lib/trade-draft";
 
 function changeTime(savedAt: string) {
 	const date = new Date(savedAt);
@@ -54,22 +61,15 @@ function DiscardDraft({ onDiscard }: { onDiscard: () => void }) {
 export function TradeDraftNotice({
 	savedAt,
 	isUnreadable,
-	storageError,
 	onDiscard,
 }: {
 	savedAt: string | null;
 	isUnreadable: boolean;
-	storageError: string | null;
 	onDiscard: () => void;
 }) {
-	if (!savedAt && !isUnreadable && !storageError) return null;
+	if (!savedAt && !isUnreadable) return null;
 	return (
 		<div className="space-y-1 text-sm text-muted-foreground">
-			{storageError && (
-				<p role="alert" className="text-warning">
-					{storageError}
-				</p>
-			)}
 			{isUnreadable && (
 				<p role="alert" className="text-warning">
 					This draft cannot be read. Discard it.
@@ -81,7 +81,37 @@ export function TradeDraftNotice({
 					{changeTime(savedAt)}.
 				</output>
 			)}
-			{(savedAt || isUnreadable) && <DiscardDraft onDiscard={onDiscard} />}
+			<DiscardDraft onDiscard={onDiscard} />
+		</div>
+	);
+}
+
+export function DraftStorageAlert({
+	message,
+	values,
+}: {
+	message: string | null;
+	values: TradeDraftValues;
+}) {
+	if (!message) return null;
+	const copy = async () => {
+		try {
+			await copyText(tradeDraftText(values));
+			toast.success("Trade copied.");
+		} catch {
+			toast.error("Could not copy. Select your text and copy it.");
+		}
+	};
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-2">
+			<p role="alert" className="text-sm text-warning">
+				{message}
+			</p>
+			{hasDraftContent(values) && (
+				<Button type="button" variant="outline" size="sm" onClick={copy}>
+					Copy trade
+				</Button>
+			)}
 		</div>
 	);
 }
