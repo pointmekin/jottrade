@@ -1,4 +1,5 @@
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { type CalendarDay, dayCurve } from "@/lib/calendar-days";
 import { hourLabel, wallClock } from "@/lib/date";
 import { type DayClock, dayStartHour } from "@/lib/trading-day";
@@ -33,6 +34,7 @@ export function DayCurve({
 	isToday: boolean;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { dayEndsAt } = clock;
 	const minuteOf = (at: Date) => minuteInDay(at, clock);
 	const points = dayCurve(day, minuteOf);
@@ -52,7 +54,7 @@ export function DayCurve({
 	const text = points
 		.map(
 			({ minute, total }) =>
-				`${timeText((minute + dayEndsAt * HOUR) % DAY_MINUTES)} ${formatResult(total, currency)}`,
+				`${timeText((minute + dayEndsAt * HOUR) % DAY_MINUTES)} ${formatResult(total, currency, formatMoney)}`,
 		)
 		.join(", ");
 	return (

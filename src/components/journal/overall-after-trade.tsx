@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import { useOpenRisk } from "@/hooks/use-open-risk";
 import { useOverall } from "@/hooks/use-overall";
 import { plannedRiskOf } from "@/lib/log-trade";
@@ -22,6 +23,7 @@ export function OverallAfterTrade({
 }) {
 	const { facts, isError, retry } = useOverall(portfolioId);
 	const openRisk = useOpenRisk(portfolioId);
+	const { formatMoney } = useMoney();
 	if (isError)
 		return (
 			<p role="alert" className="text-sm">
@@ -41,6 +43,7 @@ export function OverallAfterTrade({
 			risk: openRisk.data ? sumRisk(openRisk.data) : null,
 		},
 		currency,
+		formatMoney,
 	);
 	const isMissing = overallRoom(facts).kind === "missing";
 	return (

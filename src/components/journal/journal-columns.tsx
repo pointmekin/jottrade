@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MetricLabel } from "@/components/metric-label";
 import { TagList } from "@/components/tags/tag-chip";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { toNumber } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
 import { type Trade, TradeStatus } from "@/lib/trade";
@@ -89,6 +89,7 @@ function ReviewCell({ trade }: { trade: Trade }) {
 }
 
 function Fees({ trade, currency }: { trade: Trade; currency: string }) {
+	const { formatMoney } = useMoney();
 	const fees = toNumber(trade.fees);
 	return fees ? formatMoney(fees, currency) : null;
 }

@@ -1,5 +1,5 @@
 import { isOverOnlyTogether, type PreviewResult } from "./combined-risk";
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import {
 	RiskRuleKind,
 	RuleOutcome,
@@ -39,7 +39,12 @@ function cooldownDetail(result: RuleResult, timeZone: string) {
 	return `after ${losses}: ${wait}`;
 }
 
-function detailOf(result: RuleResult, currency: string, timeZone: string) {
+function detailOf(
+	result: RuleResult,
+	currency: string,
+	timeZone: string,
+	formatMoney: FormatMoney,
+) {
 	if (result.reason) return lowerFirst(result.reason);
 	const { actual, limit } = result;
 	switch (result.kind) {
@@ -59,7 +64,9 @@ export const ruleLineOf = (
 	result: RuleResult,
 	currency: string,
 	timeZone: string,
-) => `${RULE_LABEL[result.kind]}: ${detailOf(result, currency, timeZone)}`;
+	formatMoney: FormatMoney,
+) =>
+	`${RULE_LABEL[result.kind]}: ${detailOf(result, currency, timeZone, formatMoney)}`;
 
 const percent = (value: number | null) => `${(value ?? 0).toFixed(2)}%`;
 
@@ -81,6 +88,7 @@ export function ruleSentenceOf(
 	result: PreviewResult,
 	currency: string,
 	timeZone: string,
+	formatMoney: FormatMoney,
 ) {
 	const { kind, actual, limit } = result;
 	if (result.reason)
@@ -125,10 +133,11 @@ export const ruleOutcomeText = (
 	outcomes: RuleResult[],
 	currency: string,
 	timeZone: string,
+	formatMoney: FormatMoney,
 ) =>
 	setOutcomes(outcomes)
 		.map(
 			(result) =>
-				`${ruleLineOf(result, currency, timeZone)} · ${RULE_STATUS_TEXT[result.outcome]}`,
+				`${ruleLineOf(result, currency, timeZone, formatMoney)} · ${RULE_STATUS_TEXT[result.outcome]}`,
 		)
 		.join("\n");

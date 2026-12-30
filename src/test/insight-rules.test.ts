@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import { habitGroupSearch } from "@/lib/journal-search";
 import { PlaybookCriterionKind } from "@/lib/playbook";
 import { CriterionResult } from "@/lib/playbook-check";
@@ -75,8 +76,8 @@ describe("ruleLimitText", () => {
 		[RiskRuleKind.DailyTradeCount, "4"],
 		[RiskRuleKind.Cooldown, "30 min after 1 loss"],
 	])("says the limit of %s", (kind, text) => {
-		expect(ruleLimitText(kind, rules, "USD")).toBe(text);
-		expect(ruleLimitText(kind, null, "USD")).toBeNull();
+		expect(ruleLimitText(kind, rules, "USD", formatMoney)).toBe(text);
+		expect(ruleLimitText(kind, null, "USD", formatMoney)).toBeNull();
 	});
 });
 

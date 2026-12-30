@@ -258,9 +258,11 @@ export function totalOfDays(
 
 const TINT_MIN = 5;
 const TINT_MAX = 18;
+const TINT_EVEN = 12;
 
-/** The strength of the tint in percent: the largest day of the month has the most. */
-export function tintPercent(netPnl: number, largest: number) {
+/** The strength of the tint in percent: the largest day of the month has the most. Without it, each day has the same. */
+export function tintPercent(netPnl: number, largest: number | null) {
+	if (largest === null) return TINT_EVEN;
 	if (!largest) return TINT_MIN;
 	const share = Math.min(1, Math.abs(netPnl) / largest);
 	return Math.round(TINT_MIN + (TINT_MAX - TINT_MIN) * share);

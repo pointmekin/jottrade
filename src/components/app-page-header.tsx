@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { PhoneAccountSwitcher } from "@/components/account/account-switcher";
+import { ShowAmountsButton } from "@/components/hidden-amounts";
 import { LogTradeButton } from "@/components/log-trade-button";
 import { Button } from "@/components/ui/button";
 import { useCommandPaletteStore } from "@/lib/command-palette-store";
@@ -64,6 +65,7 @@ export function AppPageHeader({
 				>
 					<Search />
 				</Button>
+				<ShowAmountsButton />
 				{actions}
 				<LogTradeButton
 					defaultOpen={isLogTradeOpen}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import { type OpenRisk, togetherText, toOpenRisk } from "@/lib/open-risk";
 import type { OverallFacts } from "@/lib/prop-limits";
 import {
@@ -246,6 +247,7 @@ describe("open risk", () => {
 			{ side: TradeSide.Long, quantity: "0.14", risk, unit: "lots" },
 			"USD",
 			() => "20:58",
+			formatMoney,
 		);
 
 	it("adds the two together in one sentence", () => {

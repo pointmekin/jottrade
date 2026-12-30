@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { BROKER_INFO } from "@/lib/broker";
 import {
@@ -8,7 +9,6 @@ import {
 	type BrokerConnectionView,
 	reviewRows,
 } from "@/lib/broker-connection";
-import { formatMoney } from "@/lib/currency";
 import { invalidateAccountEntryQueries } from "@/lib/query-keys";
 import { addCashFlow } from "@/server/cashFlowActions";
 
@@ -20,6 +20,7 @@ export function BalanceCheck({
 }: {
 	connection: BrokerConnectionView;
 }) {
+	const { formatMoney } = useMoney();
 	const { account, balanceDifference, firstActivityAt } = connection;
 	if (!account || balanceDifference === null) return null;
 	const { name, history } = BROKER_INFO[connection.broker];
@@ -64,6 +65,7 @@ export function BalanceCheck({
 
 /** Without this line, a user who pays fees in BNB sees a P&L that the dollar balance does not explain. */
 function OutsideFees({ account }: { account: BrokerAccountSnapshot }) {
+	const { formatMoney } = useMoney();
 	const fees = Math.abs(Number(account.outsideFees ?? 0));
 	if (fees === 0) return null;
 	return (

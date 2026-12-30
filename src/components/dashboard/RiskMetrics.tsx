@@ -2,7 +2,7 @@ import { MetricCard } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { UNAVAILABLE } from "@/lib/metric";
 import {
 	type Drawdown,
@@ -64,6 +64,7 @@ export function RiskMetrics({
 	isAccountWide?: boolean;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const isGroup = useAccounts().group !== undefined;
 	const wide = isGroup ? "All counted accounts" : "Account-wide";
 	const accountWide = (sub: string) =>

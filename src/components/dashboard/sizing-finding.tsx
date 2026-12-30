@@ -1,8 +1,8 @@
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
-import { formatMoney } from "@/lib/currency";
 import { sizingFindingText } from "@/lib/insight-review";
 import {
 	FINDING_MIN_TRADES,
@@ -23,6 +23,7 @@ function CohortLine({
 	cohort: RiskCohort;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const median =
 		cohort.medianRisk === null
 			? "no median"
@@ -77,7 +78,7 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 							{`${change > 0 ? "+" : ""}${change}% median risk after a loss`}
 						</span>
 						<AddToReviewButton
-							text={sizingFindingText({ ...sizing, change })}
+							text={() => sizingFindingText({ ...sizing, change })}
 							search={afterLossSearch}
 						/>
 					</span>

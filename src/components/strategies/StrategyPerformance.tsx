@@ -9,7 +9,7 @@ import { MetricCard } from "@/components/metric-card";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useStrategyPerformance } from "@/hooks/use-insights";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import {
 	averageRText,
 	FEW_TRADES,
@@ -28,6 +28,7 @@ function Figures({
 	avgR,
 }: Pick<StrategyPerformanceResult, "all" | "avgR">) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
 	const record = recordText(all.wins, all.losses, all.breakeven);

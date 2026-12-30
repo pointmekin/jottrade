@@ -1,4 +1,4 @@
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import { RiskRuleKind } from "./risk-rule-evaluation";
 import { plural } from "./risk-rule-format";
 import { DailyLossUnit, type RiskRules } from "./risk-rules";
@@ -8,6 +8,7 @@ export function ruleLimitText(
 	kind: RiskRuleKind,
 	rules: RiskRules | null,
 	currency: string,
+	formatMoney: FormatMoney,
 ): string | null {
 	if (!rules) return null;
 	const { maxTradeRiskAmount, maxTradeRiskPercent, dailyLoss, cooldown } =

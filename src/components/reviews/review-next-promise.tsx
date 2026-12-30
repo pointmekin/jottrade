@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
 import { useReviewRules } from "@/hooks/use-review-rules";
 import { ReviewKind } from "@/lib/review";
@@ -18,6 +19,7 @@ function SuggestedPromise({
 	unit: "day" | "week";
 	onUse: (promise: string) => void;
 }) {
+	const { formatMoney } = useMoney();
 	const { query } = useReviewRules(portfolioId, review.window);
 	const suggestion = suggestPromise(
 		review.sources.trades.map((trade) => ({
@@ -25,7 +27,7 @@ function SuggestedPromise({
 			result: resultInReview(trade),
 		})),
 		query.data?.violations ?? [],
-		{ currency: review.liveCurrency, unit },
+		{ currency: review.liveCurrency, unit, formatMoney },
 	);
 	if (!suggestion) return null;
 	return (

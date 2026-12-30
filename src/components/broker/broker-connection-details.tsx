@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import { authClient } from "@/lib/auth-client";
 import type {
 	BrokerAccountSnapshot,
 	BrokerConnectionView,
 } from "@/lib/broker-connection";
-import { formatMoney } from "@/lib/currency";
 import { ImportKind } from "@/lib/import-batch";
 import { formatEntryDate } from "@/lib/journal-format";
 import { QueryKey } from "@/lib/query-keys";
@@ -43,6 +43,7 @@ export function BrokerConnectionDetails({
 }
 
 function AccountFigures({ account }: { account: BrokerAccountSnapshot }) {
+	const { formatMoney } = useMoney();
 	const figures = [
 		["Balance", formatMoney(Number(account.balance), account.currency)],
 		["Equity", formatMoney(Number(account.equity), account.currency)],

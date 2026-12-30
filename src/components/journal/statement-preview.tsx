@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import {
 	ACCOUNT_ENTRY_LABEL,
 	type AccountEntryKind,
 } from "@/lib/account-entry";
-import { formatMoney } from "@/lib/currency";
 import type { ExnessStatement } from "@/lib/exness-statement";
 import {
 	type ImportDecision,
@@ -52,6 +52,7 @@ function RecordChoices({
 	currency: string;
 	onChange: (rowNumber: number, isAdded: boolean) => void;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<section aria-label="Records to decide" className="space-y-2">
 			<h3 className="text-sm font-medium">
@@ -100,6 +101,7 @@ function BalanceCheck({
 	difference: number;
 	moneyBefore: number;
 }) {
+	const { formatMoney } = useMoney();
 	const money = (value: number) => formatMoney(value, statement.currency);
 	const isMatch = difference === 0;
 	return (

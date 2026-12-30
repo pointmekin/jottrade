@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccountBalance } from "@/hooks/use-account-balance";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { FIELD_CLASS } from "@/lib/field-class";
 import {
 	CLOSE_RULES,
@@ -41,6 +41,7 @@ export function AccountField({
 	onChange: (account: AccountRecord) => void;
 	className?: string;
 }) {
+	const { formatMoney } = useMoney();
 	const id = useId();
 	const balance = useAccountBalance(account?.id);
 	return (

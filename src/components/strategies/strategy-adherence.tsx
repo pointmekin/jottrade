@@ -1,6 +1,6 @@
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import type { GroupSummary, summarizeAdherence } from "@/lib/group-summary";
 import { FEW_TRADES, isFew } from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
@@ -22,6 +22,7 @@ function AdherenceStats({
 	summary: GroupSummary;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
 	const stats = [

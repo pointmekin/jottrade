@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import {
 	ReviewKind,
 	type ReviewResultSnapshot,
@@ -172,7 +173,7 @@ describe("the names of days and weeks", () => {
 });
 
 describe("the suggested promise", () => {
-	const options = { currency: "USD", unit: "day" as const };
+	const options = { currency: "USD", unit: "day" as const, formatMoney };
 	const broken = {
 		kind: RiskRuleKind.DailyTradeCount,
 		limit: 3,

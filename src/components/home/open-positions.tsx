@@ -4,9 +4,10 @@ import { HoverDetail } from "@/components/hover-detail";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { useOpenPositions } from "@/hooks/use-home";
+import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
 import { Broker } from "@/lib/broker";
-import { formatMoney } from "@/lib/currency";
+import type { FormatMoney } from "@/lib/currency";
 import { CLEARED_TRADE_FILTERS, toPeriodSearch } from "@/lib/journal-search";
 import { describePriceAge } from "@/lib/open-position";
 import { PeriodPreset } from "@/lib/period";
@@ -25,7 +26,11 @@ const OPEN_GROUP = {
 	status: TradeStatus.Open,
 };
 
-function riskText(positions: OpenPosition[], currency: string) {
+function riskText(
+	positions: OpenPosition[],
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	const known = positions.flatMap(({ risk }) => (risk === null ? [] : [risk]));
 	const unknown = positions.length - known.length;
 	const total = formatMoney(
@@ -64,6 +69,7 @@ function PriceNote({ positions }: { positions: OpenPosition[] }) {
 
 function Positions({ positions }: { positions: OpenPosition[] }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const [isAll, setIsAll] = useState(false);
 	const shown = isAll ? positions : positions.slice(0, FIRST_SIZE);
 	const more = positions.length - shown.length;
@@ -84,7 +90,7 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 					</Link>
 				</h2>
 				<span className="text-xs text-muted-foreground">
-					{riskText(positions, currency)}
+					{riskText(positions, currency, formatMoney)}
 				</span>
 			</div>
 			<ul aria-label="Open positions">

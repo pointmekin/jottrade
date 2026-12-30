@@ -252,7 +252,7 @@ describe.skipIf(!verifyUrl)("position fills on the seeded database", () => {
 			.set({ netPnl: "100.40" })
 			.where(orm.eq(schema.trades.id, id));
 		await expect(add(id, entry(2, "1", "1.0950"))).rejects.toThrow(
-			"differs from the saved P&L by $0.40",
+			"differs from the saved P&L. Edit the trade first.",
 		);
 		await db
 			.update(schema.trades)

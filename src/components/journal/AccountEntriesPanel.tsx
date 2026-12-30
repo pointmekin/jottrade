@@ -4,12 +4,12 @@ import { toast } from "sonner";
 import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
 import { useAccountEntries } from "@/hooks/use-account-entries";
+import { useMoney } from "@/hooks/use-money";
 import {
 	AccountEntriesView,
 	AccountEntryKind,
 	type AccountEntryRecord,
 } from "@/lib/account-entry";
-import { formatMoneyWithCode } from "@/lib/currency";
 import { invalidateAccountEntryQueries } from "@/lib/query-keys";
 import { deleteCashFlow } from "@/server/cashFlowActions";
 import type { AccountRecord } from "@/server/portfolioActions";
@@ -60,6 +60,7 @@ function AccountEntries({
 	mode: AccountEntriesView;
 	account: AccountRecord;
 }) {
+	const { formatMoneyWithCode } = useMoney();
 	const isAdjustment = mode === AccountEntriesView.Adjustments;
 	const [editing, setEditing] = useState<AccountEntryRecord | null>(null);
 	const [formKey, setFormKey] = useState(0);

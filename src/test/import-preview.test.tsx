@@ -3,8 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ImportBatchReceipt } from "@/components/journal/import-batch-receipt";
 import { ImportBatchZone } from "@/components/journal/import-batch-zone";
 import { ImportPreview } from "@/components/journal/import-preview";
+import { HiddenAmountsContext } from "@/hooks/use-money";
 import {
 	type BrokerTrade,
 	ImportAction,
@@ -78,8 +80,8 @@ function row(overrides: Partial<ImportPreviewRow> = {}): ImportPreviewRow {
 		...overrides,
 	};
 }
-function setup(rows: ImportPreviewRow[], pending = false) {
-	const batch: ImportReceipt = {
+function batchOf(rows: ImportPreviewRow[]): ImportReceipt {
+	return {
 		id: "fixture-batch",
 		revision: 0,
 		portfolioId: 1,
@@ -93,6 +95,9 @@ function setup(rows: ImportPreviewRow[], pending = false) {
 		createdAt: "2026-09-01T00:00:00.000Z",
 		expiresAt: "2026-09-08T00:00:00.000Z",
 	};
+}
+function setup(rows: ImportPreviewRow[], pending = false) {
+	const batch = batchOf(rows);
 	const onRepair = vi.fn();
 	const onConfirm = vi.fn();
 	render(
@@ -282,4 +287,43 @@ describe("import decisions", () => {
 		expect(confirmation.checked).toBe(false);
 		expect(screen.getByText(/Target: Account B/)).toBeTruthy();
 	});
+});
+
+it("hides each amount of the preview and the receipt, and keeps the prices", () => {
+	const amounts = /51\.3|61\.7|\b50\b|0\.7\b|\b2\.25\b/;
+	const incoming = { ...record, brokerSwap: "2.25" };
+	const batch = batchOf([
+		row({
+			record: incoming,
+			candidates: [
+				{
+					id: 8,
+					revision: 1,
+					snapshot: { ...record, netPnl: "61.7" },
+					reason: "Same ticket.",
+				},
+			],
+		}),
+		row({
+			rowNumber: 3,
+			record: { ...incoming, status: TradeStatus.Open, exitDate: null },
+		}),
+	]);
+	const screens = (isHidden: boolean) => (
+		<HiddenAmountsContext value={isHidden}>
+			<ImportPreview
+				batch={batch}
+				pending={false}
+				onRepair={vi.fn()}
+				onConfirm={vi.fn()}
+				onCancel={vi.fn()}
+			/>
+			<ImportBatchReceipt batch={batch} />
+		</HiddenAmountsContext>
+	);
+	const { container, rerender } = render(screens(false));
+	expect(container.textContent).toMatch(amounts);
+	rerender(screens(true));
+	expect(container.textContent).not.toMatch(amounts);
+	expect(container.textContent).toContain("1.105");
 });

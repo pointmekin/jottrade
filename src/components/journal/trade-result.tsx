@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { OpenPositionSummary } from "@/components/broker/open-position-summary";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { toNumber } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_STATUS_LABEL, type Trade, TradeStatus } from "@/lib/trade";
@@ -46,6 +46,7 @@ export function TradeResult({
 	trade: Trade & { portfolioId: number };
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { accounts } = useAccounts();
 	const accountCurrency = accounts.find(
 		(item) => item.id === trade.portfolioId,

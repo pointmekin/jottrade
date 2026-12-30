@@ -148,7 +148,11 @@ describe("account menu", () => {
 		renderIn(<AccountSwitcher />);
 		const { menu } = await openMenu();
 		expect(within(menu).queryByText(/^All/)).toBeNull();
-		expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
+		expect(
+			within(menu).queryByRole("menuitemcheckbox", {
+				name: "Include demo accounts",
+			}),
+		).toBeNull();
 	});
 
 	it("names the currency when an account is not in US dollars", () => {

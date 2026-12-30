@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useState } from "react";
 import type { CalendarMonth } from "@/hooks/use-calendar-month";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import {
 	hasSplitPosition,
 	type MonthWeek,
@@ -27,6 +28,7 @@ function WeekTotal({
 	today: string;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { netPnl, resultDays } = totalOfDays(month.data, week.days);
 	const from = week.days[0];
 	const to = week.days[week.days.length - 1];
@@ -35,11 +37,11 @@ function WeekTotal({
 		<Link
 			to="/trades"
 			search={tradesOfDays(search, from, to)}
-			aria-label={`Week, ${rangeLabel({ from, to }, today)}, net P&L ${formatResult(netPnl, currency)}. Open in Trades`}
+			aria-label={`Week, ${rangeLabel({ from, to }, today)}, net P&L ${formatResult(netPnl, currency, formatMoney)}. Open in Trades`}
 			className="col-span-full flex items-center justify-end gap-2 rounded-sm px-[3px] pb-1.5 text-xs text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline @xl:col-span-1 @xl:items-end @xl:px-0 @xl:pb-2 @xl:text-sm pointer-coarse:min-h-9"
 		>
 			<span className="@xl:hidden">Week</span>
-			{formatWholeResult(netPnl, currency)}
+			{formatWholeResult(netPnl, currency, formatMoney)}
 		</Link>
 	);
 }

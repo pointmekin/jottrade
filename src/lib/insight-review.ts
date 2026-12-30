@@ -1,15 +1,21 @@
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import type { SessionFinding, SizingFinding, TagFinding } from "./insights";
 import { plural } from "./risk-rule-format";
 
-const perTrade = (difference: number, count: number, currency: string) =>
+const perTrade = (
+	difference: number,
+	count: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) =>
 	`${formatMoney(difference, currency, { signed: true })} per trade against the scope avg (${plural(count, "trade")})`;
 
 export function tagFindingText(
 	tag: TagFinding & { difference: number },
 	currency: string,
+	formatMoney: FormatMoney,
 ) {
-	return `Tag "${tag.name}": ${perTrade(tag.difference, tag.count, currency)}.`;
+	return `Tag "${tag.name}": ${perTrade(tag.difference, tag.count, currency, formatMoney)}.`;
 }
 
 export function sizingFindingText(sizing: SizingFinding & { change: number }) {
@@ -20,8 +26,9 @@ export function sizingFindingText(sizing: SizingFinding & { change: number }) {
 export function sessionFindingText(
 	session: SessionFinding & { difference: number },
 	currency: string,
+	formatMoney: FormatMoney,
 ) {
-	return `${session.name} session: ${perTrade(session.difference, session.count, currency)}.`;
+	return `${session.name} session: ${perTrade(session.difference, session.count, currency, formatMoney)}.`;
 }
 
 export function insightReviewLine(text: string, href: string) {

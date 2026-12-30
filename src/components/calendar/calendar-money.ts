@@ -1,17 +1,25 @@
-import { formatMoney } from "@/lib/currency";
+import type { FormatMoney } from "@/lib/currency";
 import { MetricTone, toneOf } from "@/lib/metric";
 
 /** The result with its sign, and no sign for zero. */
-export function formatResult(value: number, currency: string) {
+export function formatResult(
+	value: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (toneOf(value) === MetricTone.Neutral) return formatMoney(0, currency);
 	return formatMoney(value, currency, { signed: true });
 }
 
 /** Whole units, but cents for a result below one unit, so a small loss is not "-$0". */
-export function formatWholeResult(value: number, currency: string) {
+export function formatWholeResult(
+	value: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (toneOf(value) === MetricTone.Neutral)
 		return formatMoney(0, currency, { maximumFractionDigits: 0 });
-	if (Math.abs(value) < 1) return formatResult(value, currency);
+	if (Math.abs(value) < 1) return formatResult(value, currency, formatMoney);
 	return formatMoney(value, currency, {
 		signed: true,
 		maximumFractionDigits: 0,

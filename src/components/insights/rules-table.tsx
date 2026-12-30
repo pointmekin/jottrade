@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { InsightSection } from "@/components/insights/insight-section";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { UNAVAILABLE } from "@/lib/metric";
 import { ComplianceUnit, type RuleTally } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
@@ -30,8 +30,10 @@ function RuleRow({
 	onOpenBreaks: (kind: RiskRuleKind) => void;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const limit =
-		ruleLimitText(kind, data.currentRules, currency) ?? "Not set now";
+		ruleLimitText(kind, data.currentRules, currency, formatMoney) ??
+		"Not set now";
 	const tally = data.tallies.find((each) => each.kind === kind);
 	const known = tally ? tally.pass + tally.violated : 0;
 	const violated = tally?.violated ?? 0;
@@ -82,10 +84,11 @@ export function RulesTable({
 	data: RuleInsightsResult;
 	onOpenBreaks: (kind: RiskRuleKind) => void;
 }) {
+	const { formatMoney } = useMoney();
 	const kinds = Object.values(RiskRuleKind).filter(
 		(kind) =>
 			data.tallies.some((tally) => tally.kind === kind) ||
-			ruleLimitText(kind, data.currentRules, "USD") !== null,
+			ruleLimitText(kind, data.currentRules, "USD", formatMoney) !== null,
 	);
 	return (
 		<InsightSection

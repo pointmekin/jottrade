@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import { RiskRuleKind, type RuleResult } from "./risk-rule-evaluation";
 import {
 	isSameMistake,
@@ -182,6 +182,7 @@ export function brokenRuleSentence(
 	result: RuleResult,
 	entryDate: Date | string,
 	currency: string,
+	formatMoney: FormatMoney,
 ) {
 	const { kind, actual, limit } = result;
 	const money = (value: number | null) => formatMoney(value ?? 0, currency);

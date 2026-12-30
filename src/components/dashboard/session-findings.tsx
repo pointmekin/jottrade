@@ -1,7 +1,7 @@
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { hourLabel } from "@/lib/date";
 import { sessionFindingText } from "@/lib/insight-review";
 import {
@@ -19,6 +19,8 @@ function SessionRow({
 	session: SessionFinding;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
+	const { difference } = session;
 	const search = drillDownSearch(ChartGroup.Session, session.session);
 	return (
 		<li className="py-2 text-sm">
@@ -38,20 +40,19 @@ function SessionRow({
 							` · avg ${formatMoney(session.avgPnl, currency)}`}
 					</span>
 				</span>
-				{session.difference === null ? (
+				{difference === null ? (
 					<span className="text-xs text-muted-foreground">
 						{`Not enough trades (${session.count} of ${FINDING_MIN_TRADES})`}
 					</span>
 				) : (
 					<span className="flex items-center gap-3">
 						<span className="tabular-nums">
-							{`${formatMoney(session.difference, currency, { signed: true })} per trade`}
+							{`${formatMoney(difference, currency, { signed: true })} per trade`}
 						</span>
 						<AddToReviewButton
-							text={sessionFindingText(
-								{ ...session, difference: session.difference },
-								currency,
-							)}
+							text={(format) =>
+								sessionFindingText({ ...session, difference }, currency, format)
+							}
 							search={search}
 						/>
 					</span>
@@ -69,6 +70,7 @@ export function SessionFindings({
 	sessions: SessionFinding[];
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	if (scope.count === 0) return null;
 
 	return (
