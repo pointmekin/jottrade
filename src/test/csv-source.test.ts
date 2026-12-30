@@ -110,6 +110,19 @@ describe("a file from any broker", () => {
 			"A side is required.",
 		]);
 	});
+	it("names a bad cell, but writes no amount in the message", async () => {
+		const { rows } = await readFile(
+			[
+				HEAD,
+				"EURUSD,Buy,1,2026-04-13 09:00,1.1x,2026-04-13 10:00,1.2,5",
+				"EURUSD,Buy,1,2026-04-13 09:00,1.1,2026-04-13 10:00,1.2,50.00 pts",
+			].join("\n"),
+		);
+		expect(issuesOf(rows)).toEqual([
+			'"1.1x" is not a number.',
+			"This is not a number.",
+		]);
+	});
 	it("takes the word of the trader for a side", async () => {
 		const { rows } = await readFile(
 			`${HEAD}\nEURUSD,Verkauf,1,2026-04-13 09:00,1.1,2026-04-13 10:00,1.2,5`,

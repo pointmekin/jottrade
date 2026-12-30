@@ -27,16 +27,16 @@ const CSV = [
 	"Total;;;;;;;4,75",
 ].join("\n");
 
-// The tests share an account and run at the same time, so this file has its own columns and trades.
+// The tests share an account and run at the same time, so this file has its own name, columns and trades.
 const PHONE_CSV = CSV.replace("Instrument", "Market")
 	.replace("NZDUSD", "AUDCHF")
 	.replace("USDCHF", "EURNZD");
 
-async function chooseCsv(page: Page, csv = CSV) {
+async function chooseCsv(page: Page, csv = CSV, name = "broker.csv") {
 	const dialog = await openCsvImport(page);
 	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
 	await dialog.locator('input[type="file"]').setInputFiles({
-		name: "broker.csv",
+		name,
 		mimeType: "text/csv",
 		buffer: Buffer.from(csv),
 	});
@@ -153,7 +153,7 @@ test.describe("on a phone, with the keyboard", () => {
 	test("the columns are matched without a pointer", async ({ page }) => {
 		await signIn(page, SeedUser.Erin);
 		await open(page, "/trades");
-		const dialog = await chooseCsv(page, PHONE_CSV);
+		const dialog = await chooseCsv(page, PHONE_CSV, "phone.csv");
 		const zone = dialog.getByLabel(/Time zone of the file/);
 		await zone.focus();
 		await page.keyboard.type("UTC");

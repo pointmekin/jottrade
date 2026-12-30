@@ -16,6 +16,13 @@ import {
 import type { ImportRowIssue } from "./import-values";
 import { CloseError } from "./trade-close";
 
+const MONEY_FIELDS: FileField[] = [
+	FileField.Result,
+	FileField.Commission,
+	FileField.Fees,
+	FileField.Swap,
+];
+
 /** One row while JotTrade reads it: its cells, and what is wrong with them. */
 export type Reader = ReturnType<typeof rowReader>;
 
@@ -33,7 +40,11 @@ export function rowReader(row: TableRow, format: CsvFormat) {
 		const text = cell(field);
 		if (!text) return null;
 		const value = readAmount(text, format.decimalSign ?? DecimalSign.Point);
-		if (value === null) issue(field, `"${text}" is not a number.`);
+		if (value === null) {
+			// "Hide amounts" cannot change a saved message, so a message has no amount.
+			const what = MONEY_FIELDS.includes(field) ? "This" : `"${text}"`;
+			issue(field, `${what} is not a number.`);
+		}
 		return value;
 	};
 	return { row, format, issues, hints, cell, issue, amount };
