@@ -34,7 +34,11 @@ import {
 	type LogTradePanelParts,
 	StatusControl,
 } from "./log-trade-frame";
-import { TradeDraftChoice, TradeDraftNotice } from "./trade-draft-notice";
+import {
+	DraftStorageAlert,
+	TradeDraftChoice,
+	TradeDraftNotice,
+} from "./trade-draft-notice";
 import type { CaptureForm } from "./trade-entry-fields";
 import { TradeStrategyField } from "./trade-entry-fields";
 import { RiskSummary } from "./trade-risk-fields";
@@ -255,12 +259,11 @@ function TradeEntryCapture({
 			</>
 		);
 	const hasDraftProblem = draft.isUnreadable || Boolean(draft.storageError);
-	const isNoticeFirst = Boolean(draft.restored) || hasDraftProblem;
+	const isNoticeFirst = Boolean(draft.restored) || draft.isUnreadable;
 	const notice = (
 		<TradeDraftNotice
 			savedAt={draft.savedAt}
 			isUnreadable={draft.isUnreadable}
-			storageError={draft.storageError}
 			onDiscard={discard}
 		/>
 	);
@@ -329,6 +332,9 @@ function TradeEntryCapture({
 						isDisabled={!account}
 						canKeepDraft={hasDraftContent(values) && !hasDraftProblem}
 						error={save.error}
+						storageAlert={
+							<DraftStorageAlert message={draft.storageError} values={values} />
+						}
 						onCancel={onCancel && keep}
 					/>
 				</fieldset>

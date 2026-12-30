@@ -1,4 +1,4 @@
-import { TRADE_DRAFT_PREFIX } from "./trade-draft";
+import { TRADE_DRAFT_PREFIX, TRADE_DRAFTS_CLEARED_EVENT } from "./trade-draft";
 
 export const REVIEW_DRAFT_PREFIX = "jottrade.review-draft.v1:";
 export type RevisionedFields<T> = { revision: number; fields: T };
@@ -25,6 +25,8 @@ export function userDraftKeys(userId: string) {
 }
 export function clearUserDrafts(userId: string) {
 	for (const key of userDraftKeys(userId)) localStorage.removeItem(key);
+	// An open form can hold a change that it has not stored yet.
+	window.dispatchEvent(new Event(TRADE_DRAFTS_CLEARED_EVENT));
 }
 export function sameReviewFields(left: unknown, right: unknown) {
 	return JSON.stringify(left) === JSON.stringify(right);

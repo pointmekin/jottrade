@@ -1,9 +1,16 @@
 import { z } from "zod";
+import { MARKET_LABEL, SIZE_UNIT_LABEL } from "./contract";
 import type { DraftStorage } from "./review-autosave";
-import { TradeConfidence, TradeSide } from "./trade";
+import {
+	TRADE_CONFIDENCE_LABEL,
+	TRADE_SIDE_LABEL,
+	TradeConfidence,
+	TradeSide,
+} from "./trade";
 import { RiskCaptureSource, riskInputSchema } from "./trade-risk-schema";
 
 export const TRADE_DRAFT_PREFIX = "jottrade.trade-draft.v1:";
+export const TRADE_DRAFTS_CLEARED_EVENT = "jottrade:trade-drafts-cleared";
 export const TRADE_DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 export const TRADE_DRAFT_SAVE_DELAY_MS = 500;
 
@@ -78,6 +85,38 @@ const DRAFT_TEXT_FIELDS = [
 /** True when the trader wrote something. The default side and time do not count. */
 export const hasDraftContent = (values: TradeDraftValues) =>
 	DRAFT_TEXT_FIELDS.some((name) => values[name]);
+
+/** The draft as lines to paste, for a device that cannot store it. */
+export function tradeDraftText(values: TradeDraftValues): string {
+	const { side, market, sizeUnit, confidence } = values;
+	const lines = [
+		["Symbol", values.symbol],
+		["Side", side && TRADE_SIDE_LABEL[side]],
+		["Opened", values.entryDate],
+		["Entry", values.entryPrice],
+		["Size", values.quantity],
+		["Size in", sizeUnit && SIZE_UNIT_LABEL[sizeUnit]],
+		["Stop", values.initialStopPrice],
+		["Target", values.targetPrice],
+		["Closed", values.exitDate],
+		["Exit", values.exitPrice],
+		["Fees", values.fees],
+		["Market", market && MARKET_LABEL[market]],
+		["Value of one point", values.pointValue],
+		["Quote currency", values.confirmedUnitQuoteCurrency],
+		["Smallest price step", values.tickSize],
+		["Entry FX rate", values.entryQuoteToAccountRate],
+		["Exit FX rate", values.exitQuoteToAccountRate],
+		["Balance when you opened it", values.balanceAccount],
+		["Confidence", confidence && TRADE_CONFIDENCE_LABEL[confidence]],
+		["Rule note", values.ruleNote],
+		["Note", values.notes],
+	];
+	return lines
+		.filter(([, value]) => value)
+		.map(([label, value]) => `${label}: ${value}`)
+		.join("\n");
+}
 
 export function readTradeDraft(
 	storage: DraftStorage,
