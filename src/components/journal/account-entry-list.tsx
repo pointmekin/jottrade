@@ -4,11 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import {
 	ACCOUNT_ENTRY_LABEL,
 	type AccountEntryRecord,
 } from "@/lib/account-entry";
-import { formatMoney } from "@/lib/currency";
 import { wallClock } from "@/lib/date";
 import { DeleteEntryDialog } from "./delete-entry-dialog";
 
@@ -45,6 +45,7 @@ function AccountEntryItem({
 	onEdit: () => void;
 	onDelete: () => void;
 }) {
+	const { formatMoney } = useMoney();
 	const amount = formatMoney(entry.amount, currency, { signed: true });
 	const { timeZone } = useDayClock(portfolioId);
 	const { day, month, year, time } = wallClock(

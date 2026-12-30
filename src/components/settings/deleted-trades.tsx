@@ -18,7 +18,7 @@ import {
 	useDeleteForGood,
 	useRestoreTrade,
 } from "@/hooks/use-deleted-trades";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { wallClock } from "@/lib/date";
 import { TRADE_SIDE_LABEL } from "@/lib/trade";
 import {
@@ -74,6 +74,7 @@ function DeletedTradeRow({
 	trade: DeletedTrade;
 	timeZone: string;
 }) {
+	const { formatMoney } = useMoney();
 	const restore = useRestoreTrade();
 	const deleteForGood = useDeleteForGood();
 	const isBusy = restore.isPending || deleteForGood.isPending;

@@ -1,8 +1,8 @@
 import { HoverDetail } from "@/components/hover-detail";
+import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
 import { useGroupTodays } from "@/hooks/use-today";
 import type { AccountGroup } from "@/lib/account-group";
-import { formatMoney } from "@/lib/currency";
 import {
 	type AccountToday,
 	addTodays,
@@ -21,9 +21,10 @@ function Today({
 	accounts: AccountToday[];
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const now = useNow();
 	const total = addTodays(accounts);
-	const limits = limitLines(accounts, currency, now);
+	const limits = limitLines(accounts, currency, now, formatMoney);
 	return (
 		<>
 			<HoverDetail

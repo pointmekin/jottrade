@@ -2,7 +2,8 @@ import { lazy, Suspense, useState } from "react";
 import { InsightSection } from "@/components/insights/insight-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
+import type { FormatMoney } from "@/lib/currency";
 import { isFinding } from "@/lib/habit-finding";
 import { resultWithout } from "@/lib/insights";
 import { plural } from "@/lib/risk-rule-format";
@@ -15,7 +16,11 @@ const SkipChart = lazy(() =>
 	})),
 );
 
-function differenceText(difference: number, currency: string) {
+function differenceText(
+	difference: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (difference === 0) return "The same as your result.";
 	const amount = formatMoney(Math.abs(difference), currency);
 	return `${amount} ${difference > 0 ? "better" : "worse"} than your result.`;
@@ -47,6 +52,7 @@ function LineKey({
 /** The result with and without the trades of one or more habits that stand out. */
 export function SkipHabits({ data }: { data: HabitInsights }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const costly = data.habits.filter(isFinding);
 	const [picked, setPicked] = useState<string[]>();
 	if (costly.length === 0)
@@ -105,7 +111,7 @@ export function SkipHabits({ data }: { data: HabitInsights }) {
 								{`Without ${skipped === 1 ? "this" : "these"} ${plural(skipped, "trade")}: ${money(without)}`}
 							</p>
 							<p className="mt-1 text-sm text-muted-foreground">
-								{`${differenceText(without - actual, currency)} A best case, chosen after the fact.`}
+								{`${differenceText(without - actual, currency, formatMoney)} A best case, chosen after the fact.`}
 							</p>
 						</>
 					)}

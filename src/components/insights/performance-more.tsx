@@ -9,8 +9,8 @@ import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import type { TradeStats } from "@/lib/analytics";
-import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { recordText } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
@@ -36,6 +36,7 @@ function ResultFigures({
 	insights: PerformanceInsights;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const withoutExit = withoutExitText(
 		held.winners.withoutExit + held.losers.withoutExit,
 	);

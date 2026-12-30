@@ -59,7 +59,7 @@ function BrokenRules({
 						strokeWidth={1.5}
 						className="mt-px size-4 shrink-0 text-warning"
 					/>
-					{ruleSentenceOf(rule, "USD", "UTC")}
+					{ruleSentenceOf(rule, "USD", "UTC", formatMoney)}
 				</p>
 			))}
 			<p className="text-muted-foreground">{keptRulesText(outcomes)}</p>

@@ -56,6 +56,37 @@ export function formatMoneyWithCode(
 	return `${formatMoney(value, currency, options)} ${currency}`;
 }
 
+export type FormatMoney = typeof formatMoney;
+
+/** The same width for each amount, so it does not show how large the amount is. */
+export const HIDDEN_AMOUNT = "••••";
+
+const hideText = (amount: string) => {
+	const [sign = ""] = /^[+-]/.exec(amount) ?? [];
+	return `${sign}${HIDDEN_AMOUNT}`;
+};
+
+const hideMoney: FormatMoney = (value, currency, options) =>
+	hideText(formatMoney(value, currency, options));
+
+export const SHOWN_MONEY = {
+	isHidden: false,
+	formatMoney,
+	formatMoneyWithCode,
+	/** An amount from a file, with each digit that the file has. */
+	exactMoney: (amount: string) => amount,
+};
+
+export type Money = typeof SHOWN_MONEY;
+
+export const HIDDEN_MONEY: Money = {
+	isHidden: true,
+	formatMoney: hideMoney,
+	formatMoneyWithCode: (value, currency = DEFAULT_CURRENCY, options) =>
+		`${hideMoney(value, currency, options)} ${currency}`,
+	exactMoney: hideText,
+};
+
 export function currencySymbol(currency: string = DEFAULT_CURRENCY): string {
 	const parts = safeFormatter(currency, {
 		style: "currency",

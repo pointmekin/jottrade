@@ -15,7 +15,7 @@ import {
 	TOOLTIP_LABEL_STYLE,
 } from "@/components/dashboard/chart-theme";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import type { SkipPoint } from "@/lib/insights";
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -32,6 +32,7 @@ const LINE = { type: "stepAfter", dot: false, strokeWidth: 1.5 } as const;
 
 export function SkipChart({ points }: { points: SkipPoint[] }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	return (
 		<ResponsiveContainer width="100%" height="100%">
 			<LineChart

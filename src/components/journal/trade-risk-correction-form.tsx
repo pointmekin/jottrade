@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useContractForm } from "@/hooks/use-contract-form";
+import { useMoney } from "@/hooks/use-money";
 import { localDateTimeToIso, toDateTimeLocalValue } from "@/lib/date";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import type { Trade } from "@/lib/trade";
@@ -34,6 +35,7 @@ export function TradeRiskCorrectionForm({
 	onClose: () => void;
 }) {
 	const { accounts } = useAccounts();
+	const { exactMoney } = useMoney();
 	const account = accounts.find((item) => item.id === trade.portfolioId);
 	const snapshot = trade.initialRiskSnapshot;
 	const [expectedRevision] = useState(trade.editRevision ?? 0);
@@ -100,7 +102,9 @@ export function TradeRiskCorrectionForm({
 			>
 				<p className="text-sm">
 					Review the actual original inputs. Current initial risk:{" "}
-					{trade.initialRiskAmount ?? "unavailable"}{" "}
+					{trade.initialRiskAmount
+						? exactMoney(trade.initialRiskAmount)
+						: "unavailable"}{" "}
 					{snapshot?.accountCurrency ?? account?.currency}. Previous plans
 					remain in history.
 				</p>

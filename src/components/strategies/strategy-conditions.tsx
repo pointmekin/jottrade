@@ -1,5 +1,5 @@
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import type { GroupSummary } from "@/lib/group-summary";
 import { FEW_TRADES, isFew } from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
@@ -20,6 +20,7 @@ const KIND_HEAD: Record<PlaybookCriterionKind, string> = {
 
 function ConditionRow({ criterion, met, missed }: ConditionResult) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const answered = met.count + missed.count;
 	const share = answered
 		? `${Math.round((met.count / answered) * 100)}%`

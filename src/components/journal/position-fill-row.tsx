@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import type { ExecutionFill } from "@/db/positions";
 import { useDayClock } from "@/hooks/use-day-clock";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
+import type { FormatMoney } from "@/lib/currency";
 import { toDateTimeLocalValue } from "@/lib/date";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
@@ -48,6 +49,7 @@ export type FillContext = {
 function stepState(
 	step: PositionStep,
 	{ unit, currency, symbol, netPnl }: FillContext,
+	formatMoney: FormatMoney,
 ) {
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
@@ -71,12 +73,13 @@ export function FillRow({
 	step: PositionStep;
 	context: FillContext;
 }) {
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock();
 	const fill = step.fill as ExecutionFill;
 	const { label: kind, Icon } = FILL_KIND[fill.kind];
 	const time = formatEntryDate(fill.executedAt, timeZone);
 	const label = `${kind} at ${time}`;
-	const state = stepState(step, context);
+	const state = stepState(step, context, formatMoney);
 	return (
 		<li
 			className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"

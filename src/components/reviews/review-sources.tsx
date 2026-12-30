@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { TraderNote } from "@/components/trader-note";
+import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
 import { ACCOUNT_ENTRY_LABEL } from "@/lib/account-entry";
-import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
@@ -40,6 +40,7 @@ function SourceTrade({
 	trade: ReviewTradeSnapshot;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<li className="space-y-0.5 py-2">
 			<div className="flex items-baseline justify-between gap-3">
@@ -82,6 +83,7 @@ function SourceFlow({
 	currency: string;
 	timeZone: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<li className="py-2">
 			<div className="flex items-baseline justify-between gap-3">

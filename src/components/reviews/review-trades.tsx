@@ -7,8 +7,8 @@ import { TradeReviewAnnotation } from "@/components/journal/trade-review-annotat
 import { TraderNote } from "@/components/trader-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
-import { formatMoney } from "@/lib/currency";
 import { toDayKey } from "@/lib/date";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -104,6 +104,7 @@ function TradeInReview({
 	isComplete: boolean;
 	children: ReactNode;
 }) {
+	const { formatMoney } = useMoney();
 	const result = resultInReview(trade);
 	const side = TRADE_SIDE_LABEL[trade.side as TradeSide];
 	const facts = `${side}, ${openedText(trade.entryDate, review)}`;
@@ -171,6 +172,7 @@ function FrozenTrade({
 	live: ReviewTradeSnapshot | undefined;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const changes = changesSince(trade, live, (value) =>
 		formatMoney(value, currency, { signed: true }),
 	);

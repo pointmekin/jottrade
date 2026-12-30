@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/currency";
 // @vitest-environment jsdom
 
 import {
@@ -286,7 +287,7 @@ describe("the money of a cell", () => {
 		[999.6, "+$1,000", "+1K"],
 		[1_250_000, "+$1,250,000", "+1.3M"],
 	])("%d reads %s, and %s in a narrow cell", (value, whole, compact) => {
-		expect(formatWholeResult(value, "USD")).toBe(whole);
+		expect(formatWholeResult(value, "USD", formatMoney)).toBe(whole);
 		expect(formatCompactResult(value)).toBe(compact);
 	});
 });

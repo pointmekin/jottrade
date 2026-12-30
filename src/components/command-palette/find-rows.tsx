@@ -3,8 +3,8 @@ import { List } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useClockOf } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { useTradeAccount } from "@/hooks/use-trade-account";
-import { formatMoney } from "@/lib/currency";
 import type { FoundSymbol, FoundTrade } from "@/lib/find-trades";
 import { dayText } from "@/lib/insight-text";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
@@ -88,6 +88,7 @@ function TradeContext({ trade }: { trade: FoundTrade }) {
 
 function TradeResult({ trade }: { trade: FoundTrade }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const stored =
 		trade.status === TradeStatus.Open
 			? trade.open?.floatingResult

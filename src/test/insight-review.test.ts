@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import {
 	appendReviewLine,
 	insightReviewLine,
@@ -14,6 +15,7 @@ describe("insight review lines", () => {
 			tagFindingText(
 				{ key: "1", name: "FOMO", count: 24, avgPnl: -8.5, difference: -18.5 },
 				"USD",
+				formatMoney,
 			),
 		).toBe('Tag "FOMO": -$18.50 per trade against the scope avg (24 trades).');
 		expect(
@@ -35,6 +37,7 @@ describe("insight review lines", () => {
 					difference: 2,
 				},
 				"EUR",
+				formatMoney,
 			),
 		).toBe("Asia session: +€2.00 per trade against the scope avg (1 trade).");
 	});

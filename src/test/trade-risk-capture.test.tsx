@@ -14,6 +14,7 @@ import { TradeEntryForm } from "@/components/journal/TradeEntryForm";
 import { TradeOverviewForm } from "@/components/journal/trade-overview-form";
 import { TradeRiskCorrectionForm } from "@/components/journal/trade-risk-correction-form";
 import { TradeRiskDetails } from "@/components/journal/trade-risk-details";
+import { HiddenAmountsContext } from "@/hooks/use-money";
 import { toCommandCandidate } from "@/lib/commands/intent-schema";
 import { parseTrade } from "@/lib/commands/parsers/trade";
 import { TradeSide, TradeStatus } from "@/lib/trade";
@@ -154,6 +155,33 @@ describe("risk capture flows", () => {
 		expect(
 			(screen.getByLabelText("Quantity (lots)") as HTMLInputElement).value,
 		).toBe("0.1");
+	});
+	it("hides the current initial risk in a correction with the switch on", () => {
+		const { container } = setup(
+			<HiddenAmountsContext value={true}>
+				<TradeRiskCorrectionForm
+					trade={{
+						...calculateInitialRisk(capture),
+						id: 2,
+						portfolioId: 7,
+						symbol: capture.symbol,
+						side: capture.side,
+						status: TradeStatus.Open,
+						entryDate: new Date(capture.entryDate),
+						entryPrice: capture.entryPrice,
+						quantity: capture.quantity,
+						exitDate: null,
+						exitPrice: null,
+						netPnl: null,
+						returnPercent: null,
+						initialRiskAmount: "612.34",
+					}}
+					onClose={vi.fn()}
+				/>
+			</HiddenAmountsContext>,
+		);
+		expect(container.textContent).toContain("Current initial risk: •••• USD");
+		expect(container.textContent).not.toContain("612.34");
 	});
 	it("focuses the first invalid risk field in a correction and preserves the reviewed plan on recovery", async () => {
 		vi.mocked(correctTradeInitialRisk).mockResolvedValue({ success: true });

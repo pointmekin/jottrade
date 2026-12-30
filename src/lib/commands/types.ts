@@ -6,6 +6,7 @@ export const IntentType = {
 	AccountEntry: "account-entry",
 	Navigation: "navigation",
 	Theme: "theme",
+	Amounts: "amounts",
 } as const;
 
 export const CommandTheme = {
@@ -40,7 +41,8 @@ export type WriteIntent =
 export type CommandIntent =
 	| WriteIntent
 	| { type: typeof IntentType.Navigation; path: string }
-	| { type: typeof IntentType.Theme; theme: CommandTheme };
+	| { type: typeof IntentType.Theme; theme: CommandTheme }
+	| { type: typeof IntentType.Amounts; isHidden: boolean };
 export type CommandCandidate = {
 	id: string;
 	title: string;

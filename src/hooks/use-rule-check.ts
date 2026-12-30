@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useMoney } from "@/hooks/use-money";
 import { localDateTimeToIso } from "@/lib/date";
 import { QueryKey } from "@/lib/query-keys";
 import {
@@ -26,6 +27,7 @@ export function useRuleCheck(
 	values: TradeCaptureValues,
 	portfolioId: number | undefined,
 ) {
+	const { formatMoney } = useMoney();
 	const entryDate = toIso(values.entryDate);
 	const query = useQuery({
 		queryKey: [QueryKey.RuleContext, portfolioId, entryDate],
@@ -58,6 +60,7 @@ export function useRuleCheck(
 					stored?.outcomes ?? [],
 					context.currency,
 					stored?.timezone ?? "UTC",
+					formatMoney,
 				);
 		toast.warning("The saved rule check is different from the preview.", {
 			description: description || "No rules for this account.",

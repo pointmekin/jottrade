@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import { useOpenRisk } from "@/hooks/use-open-risk";
 import { useOverall } from "@/hooks/use-overall";
 import { useRuleCheck } from "@/hooks/use-rule-check";
-import { formatMoney } from "@/lib/currency";
 import { plannedRiskOf, planOf, stopSideError, unitOf } from "@/lib/log-trade";
 import { openTradesOf, togetherText } from "@/lib/open-risk";
 import { missingForRisk, suggestSize } from "@/lib/suggested-size";
@@ -39,6 +39,7 @@ export function RiskFigures({
 	errorId?: string;
 	children?: ReactNode;
 }) {
+	const { formatMoney } = useMoney();
 	const stopError = stopSideError(values);
 	const plan = planOf(values, currency);
 	const amount = plan?.initialRiskAmount;
@@ -86,6 +87,7 @@ export function RiskAgainstAccount({
 	onSizeChange: (quantity: string) => void;
 }) {
 	const openRisk = useOpenRisk(portfolioId);
+	const { formatMoney } = useMoney();
 	const { query } = useRuleCheck(values, portfolioId);
 	const overall = useOverall(portfolioId);
 	if (values.exitPrice || !values.symbol.trim()) return null;
@@ -100,6 +102,7 @@ export function RiskAgainstAccount({
 		{ side: values.side, quantity: values.quantity, risk, unit },
 		currency,
 		openedAt,
+		formatMoney,
 	);
 	const suggestion =
 		query.data && !overall.isUnread && !missingForRisk(values, currency)

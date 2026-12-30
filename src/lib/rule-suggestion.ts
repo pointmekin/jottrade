@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import { plural } from "./risk-rule-format";
 import type { RiskRules } from "./risk-rules";
 
@@ -39,6 +39,7 @@ export function savedRuleText(
 	suggestion: RuleSuggestion,
 	saved: RiskRules,
 	currency: string,
+	formatMoney: FormatMoney,
 ): string | null {
 	if (hasSuggestion(stricterThanSaved(suggestion, saved))) return null;
 	const { cooldown, maxTradesPerDay, maxTradeRiskAmount } = saved;

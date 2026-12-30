@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { Panel } from "@/components/panel";
+import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
-import { formatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind, reviewClock } from "@/lib/review";
@@ -21,6 +21,7 @@ export function ReviewWeekDays({
 	isComplete: boolean;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const trades = isComplete
 		? frozenTrades(review.tradeLinks)
 		: review.sources.trades;

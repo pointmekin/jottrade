@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import type { HomeSummary, useHomeScope } from "@/hooks/use-home";
+import { useMoney } from "@/hooks/use-money";
 import { AccountEntriesView } from "@/lib/account-entry";
-import { formatMoney } from "@/lib/currency";
 import { averageRText } from "@/lib/insight-text";
 import { deepestDrop, LineUnit, linePoints } from "@/lib/result-line";
 import type { HomeTrades } from "@/server/homeActions";
@@ -84,6 +84,7 @@ function Result({
 	trades: HomeTrades | undefined;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const [isNotesOn, setIsNotesOn] = useState(false);
 	const [isDropOn, setIsDropOn] = useState(false);
 	const [chosen, setUnit] = useState<LineUnit>(LineUnit.Money);

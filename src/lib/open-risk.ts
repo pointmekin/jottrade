@@ -1,4 +1,4 @@
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import { resolveInstrumentSpec } from "./instruments";
 import { formatQuantity } from "./position";
 import { TRADE_SIDE_LABEL, type TradeSide } from "./trade";
@@ -132,6 +132,7 @@ export function togetherText(
 	trade: NewTrade,
 	currency: string,
 	openedAt: (iso: string) => string,
+	formatMoney: FormatMoney,
 ): string | null {
 	if (!open.length) return null;
 	const isSameSide = open.every((item) => item.side === trade.side);

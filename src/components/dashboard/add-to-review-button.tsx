@@ -4,7 +4,9 @@ import { NotebookPen } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
+import { type FormatMoney, SHOWN_MONEY } from "@/lib/currency";
 import { insightReviewLine } from "@/lib/insight-review";
 import { ROW_ACTION_CLASS } from "@/lib/insight-text";
 import type { ScopeSearch } from "@/lib/journal-search";
@@ -19,7 +21,8 @@ export function AddToReviewButton({
 	isQuiet = false,
 	className = isQuiet ? ROW_ACTION_CLASS : undefined,
 }: {
-	text: string;
+	/** The button hides the amounts with the switch. The saved line is text of the trader, so it keeps them. */
+	text: (formatMoney: FormatMoney) => string;
 	search: Partial<ScopeSearch>;
 	/** Plain text, for a button in each row of a table. */
 	isQuiet?: boolean;
@@ -31,6 +34,8 @@ export function AddToReviewButton({
 	const client = useQueryClient();
 	const { activeAccount, group } = useAccounts();
 	const portfolioId = activeAccount?.id;
+	const { formatMoney } = useMoney();
+	const savedText = text(SHOWN_MONEY.formatMoney);
 	const add = useMutation({
 		mutationFn: (accountId: number) => {
 			const { href } = router.buildLocation({
@@ -42,7 +47,7 @@ export function AddToReviewButton({
 					portfolioId: accountId,
 					// The numbers are of all accounts, and the review shows one.
 					line: insightReviewLine(
-						group ? `${text} ${group.label}.` : text,
+						group ? `${savedText} ${group.label}.` : savedText,
 						href,
 					),
 				},
@@ -80,7 +85,7 @@ export function AddToReviewButton({
 			variant={isQuiet ? "ghost" : "outline"}
 			size="sm"
 			className={className}
-			aria-label={`Add to next review: ${text}`}
+			aria-label={`Add to next review: ${text(formatMoney)}`}
 			disabled={(portfolioId === undefined && !isAsking) || add.isPending}
 			onClick={
 				portfolioId === undefined ? undefined : () => add.mutate(portfolioId)

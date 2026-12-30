@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useCurrency } from "@/hooks/use-currency";
 import { useClockOf } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { useTradeAccount } from "@/hooks/use-trade-account";
-import { formatMoney } from "@/lib/currency";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { averageRText, dayText } from "@/lib/insight-text";
 import type { JournalSearch } from "@/lib/journal-search";
@@ -25,6 +25,7 @@ export function TradeRows({
 	withNotes?: boolean;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const clockOf = useClockOf();
 	const accountOf = useTradeAccount();
 	const scope = useScopeSearch();

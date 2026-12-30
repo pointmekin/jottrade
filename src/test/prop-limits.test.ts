@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accountFormSchema } from "@/components/account/account-form-schema";
 import { AccountKind } from "@/lib/account";
+import { formatMoney } from "@/lib/currency";
 import {
 	isLimitInsideBalance,
 	type OverallFacts,
@@ -105,16 +106,16 @@ describe("overallRoom", () => {
 
 describe("overallDetail", () => {
 	it("says where the limit is and how far the target is", () => {
-		expect(overallDetail(facts(), "USD")).toEqual([
+		expect(overallDetail(facts(), "USD", formatMoney)).toEqual([
 			"Overall loss limit $1,000.00: a balance of $9,000.00. It does not move up with your balance.",
 			"Profit target $800.00: $1,050.50 to go, by closed trades.",
 		]);
-		expect(overallDetail(facts({ result: 800 }), "USD")[1]).toBe(
+		expect(overallDetail(facts({ result: 800 }), "USD", formatMoney)[1]).toBe(
 			"Profit target $800.00 reached by closed trades.",
 		);
-		expect(overallDetail(facts({ missingCount: 1 }), "USD")[1]).toContain(
-			"unknown",
-		);
+		expect(
+			overallDetail(facts({ missingCount: 1 }), "USD", formatMoney)[1],
+		).toContain("unknown");
 	});
 });
 
@@ -123,7 +124,7 @@ describe("overallAfterTrade", () => {
 		trade: Parameters<typeof overallAfterTrade>[1],
 		open = NOTHING_OPEN as { count: number; risk: number | null },
 		patch: Partial<OverallFacts> = {},
-	) => overallAfterTrade(facts(patch), trade, open, "USD");
+	) => overallAfterTrade(facts(patch), trade, open, "USD", formatMoney);
 	const planned = (risk: number | null) => ({ risk, exit: null });
 
 	it("takes off the risk of the trade and of the open trades", () => {

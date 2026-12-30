@@ -15,7 +15,7 @@ import {
 	useGroupBrokerRows,
 	useGroupSuggestions,
 } from "@/hooks/use-group-positions";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { resolveInstrumentSpec } from "@/lib/instruments";
 import { formatEntryDate } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
@@ -86,6 +86,7 @@ function SuggestionCard({
 	onSkip: () => void;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock();
 	const group = useGroupBrokerRows();
 	const [first] = suggestion.legs;

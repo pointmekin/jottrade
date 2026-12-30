@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Flag } from "lucide-react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { brokenRuleSentence, CATCH_UP } from "@/lib/catch-up";
-import { formatMoney } from "@/lib/currency";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_SIDE_LABEL } from "@/lib/trade";
 import { calculateRealizedR } from "@/lib/trade-risk";
@@ -15,6 +15,7 @@ import type { CatchUpTrade } from "@/server/catchUpActions";
 /** What happened: the trade, its result, and one sentence about the exit. */
 export function CardFacts({ trade }: { trade: CatchUpTrade }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const result = Number(trade.netPnl ?? 0);
 	const r = calculateRealizedR(trade, currency);
@@ -75,6 +76,7 @@ export function CardFacts({ trade }: { trade: CatchUpTrade }) {
 
 /** The same small mark on a win and on a loss: a fact, not a verdict. */
 export function BrokenRules({ trade }: { trade: CatchUpTrade }) {
+	const { formatMoney } = useMoney();
 	const currency = useCurrency();
 	return (
 		<>
@@ -85,7 +87,7 @@ export function BrokenRules({ trade }: { trade: CatchUpTrade }) {
 						strokeWidth={1.5}
 						className="mt-px size-4 shrink-0 text-warning"
 					/>
-					{brokenRuleSentence(rule, trade.entryDate, currency)}
+					{brokenRuleSentence(rule, trade.entryDate, currency, formatMoney)}
 				</p>
 			))}
 		</>

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CalendarMonth } from "@/hooks/use-calendar-month";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { totalOfDays, tradesOfDays } from "@/lib/calendar-days";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
@@ -17,6 +18,7 @@ function MonthTotal({
 	search: ScopeSearch;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { days, data } = month;
 	const { netPnl, resultDays } = totalOfDays(data, days);
 	if (!resultDays)
@@ -25,7 +27,7 @@ function MonthTotal({
 				{month.isFiltered ? "No results match the filters" : "No results"}
 			</p>
 		);
-	const result = formatResult(netPnl, currency);
+	const result = formatResult(netPnl, currency, formatMoney);
 	const length = `over ${plural(resultDays, "day")}`;
 	return (
 		<Link

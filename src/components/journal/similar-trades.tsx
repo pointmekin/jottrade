@@ -7,9 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { useWasSeen } from "@/hooks/use-was-seen";
 import { SymbolMatch } from "@/lib/analysis-scope";
-import { formatMoney } from "@/lib/currency";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
 import { CLEARED_TRADE_FILTERS, JournalView } from "@/lib/journal-search";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -154,6 +154,7 @@ function SimilarRow({
 	largest: number;
 	search: TradeListSearch;
 }) {
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock();
 	const result = toNumber(trade.netPnl);
 	const realizedR = calculateRealizedR(trade, currency);

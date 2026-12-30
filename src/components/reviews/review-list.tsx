@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import type { ReviewListQuery } from "@/hooks/use-review-list";
-import { formatMoney } from "@/lib/currency";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind } from "@/lib/review";
 import { type ReviewRow, withChosen } from "@/lib/review-list";
@@ -39,6 +39,7 @@ function RowLink({
 	onChoose?: () => void;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	return (
 		<Link
 			to="/reviews"
