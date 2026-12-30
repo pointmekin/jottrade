@@ -123,6 +123,7 @@ test("an import shows no amount that JotTrade reads while the amounts are hidden
 	await signUpWithEverything(page);
 	await recordAmounts(page);
 	await open(page, "/trades?period=all");
+	await settle(page);
 	await setHidden(page, true);
 	await page.reload();
 	await settle(page);
