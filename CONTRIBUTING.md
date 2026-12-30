@@ -85,15 +85,15 @@ If your database server runs in Docker, start it first with `JOTTRADE_PG_MODE=do
 
 1. Write each commit message as a [Conventional Commit](https://www.conventionalcommits.org), for example `fix(calendar): show the week total`.
 2. Push your branch to your fork, and open a pull request to `main` of `pointmekin/jottrade`.
-3. Fill in the template. Put `Closes #<issue>` in the text, and show each command that you ran with its result.
+3. Fill in the template, and accept the [contributor agreement](CLA.md) there. Put `Closes #<issue>` in the text, and show each command that you ran with its result.
 4. For a change that people see, add screenshots in light and dark, and at phone width. Use only the synthetic data.
 
 The repository is public. Do not put a secret, personal data or a real trading account in a commit, a screenshot or a comment.
 
 The same quality gate runs on the pull request. A maintainer can need to approve the first run for a new contributor.
 
-<!-- OWNER DECISION, start: the terms of a contribution. Only this section depends on it. -->
 ## Licence of a contribution
 
-**Not decided yet.** JotTrade is under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). The owner has not yet set the terms for a contribution. This section will state them.
-<!-- OWNER DECISION, end -->
+You keep the copyright of your work. You license it to everyone under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You also give the project owner the right to use it under other terms, including in a version that is not open source.
+
+[CLA.md](CLA.md) is the full agreement. Read it before you open a pull request, and accept it with the line in the pull request template. A pull request from another person is merged only with this statement.

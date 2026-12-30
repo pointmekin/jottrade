@@ -8,3 +8,4 @@ Closes #
 - [ ] Evidence: each command that I ran and its result (`npm run quality`, `npm run verify` for a critical flow).
 - [ ] Migration and rollout: no migration, or an expand-only migration that works with the live code. See "Migration and rollout" in `docs/workflows.md`.
 - [ ] Docs: `docs/feature-map.md` is updated for a feature change.
+- [ ] Contributor agreement (not necessary for the project owner): I have read `CLA.md`, and I accept it for this contribution.
