@@ -14,6 +14,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/lib/account-group";
 import { formatBalance } from "@/lib/account-menu";
 import { authClient } from "@/lib/auth-client";
+import { useHiddenAmountsStore } from "@/lib/hidden-amounts-store";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +43,7 @@ export function AccountMenu({
 	const { data: session } = authClient.useSession();
 	const { accounts, isError } = useAccounts();
 	const signOut = useSignOut();
+	const { isHidden, setIsHidden } = useHiddenAmountsStore();
 	const [isFormOpen, setIsFormOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const afterClose = useRef<(() => void) | null>(null);
@@ -81,6 +84,15 @@ export function AccountMenu({
 						>
 							<Plus /> New account
 						</DropdownMenuItem>
+						<DropdownMenuCheckboxItem
+							className={ITEM_CLASS}
+							checked={isHidden}
+							onCheckedChange={setIsHidden}
+							// The menu stays open, so the trader sees the balances change.
+							onSelect={(event) => event.preventDefault()}
+						>
+							Hide amounts
+						</DropdownMenuCheckboxItem>
 						<DropdownMenuItem asChild className={ITEM_CLASS}>
 							<Link to="/settings">
 								<Settings /> Settings
@@ -116,6 +128,7 @@ export function AccountMenu({
 function AllAccounts() {
 	const { accounts, group, withDemo, showAllAccounts, setWithDemo } =
 		useAccounts();
+	const money = useMoney();
 	const groups = groupCurrencies(accounts).map((currency) =>
 		accountGroup(accounts, currency, withDemo),
 	);
@@ -157,6 +170,7 @@ function AllAccounts() {
 							{formatBalance(
 								{ balance: groupBalance(item), currency: item.currency },
 								accounts,
+								money,
 							)}
 						</span>
 					</DropdownMenuItem>
@@ -189,6 +203,7 @@ function AccountList() {
 		refetch,
 	} = useAccounts();
 	const warnings = useAccountWarnings();
+	const money = useMoney();
 	const listRef = useRef<HTMLDivElement>(null);
 	const hasFailed = isError && accounts.length === 0;
 	const isEmpty = !isLoading && !isError && accounts.length === 0;
@@ -277,7 +292,7 @@ function AccountList() {
 							)}
 						</span>
 						<span className="shrink-0 text-muted-foreground">
-							{formatBalance(account, accounts)}
+							{formatBalance(account, accounts, money)}
 						</span>
 					</DropdownMenuItem>
 				);

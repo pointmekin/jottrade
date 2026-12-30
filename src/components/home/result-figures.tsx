@@ -3,7 +3,7 @@ import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
 import type { HomeSummary } from "@/hooks/use-home";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { averageRText, winRateText } from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
 import { computeMaxDrawdown } from "@/lib/risk-metrics";
@@ -115,6 +115,7 @@ type ResultFiguresProps = {
 export function ResultFigures(props: ResultFiguresProps) {
 	const { summary, trades, isInR } = props;
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { group } = useAccounts();
 	const today = tradingDay(new Date(), useDayClock());
 	const { stats } = summary;

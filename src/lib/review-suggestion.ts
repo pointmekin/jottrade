@@ -1,4 +1,4 @@
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import type { RuleViolation } from "./risk-rule-compliance";
 import { RiskRuleKind } from "./risk-rule-evaluation";
 import { plural, RULE_LABEL } from "./risk-rule-format";
@@ -64,7 +64,11 @@ function topMistake(trades: MistakeTrade[]) {
 export function suggestPromise(
 	trades: MistakeTrade[],
 	violations: RuleViolation[],
-	{ currency, unit }: { currency: string; unit: "day" | "week" },
+	{
+		currency,
+		unit,
+		formatMoney,
+	}: { currency: string; unit: "day" | "week"; formatMoney: FormatMoney },
 ) {
 	const mistake = topMistake(trades);
 	if (mistake) {

@@ -1,4 +1,5 @@
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
 import { formatBalance } from "@/lib/account-menu";
 import type { AccountRecord } from "@/server/portfolioActions";
@@ -14,6 +15,7 @@ export function AccountChoices({
 	noteOf?: (account: AccountRecord) => string | undefined;
 }) {
 	const { accounts } = useAccounts();
+	const money = useMoney();
 	const notesOf = (account: AccountRecord) =>
 		[
 			account.kind === AccountKind.Demo && ACCOUNT_KIND_LABELS[account.kind],
@@ -37,7 +39,7 @@ export function AccountChoices({
 							)}
 						</span>
 						<span className="shrink-0 text-muted-foreground tabular-nums">
-							{formatBalance(account, accounts)}
+							{formatBalance(account, accounts, money)}
 						</span>
 					</button>
 				</li>

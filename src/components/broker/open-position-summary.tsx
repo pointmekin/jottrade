@@ -5,9 +5,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useOpenPosition } from "@/hooks/use-broker";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
 import { Broker } from "@/lib/broker";
-import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -44,6 +44,7 @@ export function OpenPositionSummary({
 	trade: { id: number; portfolioId: number; symbol: string };
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { data, isPending, isError, refetch } = useOpenPosition(
 		trade.portfolioId,
 		trade.id,

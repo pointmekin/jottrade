@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import { addTodays, limitLines, todayResult } from "@/lib/group-today";
 import type { HomeToday } from "@/lib/home-today";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
@@ -77,6 +78,7 @@ describe("today of all accounts", () => {
 				[{ id: 1, name: "Prop", today: today(0, unknown) }],
 				"USD",
 				NOW,
+				formatMoney,
 			),
 		).toEqual([]);
 	});
@@ -92,6 +94,7 @@ describe("today of all accounts", () => {
 				],
 				"USD",
 				NOW,
+				formatMoney,
 			),
 		).toEqual([
 			{ id: 2, text: "Near: $20.00 left before its daily limit." },

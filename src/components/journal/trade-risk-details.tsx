@@ -3,7 +3,7 @@ import { MetricLabel } from "@/components/metric-label";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { toNumber } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { formatQuantity } from "@/lib/position";
@@ -121,6 +121,7 @@ function PlanFigures({
 	currency: string;
 	accountCurrency?: string;
 }) {
+	const { formatMoney } = useMoney();
 	const snapshot = trade.initialRiskSnapshot;
 	const reward = calculatePlannedRewardRisk(snapshot);
 	const result = calculateRealizedR(trade, accountCurrency);

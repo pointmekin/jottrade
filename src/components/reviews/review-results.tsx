@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
 import type { ReviewResultSnapshot, ReviewTradeSnapshot } from "@/lib/review";
 import { closedInReview, wonInReview } from "@/lib/review-trades";
@@ -54,6 +54,7 @@ export function ReviewResults({
 	label: string;
 	unit: "day" | "week";
 }) {
+	const { formatMoney } = useMoney();
 	const money = (value: string | null) =>
 		value === null
 			? "Not known"

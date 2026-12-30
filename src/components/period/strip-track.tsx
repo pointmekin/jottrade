@@ -1,9 +1,9 @@
 import { type KeyboardEvent, useState } from "react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import type { StripDraft } from "@/hooks/use-strip-draft";
 import { useStripDrag } from "@/hooks/use-strip-drag";
 import type { DailyResults } from "@/lib/calendar-days";
-import { formatMoney } from "@/lib/currency";
 import {
 	type DayRange,
 	dayLabel,
@@ -45,6 +45,7 @@ function DayTooltip({
 	today,
 }: Pick<StripTrackProps, "days" | "results" | "today"> & { day: string }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const result = results[day];
 	const position = rangePosition({ from: day, to: day }, days);
 	const center = (position.start + position.end) / 2;

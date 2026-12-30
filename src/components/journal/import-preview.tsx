@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatMoneyWithCode } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { FIELD_CLASS } from "@/lib/field-class";
 import {
 	ImportAction,
@@ -55,6 +55,7 @@ function ImportDecisionRow({
 	onRepair: (rowNumber: number, source: CsvRow) => void;
 	currency: string;
 }) {
+	const { exactMoney } = useMoney();
 	const resolved = decisionValue(decision, row);
 	const selectable =
 		row.action === ImportAction.Ambiguous ||
@@ -69,7 +70,7 @@ function ImportDecisionRow({
 						{row.record?.kind === ImportKind.Trades
 							? row.record.symbol
 							: "Adjustment"}{" "}
-						· {recordNet(row.record)}
+						· {exactMoney(recordNet(row.record))}
 					</p>
 					<p className="mt-1 text-xs text-muted-foreground">{row.reason}</p>
 				</div>
@@ -97,8 +98,9 @@ function ImportDecisionRow({
 							.filter(({ isInBin }) => !isInBin)
 							.map((candidate) => (
 								<option key={candidate.id} value={`correct:${candidate.id}`}>
-									Correct #{candidate.id}: {recordNet(candidate.snapshot)} →{" "}
-									{recordNet(row.record)}
+									Correct #{candidate.id}:{" "}
+									{exactMoney(recordNet(candidate.snapshot))} →{" "}
+									{exactMoney(recordNet(row.record))}
 								</option>
 							))}
 					{row.action !== ImportAction.Exclude && (
@@ -157,6 +159,7 @@ export function ImportPreview({
 	onConfirm: (decisions: ImportDecision[]) => void;
 	onRepair: (rowNumber: number, source: CsvRow) => void;
 }) {
+	const { formatMoneyWithCode, exactMoney } = useMoney();
 	const [decisions, setDecisions] = useState<Record<number, ImportDecision>>(
 		{},
 	);
@@ -201,8 +204,9 @@ export function ImportPreview({
 					)}
 				</p>
 				<p className="text-xs text-muted-foreground">
-					Gross {summary.gross} · signed commission {summary.commission} ·
-					signed swap {summary.swap}
+					Gross {exactMoney(summary.gross)} · signed commission{" "}
+					{exactMoney(summary.commission)} · signed swap{" "}
+					{exactMoney(summary.swap)}
 				</p>
 				{summary.unknownAmounts > 0 && (
 					<p className="mt-1 text-warning">
@@ -224,8 +228,9 @@ export function ImportPreview({
 			)}
 			{summary.openRows > 0 && (
 				<p className="text-xs text-muted-foreground">
-					{summary.openRows} open records · reported net {summary.openNet}. Open
-					results are excluded from realized account changes.
+					{summary.openRows} open records · reported net{" "}
+					{exactMoney(summary.openNet)}. Open results are excluded from realized
+					account changes.
 				</p>
 			)}
 			{summary.warnings.map((warning) => (

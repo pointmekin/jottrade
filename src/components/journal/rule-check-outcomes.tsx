@@ -1,4 +1,5 @@
 import { Check, CircleHelp, Flag } from "lucide-react";
+import { useMoney } from "@/hooks/use-money";
 import { RuleOutcome, type RuleResult } from "@/lib/risk-rule-evaluation";
 import { RULE_KEPT_TEXT, ruleLineOf, setOutcomes } from "@/lib/rule-check-text";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export function RuleOutcomeList({
 	currency: string;
 	timeZone: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<ul aria-live="polite" className="space-y-1 text-sm">
 			{setOutcomes(outcomes).map((result) => {
@@ -39,7 +41,7 @@ export function RuleOutcomeList({
 							)}
 						/>
 						<span className="min-w-0 flex-1">
-							{ruleLineOf(result, currency, timeZone)}
+							{ruleLineOf(result, currency, timeZone, formatMoney)}
 						</span>{" "}
 						<span
 							className={cn(

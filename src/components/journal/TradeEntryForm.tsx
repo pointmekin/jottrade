@@ -11,11 +11,11 @@ import {
 	type StartDraft,
 	useCaptureForm,
 } from "@/hooks/use-capture-form";
+import { useMoney } from "@/hooks/use-money";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
-import { formatMoney } from "@/lib/currency";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { TradeStatus } from "@/lib/trade";
@@ -355,6 +355,7 @@ function RiskShortcuts({
 	portfolioId: number | undefined;
 	onUseBalance: (balance: string) => void;
 }): ReactNode {
+	const { formatMoney } = useMoney();
 	const balance = useAccountBalance(portfolioId);
 	const isOffered =
 		!values.balanceAccount && isOnToday(values.entryDate) && (balance ?? 0) > 0;

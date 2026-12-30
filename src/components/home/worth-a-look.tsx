@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import type { useHomeScope } from "@/hooks/use-home";
+import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { useHomeToday } from "@/hooks/use-today";
-import { formatMoney } from "@/lib/currency";
 import { type HomeFinding, homeFindings } from "@/lib/home-findings";
 import { plural } from "@/lib/risk-rule-format";
 import type { RiskRules } from "@/lib/risk-rules";
@@ -22,9 +22,13 @@ function WorkItem({
 	savedRules: RiskRules | null | undefined;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const scope = useScopeSearch();
 	const { row, rule, search } = finding;
-	const saved = rule && savedRules && savedRuleText(rule, savedRules, currency);
+	const saved =
+		rule &&
+		savedRules &&
+		savedRuleText(rule, savedRules, currency, formatMoney);
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
 	return (

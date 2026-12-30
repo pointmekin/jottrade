@@ -4,7 +4,7 @@ import {
 	needsDecision,
 	reviewRows,
 } from "./broker-connection";
-import { DEFAULT_CURRENCY, formatMoney, formatMoneyWithCode } from "./currency";
+import { DEFAULT_CURRENCY, type Money } from "./currency";
 
 /** A few words on what a connection needs from the trader. Null when it needs nothing. */
 export function connectionWarning(
@@ -21,6 +21,7 @@ export function connectionWarning(
 export function formatBalance(
 	account: { balance: number; currency: string },
 	accounts: { currency: string }[],
+	{ formatMoney, formatMoneyWithCode }: Money,
 ) {
 	const format = accounts.every((item) => item.currency === DEFAULT_CURRENCY)
 		? formatMoney

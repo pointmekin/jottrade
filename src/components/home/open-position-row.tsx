@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { SyncNow } from "@/components/broker/sync-now";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
 import { useTradeAccount } from "@/hooks/use-trade-account";
-import { formatMoney } from "@/lib/currency";
 import { averageRText } from "@/lib/insight-text";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -80,6 +80,7 @@ function PositionDetail({
 	track: PositionTrack | null;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { symbol, price, risk, quantity, unit } = position;
 	const { entry, stop, movedStop, target } = knownPrices(position);
 	const stopText = (movedStop ?? stop)?.text;
@@ -113,6 +114,7 @@ function PositionDetail({
 /** Name, result, and where the price is between the stop and the target. */
 export function OpenPositionRow({ position }: { position: OpenPosition }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const detailId = useId();
 	const [isOpen, setIsOpen] = useState(false);
 	const account = useTradeAccount()?.(position);

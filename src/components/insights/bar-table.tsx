@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
-import { formatMoney } from "@/lib/currency";
 import type { GroupSummary } from "@/lib/group-summary";
 import {
 	averageRText,
@@ -86,6 +86,7 @@ function GroupRow({
 	action: ReactNode;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const scope = useScopeSearch();
 	const average = formatMoney(row.avgPnl, currency, { signed: true });
 	return (

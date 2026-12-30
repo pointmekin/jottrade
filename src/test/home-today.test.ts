@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import { evaluateHomeToday } from "@/lib/home-today";
 import type { OpenPositionPrice } from "@/lib/open-position";
 import type { PropLimits } from "@/lib/prop-limits";
@@ -77,7 +78,7 @@ const dailyLoss = (value: string) => ({
 	dailyLoss: { unit: DailyLossUnit.Amount, value },
 });
 const text = (today: ReturnType<typeof evaluate>) =>
-	todayText(today, "USD", NOW.getTime());
+	todayText(today, "USD", NOW.getTime(), formatMoney);
 
 describe("evaluateHomeToday", () => {
 	const lateEvening = closed(1, "2026-03-02T20:00:00Z", -40);
@@ -164,7 +165,9 @@ describe("todayText", () => {
 		);
 		expect(text(evaluate(facts)).warnings).toEqual(["Resting until 22:20."]);
 		const later = new Date("2026-03-03T03:21:00Z").getTime();
-		expect(todayText(evaluate(facts), "USD", later).warnings).toEqual([]);
+		expect(
+			todayText(evaluate(facts), "USD", later, formatMoney).warnings,
+		).toEqual([]);
 	});
 
 	it("offers rules when there is no loss limit", () => {

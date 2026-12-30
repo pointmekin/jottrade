@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TableCell } from "@/components/ui/table";
+import { useMoney } from "@/hooks/use-money";
 import type { TradeListData } from "@/hooks/use-trade-list";
-import { formatMoney } from "@/lib/currency";
+import type { FormatMoney } from "@/lib/currency";
 import { toNumber } from "@/lib/journal-format";
 import { ReviewKind } from "@/lib/review";
 import { plural } from "@/lib/risk-rule-format";
@@ -31,7 +32,12 @@ const GROUP_TITLE = {
 const splitText = (shown: number, total: number) =>
 	shown < total ? `${shown} of ${plural(total, "trade")} on this page` : null;
 
-function dayNotes(day: ListDay | undefined, shown: number, currency: string) {
+function dayNotes(
+	day: ListDay | undefined,
+	shown: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (!day) return [];
 	const earlier =
 		day.earlierPnl === null
@@ -44,9 +50,10 @@ function groupNotes(
 	{ key, kind, trades }: TradeGroup,
 	summary: GroupSummary,
 	currency: string,
+	formatMoney: FormatMoney,
 ) {
 	if (kind === TradeGroupKind.Day)
-		return dayNotes(summary.days[key], trades.length, currency);
+		return dayNotes(summary.days[key], trades.length, currency, formatMoney);
 	const { count, earlier } = summary[kind];
 	return [
 		splitText(trades.length, count),
@@ -84,8 +91,11 @@ export function TradeGroupHeading({
 	currency: string;
 	review?: ReviewLink;
 }) {
+	const { formatMoney } = useMoney();
 	const total = groupTotal(group, summary);
-	const notes = groupNotes(group, summary, currency).filter(Boolean);
+	const notes = groupNotes(group, summary, currency, formatMoney).filter(
+		Boolean,
+	);
 	const day = group.kind === TradeGroupKind.Day ? group.key : undefined;
 	// One trade already shows the same amount in its row.
 	const isRepeated =

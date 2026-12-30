@@ -2,7 +2,7 @@ import { Plus, Target } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import type { GroupSummary } from "@/lib/group-summary";
 import type { Strategy } from "@/lib/playbook";
 import { plural } from "@/lib/risk-rule-format";
@@ -31,6 +31,7 @@ function StrategyRow({
 	onSelect: (s: Strategy) => void;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	return (
 		<li>
 			<button

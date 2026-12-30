@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMoney } from "@/lib/currency";
 import { homeFindings } from "@/lib/home-findings";
 import { summarizeInsight } from "@/lib/insight-groups";
 import { HabitGroup } from "@/lib/insights";
@@ -68,10 +69,16 @@ describe("savedRuleText", () => {
 				wait,
 				{ v: 1, cooldown: { afterLosses: 1, minutes: 45 } },
 				"USD",
+				formatMoney,
 			),
 		).toBe("Your rule: wait 45 min after 1 loss in a row.");
 		expect(
-			savedRuleText({ tradesPerDay: 2 }, { v: 1, maxTradesPerDay: 2 }, "USD"),
+			savedRuleText(
+				{ tradesPerDay: 2 },
+				{ v: 1, maxTradesPerDay: 2 },
+				"USD",
+				formatMoney,
+			),
 		).toBe("Your rule: 2 trades a day.");
 	});
 	it("is null while the suggestion is stricter than the saved rule", () => {
@@ -80,9 +87,10 @@ describe("savedRuleText", () => {
 				wait,
 				{ v: 1, cooldown: { afterLosses: 3, minutes: 5 } },
 				"USD",
+				formatMoney,
 			),
 		).toBeNull();
-		expect(savedRuleText(wait, { v: 1 }, "USD")).toBeNull();
+		expect(savedRuleText(wait, { v: 1 }, "USD", formatMoney)).toBeNull();
 	});
 });
 

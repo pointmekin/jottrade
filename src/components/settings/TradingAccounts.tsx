@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import { AccountEntriesView } from "@/lib/account-entry";
 import { formatBalance } from "@/lib/account-menu";
 import { plural } from "@/lib/risk-rule-format";
@@ -33,6 +34,7 @@ export function TradingAccounts({
 	onOpenEntriesChange: (next?: OpenEntries) => void;
 }) {
 	const { accounts, activeAccount } = useAccounts();
+	const money = useMoney();
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<AccountRecord | null>(null);
 	const [deleting, setDeleting] = useState<AccountRecord | null>(null);
@@ -70,7 +72,7 @@ export function TradingAccounts({
 							<AccountItem
 								key={account.id}
 								account={account}
-								balance={formatBalance(account, accounts)}
+								balance={formatBalance(account, accounts, money)}
 								view={account.id === openId ? openEntries?.view : undefined}
 								onViewChange={(view) =>
 									onOpenEntriesChange(view && { accountId: account.id, view })

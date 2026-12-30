@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { type CatchUpScope, useCatchUpEnd } from "@/hooks/use-catch-up";
 import { useCurrency } from "@/hooks/use-currency";
 import { useIsAnswerPending } from "@/hooks/use-is-answer-pending";
+import { useMoney } from "@/hooks/use-money";
 import {
 	answerIn,
 	CATCH_UP_ROUND_SIZE,
@@ -14,7 +15,6 @@ import {
 	withMistakes,
 } from "@/lib/catch-up";
 import { catchUpKey, useCatchUpStore } from "@/lib/catch-up-store";
-import { formatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind } from "@/lib/review";
@@ -51,6 +51,7 @@ function WhatYouSaid({
 	round: CatchUpRound;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const withWords = cards.filter(({ id }) => saidSomething(round.said[id]));
 	if (withWords.length === 0) return null;
 	return (

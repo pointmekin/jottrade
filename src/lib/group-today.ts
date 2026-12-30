@@ -1,4 +1,4 @@
-import { formatMoney, roundCents } from "./currency";
+import { type FormatMoney, roundCents } from "./currency";
 import type { HomeToday } from "./home-today";
 import { overallRoom } from "./prop-limits";
 import { RuleOutcome } from "./risk-rule-evaluation";
@@ -14,12 +14,17 @@ function nearText(
 	limit: number | null,
 	name: string,
 	currency: string,
+	formatMoney: FormatMoney,
 ) {
 	if (limit === null || room <= 0 || room > limit * NEAR_SHARE) return [];
 	return [`${formatMoney(room, currency)} left before its ${name}.`];
 }
 
-function nearLimits({ rules, overall }: HomeToday, currency: string) {
+function nearLimits(
+	{ rules, overall }: HomeToday,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	const daily = rules?.dailyLoss;
 	const total = overall && overallRoom(overall);
 	// The challenge is over, so any room left today would say the opposite.
@@ -33,10 +38,17 @@ function nearLimits({ rules, overall }: HomeToday, currency: string) {
 					daily.limit,
 					"daily limit",
 					currency,
+					formatMoney,
 				)
 			: []),
 		...(overall && total?.kind === "room"
-			? nearText(total.room, overall.lossLimit, "overall loss limit", currency)
+			? nearText(
+					total.room,
+					overall.lossLimit,
+					"overall loss limit",
+					currency,
+					formatMoney,
+				)
 			: []),
 	];
 }
@@ -46,9 +58,13 @@ export const limitLines = (
 	accounts: AccountToday[],
 	currency: string,
 	now: number,
+	formatMoney: FormatMoney,
 ) =>
 	accounts.flatMap(({ id, name, today }) => {
-		const lines = [...warningsOf(today, now), ...nearLimits(today, currency)];
+		const lines = [
+			...warningsOf(today, now),
+			...nearLimits(today, currency, formatMoney),
+		];
 		return lines.length ? [{ id, text: `${name}: ${lines.join(" ")}` }] : [];
 	});
 

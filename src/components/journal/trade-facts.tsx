@@ -5,8 +5,8 @@ import { MetricLabel } from "@/components/metric-label";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
-import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import { strategyLabel } from "@/lib/playbook";
@@ -49,6 +49,7 @@ function useStrategyName(setupId: number | null | undefined) {
 }
 
 function RiskFact({ trade, currency }: { trade: Trade; currency: string }) {
+	const { formatMoney } = useMoney();
 	const amount = toNumber(trade.initialRiskAmount);
 	const percent = toNumber(trade.initialRiskPercent);
 	if (amount !== null) {
@@ -84,6 +85,7 @@ function Returns({
 	accountReturn: AccountReturn;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const priceReturn = toNumber(trade.returnPercent);
 	return (
 		<>
@@ -123,6 +125,7 @@ function Returns({
 }
 
 function RiskLabel({ trade, currency }: { trade: Trade; currency: string }) {
+	const { formatMoney } = useMoney();
 	const snapshot = trade.initialRiskSnapshot;
 	if (!trade.initialRiskPercent || !snapshot?.balanceAccount) return "Risked";
 	return (
@@ -161,6 +164,7 @@ function PriceFacts({ trade }: { trade: Trade }) {
 
 /** The size, and for a position that is partly closed what is open and what the rest made. */
 function SizeFacts({ trade, currency }: { trade: Trade; currency: string }) {
+	const { formatMoney } = useMoney();
 	const openPart = useOpenPart(trade);
 	const unit = unitOfTrade(trade);
 	const quantity = toNumber(trade.quantity);
@@ -207,6 +211,7 @@ function TradePageFacts({
 	accountReturn: AccountReturn;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const fees = toNumber(trade.fees);
 	return (
 		<dl

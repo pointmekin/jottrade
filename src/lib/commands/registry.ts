@@ -40,6 +40,18 @@ export const commandRegistry: RegisteredCommand[] = [
 			params: { kind: AccountEntryKind.Withdrawal },
 		},
 	},
+	{
+		id: "amounts:hide",
+		title: "Hide amounts",
+		aliases: ["hide amounts", "hide money", "hide balance", "privacy"],
+		intent: { type: IntentType.Amounts, isHidden: true },
+	},
+	{
+		id: "amounts:show",
+		title: "Show amounts",
+		aliases: ["show amounts", "show money", "show balance"],
+		intent: { type: IntentType.Amounts, isHidden: false },
+	},
 	...Object.values(CommandTheme).map((theme) => ({
 		id: `theme:${theme}`,
 		title: THEME_TITLES[theme],

@@ -17,6 +17,7 @@ import {
 	IntentType,
 	isWriteIntent,
 } from "@/lib/commands/types";
+import { useHiddenAmountsStore } from "@/lib/hidden-amounts-store";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ export function CommandPalette({
 	const { data: session } = authClient.useSession();
 	const navigate = useNavigate();
 	const { setTheme } = useTheme();
+	const setIsHidden = useHiddenAmountsStore((state) => state.setIsHidden);
 	const [query, setQuery] = useState("");
 	const [selected, setSelected] = useState<CommandCandidate>();
 	const [saving, setSaving] = useState(false);
@@ -60,6 +62,7 @@ export function CommandPalette({
 		}
 		if (intent.type === IntentType.Navigation)
 			void navigate({ to: intent.path });
+		else if (intent.type === IntentType.Amounts) setIsHidden(intent.isHidden);
 		else setTheme(intent.theme);
 		onOpenChange(false);
 	};
@@ -106,8 +109,8 @@ export function CommandPalette({
 			>
 				<DialogTitle className="sr-only">Find or ask</DialogTitle>
 				<DialogDescription className="sr-only">
-					Find a trade, go to a page, change the theme, or check a trade or an
-					account entry before you save it.
+					Find a trade, go to a page, change the theme, hide the amounts, or
+					check a trade or an account entry before you save it.
 				</DialogDescription>
 				{isPreview ? (
 					<CommandPreview

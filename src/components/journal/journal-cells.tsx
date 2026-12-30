@@ -1,5 +1,5 @@
 import { Flag } from "lucide-react";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -19,6 +19,7 @@ export function ResultCell({
 	trade: Trade;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const value = toNumber(trade.netPnl) ?? toNumber(trade.floatingResult);
 	if (value === null) return null;
 	return (

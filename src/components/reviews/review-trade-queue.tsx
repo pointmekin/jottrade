@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { useReviewQueue } from "@/hooks/use-review-queue";
-import { formatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
 import { toNumber } from "@/lib/journal-format";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -30,6 +30,7 @@ function QueueRow({
 	today: string;
 }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const day = tradingDay(trade.realizedAt, clock);
 	const result = toNumber(trade.netPnl);
 	return (

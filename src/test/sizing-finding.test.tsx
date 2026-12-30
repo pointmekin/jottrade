@@ -3,11 +3,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SizingFinding } from "@/components/dashboard/sizing-finding";
+import { type FormatMoney, formatMoney } from "@/lib/currency";
 import { INSIGHT_FOOTER } from "@/lib/insights";
 
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
-	AddToReviewButton: ({ text }: { text: string }) => (
-		<button type="button">{text}</button>
+	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
+		<button type="button">{text(formatMoney)}</button>
 	),
 }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));

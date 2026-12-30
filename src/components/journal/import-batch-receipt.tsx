@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatMoneyWithCode } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import type { ImportReceipt } from "@/lib/import-batch";
 export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
+	const { formatMoneyWithCode, exactMoney } = useMoney();
 	const [page, setPage] = useState(0);
 	const recovery = encodeURIComponent(
 		JSON.stringify(
@@ -39,8 +40,9 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 				)}
 			</p>
 			<p className="text-xs">
-				Expected change {batch.summary.expectedAccountDelta}; actual change{" "}
-				{batch.summary.accountDelta}. {batch.summary.actualMutations ?? 0} of{" "}
+				Expected change {exactMoney(batch.summary.expectedAccountDelta)}; actual
+				change {exactMoney(batch.summary.accountDelta)}.{" "}
+				{batch.summary.actualMutations ?? 0} of{" "}
 				{batch.summary.expectedMutations} expected mutations verified.{" "}
 				{batch.summary.reconciled === true
 					? "Applied effects reconciled."
@@ -52,8 +54,8 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 			{batch.summary.openRows > 0 && (
 				<p className="text-xs text-muted-foreground">
 					{batch.summary.openRows} open records · reported net{" "}
-					{batch.summary.openNet}. Open results are excluded from realized
-					account changes.
+					{exactMoney(batch.summary.openNet)}. Open results are excluded from
+					realized account changes.
 				</p>
 			)}
 			{batch.summary.warnings.map((warning) => (

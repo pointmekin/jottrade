@@ -1,8 +1,14 @@
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
+import type { FormatMoney } from "@/lib/currency";
 import { ExecutionKind, formatQuantity } from "@/lib/position";
 import type { ReviewFillSnapshot } from "@/lib/review";
 
-function fillLabel(fill: ReviewFillSnapshot, unit: string, currency: string) {
+function fillLabel(
+	fill: ReviewFillSnapshot,
+	unit: string,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	const quantity = `${formatQuantity(Number(fill.quantity))} ${unit}`;
 	if (fill.kind === ExecutionKind.Entry)
 		return `Entry ${quantity} at ${Number(fill.price)}`;
@@ -24,11 +30,12 @@ export function ReviewSourceFills({
 	fills: ReviewFillSnapshot[];
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<ul className="text-xs tabular-nums text-muted-foreground">
 			{fills.map((fill) => (
 				<li key={`${fill.executedAt}-${fill.kind}-${fill.quantity}`}>
-					{fillLabel(fill, unit, currency)}
+					{fillLabel(fill, unit, currency, formatMoney)}
 				</li>
 			))}
 		</ul>

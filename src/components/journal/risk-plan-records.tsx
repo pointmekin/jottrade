@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useDayClock } from "@/hooks/use-day-clock";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
@@ -26,6 +26,7 @@ export function SavedRiskInputs({
 	trade: Trade;
 	snapshot: InitialRiskSnapshot;
 }) {
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const unit = snapshot.quantityUnit.toLowerCase();
 	const price = (value: string | null) =>
@@ -73,6 +74,7 @@ export function RiskCorrectionHistory({
 	trade: Trade;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const history = trade.riskCorrectionHistory ?? [];
 	if (!history.length) return null;

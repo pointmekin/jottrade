@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { formatMoneyWithCode } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
@@ -12,6 +12,7 @@ import { commitImport } from "@/server/importActions";
 export function useCommitImport(
 	onSuccess: (receipt: Awaited<ReturnType<typeof commitImport>>) => void,
 ) {
+	const { formatMoneyWithCode } = useMoney();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	return useMutation({

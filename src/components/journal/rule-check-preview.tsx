@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useMoney } from "@/hooks/use-money";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { isOverOnlyTogether, type PreviewResult } from "@/lib/combined-risk";
 import { hasViolation, RuleOutcome } from "@/lib/risk-rule-evaluation";
@@ -124,6 +125,7 @@ function OpenRuleList({
 			outcome === RuleOutcome.Violated || outcome === RuleOutcome.Unknown,
 	);
 	const kept = keptRulesText(outcomes);
+	const { formatMoney } = useMoney();
 	return (
 		<div aria-live="polite" className="space-y-1.5">
 			{lines.length > 0 && (
@@ -152,7 +154,7 @@ function OpenRuleList({
 										: undefined
 								}
 							>
-								{ruleSentenceOf(result, currency, timeZone)}
+								{ruleSentenceOf(result, currency, timeZone, formatMoney)}
 							</span>
 						</li>
 					))}

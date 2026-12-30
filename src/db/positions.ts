@@ -7,7 +7,7 @@ import {
 } from "@/db/portfolios";
 import { tradeExecutions, trades } from "@/db/schema";
 import { ownedTrade } from "@/db/trade-filter";
-import { DEFAULT_CURRENCY, formatMoney } from "@/lib/currency";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
 	ExecutionKind,
 	type PositionFill,
@@ -144,7 +144,7 @@ function assertMaterializable({ trade, instrument, fills }: Position) {
 	);
 	if (trade.netPnl === null || difference >= 0.005)
 		throw new Error(
-			`The recalculated P&L differs from the saved P&L by ${formatMoney(difference, instrument.accountCurrency)}. Edit the trade first.`,
+			"The recalculated P&L differs from the saved P&L. Edit the trade first.",
 		);
 }
 

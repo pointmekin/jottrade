@@ -1,10 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useId, useState } from "react";
+import {
+	type ReactNode,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMoney } from "@/hooks/use-money";
 import { authClient } from "@/lib/auth-client";
+import { HIDDEN_AMOUNT } from "@/lib/currency";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { invalidateRiskRuleQueries, QueryKey } from "@/lib/query-keys";
 import {
@@ -220,6 +228,7 @@ function RulesEditor({
 					<NumberField
 						label={`Max risk per trade (${currency})`}
 						value={form.tradeRiskAmount}
+						isAmount
 						onChange={set("tradeRiskAmount")}
 					/>
 					<NumberField
@@ -299,6 +308,7 @@ function DailyLossGroup({
 			<NumberField
 				label="Daily loss limit"
 				value={form.dailyLossValue}
+				isAmount={form.dailyLossUnit === DailyLossUnit.Amount}
 				onChange={set("dailyLossValue")}
 			/>
 			<label className="block text-xs text-muted-foreground" htmlFor={unitId}>
@@ -346,13 +356,25 @@ function NumberField({
 	value,
 	onChange,
 	integer = false,
+	isAmount = false,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	integer?: boolean;
+	isAmount?: boolean;
 }) {
 	const id = useId();
+	const { isHidden } = useMoney();
+	const [isFocused, setIsFocused] = useState(false);
+	// This form is always open, so a saved limit shows only while the trader edits it.
+	const canMask = isAmount && isHidden;
+	const isMasked = canMask && !isFocused && value !== "";
+	const inputRef = useRef<HTMLInputElement>(null);
+	useLayoutEffect(() => {
+		// The limit replaces the dots and drops the selection of a Tab press. Typing would then add to the limit.
+		if (canMask && isFocused) inputRef.current?.select();
+	}, [canMask, isFocused]);
 	return (
 		<div className="space-y-1">
 			<label className="block text-xs text-muted-foreground" htmlFor={id}>
@@ -360,8 +382,11 @@ function NumberField({
 			</label>
 			<Input
 				id={id}
+				ref={inputRef}
 				inputMode={integer ? "numeric" : "decimal"}
-				value={value}
+				value={isMasked ? HIDDEN_AMOUNT : value}
+				onFocus={() => setIsFocused(true)}
+				onBlur={() => setIsFocused(false)}
 				onChange={(event) => onChange(event.target.value)}
 			/>
 		</div>

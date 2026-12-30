@@ -155,6 +155,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and
 | `totals.spec.ts` | Home, calendar and strategy totals agree for Bob Main | Bob |
 | `home.spec.ts` | "Kept it" and "Undo" are the same on Home and Reviews; the open trades equal the Open group of Trades; today does not follow the filters; the limits of a prop challenge on Home and in Log trade; a failed load with "Try again" at 375px and 1280px | Alice (read only), new users |
 | `calendar.spec.ts` | The day, week and month of the calendar open the same totals in Trades; keyboard, weekend columns, 320px and a failed load | Bob (read only), new users |
+| `hidden-amounts.spec.ts` | Each signed-in route shows no amount with "Hide amounts" on, at desktop and phone width, also during a reload; the parts that open on a page; the saved limits; one press to show; the landing page does not change | New users |
 | `frame.spec.ts` | Old addresses redirect; `N` and focus return; account menu retry; 15 accounts at 320×568 and 768×400 | Alice, Bob, Sam, new users |
 | `baseline.spec.ts` | Startup and navigation timings (a record, not a test) | Alice |
 

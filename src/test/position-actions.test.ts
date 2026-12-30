@@ -153,7 +153,7 @@ describe("first fill on a legacy manual trade", () => {
 		givenTrade(closedTrade("100.40"));
 
 		await expect(add(entryAt(2))).rejects.toThrow(
-			"The recalculated P&L differs from the saved P&L by $0.40. Edit the trade first.",
+			"The recalculated P&L differs from the saved P&L. Edit the trade first.",
 		);
 		expect(mocks.batch).not.toHaveBeenCalled();
 	});

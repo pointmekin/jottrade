@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Undo2, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { ShowAmountsButton } from "@/components/hidden-amounts";
 import { Button } from "@/components/ui/button";
 import { useCatchUpStore } from "@/lib/catch-up-store";
 
@@ -18,11 +19,14 @@ export function CatchUpBar({
 	const startedFrom = useCatchUpStore((state) => state.startedFrom);
 	return (
 		<header className="grid h-16 w-full max-w-[552px] shrink-0 grid-cols-[88px_minmax(0,1fr)_88px] items-center self-center px-2">
-			<Button asChild variant="ghost" className="size-11 justify-self-start">
-				<Link {...startedFrom} aria-label="Close Catch up">
-					<X strokeWidth={1.5} />
-				</Link>
-			</Button>
+			<div className="flex items-center">
+				<Button asChild variant="ghost" className="size-11">
+					<Link {...startedFrom} aria-label="Close Catch up">
+						<X strokeWidth={1.5} />
+					</Link>
+				</Button>
+				<ShowAmountsButton />
+			</div>
 			<div className="flex min-w-0 flex-col items-center gap-[3px] text-xs text-muted-foreground">
 				{children}
 			</div>

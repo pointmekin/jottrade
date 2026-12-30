@@ -2,10 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { HoverDetail } from "@/components/hover-detail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
 import { useHomeToday } from "@/hooks/use-today";
 import { BROKER_SYNC_STALE_MS } from "@/lib/broker-connection";
-import { formatMoney, roundCents } from "@/lib/currency";
+import { roundCents } from "@/lib/currency";
 import type { HomeToday } from "@/lib/home-today";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { describePriceAge } from "@/lib/open-position";
@@ -24,17 +25,20 @@ const LINK_CLASS =
 
 function TodayDetail({ today, now }: { today: HomeToday; now: number }) {
 	const currency = useCurrency();
-	return todayDetail(today, currency, now).map((line) => (
+	const { formatMoney } = useMoney();
+	return todayDetail(today, currency, now, formatMoney).map((line) => (
 		<p key={line}>{line}</p>
 	));
 }
 
 function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const { warnings, room, needsRules, missing } = todayText(
 		today,
 		currency,
 		now,
+		formatMoney,
 	);
 	return (
 		<p className="text-base text-muted-foreground">
@@ -71,6 +75,7 @@ export function TodayFigure({
 	total: number;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<>
 			<span className="block text-sm text-muted-foreground">Today</span>

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/hooks/use-money";
 import type { TradeListData } from "@/hooks/use-trade-list";
-import { formatMoney } from "@/lib/currency";
 import { plural } from "@/lib/risk-rule-format";
 
 type PagesProps = Pick<TradeListData, "total" | "page" | "pageSize"> & {
@@ -61,6 +61,7 @@ export function TradeListFooter({
 	currency: string;
 	pages: PagesProps;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<div className="flex min-h-12 flex-wrap items-center gap-x-4 text-sm">
 			<p className="text-muted-foreground">

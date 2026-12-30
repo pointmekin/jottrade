@@ -39,7 +39,7 @@ function renderButton() {
 	const refresh = vi.spyOn(client, "invalidateQueries");
 	render(
 		<AddToReviewButton
-			text="Tag A."
+			text={() => "Tag A."}
 			search={{ status: TradeStatus.Closed, tags: "3" }}
 		/>,
 		{ wrapper },

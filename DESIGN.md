@@ -68,6 +68,17 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - `warn` is one small mark: a flag, a dot or a few words. The sentence next to it stays `ink`. It is not `loss`: a broken rule can still make money.
 - Both themes are complete. Follow the system setting by default.
 
+## Hidden amounts
+
+"Hide amounts" in the account menu hides the money of the trader on this device. `useMoney` (`src/hooks/use-money.ts`) gives the format of an amount. Use it for each one.
+
+- A hidden amount is always `••••`, for each size. The code of the currency can follow it.
+- **Green and red stay, and so does the sign.** They say on which side of zero a result is, never how far. So each has one strength: a day in Calendar has the same tint for a small and a large result.
+- R, percent, win rate, prices, sizes and dates stay. A line or a bar keeps its shape, because it has no scale.
+- An amount stays visible in a form that the trader opens to write or change it. The form of Trading rules is always open, so there only the field with the focus shows its limit.
+- The words of the trader stay as they are, also when they hold an amount. The address of Trading rules keeps the limit that "Make it a rule" suggests.
+- While the amounts are hidden, the bar of the page has a button that shows them again.
+
 ## Type
 
 - One family: Instrument Sans. Thai falls back to IBM Plex Sans Thai. No monospace.

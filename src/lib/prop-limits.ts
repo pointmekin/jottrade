@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cashRealizations } from "./analytics";
-import { formatMoney, roundCents } from "./currency";
+import { type FormatMoney, roundCents } from "./currency";
 import type { RuleTrade } from "./risk-rule-evaluation";
 import { plural } from "./risk-rule-format";
 import { TradeStatus } from "./trade";
@@ -119,7 +119,11 @@ export function overallRoom({
 export const OVERALL_REACHED = "Overall loss limit reached.";
 
 /** Where the overall limit is, and how far the target is, for the detail of today. */
-export function overallDetail(facts: OverallFacts, currency: string): string[] {
+export function overallDetail(
+	facts: OverallFacts,
+	currency: string,
+	formatMoney: FormatMoney,
+): string[] {
 	const { startingBalance, lossLimit, profitTarget, result, missingCount } =
 		facts;
 	const money = (value: number) => formatMoney(value, currency);
@@ -154,7 +158,11 @@ type OpenTrades = {
 };
 type OverallText = { text: string; isWarning: boolean };
 
-function closedText(room: number, currency: string): OverallText {
+function closedText(
+	room: number,
+	currency: string,
+	formatMoney: FormatMoney,
+): OverallText {
 	if (room <= 0)
 		return {
 			text: "This trade reaches your overall loss limit.",
@@ -170,6 +178,7 @@ function stoppedText(
 	room: number,
 	{ count, risk }: OpenTrades,
 	currency: string,
+	formatMoney: FormatMoney,
 ): OverallText {
 	const others = count === 1 ? "your open trade" : "your open trades";
 	const when = risk
@@ -198,6 +207,7 @@ export function overallAfterTrade(
 	{ risk, exit }: LoggedTrade,
 	open: OpenTrades,
 	currency: string,
+	formatMoney: FormatMoney,
 ): OverallText {
 	const found = overallRoom(facts);
 	if (found.kind === "reached")
@@ -205,8 +215,9 @@ export function overallAfterTrade(
 	if (found.kind !== "room") return { text: found.text, isWarning: false };
 	const { room } = found;
 	if (exit && exit.netPnl !== null)
-		return closedText(roundCents(room + exit.netPnl), currency);
-	if (!exit && risk !== null) return stoppedText(room - risk, open, currency);
+		return closedText(roundCents(room + exit.netPnl), currency, formatMoney);
+	if (!exit && risk !== null)
+		return stoppedText(room - risk, open, currency, formatMoney);
 	return {
 		text: `${formatMoney(room, currency)} left overall before this trade.`,
 		isWarning: false,

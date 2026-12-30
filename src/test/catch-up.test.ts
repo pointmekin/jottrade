@@ -15,6 +15,7 @@ import {
 	withMistakes,
 	withoutLastAnswer,
 } from "@/lib/catch-up";
+import { formatMoney } from "@/lib/currency";
 import {
 	RiskRuleKind,
 	RuleOutcome,
@@ -124,7 +125,9 @@ describe("a broken rule", () => {
 			"You risked 1.46%. Your rule is 1%.",
 		],
 	])("is a fact with the value and the limit: %o", (patch, sentence) => {
-		expect(brokenRuleSentence(result(patch), entry, "USD")).toBe(sentence);
+		expect(brokenRuleSentence(result(patch), entry, "USD", formatMoney)).toBe(
+			sentence,
+		);
 	});
 });
 

@@ -1,4 +1,4 @@
-import { formatMoney } from "./currency";
+import type { FormatMoney } from "./currency";
 import type { HomeToday } from "./home-today";
 import { describePriceAge } from "./open-position";
 import {
@@ -21,8 +21,6 @@ export type TodayText = {
 	/** A field of the account that the overall room needs. */
 	missing: string | null;
 };
-
-const money = (value: number, currency: string) => formatMoney(value, currency);
 
 export function warningsOf({ rules, overall }: HomeToday, now: number) {
 	const warnings: string[] = [];
@@ -52,14 +50,14 @@ function dailyRoom(result: RuleResult | null | undefined) {
 function roomText(
 	daily: ReturnType<typeof dailyRoom>,
 	overall: OverallRoom | null,
-	currency: string,
+	money: (value: number) => string,
 ) {
 	const parts: string[] = [];
-	const total = overall?.kind === "room" ? money(overall.room, currency) : null;
+	const total = overall?.kind === "room" ? money(overall.room) : null;
 	if (typeof daily === "number" && total)
-		return [`${money(daily, currency)} left today, ${total} overall.`];
+		return [`${money(daily)} left today, ${total} overall.`];
 	if (typeof daily === "number")
-		parts.push(`${money(daily, currency)} left before your daily limit.`);
+		parts.push(`${money(daily)} left before your daily limit.`);
 	else if (daily) parts.push(daily);
 	if (total) parts.push(`${total} left overall.`);
 	if (overall?.kind === "unknown") parts.push(overall.text);
@@ -71,6 +69,7 @@ export function todayText(
 	today: HomeToday,
 	currency: string,
 	now: number,
+	formatMoney: FormatMoney,
 ): TodayText {
 	const { rules } = today;
 	const overall = today.overall && overallRoom(today.overall);
@@ -80,7 +79,9 @@ export function todayText(
 	// The challenge is over, so any room left today would say the opposite.
 	if (overall?.kind === "reached")
 		return { warnings, room: null, needsRules, missing };
-	const parts = roomText(dailyRoom(rules?.dailyLoss), overall, currency);
+	const parts = roomText(dailyRoom(rules?.dailyLoss), overall, (value) =>
+		formatMoney(value, currency),
+	);
 	const left = rules?.trades ? rules.trades.limit - rules.trades.entered : 0;
 	if (needsRules && left > 0)
 		parts.unshift(`${plural(left, "trade")} left today.`);
@@ -107,7 +108,12 @@ export function leftOutText({
 	return parts.length ? `Leaves out ${parts.join(" and ")}.` : null;
 }
 
-function openPart({ open }: HomeToday, currency: string, now: number) {
+function openPart(
+	{ open }: HomeToday,
+	currency: string,
+	now: number,
+	formatMoney: FormatMoney,
+) {
 	if (open.pricedCount === 0) return [];
 	const age = open.readAt && describePriceAge(open.readAt, now);
 	const from = age ? `, from prices ${age}` : "";
@@ -136,14 +142,15 @@ export function todayDetail(
 	today: HomeToday,
 	currency: string,
 	now: number,
+	formatMoney: FormatMoney,
 ): string[] {
 	const { closed, rules, overall, dayKey, timezone, dayEndsAt } = today;
 	const version = rules ? ` Rules v${rules.version}.` : "";
 	return [
 		`Closed today ${formatMoney(closed.result, currency, { signed: true })}, after fees.`,
-		...openPart(today, currency, now),
+		...openPart(today, currency, now, formatMoney),
 		...(rules ? rulePart(rules) : []),
-		...(overall ? overallDetail(overall, currency) : []),
+		...(overall ? overallDetail(overall, currency, formatMoney) : []),
 		`${formatRuleDay(dayKey)}. The day ends at ${dayEndText(dayEndsAt)}, ${timezone}.${version}`,
 	];
 }

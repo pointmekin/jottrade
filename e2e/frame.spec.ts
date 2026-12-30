@@ -170,9 +170,19 @@ for (const viewport of [
 		await expect(
 			menu.getByRole("menuitem", { name: /^All accounts/ }),
 		).toBeFocused();
+		const hideAmounts = menu.getByRole("menuitemcheckbox", {
+			name: "Hide amounts",
+		});
+		await expect(hideAmounts).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press("End");
-		for (const name of [/^Sign out/, /^Profile/, /^Settings/, /^New account/]) {
-			await expect(menu.getByRole("menuitem", { name })).toBeFocused();
+		for (const item of [
+			menu.getByRole("menuitem", { name: /^Sign out/ }),
+			menu.getByRole("menuitem", { name: /^Profile/ }),
+			menu.getByRole("menuitem", { name: /^Settings/ }),
+			hideAmounts,
+			menu.getByRole("menuitem", { name: /^New account/ }),
+		]) {
+			await expect(item).toBeFocused();
 			await page.keyboard.press("ArrowUp");
 		}
 		await expect(last).toBeFocused();

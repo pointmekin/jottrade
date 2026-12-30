@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import { TraderNote } from "@/components/trader-note";
 import { useCurrency } from "@/hooks/use-currency";
 import { useClockOf } from "@/hooks/use-day-clock";
+import { useMoney } from "@/hooks/use-money";
 import { useTradeAccount } from "@/hooks/use-trade-account";
 import {
 	type CalendarDay,
@@ -13,6 +14,7 @@ import {
 	type RuleBreak,
 	tradesOfDays,
 } from "@/lib/calendar-days";
+import type { FormatMoney } from "@/lib/currency";
 import type { ScopeSearch } from "@/lib/journal-search";
 import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
 import { ReviewKind } from "@/lib/review";
@@ -50,10 +52,11 @@ function exitMark(trade: CalendarTrade) {
 
 function TradeAmount({ trade }: { trade: CalendarTrade }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	if (trade.netPnl !== null)
 		return (
 			<span className={METRIC_TONE_CLASS[toneOf(trade.netPnl)]}>
-				{formatResult(trade.netPnl, currency)}
+				{formatResult(trade.netPnl, currency, formatMoney)}
 			</span>
 		);
 	const isWaiting = trade.status && trade.status !== TradeStatus.Closed;
@@ -161,7 +164,11 @@ export function DayNotes({
 	);
 }
 
-function breakText({ kind, limit, actual }: RuleBreak, currency: string) {
+function breakText(
+	{ kind, limit, actual }: RuleBreak,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (kind === RiskRuleKind.Cooldown)
 		return `${RULE_LABEL[kind]}: entry inside the ${limit} min wait`;
 	return ruleLineOf(
@@ -175,16 +182,20 @@ function breakText({ kind, limit, actual }: RuleBreak, currency: string) {
 		},
 		currency,
 		"UTC",
+		formatMoney,
 	);
 }
 
 /** The rules that the day broke. Nothing when it broke none. */
 export function DayRuleBreaks({ breaks }: { breaks: RuleBreak[] }) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const accountOf = useTradeAccount();
 	if (!breaks.length) return null;
 	const textOf = (item: RuleBreak) =>
-		[accountOf?.(item), breakText(item, currency)].filter(Boolean).join(": ");
+		[accountOf?.(item), breakText(item, currency, formatMoney)]
+			.filter(Boolean)
+			.join(": ");
 	return (
 		<section aria-label="Rules broken" className="mt-4">
 			<h3 className="text-sm font-medium">Rules broken</h3>
@@ -236,6 +247,7 @@ export function DayPanel({
 	summaryRef,
 }: DayPanelProps) {
 	const currency = useCurrency();
+	const { formatMoney } = useMoney();
 	const clockOf = useClockOf();
 	const trades = [...(day?.trades ?? [])].sort(
 		(a, b) => a.at.getTime() - b.at.getTime(),
@@ -272,7 +284,7 @@ export function DayPanel({
 							isToday && METRIC_TONE_CLASS[toneOf(day.netPnl)],
 						)}
 					>
-						{formatResult(day.netPnl, currency)}
+						{formatResult(day.netPnl, currency, formatMoney)}
 					</p>
 				)}
 				<p className="text-xs text-muted-foreground">

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
-import { formatMoney } from "@/lib/currency";
+import { useMoney } from "@/hooks/use-money";
+import type { FormatMoney } from "@/lib/currency";
 import { nextDayKey } from "@/lib/date";
 import { PeriodPreset } from "@/lib/period";
 import type { RuleViolation } from "@/lib/risk-rule-compliance";
@@ -17,7 +18,11 @@ const PAGE_SIZE = 20;
 const LINK_CLASS =
 	"inline-flex min-h-11 items-center rounded-sm underline focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0";
 
-function violationDetail(violation: RuleViolation, currency: string) {
+function violationDetail(
+	violation: RuleViolation,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	const { actual, limit } = violation;
 	switch (violation.kind) {
 		case RiskRuleKind.TradeRiskAmount:
@@ -39,11 +44,12 @@ export function ViolationItem({
 	violation: RuleViolation;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	return (
 		<li className="rounded-lg border bg-card space-y-1 p-3 text-sm">
 			<p className="flex flex-wrap items-center gap-2">
 				<span className="font-medium">
-					{`${RULE_LABEL[violation.kind]}: ${violationDetail(violation, currency)}`}
+					{`${RULE_LABEL[violation.kind]}: ${violationDetail(violation, currency, formatMoney)}`}
 				</span>
 				{violation.imported && <Badge variant="outline">Imported</Badge>}
 			</p>

@@ -2,6 +2,7 @@ import { format, parseISO } from "date-fns";
 import { Flag } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import {
 	type CalendarDay,
 	dayActivityLabel,
@@ -9,6 +10,7 @@ import {
 	hasResult,
 	tintPercent,
 } from "@/lib/calendar-days";
+import type { FormatMoney } from "@/lib/currency";
 import { MetricTone, toneOf, UNAVAILABLE } from "@/lib/metric";
 import { TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
 import { cn } from "@/lib/utils";
@@ -23,7 +25,7 @@ const TINT_COLOR = {
 	[MetricTone.Negative]: "var(--destructive)",
 };
 
-function tintOf(day: CalendarDay | undefined, largest: number) {
+function tintOf(day: CalendarDay | undefined, largest: number | null) {
 	if (!day || !hasResult(day)) return undefined;
 	const tone = toneOf(day.netPnl);
 	if (tone === MetricTone.Neutral) return undefined;
@@ -38,13 +40,23 @@ function stateOf(day: CalendarDay) {
 	return waiting?.status ? TRADE_STATUS_LABEL[waiting.status] : UNAVAILABLE;
 }
 
-const resultText = (day: CalendarDay, currency: string) =>
-	hasResult(day) ? formatResult(day.netPnl, currency) : "no result";
+const resultText = (
+	day: CalendarDay,
+	currency: string,
+	formatMoney: FormatMoney,
+) =>
+	hasResult(day)
+		? formatResult(day.netPnl, currency, formatMoney)
+		: "no result";
 
-function labelOf(day: CalendarDay | undefined, currency: string) {
+function labelOf(
+	day: CalendarDay | undefined,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
 	if (!day) return "no trades";
 	const name = hasResult(day) ? "net P&L " : "";
-	return `${dayActivityLabel(day)}, ${name}${resultText(day, currency)}`;
+	return `${dayActivityLabel(day)}, ${name}${resultText(day, currency, formatMoney)}`;
 }
 
 export interface MonthDayProps {
@@ -75,6 +87,7 @@ export function MonthDay({
 	onKeyDown,
 }: MonthDayProps) {
 	const currency = useCurrency();
+	const { formatMoney, isHidden } = useMoney();
 	return (
 		<button
 			type="button"
@@ -82,9 +95,12 @@ export function MonthDay({
 			tabIndex={isTabStop ? 0 : -1}
 			aria-pressed={isSelected}
 			aria-current={isToday ? "date" : undefined}
-			aria-label={`${format(parseISO(date), "EEEE, MMMM d, yyyy")}, ${labelOf(day, currency)}${isRuleBroken ? ", rule broken" : ""}`}
-			title={day && `${daySummaryLabel(day)}, ${resultText(day, currency)}`}
-			style={{ background: tintOf(day, largest) }}
+			aria-label={`${format(parseISO(date), "EEEE, MMMM d, yyyy")}, ${labelOf(day, currency, formatMoney)}${isRuleBroken ? ", rule broken" : ""}`}
+			title={
+				day &&
+				`${daySummaryLabel(day)}, ${resultText(day, currency, formatMoney)}`
+			}
+			style={{ background: tintOf(day, isHidden ? null : largest) }}
 			className={cn(
 				"flex min-h-12 min-w-0 flex-col justify-between rounded-md p-[3px] @min-[22rem]:p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background @xl:min-h-16 @xl:p-2 @3xl:min-h-28",
 				day && "bg-secondary",
@@ -119,10 +135,12 @@ export function MonthDay({
 					{hasResult(day) ? (
 						<>
 							<span className="@xl:hidden">
-								{formatCompactResult(day.netPnl)}
+								{isHidden
+									? formatResult(day.netPnl, currency, formatMoney)
+									: formatCompactResult(day.netPnl)}
 							</span>
 							<span className="hidden @xl:inline">
-								{formatWholeResult(day.netPnl, currency)}
+								{formatWholeResult(day.netPnl, currency, formatMoney)}
 							</span>
 						</>
 					) : (

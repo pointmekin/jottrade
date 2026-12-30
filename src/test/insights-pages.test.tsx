@@ -9,6 +9,7 @@ import { RuleDays } from "@/components/insights/rule-days";
 import { SessionHeatmap } from "@/components/insights/session-heatmap";
 import { SkipHabits } from "@/components/insights/skip-habits";
 import { SpreadChart } from "@/components/insights/spread-chart";
+import { type FormatMoney, formatMoney } from "@/lib/currency";
 import { spreadOfR, summarizeInsight } from "@/lib/insight-groups";
 import { TradingSession } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
@@ -18,8 +19,8 @@ import { setSearch } from "./router-mock";
 
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
-	AddToReviewButton: ({ text }: { text: string }) => (
-		<button type="button">{text}</button>
+	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
+		<button type="button">{text(formatMoney)}</button>
 	),
 }));
 vi.mock("@/components/insights/skip-chart", () => ({ SkipChart: () => null }));

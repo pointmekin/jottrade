@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ExecutionFill } from "@/db/positions";
 import { useCurrency } from "@/hooks/use-currency";
+import { useMoney } from "@/hooks/use-money";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
-import { formatMoney } from "@/lib/currency";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import {
@@ -143,6 +143,7 @@ function PositionTotals({
 	unit: string;
 	currency: string;
 }) {
+	const { formatMoney } = useMoney();
 	const summary = positionSummary(steps);
 	const price = (value: number | null) => formatInstrumentPrice(value, symbol);
 	const items = [
