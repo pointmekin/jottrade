@@ -76,6 +76,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - **Green and red stay, and so does the sign.** They say on which side of zero a result is, never how far. So each has one strength: a day in Calendar has the same tint for a small and a large result.
 - R, percent, win rate, prices, sizes and dates stay. A line or a bar keeps its shape, because it has no scale.
 - An amount stays visible in a form that the trader opens to write or change it. The form of Trading rules is always open, so there only the field with the focus shows its limit.
+- The matching step of a CSV import shows the cells of the file as they are, because the trader finds a column by its values. An amount that JotTrade reads from the file is hidden there too.
 - The words of the trader stay as they are, also when they hold an amount. The address of Trading rules keeps the limit that "Make it a rule" suggests.
 - While the amounts are hidden, the bar of the page has a button that shows them again.
 

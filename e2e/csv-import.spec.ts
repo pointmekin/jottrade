@@ -1,5 +1,13 @@
 import type { Page } from "@playwright/test";
 import {
+	amountsSeen,
+	DOTS,
+	recordAmounts,
+	setHidden,
+	settle,
+	signUpWithEverything,
+} from "./hidden-amounts";
+import {
 	expect,
 	open,
 	openCsvImport,
@@ -106,6 +114,38 @@ test("a CSV from another broker imports after its columns are matched", async ({
 	await expect(page.getByText(/broker\.csv · trades · undone/)).toBeVisible();
 	await open(page, "/trades?period=all");
 	await expect(tradeRow(page, "NZDUSD")).toHaveCount(0);
+});
+
+test("an import shows no amount that JotTrade reads while the amounts are hidden", async ({
+	page,
+}) => {
+	test.slow();
+	await signUpWithEverything(page);
+	await recordAmounts(page);
+	await open(page, "/trades?period=all");
+	await setHidden(page, true);
+	await page.reload();
+	await settle(page);
+	const dialog = await chooseCsv(page);
+	await dialog.getByLabel(/Time zone of the file/).selectOption("UTC");
+	await dialog.getByLabel(/What is 03\/04\/2026/).selectOption("3 April 2026");
+	await expect(dialog.getByText("50,00, -45,25")).toBeVisible();
+	await expect(dialog.getByText(`+${DOTS}`, { exact: true })).toBeVisible();
+	await dialog.getByRole("button", { name: "Check the trades" }).click();
+	await expect(
+		dialog.getByText(`The rows add up to the total in the file, +${DOTS}.`),
+	).toBeVisible();
+	await expect(dialog.getByText(`Row 4: NZDUSD, +${DOTS}`)).toBeVisible();
+	await dialog.getByRole("button", { name: "Apply import" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(
+		page.getByText(`Import applied. Account change +${DOTS} USD.`),
+	).toBeVisible();
+	await page.getByRole("button", { name: "See or undo" }).click();
+	await expect(
+		page.getByText(`Applied account change ${DOTS} USD`),
+	).toBeVisible();
+	expect(await amountsSeen(page)).toEqual([]);
 });
 
 test.describe("on a phone, with the keyboard", () => {

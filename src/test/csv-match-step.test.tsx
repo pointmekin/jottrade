@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImportBatchZone } from "@/components/journal/import-batch-zone";
+import { HiddenAmountsContext } from "@/hooks/use-money";
 import { type CsvFormat, DateOrder } from "@/lib/csv-format";
 import { guessFormat } from "@/lib/csv-guess";
 import { stageImport } from "@/server/importActions";
@@ -44,10 +51,12 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	deleteSavedSymbol: vi.fn(),
 }));
 
-async function openFile(csv: string) {
+async function openFile(csv: string, isHidden = false) {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<ImportBatchZone />
+			<HiddenAmountsContext value={isHidden}>
+				<ImportBatchZone />
+			</HiddenAmountsContext>
 		</QueryClientProvider>,
 	);
 	fireEvent.click(screen.getByRole("checkbox"));
@@ -133,6 +142,23 @@ describe("the step that matches the columns", () => {
 		expect(screen.getByText(/a matching with this name/)).toBeTruthy();
 		expect(check().disabled).toBe(true);
 	});
+
+	it.each([
+		{ isHidden: false, results: ["+$50.00", "-$210.00"] },
+		{ isHidden: true, results: ["+••••", "-••••"] },
+	])(
+		"shows the cells of the file, and the results that it reads as $results",
+		async ({ isHidden, results }) => {
+			await openFile(COMMA_CSV, isHidden);
+			choose(/Time zone/, "UTC");
+			expect(screen.getByText("50.00, -210.00")).toBeTruthy();
+			const firstRows = screen.getByRole("region", { name: "The first rows" });
+			for (const result of results)
+				expect(within(firstRows).getByText(result)).toBeTruthy();
+			if (isHidden) expect(firstRows.textContent).not.toMatch(/50\.00|210\.00/);
+			expect(firstRows.textContent).toContain("1.1050");
+		},
+	);
 
 	it("says that fills are fills, and does not continue", async () => {
 		await openFile(
