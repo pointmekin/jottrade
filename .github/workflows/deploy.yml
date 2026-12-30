@@ -2,11 +2,13 @@ name: Deploy
 
 # Production deploys run only here. Vercel's Git auto-deploy for main is off
 # (vercel.json), and PR previews still come from Vercel's Git integration.
-# Order: build, then migrate, then deploy. A failed build never migrates, and
-# a failed migration never deploys. Setup steps: docs/owner-todo.md.
+# Order: E2E, build, migrate, deploy. A failed step stops the steps after it.
+# While a run is active, only the newest push waits, so several merges share one run.
+# Setup steps: docs/owner-todo.md.
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "*.md"]
   workflow_dispatch:
 
 permissions:
@@ -22,8 +24,13 @@ env:
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
 jobs:
+  e2e:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/e2e.yml
+
   deploy:
     name: Deploy production
+    needs: e2e
     # workflow_dispatch can pick any branch; only main goes to production.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

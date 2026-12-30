@@ -2,11 +2,12 @@
 
 Production deploys run in GitHub Actions (`.github/workflows/deploy.yml`). The workflow does these steps in this sequence:
 
-1. It builds the app with `vercel build --prod`.
-2. It applies the Drizzle migrations to the production database (`bun run db:migrate`).
-3. It deploys the prebuilt output with `vercel deploy --prebuilt --prod`.
+1. It runs the E2E check (`.github/workflows/e2e.yml`).
+2. It builds the app with `vercel build --prod`.
+3. It applies the Drizzle migrations to the production database (`bun run db:migrate`).
+4. It deploys the prebuilt output with `vercel deploy --prebuilt --prod`.
 
-If the build fails, the workflow does not migrate. If the migration fails, the workflow does not deploy.
+If the E2E check or the build fails, the workflow does not migrate. If the migration fails, the workflow does not deploy.
 
 Do the steps below in this sequence. Text in angle brackets, for example `<your-token>`, is a placeholder. Replace it with your value.
 
@@ -74,7 +75,7 @@ The workflow deploys only from `main`. A manual run on a different branch does n
 
 ## 6. GitHub: check the `main` ruleset
 
-- [ ] Run `gh api repos/pointmekin/jottrade/rules/branches/main`. Make sure that the output lists the `Quality` check. See [docs/quality-gate.md](quality-gate.md), section "Branch protection".
+- [ ] Run `gh api repos/pointmekin/jottrade/rules/branches/main`. Make sure that the output lists the `Quality` and `Build` checks. See [docs/quality-gate.md](quality-gate.md), section "Branch protection".
 
 ## 7. App: set the review timezone for each account
 
@@ -162,4 +163,3 @@ These items are not about deploys. They come from the audit of the merged work f
 - [ ] In the same settings, make sure that the repository `pointmekin/jottrade` has access to the package.
 - [ ] Make sure that `docker logout ghcr.io` and then `docker pull ghcr.io/pointmekin/jottrade:1.0.0` work.
 - [ ] Create a GitHub release for the tag. Write in the notes if the version before it does not work with the new tables. The guide sends people to these notes.
-- [ ] Optional: add `Image (amd64)` and `Image (arm64)` to the required checks of the `main` ruleset. See [quality-gate.md](quality-gate.md), section "Add a required check".

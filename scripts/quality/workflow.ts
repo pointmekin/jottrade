@@ -4,7 +4,6 @@ export const QUALITY_WORKFLOW = ".github/workflows/quality.yml";
 export const REQUIRED_JOBS = [
 	{ id: "quality", name: "Quality", command: "bun run quality" },
 	{ id: "build", name: "Build", command: "bun run build" },
-	{ id: "e2e", name: "E2E", command: "bun run verify" },
 ] as const;
 
 type RequiredJob = (typeof REQUIRED_JOBS)[number];

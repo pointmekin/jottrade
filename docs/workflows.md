@@ -154,7 +154,7 @@ Trust indicators. Collect each from GitHub. There are no targets or scores.
   git log origin/main --oneline -i -E --grep '^(fix|revert)'
   ```
 
-- Verification success rate: the share of successful runs of `quality.yml`. Each run has the `Quality`, `Build` and `E2E` jobs.
+- Verification success rate: the share of successful runs of `quality.yml`. Each run has the `Quality` and `Build` jobs. `deploy.yml` runs `E2E` on `main`.
 
   ```sh
   gh run list --workflow quality.yml --limit 100 --json conclusion
