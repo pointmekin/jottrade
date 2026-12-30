@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	cashFlows,
+	importFormats,
 	portfolios,
 	reviewPeriods,
 	reviewSourceCashFlows,
@@ -42,6 +43,7 @@ export async function loadArchiveTables(userId: string) {
 		tradeTagRows,
 		savedViewRows,
 		savedSymbolRows,
+		importFormatRows,
 		riskRuleVersionRows,
 		tradeExecutionRows,
 	] = await Promise.all([
@@ -81,6 +83,7 @@ export async function loadArchiveTables(userId: string) {
 			.orderBy(tradeTags.tradeId, tradeTags.tagId),
 		db.select().from(savedViews).where(eq(savedViews.userId, userId)),
 		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
+		db.select().from(importFormats).where(eq(importFormats.userId, userId)),
 		db
 			.select()
 			.from(riskRuleVersions)
@@ -106,6 +109,7 @@ export async function loadArchiveTables(userId: string) {
 		tradeTags: tradeTagRows.map((row) => row.link),
 		savedViews: savedViewRows.map(withoutUserId),
 		savedSymbols: savedSymbolRows.map(withoutUserId),
+		importFormats: importFormatRows.map(withoutUserId),
 		riskRuleVersions: riskRuleVersionRows.map(withoutUserId),
 		tradeExecutions: tradeExecutionRows.map((row) => withoutUserId(row.fill)),
 	};

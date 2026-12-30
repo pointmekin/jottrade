@@ -7,6 +7,7 @@ import { ImportBatchReceipt } from "@/components/journal/import-batch-receipt";
 import { ImportBatchZone } from "@/components/journal/import-batch-zone";
 import { ImportPreview } from "@/components/journal/import-preview";
 import { HiddenAmountsContext } from "@/hooks/use-money";
+import { guessFormat } from "@/lib/csv-guess";
 import {
 	type BrokerTrade,
 	ImportAction,
@@ -17,6 +18,7 @@ import {
 import { summarizeImport } from "@/lib/import-reconciliation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { calculateInitialRisk } from "@/lib/trade-risk";
+import { COMMA_CSV, openTable } from "./csv-fixture";
 
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to }: { children: ReactNode; to: string }) => (
@@ -36,6 +38,17 @@ vi.mock("@/lib/auth-client", () => ({
 	authClient: {
 		useSession: () => ({ data: { user: { id: "fixture-user" } } }),
 	},
+}));
+vi.mock("@/server/importFormatActions", () => ({
+	getImportFormats: vi.fn(async () => []),
+	saveImportFormat: vi.fn(),
+	renameImportFormat: vi.fn(),
+	deleteImportFormat: vi.fn(),
+}));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: vi.fn(async () => []),
+	saveSymbol: vi.fn(),
+	deleteSavedSymbol: vi.fn(),
 }));
 vi.mock("@/server/importActions", () => ({
 	stageImport: vi.fn(),
@@ -327,3 +340,40 @@ it("hides each amount of the preview and the receipt, and keeps the prices", () 
 	expect(container.textContent).not.toMatch(amounts);
 	expect(container.textContent).toContain("1.105");
 });
+
+it.each(["51.3", "61.7"])(
+	"hides each amount of a file with matched columns, with a total of %s",
+	(inFile) => {
+		const amounts = /51\.3|61\.7/;
+		const format = guessFormat(openTable(COMMA_CSV).table);
+		const snapshot = { ...record, netPnl: "61.7" };
+		const batch: ImportReceipt = {
+			...batchOf([
+				row({
+					action: ImportAction.Ambiguous,
+					candidates: [{ id: 8, revision: 1, snapshot, reason: "Alike." }],
+				}),
+			]),
+			format: { ...format, name: null, total: { inFile, ofRows: "51.3" } },
+		};
+		const screens = (isHidden: boolean) => (
+			<HiddenAmountsContext value={isHidden}>
+				<ImportPreview
+					batch={batch}
+					pending={false}
+					onRepair={vi.fn()}
+					onConfirm={vi.fn()}
+					onCancel={vi.fn()}
+				/>
+				<ImportBatchReceipt batch={batch} />
+			</HiddenAmountsContext>
+		);
+		const { container, rerender } = render(screens(false));
+		expect(container.textContent).toContain("Row 2: EURUSD, +$51.30");
+		expect(container.textContent).toMatch(amounts);
+		rerender(screens(true));
+		expect(container.textContent).toContain("Row 2: EURUSD, +••••");
+		expect(container.textContent).not.toMatch(amounts);
+		expect(container.textContent).toContain("1.105");
+	},
+);

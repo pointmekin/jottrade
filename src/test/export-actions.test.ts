@@ -126,6 +126,7 @@ describe("buildArchive", () => {
 				tradeTags: [{ tradeId: 5, tagId: 3 }],
 				savedViews: [{ id: 2, name: "Feb SPY" }],
 				savedSymbols: [{ id: 4, symbol: "AAPL" }],
+				importFormats: [{ id: 5, name: "Broker" }],
 				riskRuleVersions: [{ id: 4, version: 1 }],
 				tradeExecutions: [{ id: 6, tradeId: 5 }],
 			},
@@ -139,11 +140,13 @@ describe("buildArchive", () => {
 			tags: 1,
 			savedViews: 1,
 			savedSymbols: 1,
+			importFormats: 1,
 			riskRuleVersions: 1,
 			tradeExecutions: 1,
 			attachments: 2,
 		});
 		expect(archive.savedSymbols).toEqual([{ id: 4, symbol: "AAPL" }]);
+		expect(archive.importFormats).toEqual([{ id: 5, name: "Broker" }]);
 		expect(archive.tradeTags).toEqual([{ tradeId: 5, tagId: 3 }]);
 		expect(archive.attachments[1]).toEqual({
 			tradeId: 5,

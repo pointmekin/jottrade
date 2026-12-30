@@ -254,8 +254,9 @@ export function TradeOverviewForm({
 			)}
 			{!hasFills && isImported && (
 				<p className="text-sm text-muted-foreground">
-					Your broker reported the result of this trade. It stays the same when
-					you change a price or the size here.
+					{trade.pnlCalculationSnapshot
+						? "Your file had no result, so JotTrade calculated it from the prices and the size. It stays the same when you change them here."
+						: "Your broker reported the result of this trade. It stays the same when you change a price or the size here."}
 				</p>
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useMoney } from "@/hooks/use-money";
+import { zoneText } from "@/lib/csv-format";
 import type { ImportReceipt } from "@/lib/import-batch";
 export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 	const { formatMoneyWithCode, exactMoney } = useMoney();
@@ -27,6 +28,13 @@ export function ImportBatchReceipt({ batch }: { batch: ImportReceipt }) {
 			<p className="text-sm font-medium">
 				{batch.fileName} · {batch.kind} · {batch.state}
 			</p>
+			{batch.format && (
+				<p className="text-sm text-muted-foreground">
+					You matched the columns of this file
+					{batch.format.name && ` as “${batch.format.name}”`}
+					{zoneText(batch.format)}.
+				</p>
+			)}
 			<p className="text-sm">
 				Source realized net{" "}
 				{formatMoneyWithCode(

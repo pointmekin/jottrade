@@ -18,6 +18,7 @@ import {
 import { AccountEntryKind } from "@/lib/account-entry";
 import { Broker } from "@/lib/broker";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { FILE_SOURCE_PREFIX } from "@/lib/import-record";
 import { ExecutionKind } from "@/lib/position";
 import { DailyLossUnit } from "@/lib/risk-rules";
 import { ConversionSource, SpecSource } from "@/lib/trade-risk-schema";
@@ -52,7 +53,12 @@ function isCalculatedElsewhere(snapshot: SQL, key: ConversionKey, to: string) {
 const ofAccount = ({ userId, portfolioId }: AccountRef) =>
 	and(eq(trades.userId, userId), eq(trades.portfolioId, portfolioId));
 
-/** A broker or a file reported the result of an imported trade, so JotTrade did not calculate it. */
+const FILE_SOURCE_PATTERN = `${FILE_SOURCE_PREFIX}%`;
+
+/**
+ * A broker or a file reported the result of an imported trade, so JotTrade did not calculate it.
+ * A file without a result is the exception: that trade has a snapshot of the calculation.
+ */
 function hasResultElsewhere({ to, openSymbols }: CurrencyChange) {
 	const open = JSON.stringify(openSymbols);
 	const isKnownSymbol = sql`${trades.symbol} NOT IN (SELECT jsonb_array_elements_text(${open}::jsonb))`;
@@ -61,10 +67,10 @@ function hasResultElsewhere({ to, openSymbols }: CurrencyChange) {
 		ConversionKey.Result,
 		to,
 	);
-	return sql`(${trades.importHash} IS NULL AND ${trades.brokerSource} IS NULL AND CASE
+	return sql`(((${trades.importHash} IS NOT NULL OR ${trades.brokerSource} LIKE ${FILE_SOURCE_PATTERN}) AND ${trades.pnlCalculationSnapshot} IS NOT NULL AND ${isKnownResult}) OR (${trades.importHash} IS NULL AND ${trades.brokerSource} IS NULL AND CASE
 	WHEN ${trades.executionCount} > 0 THEN EXISTS (SELECT 1 FROM trade_executions e WHERE e.trade_id = ${trades.id} AND e.kind = ${ExecutionKind.Exit} AND e.source_trade_id IS NULL AND (e.exit_quote_to_account_rate IS NOT NULL OR ${isKnownSymbol}))
 	WHEN ${trades.pnlCalculationSnapshot} IS NOT NULL THEN ${isKnownResult}
-	ELSE ${trades.netPnl} IS NOT NULL AND (${trades.exitQuoteToAccountRate} IS NOT NULL OR ${isKnownSymbol}) END)`;
+	ELSE ${trades.netPnl} IS NOT NULL AND (${trades.exitQuoteToAccountRate} IS NOT NULL OR ${isKnownSymbol}) END))`;
 }
 
 /** One row with the `CurrencyUse` of the account. */

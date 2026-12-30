@@ -16,11 +16,23 @@ import {
 } from "@/db/import-batches";
 import { loadBrokerMatches, loadImportMatches } from "@/db/import-records";
 import { requireOwnedPortfolio } from "@/db/portfolios";
+import { loadSavedSymbols } from "@/db/saved-symbols";
 import { importBatches } from "@/db/schema";
 import { BROKER_NAME_COLUMN, BROKER_RECORD_COLUMN } from "@/lib/broker-ledger";
+import {
+	type BatchFormat,
+	csvFormatSchema,
+	formatNameSchema,
+} from "@/lib/csv-format";
+import { matchFileRows } from "@/lib/csv-match";
+import { parseFileSource, parseFileTable } from "@/lib/csv-source";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { sha256Hex } from "@/lib/hash";
-import { ImportAction, ImportKind } from "@/lib/import-batch";
+import {
+	ImportAction,
+	ImportKind,
+	type ImportPreviewRow,
+} from "@/lib/import-batch";
 import { buildImportPlan } from "@/lib/import-plan";
 import { summarizeImport } from "@/lib/import-reconciliation";
 import {
@@ -48,7 +60,57 @@ const sourceSchema = scopeSchema.extend({
 	fileName: z.string().trim().min(1).max(255),
 	csv: z.string().min(1).max(MAX_IMPORT_BYTES),
 	sourceCurrency: z.string().regex(/^[A-Z]{3}$/),
+	/** The columns that the trader matched, for a file that JotTrade does not know. */
+	matched: z
+		.object({
+			headerRow: z.number().int().positive(),
+			format: csvFormatSchema,
+			name: formatNameSchema.nullable(),
+		})
+		.optional(),
 });
+
+async function readSource(
+	userId: string,
+	data: z.infer<typeof sourceSchema>,
+): Promise<{ rows: ImportPreviewRow[]; format: BatchFormat | null }> {
+	const { portfolioId, kind, sourceCurrency, csv, matched } = data;
+	if (!matched) {
+		const { rows, fields } = readImportCsv(csv);
+		const parsed = await parseImportSource(
+			userId,
+			portfolioId,
+			kind,
+			sourceCurrency,
+			rows,
+			fields,
+		);
+		return {
+			rows: await loadImportMatches(userId, portfolioId, kind, parsed),
+			format: null,
+		};
+	}
+	const { name, ...file } = matched;
+	const { rows, format } = await parseFileSource(
+		{
+			userId,
+			portfolioId,
+			accountCurrency: sourceCurrency,
+			savedSymbols: await loadSavedSymbols(userId),
+		},
+		{ csv, ...file },
+	);
+	return {
+		rows: await loadImportMatches(
+			userId,
+			portfolioId,
+			ImportKind.Trades,
+			rows,
+			matchFileRows,
+		),
+		format: { ...format, name },
+	};
+}
 export const stageImport = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(sourceSchema)
@@ -59,34 +121,62 @@ export const stageImport = createServerFn({ method: "POST" })
 			throw Error(
 				"Source currency must match the selected account. No FX conversion is applied.",
 			);
-		const source = readImportCsv(data.csv);
 		await discardExpiredImportStages(userId);
-		const parsed = await parseImportSource(
-			userId,
-			data.portfolioId,
-			data.kind,
-			data.sourceCurrency,
-			source.rows,
-			source.fields,
-		);
-		const rows = await loadImportMatches(
-			userId,
-			data.portfolioId,
-			data.kind,
-			parsed,
-		);
+		const { rows, format } = await readSource(userId, data);
 		return importReceipt(
 			await createImportBatch({
 				userId,
 				portfolioId: data.portfolioId,
-				kind: data.kind,
+				kind: format ? ImportKind.Trades : data.kind,
 				fileName: data.fileName,
 				fileHash: await sha256Hex(data.csv),
 				sourceCurrency: data.sourceCurrency,
 				rows,
+				format,
 			}),
 		);
 	});
+/** Reads the repaired cells of a staged batch, and matches the rows again. */
+async function repairedRows(
+	userId: string,
+	batch: typeof importBatches.$inferSelect,
+	sources: CsvRow[],
+) {
+	const { portfolioId, sourceCurrency, format } = batch;
+	const kind = z.enum(ImportKind).parse(batch.kind);
+	if (format) {
+		const { rows } = await parseFileTable(
+			{
+				userId,
+				portfolioId,
+				accountCurrency: sourceCurrency,
+				savedSymbols: await loadSavedSymbols(userId),
+			},
+			{
+				labels: format.labels,
+				rows: sources.map((source, index) => ({
+					rowNumber: batch.rows[index].rowNumber,
+					source,
+				})),
+			},
+			format,
+			batch.rows.map((row) => row.originalSource ?? row.source),
+		);
+		return loadImportMatches(userId, portfolioId, kind, rows, matchFileRows);
+	}
+	const parsed = await parseImportSource(
+		userId,
+		portfolioId,
+		kind,
+		sourceCurrency,
+		sources,
+		[...new Set(sources.flatMap((row) => Object.keys(row)))],
+	);
+	const match = batch.brokerConnectionId
+		? loadBrokerMatches
+		: loadImportMatches;
+	return match(userId, portfolioId, kind, parsed);
+}
 export const repairImportRow = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(
@@ -113,24 +203,7 @@ export const repairImportRow = createServerFn({ method: "POST" })
 			MAX_IMPORT_BYTES
 		)
 			throw Error("Repaired source exceeds 5 MB.");
-		const fields = [...new Set(sources.flatMap((row) => Object.keys(row)))];
-		const parsed = await parseImportSource(
-			userId,
-			batch.portfolioId,
-			z.enum(ImportKind).parse(batch.kind),
-			batch.sourceCurrency,
-			sources,
-			fields,
-		);
-		const match = batch.brokerConnectionId
-			? loadBrokerMatches
-			: loadImportMatches;
-		const matched = await match(
-			userId,
-			batch.portfolioId,
-			z.enum(ImportKind).parse(batch.kind),
-			parsed,
-		);
+		const matched = await repairedRows(userId, batch, sources);
 		const rows = matched.map((row, index) => ({
 			...row,
 			originalSource:

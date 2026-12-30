@@ -108,6 +108,11 @@ async function seedUser() {
 		name: "Fixture view",
 		scope: {},
 	});
+	await db.insert(schema.importFormats).values({
+		userId,
+		name: "Fixture matching",
+		format: {} as never,
+	});
 	await db.insert(schema.savedSymbols).values({
 		userId,
 		symbol: "AAPL",

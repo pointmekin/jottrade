@@ -24,6 +24,17 @@ vi.mock("@/lib/auth-client", () => ({
 		useSession: () => ({ data: { user: { id: "fixture-user" } } }),
 	},
 }));
+vi.mock("@/server/importFormatActions", () => ({
+	getImportFormats: vi.fn(async () => []),
+	saveImportFormat: vi.fn(),
+	renameImportFormat: vi.fn(),
+	deleteImportFormat: vi.fn(),
+}));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: vi.fn(async () => []),
+	saveSymbol: vi.fn(),
+	deleteSavedSymbol: vi.fn(),
+}));
 vi.mock("@/server/importActions", () => ({
 	stageImport: vi.fn(),
 	repairImportRow: vi.fn(),
@@ -54,11 +65,11 @@ describe("import upload messages", () => {
 	it.each([
 		[
 			new File(["text"], "trades.xlsx", { type: "application/vnd.ms-excel" }),
-			"This file is not a CSV. Upload the .csv file from Exness.",
+			"This file is not a CSV. Export your trades as a .csv file.",
 		],
 		[
 			new File([], "trades.csv", { type: "text/csv" }),
-			"This file is empty. Download the CSV from Exness again.",
+			"This file is empty. Export it again.",
 		],
 		[
 			new File(["x".repeat(5 * 1024 * 1024 + 1)], "trades.csv", {
@@ -73,8 +84,10 @@ describe("import upload messages", () => {
 	});
 	it("keeps a file that is selected before the confirmation, then reads it", async () => {
 		vi.mocked(stageImport).mockRejectedValueOnce(Error("Stop here."));
-		const file = new File(["ticket\n"], "trades.csv", { type: "text/csv" });
-		selectFile(Object.assign(file, { text: async () => "ticket\n" }));
+		const file = new File(["opening_time_utc\n"], "trades.csv", {
+			type: "text/csv",
+		});
+		selectFile(Object.assign(file, { text: async () => "opening_time_utc\n" }));
 		expect(
 			await screen.findByText(/^trades\.csv is selected\. To continue/),
 		).toBeTruthy();
@@ -91,8 +104,10 @@ describe("import upload messages", () => {
 	});
 	it("asks for the confirmation again when the currency changes", async () => {
 		vi.mocked(stageImport).mockRejectedValueOnce(Error("Stop here."));
-		const file = new File(["ticket\n"], "trades.csv", { type: "text/csv" });
-		selectFile(Object.assign(file, { text: async () => "ticket\n" }));
+		const file = new File(["opening_time_utc\n"], "trades.csv", {
+			type: "text/csv",
+		});
+		selectFile(Object.assign(file, { text: async () => "opening_time_utc\n" }));
 		await screen.findByText(/^trades\.csv is selected/);
 		fireEvent.change(screen.getByLabelText("Source money currency"), {
 			target: { value: "eur" },
@@ -108,8 +123,10 @@ describe("import upload messages", () => {
 		vi.mocked(stageImport).mockRejectedValueOnce(
 			Error("This CSV has no records."),
 		);
-		const file = new File(["ticket\n"], "trades.csv", { type: "text/csv" });
-		upload(Object.assign(file, { text: async () => "ticket\n" }));
+		const file = new File(["opening_time_utc\n"], "trades.csv", {
+			type: "text/csv",
+		});
+		upload(Object.assign(file, { text: async () => "opening_time_utc\n" }));
 		expect((await screen.findByRole("alert")).textContent).toBe(
 			"This CSV has no records. Nothing was imported.",
 		);

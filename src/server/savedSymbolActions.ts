@@ -1,30 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { loadSavedSymbols, SAVED_SYMBOL_COLUMNS } from "@/db/saved-symbols";
 import { savedSymbols } from "@/db/schema";
 import { saveSymbolSchema } from "@/lib/contract";
 import { authMiddleware } from "./auth-middleware";
 
-const columns = {
-	id: savedSymbols.id,
-	symbol: savedSymbols.symbol,
-	market: savedSymbols.market,
-	sizeUnit: savedSymbols.sizeUnit,
-	pointValue: savedSymbols.pointValue,
-	tickSize: savedSymbols.tickSize,
-	quoteCurrency: savedSymbols.quoteCurrency,
-};
-
 export const getSavedSymbols = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.handler(({ context }) =>
-		db
-			.select(columns)
-			.from(savedSymbols)
-			.where(eq(savedSymbols.userId, context.userId))
-			.orderBy(asc(savedSymbols.symbol)),
-	);
+	.handler(({ context }) => loadSavedSymbols(context.userId));
 
 /** Adds the symbol, or replaces its contract. It never writes a trade. */
 export const saveSymbol = createServerFn({ method: "POST" })
@@ -40,7 +25,7 @@ export const saveSymbol = createServerFn({ method: "POST" })
 				target: [savedSymbols.userId, savedSymbols.symbol],
 				set: { ...contract, updatedAt: new Date() },
 			})
-			.returning(columns);
+			.returning(SAVED_SYMBOL_COLUMNS);
 		return saved;
 	});
 

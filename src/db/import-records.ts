@@ -26,7 +26,7 @@ import { BROKER_SYNC_SOURCES, removedTicketKey } from "@/lib/import-record";
 import { matchStatementRows } from "@/lib/statement-match";
 import { TradeStatus } from "@/lib/trade";
 
-/** Without the other JSON columns, which are most of a stored trade. */
+/** Without the other large columns, which are most of a stored trade. */
 const TRADE_COLUMNS = {
 	id: trades.id,
 	editRevision: trades.editRevision,
@@ -51,6 +51,7 @@ const TRADE_COLUMNS = {
 	notes: trades.notes,
 	initialRiskAmount: trades.initialRiskAmount,
 	initialRiskSnapshot: trades.initialRiskSnapshot,
+	pnlCalculationSnapshot: trades.pnlCalculationSnapshot,
 	groupedIntoId: trades.groupedIntoId,
 	deletedAt: trades.deletedAt,
 };
@@ -81,6 +82,7 @@ export function storedTradeSnapshot(
 		brokerSwap: row.brokerSwap,
 		brokerCloseReason: row.brokerCloseReason,
 		importHash: row.importHash,
+		pnlCalculation: row.pnlCalculationSnapshot,
 	};
 }
 export function storedAdjustmentSnapshot(
@@ -167,6 +169,7 @@ async function loadIdentities(
 		);
 	return aliases.map((alias) => ({
 		fingerprint: alias.fingerprint,
+		sourceFingerprint: alias.sourceFingerprint,
 		occurrence: alias.occurrence,
 		recordId: alias.tradeId ?? alias.cashFlowId,
 		state: alias.state,
@@ -178,12 +181,13 @@ export async function loadImportMatches(
 	portfolioId: number,
 	kind: ImportKind,
 	rows: ImportPreviewRow[],
+	match = matchImportRows,
 ): Promise<ImportPreviewRow[]> {
 	const existing = await loadExisting(userId, portfolioId, kind);
 	// Identities last, so a commit between the two reads shows as recorded.
 	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
 	const identities = await loadIdentities(userId, portfolioId, kind);
-	return matchImportRows(rows, existing, identities);
+	return match(rows, existing, identities);
 }
 
 /** The records of a statement against the trades and the account entries together. */
