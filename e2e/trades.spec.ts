@@ -102,12 +102,8 @@ test.describe("log trade draft on a phone", () => {
 		await form.getByLabel(/^Size,/).fill("3");
 		await form.getByText(/and note$/).click();
 		await form.getByRole("textbox", { name: "Note" }).fill("Draft note.");
-		await expect(form.getByText(/Draft on this device/)).toBeVisible();
-		// The first save already shows the notice, so wait for the save that has the note.
-		await page.waitForFunction(() =>
-			Object.values(localStorage).some((text) => text.includes("Draft note.")),
-		);
 
+		// No wait: the reload comes before the delayed save of the note.
 		await page.reload();
 		await page.getByRole("button", { name: "Log trade Draft" }).click();
 		await expect(form.getByText(/Not in your journal yet/)).toBeVisible();
