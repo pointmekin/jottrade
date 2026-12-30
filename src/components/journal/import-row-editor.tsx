@@ -6,14 +6,18 @@ import type { ImportPreviewRow } from "@/lib/import-batch";
 import type { CsvRow } from "@/lib/import-values";
 export function ImportRowEditor({
 	row,
+	columns,
 	pending,
 	onRepair,
 }: {
 	row: ImportPreviewRow;
+	/** The columns to show. Without them, the editor shows each column of the row. */
+	columns?: string[];
 	pending: boolean;
 	onRepair: (rowNumber: number, source: CsvRow) => void;
 }) {
 	const id = useId();
+	const shown = columns && new Set(columns);
 	const [source, setSource] = useState(() => ({
 		...row.source,
 		...Object.fromEntries(
@@ -29,7 +33,9 @@ export function ImportRowEditor({
 				{Object.entries(source)
 					.filter(
 						([column]) =>
-							column !== BROKER_RECORD_COLUMN && column !== BROKER_NAME_COLUMN,
+							column !== BROKER_RECORD_COLUMN &&
+							column !== BROKER_NAME_COLUMN &&
+							(!shown || shown.has(column)),
 					)
 					.map(([column, value]) => (
 						<label htmlFor={`${id}-${column}`} key={column} className="text-xs">

@@ -7,10 +7,9 @@ import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES } from "@/lib/import-source";
 
 const REJECTION_MESSAGES: Record<string, string> = {
 	[ErrorCode.FileInvalidType]:
-		"This file is not a CSV. Upload the .csv file from Exness.",
+		"This file is not a CSV. Export your trades as a .csv file.",
 	[ErrorCode.FileTooLarge]: IMPORT_TOO_LARGE,
-	[ErrorCode.FileTooSmall]:
-		"This file is empty. Download the CSV from Exness again.",
+	[ErrorCode.FileTooSmall]: "This file is empty. Export it again.",
 	[ErrorCode.TooManyFiles]: "Upload one file at a time.",
 };
 

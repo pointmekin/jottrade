@@ -1,5 +1,7 @@
 import type { ImportedAdjustment } from "./adjustment-import";
+import type { BatchFormat } from "./csv-format";
 import type { CsvRow, ImportRowIssue } from "./import-values";
+import type { PnlCalculationSnapshot } from "./pnl-context";
 import type { ImportedTrade } from "./trade-import";
 import type { InitialRiskSnapshot } from "./trade-risk-schema";
 
@@ -47,6 +49,8 @@ export type BrokerTrade = {
 	brokerSwap: string | null;
 	brokerCloseReason: string | null;
 	importHash: string | null;
+	/** How JotTrade calculated the result, when the file has none. Without the key, the import does not touch it. */
+	pnlCalculation?: PnlCalculationSnapshot | null;
 };
 export type BrokerAdjustment = {
 	kind: typeof ImportKind.Adjustments;
@@ -69,7 +73,27 @@ export type ImportCandidate = {
 	/** The trader deleted this trade, and a restore can still bring it back. */
 	isInBin?: boolean;
 };
-export type ImportPreviewRow = {
+export type ImportLevels = { stop: string | null; target: string | null };
+/** Why a row of a file is not a trade. It is not an error. */
+export const LeftOut = {
+	Cancelled: "cancelled",
+	NotFilled: "not-filled",
+	OtherAccount: "other-account",
+	Side: "side",
+	Total: "total",
+} as const;
+export type LeftOut = (typeof LeftOut)[keyof typeof LeftOut];
+/** What only a row of a file with matched columns has. */
+export type FileRowFacts = {
+	/** The identity of the row as it is in the file. `fingerprint` is the identity of the trade that JotTrade read. */
+	sourceFingerprint?: string;
+	/** Something that the trader must know, for example a time that came twice. */
+	hints?: string[];
+	leftOut?: LeftOut;
+	/** Null when the file has no stop and no target. */
+	levels?: ImportLevels | null;
+};
+export type ImportPreviewRow = FileRowFacts & {
 	rowNumber: number;
 	source: CsvRow;
 	originalSource?: CsvRow;
@@ -139,6 +163,8 @@ export type ImportReceipt = {
 	expiresAt: Date | string;
 	/** The connection whose sync made this batch. A CSV import has none. */
 	brokerConnectionId?: number | null;
+	/** How the columns of the file were matched. An Exness file has none. */
+	format?: BatchFormat | null;
 };
 /** A receipt without its records. `getImportBatch` returns the records. */
 export type ImportReceiptHead = Omit<ImportReceipt, "rows" | "outcomes">;
@@ -149,4 +175,4 @@ export type ImportCommitPlan = ImportOutcome & {
 	notes: string | null;
 	source: CsvRow;
 	originalSource?: CsvRow;
-};
+} & Pick<FileRowFacts, "sourceFingerprint" | "levels">;

@@ -104,6 +104,8 @@ test("the parts that open on a page hide the amounts", async ({ page }) => {
 	const form = page.getByRole("dialog", { name: "Log trade" });
 	await form.getByLabel("Symbol").fill("EURUSD");
 	await expect(form).toContainText(DOTS);
+	// A tooltip that still closes takes the Escape press. It is hidden from roles below the form.
+	await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
 	await page.keyboard.press("Escape");
 	await expect(form).toHaveCount(0);
 

@@ -14,6 +14,7 @@ type ArchiveTables<Trade extends WithTradeId> = {
 	tradeTags: unknown[];
 	savedViews: unknown[];
 	savedSymbols: unknown[];
+	importFormats: unknown[];
 	riskRuleVersions: unknown[];
 	tradeExecutions: unknown[];
 };
@@ -48,6 +49,7 @@ export function buildArchive<Trade extends WithTradeId>(
 			tags: tables.tags.length,
 			savedViews: tables.savedViews.length,
 			savedSymbols: tables.savedSymbols.length,
+			importFormats: tables.importFormats.length,
 			riskRuleVersions: tables.riskRuleVersions.length,
 			tradeExecutions: tables.tradeExecutions.length,
 			attachments: attachments.length,
@@ -63,6 +65,7 @@ export function buildArchive<Trade extends WithTradeId>(
 		tradeTags: tables.tradeTags,
 		savedViews: tables.savedViews,
 		savedSymbols: tables.savedSymbols,
+		importFormats: tables.importFormats,
 		riskRuleVersions: tables.riskRuleVersions,
 		tradeExecutions: tables.tradeExecutions,
 		attachments,

@@ -7,7 +7,7 @@ import {
 	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
-import { isSyncSource } from "./import-record";
+import { isFileSource, isSyncSource } from "./import-record";
 
 const RESOLVED = new Set<ImportAction>([
 	ImportAction.Insert,
@@ -92,8 +92,10 @@ function afterSnapshot(
 	const source = row.record;
 	const result = {
 		...source,
-		importHash:
-			target?.snapshot.importHash ?? `v2:${row.fingerprint}:${row.occurrence}`,
+		// The write keeps the hash of a changed trade, also when the trader logged it by hand. An undo compares it.
+		importHash: target
+			? target.snapshot.importHash
+			: `v2:${row.fingerprint}:${row.occurrence}`,
 	};
 	if (action !== ImportAction.Adopt || !target) return result;
 	if (
@@ -121,8 +123,11 @@ function afterSnapshot(
 	throw Error("The candidate belongs to another import type.");
 }
 function insertionNotes(record: BrokerRecord | null): string | null {
-	// A synced trade keeps its ticket in broker_ticket and leaves the notes to the user.
-	if (record?.kind === ImportKind.Trades && isSyncSource(record.brokerSource))
+	// A synced trade keeps its ticket in broker_ticket and leaves the notes to the user. So does a matched file.
+	if (
+		record?.kind === ImportKind.Trades &&
+		(isSyncSource(record.brokerSource) || isFileSource(record.brokerSource))
+	)
 		return null;
 	if (record?.kind === ImportKind.Trades)
 		return `Ticket: ${record.brokerTicket} | Reason: ${record.brokerCloseReason || "N/A"}`;
@@ -158,6 +163,8 @@ function planRow(
 		notes: insertionNotes(after),
 		source: row.source,
 		originalSource: row.originalSource ?? row.source,
+		sourceFingerprint: row.sourceFingerprint,
+		levels: row.levels,
 		undoState: mutating ? "pending" : "none",
 		undoReason: null,
 	};

@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TRADE_REQUIRED_HEADERS } from "@/lib/trade-import";
 import { AdjustmentImportZone } from "./AdjustmentImportZone";
 import { ImportZone } from "./ImportZone";
 
 const TAB_CLASS = "min-w-0 whitespace-normal text-xs sm:text-sm";
 
-/** The two CSV files that the statement replaced. */
+/** The CSV files: the trades from any broker, and the two of Exness that the statement replaced. */
 export function ImportOtherWays({ onDone }: { onDone: () => void }) {
 	return (
 		<div className="space-y-4">
@@ -19,14 +18,14 @@ export function ImportOtherWays({ onDone }: { onDone: () => void }) {
 						Adjustment CSV
 					</TabsTrigger>
 				</TabsList>
-				{/* A fixed body height keeps the dialog still when the tab changes. */}
-				<div className="mt-4 h-[26rem] overflow-y-auto">
+				{/* The least height keeps the dialog still when the tab changes. */}
+				<div className="mt-4 min-h-[26rem]">
 					<TabsContent value="trades" className="space-y-3">
 						<p className="text-xs leading-5 text-muted-foreground">
-							In Exness History of orders, choose the account and date range,
-							download the trade CSV, then upload it here. Required columns:{" "}
-							{TRADE_REQUIRED_HEADERS.join(", ")}. Only buy and sell trades
-							import.
+							Export your closed trades as a CSV file from any broker or
+							platform. JotTrade knows the trade CSV of Exness (History of
+							orders). For another file, you say which column is which, and
+							JotTrade keeps it for the next time.
 						</p>
 						<ImportZone onSuccess={onDone} />
 					</TabsContent>

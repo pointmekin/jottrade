@@ -100,21 +100,6 @@ test("the drop zone opens the file picker before the confirmation", async ({
 	await expect(dialog.getByText(/^2 source records/)).toBeVisible();
 });
 
-test("a CSV from another broker gets specific guidance", async ({ page }) => {
-	await signIn(page, SeedUser.Erin);
-	await open(page, "/trades");
-	const dialog = await openCsvImport(page);
-	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
-	await dialog.locator('input[type="file"]').setInputFiles({
-		name: "other-broker.csv",
-		mimeType: "text/csv",
-		buffer: Buffer.from("Date,Instrument,Side\n2026-09-01,EURUSD,Long\n"),
-	});
-	await expect(dialog.getByRole("alert")).toHaveText(
-		"This file is not an Exness trade history CSV. Download the trade CSV from Exness History of orders. For an adjustment file, use the adjustment CSV. Nothing was imported.",
-	);
-});
-
 test("a partial close groups into one position only after the user confirms", async ({
 	page,
 }) => {

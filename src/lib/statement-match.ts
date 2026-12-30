@@ -11,6 +11,7 @@ import {
 import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
 import {
 	IN_BIN_REASON,
+	isFileSource,
 	isSyncSource,
 	recordNet,
 	storedTicket,
@@ -185,7 +186,11 @@ export function matchStatementRows(
 		existing.filter(({ isInBin }) => isInBin).map(({ id }) => id),
 	);
 	const byHand = existing
-		.filter(({ importHash }) => !importHash)
+		// A trade from another file has no ticket of Exness, so it is compared as a trade that was typed.
+		.filter(
+			({ importHash, snapshot }) =>
+				!importHash || isFileSource(snapshot.brokerSource),
+		)
 		.sort(
 			(a, b) => Number(deletedIds.has(a.id)) - Number(deletedIds.has(b.id)),
 		);

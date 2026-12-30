@@ -66,7 +66,7 @@ Key server modules include:
 - `findActions.ts` for the trade search in Find or ask.
 - `getAnalytics.ts` and `getAdvancedAnalytics.ts` for trading analytics.
 - `tradeActions.ts` for trade mutations, and `tradeBinActions.ts` for deleted trades: the list, a restore and "Delete now". A read of `trades` leaves them out with `positionRow`, `liveTrade` or `ownedTrade` (`src/db/trade-filter.ts`).
-- `importActions.ts` for trade and adjustment imports, import history, and batch undo.
+- `importActions.ts` for trade and adjustment imports, import history, and batch undo, and `importFormatActions.ts` for the saved matchings of CSV files.
 - `tradeRiskActions.ts` for original-risk corrections.
 - `reviewActions.ts`, `reviewPreferenceActions.ts`, `reviewQueueActions.ts`, and `tradeReviewActions.ts` for daily and weekly reviews.
 - `calendarActions.ts`, `imageActions.ts`, and `commandIntentActions.ts` for the calendar, trade screenshots, and the command palette fallback.
@@ -89,7 +89,7 @@ The core tables are:
 - `trades`, which store entries, exits, P&L, original risk, notes, psychology fields, screenshots, and import identity.
 - `cash_flows`, which store deposits, withdrawals, and adjustments.
 - `strategies`, which represent trading setups and patterns.
-- `import_batches` and `import_identities`, which record reconciled import batches.
+- `import_batches` and `import_identities`, which record reconciled import batches. `import_formats` stores the columns that a trader matched for a CSV file.
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.

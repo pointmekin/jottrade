@@ -1,11 +1,12 @@
 import {
+	type BrokerTrade,
 	ImportAction,
 	type ImportCommitPlan,
 	ImportKind,
 	type ImportPreviewRow,
 	type ImportSummary,
 } from "./import-batch";
-import { recordAccountNet, recordNet } from "./import-record";
+import { isFileSource, recordAccountNet, recordNet } from "./import-record";
 import { subtractImportMoney, sumImportMoney } from "./import-values";
 import { TradeStatus } from "./trade";
 
@@ -15,6 +16,10 @@ const MUTATING_ACTIONS = new Set<ImportAction>([
 	ImportAction.Correct,
 	ImportAction.Adopt,
 ]);
+/** A matched file gives no result to an open trade, because it is not a result yet. */
+const isOpenInFile = (trade: BrokerTrade) =>
+	trade.status === TradeStatus.Open && isFileSource(trade.brokerSource);
+
 export function summarizeImport(
 	rows: ImportPreviewRow[],
 	plan: ImportCommitPlan[] = [],
@@ -42,7 +47,9 @@ export function summarizeImport(
 	});
 	return {
 		warnings: [
-			...(rows.length >= 1000 && trades.length === rows.length
+			...(rows.length >= 1000 &&
+			trades.length === rows.length &&
+			!trades.some((trade) => isFileSource(trade.brokerSource))
 				? [
 						"The native history export may be capped at 1000 records. Check that the selected date range covers your intended source.",
 					]
@@ -78,9 +85,14 @@ export function summarizeImport(
 		reconciled: null,
 		unknownAmounts: rows.filter(
 			(row) =>
-				!row.record ||
-				(row.record.kind === ImportKind.Trades && row.record.netPnl === null),
+				!row.leftOut &&
+				(!row.record ||
+					(row.record.kind === ImportKind.Trades &&
+						row.record.netPnl === null &&
+						!isOpenInFile(row.record))),
 		).length,
-		excluded: counts[ImportAction.Exclude] ?? 0,
+		excluded: rows.filter(
+			(row) => row.action === ImportAction.Exclude && !row.leftOut,
+		).length,
 	};
 }
