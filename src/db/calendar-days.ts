@@ -72,7 +72,8 @@ export async function loadCalendarDays(
 			notes: withNotes ? trades.notes : sql<string | null>`null`,
 		})
 		.from(trades)
-		.where(inAnyAccount(accounts, (account) => isInCalendar(userId, account)));
+		.where(inAnyAccount(accounts, (account) => isInCalendar(userId, account)))
+		.orderBy(trades.id);
 	const withExits = await withRealizations(
 		userId,
 		rows.map((row) => ({
