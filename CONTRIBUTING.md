@@ -60,7 +60,7 @@ If PostgreSQL is not installed, use Docker: `JOTTRADE_PG_MODE=docker npm run db:
 - Find the feature in [docs/feature-map.md](docs/feature-map.md). Update that file when you add or change a feature.
 - For a change that people see, read [DESIGN.md](DESIGN.md). It is the only design source. [docs/design/structure.md](docs/design/structure.md) says where a new feature goes.
 - Add or change a test for each behavior that you change.
-- For a database change, follow "Migration and rollout" in [docs/workflows.md](docs/workflows.md#migration-and-rollout).
+- For a database change, follow "Migration and rollout" in [docs/workflows.md](docs/workflows.md#migration-and-rollout). In your fork, run `git fetch upstream` first, and use `upstream/main` where that page says `origin/main`.
 
 ## Check the change
 
@@ -75,7 +75,7 @@ BASE=upstream/main npm run quality
 If your change touches sign-in, accounts, trades, import or totals, also run the browser tests. They need PostgreSQL:
 
 ```sh
-npx playwright install chromium   # one time
+npx playwright install chromium   # one time; on Linux and WSL, add --with-deps
 npm run verify
 ```
 
