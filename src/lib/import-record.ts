@@ -9,6 +9,7 @@ import {
 	type BrokerTrade,
 	ImportKind,
 } from "./import-batch";
+import type { CsvRow } from "./import-values";
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
@@ -18,6 +19,13 @@ export const BROKER_SYNC_SOURCES: Record<Broker, string> = {
 	[Broker.Exness]: "exness_api",
 	[Broker.Binance]: "binance_api",
 };
+export const FILE_SOURCE_PREFIX = "csv:";
+/** The source name of a set of columns. It does not change when the trader renames the matching. */
+export const fileSourceName = (columnsHash: string) =>
+	`${FILE_SOURCE_PREFIX}${columnsHash.slice(0, 8)}`;
+/** True for a trade from a file with matched columns. */
+export const isFileSource = (source: string | null) =>
+	source?.startsWith(FILE_SOURCE_PREFIX) === true;
 /** The broker that recorded a trade, by a sync or in its file. Undefined for a trade logged by hand. */
 export const recordingBroker = (source: string | null) =>
 	source === EXNESS_CSV_SOURCE
@@ -123,12 +131,31 @@ export function brokerRecordFingerprint(
 		]),
 	);
 }
+/**
+ * The identity of a row as it is in a file, whatever JotTrade read from it. The order of
+ * the columns does not count, because PostgreSQL does not keep the order of the keys.
+ * A change to this list or to `recordFingerprint` needs a new version, and a repair of
+ * `import_identities`: the outcomes of each import keep the row and the trade.
+ */
+export function rowFingerprint(
+	userId: string,
+	portfolioId: number,
+	source: CsvRow,
+): Promise<string> {
+	const cells = Object.entries(source)
+		.filter(([, value]) => value)
+		.sort(([a], [b]) => (a < b ? -1 : 1));
+	return sha256Hex(JSON.stringify([1, userId, portfolioId, "csv-row", cells]));
+}
+/** The identity of the record that JotTrade read. */
 export async function recordFingerprint(
 	userId: string,
 	portfolioId: number,
 	record: BrokerRecord,
 ): Promise<string> {
-	const scope = [2, userId, portfolioId, "exness", record.kind];
+	// Without the format, so that a new column or a new name does not hide a trade that is already recorded.
+	const origin = isFileSource(record.brokerSource) ? "csv" : EXNESS_CSV_SOURCE;
+	const scope = [2, userId, portfolioId, origin, record.kind];
 	if (record.kind === ImportKind.Trades)
 		return sha256Hex(
 			JSON.stringify([

@@ -48,7 +48,7 @@ export function ImportDialog({
 							"One account statement brings your trades, deposits, withdrawals and dividends."}
 						{!isChoosing &&
 							hasOtherWays &&
-							"Use a CSV file when the statement does not work for you."}
+							"Use a CSV file from any broker or platform."}
 					</DialogDescription>
 				</DialogHeader>
 				{isChoosing && (
@@ -71,6 +71,18 @@ export function ImportDialog({
 									onClick={() => setIsChoosing(true)}
 								>
 									Change account
+								</Button>
+							</p>
+						)}
+						{!hasOtherWays && (
+							<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+								Not with Exness?
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => setHasOtherWays(true)}
+								>
+									Import a CSV from another broker
 								</Button>
 							</p>
 						)}

@@ -28,6 +28,17 @@ vi.mock("@/lib/auth-client", () => ({
 		useSession: () => ({ data: { user: { id: "fixture-user" } } }),
 	},
 }));
+vi.mock("@/server/importFormatActions", () => ({
+	getImportFormats: vi.fn(async () => []),
+	saveImportFormat: vi.fn(),
+	renameImportFormat: vi.fn(),
+	deleteImportFormat: vi.fn(),
+}));
+vi.mock("@/server/savedSymbolActions", () => ({
+	getSavedSymbols: vi.fn(async () => []),
+	saveSymbol: vi.fn(),
+	deleteSavedSymbol: vi.fn(),
+}));
 vi.mock("@/server/importActions", () => ({
 	stageImport: vi.fn(),
 	repairImportRow: vi.fn(),

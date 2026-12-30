@@ -35,6 +35,7 @@ const importHeadColumns = {
 	committedAt: importBatches.committedAt,
 	undoneAt: importBatches.undoneAt,
 	brokerConnectionId: importBatches.brokerConnectionId,
+	format: importBatches.format,
 };
 
 export function importReceipt<Row extends { kind: string }>(

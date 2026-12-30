@@ -40,6 +40,7 @@ export const QueryKey = {
 	Tags: "tags",
 	SavedViews: "saved-views",
 	SavedSymbols: "saved-symbols",
+	ImportFormats: "import-formats",
 	RiskRules: "risk-rules",
 	RuleContext: "rule-context",
 	OpenRisk: "open-risk",

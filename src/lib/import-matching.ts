@@ -6,10 +6,18 @@ import {
 	ImportKind,
 	type ImportPreviewRow,
 } from "./import-batch";
-import { IN_BIN_REASON, isSamePosition, storedTicket } from "./import-record";
+import {
+	IN_BIN_REASON,
+	isFileSource,
+	isSamePosition,
+	storedTicket,
+} from "./import-record";
+import { isCloseTrade } from "./trade-likeness";
 
 export type ImportIdentity = {
 	fingerprint: string;
+	/** Only for a row of a file with matched columns. */
+	sourceFingerprint?: string | null;
 	occurrence: number;
 	recordId: number | null;
 	state: string;
@@ -54,7 +62,9 @@ function indexRecords(
 		if (snapshot.kind === ImportKind.Trades) {
 			const ticket = storedTicket(snapshot, item.notes);
 			if (ticket) addTo(byTicket, ticket, entry);
-			else addTo(bySymbol, snapshot.symbol, entry);
+			// The number of a trade in another file is not a ticket of Exness.
+			if (!ticket || isFileSource(snapshot.brokerSource))
+				addTo(bySymbol, snapshot.symbol, entry);
 		} else adjustments.push(entry);
 	}
 	return {
@@ -75,7 +85,9 @@ function findCandidates(
 		record.kind === ImportKind.Trades
 			? [
 					...(index.byTicket.get(record.brokerTicket ?? "") ?? []),
-					...(index.bySymbol.get(record.symbol) ?? []),
+					...(index.bySymbol.get(record.symbol) ?? []).filter(({ item }) =>
+						isCloseTrade(record, item.snapshot),
+					),
 				]
 			: index.adjustments.filter(({ item }) =>
 					isSamePosition(record, item.snapshot, item.notes),

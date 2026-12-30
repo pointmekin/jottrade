@@ -1,9 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCommitImport } from "@/hooks/use-commit-import";
+import {
+	importFormatsQuery,
+	useSaveImportFormat,
+} from "@/hooks/use-import-formats";
 import { authClient } from "@/lib/auth-client";
+import { type FileDraft, isExnessCsv, openDraft } from "@/lib/csv-draft";
+import type { CsvFormat } from "@/lib/csv-format";
 import {
 	type ImportDecision,
 	ImportKind,
@@ -12,6 +19,7 @@ import {
 import type { CsvRow } from "@/lib/import-values";
 import { invalidateImportQueries } from "@/lib/query-keys";
 import { repairImportRow, stageImport } from "@/server/importActions";
+import { CsvMatchStep } from "./csv-match-step";
 import { ImportPreview } from "./import-preview";
 import { ImportSourceUpload } from "./import-source-upload";
 
@@ -24,6 +32,8 @@ type ImportBatchZoneProps = {
 	onCancel?: () => void;
 };
 
+type ChosenFile = { file: File; portfolioId: number; currency: string };
+
 function ScopedImportBatchZone({
 	kind = ImportKind.Trades,
 	initialBatch = null,
@@ -33,43 +43,66 @@ function ScopedImportBatchZone({
 	const { accounts } = useAccounts();
 	const queryClient = useQueryClient();
 	const [batch, setBatch] = useState<ImportReceipt | null>(initialBatch);
+	const [draft, setDraft] = useState<FileDraft | null>(null);
+	const saveFormat = useSaveImportFormat();
 	const updateStage = (receipt: ImportReceipt) => {
 		setBatch(receipt);
 		invalidateImportQueries(queryClient);
 	};
 	const stage = useMutation({
-		mutationFn: async ({
-			file,
-			portfolioId,
-			currency,
-		}: {
-			file: File;
-			portfolioId: number;
-			currency: string;
-		}) =>
-			stageImport({
-				data: {
-					portfolioId,
-					kind,
-					fileName: file.name,
-					csv: await file.text(),
-					sourceCurrency: currency,
-				},
-			}),
-		onSuccess: updateStage,
+		mutationFn: (read: () => Promise<FileDraft | ImportReceipt>) => read(),
+		onSuccess: (result) =>
+			"records" in result ? setDraft(result) : updateStage(result),
 	});
+	const readFile = async ({ file, portfolioId, currency }: ChosenFile) => {
+		const csv = await file.text();
+		const opened = { portfolioId, fileName: file.name, csv };
+		if (kind !== ImportKind.Trades || isExnessCsv(csv))
+			return stageImport({
+				data: { ...opened, kind, sourceCurrency: currency },
+			});
+		const saved = await queryClient.fetchQuery(importFormatsQuery);
+		return openDraft({ ...opened, currency }, saved);
+	};
+	// The next file can come at once, so it must find this matching.
+	const saveMatching = (name: string, format: CsvFormat) =>
+		saveFormat.mutateAsync({ name, format }).catch((error: Error) => {
+			toast.error(`The matching is not saved. ${error.message}`);
+		});
+	const stageMatched = async (matched: FileDraft, format: CsvFormat) => {
+		const { portfolioId, fileName, csv, currency, headerRow } = matched;
+		const name = matched.name.trim() || null;
+		const receipt = await stageImport({
+			data: {
+				portfolioId,
+				kind,
+				fileName,
+				csv,
+				sourceCurrency: currency,
+				matched: { headerRow, format, name },
+			},
+		});
+		if (name) await saveMatching(name, format);
+		return receipt;
+	};
 	const repair = useMutation({
 		mutationFn: repairImportRow,
 		onSuccess: updateStage,
 	});
 	const commit = useCommitImport((receipt) => {
 		setBatch({ ...receipt, rows: [], outcomes: [] });
+		setDraft(null);
 		stage.reset();
 		repair.reset();
 		onSuccess?.();
 	});
-	const pending = stage.isPending || repair.isPending || commit.isPending;
-	const error = stage.error ?? repair.error ?? commit.error;
+	const steps = [stage, repair, commit];
+	const pending = steps.some(({ isPending }) => isPending);
+	const error = steps.find((step) => step.error)?.error;
+	const leave = (step: () => void) => () => {
+		for (const { reset } of steps) reset();
+		step();
+	};
 	const apply = (decisions: ImportDecision[]) => {
 		if (batch)
 			commit.mutate({
@@ -107,7 +140,7 @@ function ScopedImportBatchZone({
 					key={`${batch.id}:${batch.revision}`}
 					batch={batch}
 					pending={pending}
-					onCancel={onCancel ?? (() => setBatch(null))}
+					onCancel={onCancel ?? leave(() => setBatch(null))}
 					onConfirm={apply}
 					onRepair={repairRow}
 				/>
@@ -124,15 +157,23 @@ function ScopedImportBatchZone({
 					</Link>
 				</div>
 			)}
-			{!batch && (
+			{!batch && draft && (
+				<CsvMatchStep
+					draft={draft}
+					pending={pending}
+					onChange={setDraft}
+					onBack={leave(() => setDraft(null))}
+					onCheck={(format) => stage.mutate(() => stageMatched(draft, format))}
+				/>
+			)}
+			{!batch && !draft && (
 				<ImportSourceUpload
 					pending={pending}
-					onStage={(file, portfolioId, currency) => {
-						stage.reset();
-						repair.reset();
-						commit.reset();
-						stage.mutate({ file, portfolioId, currency });
-					}}
+					onStage={(file, portfolioId, currency) =>
+						leave(() =>
+							stage.mutate(() => readFile({ file, portfolioId, currency })),
+						)()
+					}
 				/>
 			)}
 			{batch && (
