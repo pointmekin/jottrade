@@ -111,6 +111,10 @@ Stop when:
 - The migration applies after `dev`'s migrations and the gate passes.
 - The change needs a destructive step. Split it into a later pull request and ask the owner.
 
+After the merge into `dev`, `.github/workflows/migrate-dev.yml` applies the migration to the shared Neon `dev` database. All Vercel previews use this database. Make sure that the **Migrate dev database** run passes. If it fails, see [Dev database](development-database.md#dev-database).
+
+Accepted limit: the preview of a pull request with a new migration can fail until that pull request merges. Use `npm run verify` and your worktree database to check the change before the merge.
+
 Production migrations: see [Production migrations](development-database.md#production-migrations).
 
 ## Release
@@ -120,7 +124,7 @@ Feature pull requests go into `dev` with a squash merge. A release merges `dev` 
 | Event | What runs |
 | --- | --- |
 | Pull request into `dev` | **Quality**, **Build**, a Vercel preview, and **Image** when its paths change |
-| Push to `dev` | Nothing |
+| Push to `dev` | The migration of the shared `dev` database, only when `drizzle/**` changes |
 | Pull request from `dev` into `main` | **Quality** and **Build**, on the combined changes |
 | Push to `main` | **E2E**, then the production deploy |
 

@@ -163,3 +163,13 @@ These items are not about deploys. They come from the audit of the merged work f
 - [ ] In the same settings, make sure that the repository `pointmekin/jottrade` has access to the package.
 - [ ] Make sure that `docker logout ghcr.io` and then `docker pull ghcr.io/pointmekin/jottrade:1.0.0` work.
 - [ ] Create a GitHub release for the tag. Write in the notes if the version before it does not work with the new tables. The guide sends people to these notes.
+
+## 14. Dev database: automatic migrations
+
+`.github/workflows/migrate-dev.yml` applies new migrations to the Neon `dev` database after they merge into `dev`. All Vercel previews use this database. If the secret is missing, the first workflow step fails.
+
+- [x] In GitHub, go to **Settings → Environments** and create the environment `dev-database`. Under **Deployment branches and tags**, allow only the branch `dev`.
+- [x] In this environment, add the secret `DEV_DATABASE_URL` with the connection string of the Neon `dev` branch. Do not use the production URL.
+- [ ] After the workflow merges, start it: `gh workflow run migrate-dev.yml --ref dev`. Make sure that the run passes.
+
+If you change the password of the Neon `dev` branch, update this secret and the Vercel **Preview** variable `DATABASE_URL`. To repair the database, see [Dev database](development-database.md#dev-database).

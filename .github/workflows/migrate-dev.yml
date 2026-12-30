@@ -1,0 +1,55 @@
+name: Migrate dev database
+
+# All Vercel previews share the Neon dev database. This workflow applies each new migration
+# after it merges into dev. It never runs from a pull request, because an unmerged migration
+# would change the database for every other preview.
+# deploy.yml migrates production.
+# While a run is active, only the newest push waits. It applies all pending migrations.
+# Setup and repair steps: docs/owner-todo.md and docs/development-database.md.
+on:
+  push:
+    branches: [dev]
+    paths: ["drizzle/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-dev-database
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate dev database
+    # workflow_dispatch can pick any branch; only dev migrates the dev database.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dev-database
+    steps:
+      - name: Check secrets
+        env:
+          DEV_DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+        run: |
+          if [ -z "$DEV_DATABASE_URL" ]; then
+            echo "::error::Missing secret in the dev-database environment: DEV_DATABASE_URL. See docs/owner-todo.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - run: bun install --frozen-lockfile
+
+      - name: Migrate dev database
+        env:
+          DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+        run: bun run db:migrate
