@@ -15,7 +15,6 @@ const validWorkflow = () => ({
 	jobs: {
 		quality: job("Quality", "bun run quality"),
 		build: job("Build", "bun run build"),
-		e2e: job("E2E", "bun run verify"),
 	},
 });
 
@@ -70,21 +69,20 @@ describe("quality workflow contract", () => {
 	});
 
 	it("rejects a workflow without a required job", () => {
-		const { quality, build } = validWorkflow().jobs;
+		const { quality } = validWorkflow().jobs;
 
 		expect(
-			checkQualityWorkflow({ ...validWorkflow(), jobs: { quality, build } }),
-		).toEqual(["The workflow must define the e2e job."]);
+			checkQualityWorkflow({ ...validWorkflow(), jobs: { quality } }),
+		).toEqual(["The workflow must define the build job."]);
 	});
 
-	it("rejects a renamed build or E2E check and a missing command", () => {
+	it("rejects a renamed build check and a missing command", () => {
 		const workflow = validWorkflow();
-		workflow.jobs.build.name = "build";
-		workflow.jobs.e2e = job("E2E", "bun run test");
+		workflow.jobs.build = job("build", "bun run test");
 
 		expect(checkQualityWorkflow(workflow)).toEqual([
 			'The build job must be named "Build", the required check name.',
-			"The e2e job must run bun run verify.",
+			"The build job must run bun run build.",
 		]);
 	});
 });

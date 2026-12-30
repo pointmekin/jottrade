@@ -82,7 +82,7 @@ The checks are:
 - **lockfile**: `bun install --frozen-lockfile --dry-run` fails if `bun.lock` does not match `package.json`.
 - **SonarJS on the whole project**: `main` has no SonarJS findings, so a new rule or a plugin upgrade is checked on every file.
 - **Biome config validation**: Biome loads `biome.json` and fails on an invalid config. Biome does not run on the whole project, because `main` still has older Biome findings.
-- **workflow validation**: `scripts/quality/check-workflows.ts` parses every workflow and checks that `quality.yml` keeps the merge contract: it runs on `pull_request` with no `paths` or `paths-ignore` filter, and each job in `REQUIRED_JOBS` (`Quality`, `Build`, `E2E`) has its name, has no `if` condition, installs with `bun install --frozen-lockfile` and runs its command.
+- **workflow validation**: `scripts/quality/check-workflows.ts` parses every workflow and checks that `quality.yml` keeps the merge contract: it runs on `pull_request` with no `paths` or `paths-ignore` filter, and each job in `REQUIRED_JOBS` (`Quality`, `Build`) has its name, has no `if` condition, installs with `bun install --frozen-lockfile` and runs its command.
 
 A change to `doctor.config.json` gets no extra check: React Doctor still has older findings on `main`, so it cannot run on the whole project yet.
 
@@ -105,7 +105,11 @@ Run `npm run hooks:setup` once per clone. It downloads the version in `scripts/h
 
 ## Critical-flow verification
 
-`npm run quality` stays fast and does not start the app. `npm run verify` (`scripts/verify/run.ts`) checks the critical flows against a production build and a real database. CI runs the same command as the **E2E** check.
+`npm run quality` stays fast and does not start the app. `npm run verify` (`scripts/verify/run.ts`) checks the critical flows against a production build and a real database. CI runs the same command as the **E2E** check (`.github/workflows/e2e.yml`) on `main`, before each production deploy.
+
+The check takes about 10 minutes, so it does not run on a pull request. Run `npm run verify` on your computer for a change to a critical flow, or start the check on the branch: `gh workflow run e2e.yml --ref <branch>`.
+
+When the check fails on `main`, production does not change. Fix it with a new pull request. For a failure that is not related to the code, use **Re-run failed jobs**.
 
 ### Run it
 
@@ -227,7 +231,7 @@ Do not measure `npm run dev`. It sends each source file separately and does not 
 
 ## Image check
 
-`.github/workflows/image.yml` runs on every pull request, on amd64 and arm64. It is not in the `main` ruleset. The release workflow runs it before it publishes.
+`.github/workflows/image.yml` runs on amd64 and arm64, on a pull request that changes the image, its setup or the migrations (`paths` in the file). It is not in the `main` ruleset. The release workflow runs it before it publishes.
 
 1. It builds the image of the pull request. The build fails when the client bundle check fails, for example without the landing page.
 2. `scripts/docker/older-image.sh` gets the last released image. While no release exists, it builds the image of the base commit.
@@ -286,14 +290,15 @@ Better Auth limits sign-in per client address, from `x-forwarded-for` (`src/lib/
 
 ## Branch protection
 
-The repository ruleset `main` protects the default branch. It is active. A failing or pending **Quality** check blocks the merge.
+The repository ruleset `main` protects the default branch. It is active. A failing or pending **Quality** or **Build** check blocks the merge.
 
 ### Rules
 
 | Rule | Setting | Reason |
 | --- | --- | --- |
 | Pull request required | 0 approvals | One owner and the agents work alone. GitHub does not let an author approve their own pull request. Raise the number when a second maintainer joins. |
-| Status check | `Quality` from GitHub Actions (app id `15368`), branch up to date | The gate checks the change relative to the base, so it must run on the latest `main`. |
+| Status checks | `Quality` and `Build` from GitHub Actions (app id `15368`) | They find most problems in about 3 minutes. |
+| Branch up to date | off | When it is on, each merge makes every other pull request run CI again. GitHub still blocks a text conflict. The E2E check on `main` tests the combined result before a deploy. |
 | Linear history | on | Squash merge stays allowed. Merge commits are blocked. |
 | Block force pushes (`non_fast_forward`) | on | Protects the history that Vercel deploys. |
 | Restrict deletions (`deletion`) | on | Protects `main`. |
@@ -308,7 +313,7 @@ Each merge to `main` deploys production (`.github/workflows/deploy.yml`). The ru
 
 ### Add a required check
 
-`quality.yml` defines the checks **Quality**, **Build** and **E2E**. `REQUIRED_JOBS` in `scripts/quality/workflow.ts` lists them. For a new check, use a stable job name, add it to `REQUIRED_JOBS`, and add the name to `required_status_checks` in the ruleset after the check passes on a pull request. Do not use a `paths` filter on a required workflow: the workflow does not run, and the check stays pending and blocks the merge. Do not use an `if` condition on a required job: GitHub counts a skipped job as a pass, so the merge goes through without the gate. `scripts/quality/check-workflows.ts` enforces this for each job in `REQUIRED_JOBS`.
+`quality.yml` defines the checks **Quality** and **Build**. `REQUIRED_JOBS` in `scripts/quality/workflow.ts` lists them. For a new check, use a stable job name, add it to `REQUIRED_JOBS`, and add the name to `required_status_checks` in the ruleset after the check passes on a pull request. Do not use a `paths` filter on a required workflow: the workflow does not run, and the check stays pending and blocks the merge. Do not use an `if` condition on a required job: GitHub counts a skipped job as a pass, so the merge goes through without the gate. `scripts/quality/check-workflows.ts` enforces this for each job in `REQUIRED_JOBS`.
 
 ### Recreate the ruleset
 
@@ -341,9 +346,12 @@ gh api -X POST repos/pointmekin/jottrade/rulesets --input - <<'JSON'
     {
       "type": "required_status_checks",
       "parameters": {
-        "strict_required_status_checks_policy": true,
+        "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
-        "required_status_checks": [{ "context": "Quality", "integration_id": 15368 }]
+        "required_status_checks": [
+          { "context": "Quality", "integration_id": 15368 },
+          { "context": "Build", "integration_id": 15368 }
+        ]
       }
     }
   ]
@@ -357,4 +365,4 @@ JSON
 gh api repos/pointmekin/jottrade/rules/branches/main
 ```
 
-The output must contain `pull_request`, `required_status_checks` with the context `Quality`, `required_linear_history`, `non_fast_forward` and `deletion`. On a pull request, the merge box must show **Quality** as a required check. Do not merge a deliberately failing pull request to test the rule.
+The output must contain `pull_request`, `required_status_checks` with the contexts `Quality` and `Build`, `required_linear_history`, `non_fast_forward` and `deletion`. On a pull request, the merge box must show **Quality** and **Build** as required checks. Do not merge a deliberately failing pull request to test the rule.

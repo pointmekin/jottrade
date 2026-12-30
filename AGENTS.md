@@ -39,7 +39,7 @@ This is a TanStack Start full-stack application built on Vite 7. It uses:
 
 ### Deployment
 
-The hosted app deploys to Vercel. `vite.config.ts` builds the server with Nitro. `.github/workflows/deploy.yml` runs on each push to `main`: `vercel build`, then `drizzle-kit migrate` on the production database, then `vercel deploy --prebuilt --prod`. A failed build does not migrate, and a failed migration does not deploy. `vercel.json` turns off Vercel's Git auto-deploy for `main`; pull requests still get preview deployments. Migrations have no down step, so a new migration must work with the code that is live before it. Owner setup: [docs/owner-todo.md](docs/owner-todo.md).
+The hosted app deploys to Vercel. `vite.config.ts` builds the server with Nitro. `.github/workflows/deploy.yml` runs on each push to `main` that changes more than documentation: the E2E check, then `vercel build`, then `drizzle-kit migrate` on the production database, then `vercel deploy --prebuilt --prod`. A failed E2E check or build does not migrate, and a failed migration does not deploy. `vercel.json` turns off Vercel's Git auto-deploy for `main`; pull requests still get preview deployments. Migrations have no down step, so a new migration must work with the code that is live before it. Owner setup: [docs/owner-todo.md](docs/owner-todo.md).
 
 People also host JotTrade themselves. The `Dockerfile` builds a Node server with `DATABASE_DRIVER=pg`, and `scripts/docker/start.ts` checks the settings, migrates and starts it. `self-host/` holds the files that the owner of a server uses, and [docs/self-hosting.md](docs/self-hosting.md) is the guide. A new server variable or a new outgoing request must update both. `.github/workflows/release.yml` publishes the image for a version tag.
 
@@ -142,8 +142,8 @@ Run `npm run quality` before every commit and before you report a task as done. 
 - `tsc --noEmit` and Vitest check the whole project.
 - Biome, SonarJS and React Doctor check the files changed since `BASE` (default `origin/main`). `main` still has older findings, so a file you touch must be clean when you finish.
 - CI runs the same gate on every pull request (`.github/workflows/quality.yml`), with `BASE` set to the pull request base.
-- CI also runs the **Build** check (Vercel-preset build and client bundle check) and the **E2E** check (`npm run verify`). The **Image** check builds the Docker image and runs `npm run image:check`. Run `npm run verify` before you report a change to a critical flow as done: sign-in, account switching, trade create/edit/delete, import, or dashboard, calendar and strategy totals. See "Critical-flow verification" in [docs/quality-gate.md](docs/quality-gate.md).
-- The `main` ruleset requires a pull request and the `Quality` check. See "Branch protection" in [docs/quality-gate.md](docs/quality-gate.md).
+- CI also runs the **Build** check (Vercel-preset build and client bundle check) on every pull request. The **E2E** check (`npm run verify`) runs on `main` before each deploy, not on a pull request. The **Image** check runs only when a change touches the image, its setup or the migrations. Do not update a branch only because `main` moved. Because no pull request runs E2E, run `npm run verify` before you report a change to a critical flow as done: sign-in, account switching, trade create/edit/delete, import, or dashboard, calendar and strategy totals. See "Critical-flow verification" in [docs/quality-gate.md](docs/quality-gate.md).
+- The `main` ruleset requires a pull request and the `Quality` and `Build` checks. See "Branch protection" in [docs/quality-gate.md](docs/quality-gate.md).
 
 Fix the cause of a finding. Do not suppress a rule or change a threshold to pass the gate. If a finding is a false positive, suppress it on that line with a reason, and say so in the pull request.
 
