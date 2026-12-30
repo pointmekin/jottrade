@@ -69,6 +69,10 @@ To run JotTrade on your own computer or server with Docker, follow [docs/self-ho
 
 The hosted JotTrade runs on Vercel. Production deploys run in GitHub Actions (`.github/workflows/deploy.yml`) on each push to `main`: build, then run the Drizzle migrations on the production database, then deploy the prebuilt output. Vercel does not auto-deploy `main`. Pull requests still get Vercel preview deployments. Setup and rollback steps: [docs/owner-todo.md](docs/owner-todo.md).
 
+## Contribute
+
+[CONTRIBUTING.md](CONTRIBUTING.md) takes you from a clone to a pull request. To report a security problem in private, read [SECURITY.md](SECURITY.md).
+
 ## Licence
 
 JotTrade is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You can use, change and host it. If you let other people use a changed version over a network, you must offer them its source code.
