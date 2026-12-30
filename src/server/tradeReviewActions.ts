@@ -3,9 +3,11 @@ import { z } from "zod";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import {
 	loadTradeAnnotation,
+	writeExecutionRating,
 	writeTradeAnnotation,
 	writeTradeMistake,
 } from "@/db/review-annotations";
+import { MAX_EXECUTION_RATING } from "@/lib/trade";
 import { authMiddleware } from "./auth-middleware";
 
 const scope = z.object({
@@ -60,3 +62,13 @@ export const saveTradeMistake = createServerFn({ method: "POST" })
 		await writeTradeMistake(context.userId, data);
 		return { success: true };
 	});
+
+export const saveExecutionRating = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(
+		z.object({
+			id: z.number().int().positive(),
+			rating: z.number().int().min(0).max(MAX_EXECUTION_RATING).nullable(),
+		}),
+	)
+	.handler(({ data, context }) => writeExecutionRating(context.userId, data));

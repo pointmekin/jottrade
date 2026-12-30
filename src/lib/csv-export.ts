@@ -36,6 +36,8 @@ export type ExportTrade = Required<
 		| "setupId"
 		| "confidence"
 		| "mistake"
+		| "executionRating"
+		| "isRatedAfterExit"
 		| "tags"
 		| "notes"
 		| "reviewedAt"
@@ -112,6 +114,8 @@ export const TRADE_CSV_COLUMNS: readonly Column[] = [
 	raw("broker_commission", (trade) => trade.brokerCommission),
 	raw("broker_swap", (trade) => trade.brokerSwap),
 	raw("screenshot_count", (trade) => String(trade.screenshots?.length ?? 0)),
+	raw("execution_rating", (trade) => trade.executionRating?.toString()),
+	raw("rated_after_exit", (trade) => trade.isRatedAfterExit?.toString()),
 ];
 
 /** A leading = + - @ tab or CR makes a spreadsheet run the cell as a formula. */

@@ -36,6 +36,8 @@ const exportColumns = {
 	setupId: trades.setupId,
 	confidence: trades.confidence,
 	mistake: trades.mistake,
+	executionRating: trades.executionRating,
+	isRatedAfterExit: trades.isRatedAfterExit,
 	notes: trades.notes,
 	reviewedAt: trades.reviewedAt,
 	brokerSource: trades.brokerSource,
