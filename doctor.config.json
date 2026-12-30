@@ -1,5 +1,5 @@
 {
 	"ignore": {
-		"files": ["src/components/ui/**", "src/routeTree.gen.ts"]
+		"files": ["src/components/ui/**", "src/routeTree.gen.ts", ".claude/worktrees/**"]
 	}
 }

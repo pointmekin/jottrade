@@ -20,7 +20,7 @@ Template leftovers: the demo routes and demo data were removed before issue #33.
 - **E2E**: a Playwright spec in `e2e/`. `npm run verify` runs the suite against the production build and the seeded database. CI runs it in the **E2E** check. See [quality-gate.md](quality-gate.md), section "Critical-flow verification".
 - **Gap**: no automated check exists.
 
-To run one file: `npx vitest run src/test/<file>`.
+To run one file: `npx vitest run src/test/<file>`. Vitest collects tests only from `src/` and `scripts/` of the active checkout (Unit `test-scope.test.ts`).
 
 ## Routes
 

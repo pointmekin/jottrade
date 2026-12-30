@@ -1,4 +1,4 @@
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 import viteReact from '@vitejs/plugin-react';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
 
@@ -17,8 +17,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    // e2e/ holds the Playwright suite; `npm run verify` runs it.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // Only the test roots of this checkout. The default include also finds each agent
+    // worktree in .claude/worktrees/. e2e/ is the Playwright suite of `npm run verify`.
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.{test,spec}.{ts,tsx}'],
     // React's act() only exists in development builds; NODE_ENV=test resolves production.
     env: { NODE_ENV: 'development' },
     // Node 26 has its own localStorage and sessionStorage, and Vitest keeps them in place of
