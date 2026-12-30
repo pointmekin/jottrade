@@ -13,6 +13,7 @@ import { TradeFacts } from "./trade-facts";
 import { TradeImages } from "./trade-images";
 import { TradeMistakes } from "./trade-mistakes";
 import { TradePlaybookCheck } from "./trade-playbook-check";
+import { TradeRating } from "./trade-rating";
 import { TradeResult } from "./trade-result";
 import { TradeReviewAnnotation } from "./trade-review-annotation";
 import { TradeRiskDetails } from "./trade-risk-details";
@@ -56,6 +57,7 @@ export function TradeDetailContent({
 					<Panel title="Your journal">
 						<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar}>
 							<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+							<TradeRating key={`rating-${trade.id}`} trade={trade} />
 							<TradeTags trade={trade} />
 						</TradeReviewAnnotation>
 					</Panel>

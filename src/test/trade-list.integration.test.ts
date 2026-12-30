@@ -363,4 +363,45 @@ describe.skipIf(!verifyUrl)("the Trades list", () => {
 		await expect(choose("FOMO", "Chased")).rejects.toThrow("Another tab");
 		expect(await read()).toEqual({ notes: "Waited.", mistake: "FOMO" });
 	});
+
+	it("says if a rating was set before or after the exit", async () => {
+		session.userId = TRADER;
+		const reviews = await import("@/server/tradeReviewActions");
+		const [{ id }] = await db
+			.insert(schema.trades)
+			.values(
+				trade({
+					symbol: "RATED",
+					status: TradeStatus.Open,
+					entryDate: at("2026-02-03T10:00:00"),
+				}) as typeof schema.trades.$inferInsert,
+			)
+			.returning({ id: schema.trades.id });
+		const rate = (rating: number | null) =>
+			reviews.saveExecutionRating({ data: { id, rating } });
+		const read = async () => {
+			const saved = await reads.getTradeById({
+				data: { portfolioId: account, id },
+			});
+			return [saved?.executionRating, saved?.isRatedAfterExit];
+		};
+
+		expect(await read()).toEqual([null, null]);
+		await rate(0);
+		expect(await read()).toEqual([0, false]);
+		await db
+			.update(schema.trades)
+			.set({ status: TradeStatus.Closed, exitDate: at("2026-02-03T11:00:00") })
+			.where(eq(schema.trades.id, id));
+		expect(await read()).toEqual([0, false]);
+		await rate(8);
+		expect(await read()).toEqual([8, true]);
+
+		session.userId = "seed-bob";
+		await expect(rate(1)).rejects.toThrow("not there any more");
+		session.userId = TRADER;
+		expect(await read()).toEqual([8, true]);
+		await rate(null);
+		expect(await read()).toEqual([null, null]);
+	});
 });

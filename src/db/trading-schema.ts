@@ -244,6 +244,10 @@ export const trades = pgTable(
 		setupId: integer("setup_id"),
 		mistake: text("mistake"),
 		confidence: text("confidence").$type<TradeConfidence>(),
+		/** 0 to 10: how well the trader carried out the trade, not what it made. */
+		executionRating: integer("execution_rating"),
+		/** A trader who knows the result rates in another way. Null without a rating. */
+		isRatedAfterExit: boolean("is_rated_after_exit"),
 		notes: text("notes"),
 		screenshots: jsonb("screenshots").$type<string[]>().default([]),
 
