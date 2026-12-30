@@ -94,6 +94,6 @@ The same quality gate runs on the pull request. A maintainer can need to approve
 
 ## Licence of a contribution
 
-You keep the copyright of your work. You license it to everyone under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You also give the project owner the right to use it under other terms, including in a version that is not open source.
+You keep the copyright of your work. You license it to everyone under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You also give the project owner the right to use, change and license it under other terms, including in a version that is not open source.
 
 [CLA.md](CLA.md) is the full agreement. Read it before you open a pull request, and accept it with the line in the pull request template. A pull request from another person is merged only with this statement.
