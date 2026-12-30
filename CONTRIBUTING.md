@@ -30,16 +30,16 @@ Find or open an [issue](https://github.com/pointmekin/jottrade/issues) that says
    npm run hooks:setup
    ```
 
-3. Make a branch from the latest `main`:
+3. Make a branch from the latest `dev`:
 
    ```sh
-   git switch --no-track -c <your-branch> upstream/main
+   git switch --no-track -c <your-branch> upstream/dev
    ```
 
 4. Check that the quality gate passes before you change anything:
 
    ```sh
-   BASE=upstream/main npm run quality
+   BASE=upstream/dev npm run quality
    ```
 
 ## Run the app
@@ -60,14 +60,14 @@ If PostgreSQL is not installed, use Docker: `JOTTRADE_PG_MODE=docker npm run db:
 - Find the feature in [docs/feature-map.md](docs/feature-map.md). Update that file when you add or change a feature.
 - For a change that people see, read [DESIGN.md](DESIGN.md). It is the only design source. [docs/design/structure.md](docs/design/structure.md) says where a new feature goes.
 - Add or change a test for each behavior that you change.
-- For a database change, follow "Migration and rollout" in [docs/workflows.md](docs/workflows.md#migration-and-rollout). In your fork, run `git fetch upstream` first, and use `upstream/main` where that page says `origin/main`.
+- For a database change, follow "Migration and rollout" in [docs/workflows.md](docs/workflows.md#migration-and-rollout). In your fork, run `git fetch upstream` first, and use `upstream/dev` where that page says `origin/dev`.
 
 ## Check the change
 
 Run the quality gate before each commit. It must pass:
 
 ```sh
-BASE=upstream/main npm run quality
+BASE=upstream/dev npm run quality
 ```
 
 `BASE` is the branch that your change is compared with. A file that you touch must have no findings when you finish, also when the finding is older than your change. Fix the cause. Do not suppress a rule. [docs/quality-gate.md](docs/quality-gate.md) describes each check.
@@ -84,7 +84,7 @@ If your database server runs in Docker, start it first with `JOTTRADE_PG_MODE=do
 ## Open the pull request
 
 1. Write each commit message as a [Conventional Commit](https://www.conventionalcommits.org), for example `fix(calendar): show the week total`.
-2. Push your branch to your fork, and open a pull request to `main` of `pointmekin/jottrade`.
+2. Push your branch to your fork, and open a pull request to `dev` of `pointmekin/jottrade`. The owner releases `dev` into `main`.
 3. Fill in the template, and accept the [contributor agreement](CLA.md) there. Put `Closes #<issue>` in the text, and show each command that you ran with its result.
 4. For a change that people see, add screenshots in light and dark, and at phone width. Use only the synthetic data.
 

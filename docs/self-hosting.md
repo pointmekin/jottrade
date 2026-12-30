@@ -11,7 +11,7 @@ This guide runs JotTrade and its database on your own computer or server, with D
 1. Get the files:
 
    ```sh
-   git clone https://github.com/pointmekin/jottrade.git
+   git clone --branch main https://github.com/pointmekin/jottrade.git
    cd jottrade
    ```
 

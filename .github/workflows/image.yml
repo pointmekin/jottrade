@@ -4,8 +4,10 @@ name: Image
 # the first start, an update, failures, backup and restore, and the proxy.
 # It publishes nothing. release.yml calls it before it publishes a version, so a
 # pull request runs it only for a change to the image, its setup or the migrations.
+# A release pull request into main skips it: the changes passed it on their way into dev.
 on:
   pull_request:
+    branches-ignore: [main]
     paths:
       - Dockerfile
       - .dockerignore
