@@ -151,6 +151,7 @@ describe("TradePlaybookCheck", () => {
 		expect(await screen.findByText("You followed it")).toBeTruthy();
 		expect(screen.getAllByText(/1 of 2 followed/)).toHaveLength(2);
 		expect(screen.getByText("Volume is above average.")).toBeTruthy();
+		expect(screen.getByTitle("Followed")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
 	});
 
