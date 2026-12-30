@@ -1,6 +1,6 @@
 # Quality gate
 
-`npm run quality` (`scripts/quality.sh`) is the gate that every change must pass before it goes into `main`. CI runs the same script on every pull request as the **Quality** check (`.github/workflows/quality.yml`).
+`npm run quality` (`scripts/quality.sh`) is the gate that every change must pass before it goes into `dev`. CI runs the same script on every pull request as the **Quality** check (`.github/workflows/quality.yml`).
 
 ## Runtime and install
 
@@ -31,14 +31,14 @@ The gate prints a warning when the local Bun or Node version is not the pinned v
 
 ### On the files changed since `BASE`
 
-`main` still has older Biome and React Doctor findings, so these tools check only the files that a change touches. A file that you touch must be clean.
+`dev` still has older Biome and React Doctor findings, so these tools check only the files that a change touches. A file that you touch must be clean.
 
 - Biome (`biome check`) on every changed file. `biome.json` decides which files Biome checks.
 - SonarJS (ESLint) on changed JS and TS files. `eslint.config.js` decides scope.
 - React Doctor on changed JS and TS files. `doctor.config.json` decides scope.
 - `bash -n` on changed shell scripts.
 
-`BASE` is `origin/main` locally. In CI it is the base commit of the pull request (or of the merge group).
+`BASE` is `origin/dev` locally. In CI it is the base commit of the pull request (or of the merge group).
 
 The changed files are all of these, compared with the merge base of `BASE` and `HEAD`:
 
@@ -80,11 +80,11 @@ The checks are:
 
 - **build**: `bun run build` (the production build). After the build, the gate fails if the build changed `src/routeTree.gen.ts`. The Neon Vite plugin does nothing in production mode, so the build does not create or connect to a database.
 - **lockfile**: `bun install --frozen-lockfile --dry-run` fails if `bun.lock` does not match `package.json`.
-- **SonarJS on the whole project**: `main` has no SonarJS findings, so a new rule or a plugin upgrade is checked on every file.
-- **Biome config validation**: Biome loads `biome.json` and fails on an invalid config. Biome does not run on the whole project, because `main` still has older Biome findings.
+- **SonarJS on the whole project**: `dev` has no SonarJS findings, so a new rule or a plugin upgrade is checked on every file.
+- **Biome config validation**: Biome loads `biome.json` and fails on an invalid config. Biome does not run on the whole project, because `dev` still has older Biome findings.
 - **workflow validation**: `scripts/quality/check-workflows.ts` parses every workflow and checks that `quality.yml` keeps the merge contract: it runs on `pull_request` with no `paths` or `paths-ignore` filter, and each job in `REQUIRED_JOBS` (`Quality`, `Build`) has its name, has no `if` condition, installs with `bun install --frozen-lockfile` and runs its command.
 
-A change to `doctor.config.json` gets no extra check: React Doctor still has older findings on `main`, so it cannot run on the whole project yet.
+A change to `doctor.config.json` gets no extra check: React Doctor still has older findings on `dev`, so it cannot run on the whole project yet.
 
 The tests for the selection are in `src/test/quality-changes.test.ts` (temporary git repositories) and `src/test/quality-workflow.test.ts`.
 
@@ -109,7 +109,7 @@ Run `npm run hooks:setup` once per clone. It downloads the version in `scripts/h
 
 The check takes about 10 minutes, so it does not run on a pull request. Run `npm run verify` on your computer for a change to a critical flow, or start the check on the branch: `gh workflow run e2e.yml --ref <branch>`.
 
-When the check fails on `main`, production does not change. Fix it with a new pull request. For a failure that is not related to the code, use **Re-run failed jobs**.
+When the check fails on `main`, production does not change. Fix it with a new pull request into `dev`, then release again. For a failure that is not related to the code, use **Re-run failed jobs**.
 
 ### Run it
 
@@ -231,7 +231,7 @@ Do not measure `npm run dev`. It sends each source file separately and does not 
 
 ## Image check
 
-`.github/workflows/image.yml` runs on amd64 and arm64, on a pull request that changes the image, its setup or the migrations (`paths` in the file). It is not in the `main` ruleset. The release workflow runs it before it publishes.
+`.github/workflows/image.yml` runs on amd64 and arm64, on a pull request that changes the image, its setup or the migrations (`paths` in the file). A release from `dev` into `main` does not run it again. It is not in the rulesets. The release workflow runs it before it publishes.
 
 1. It builds the image of the pull request. The build fails when the client bundle check fails, for example without the landing page.
 2. `scripts/docker/older-image.sh` gets the last released image. While no release exists, it builds the image of the base commit.
@@ -290,45 +290,50 @@ Better Auth limits sign-in per client address, from `x-forwarded-for` (`src/lib/
 
 ## Branch protection
 
-The repository ruleset `main` protects the default branch. It is active. A failing or pending **Quality** or **Build** check blocks the merge.
+The repository rulesets `dev` and `main` each protect the branch with that name. A failing or pending **Quality** or **Build** check blocks the merge. "Release" in [workflows.md](workflows.md#release) describes how changes go from `dev` to `main`.
 
 ### Rules
+
+The rulesets are the same, but for the merge method and the linear history.
 
 | Rule | Setting | Reason |
 | --- | --- | --- |
 | Pull request required | 0 approvals | One owner and the agents work alone. GitHub does not let an author approve their own pull request. Raise the number when a second maintainer joins. |
 | Status checks | `Quality` and `Build` from GitHub Actions (app id `15368`) | They find most problems in about 3 minutes. |
-| Branch up to date | off | When it is on, each merge makes every other pull request run CI again. GitHub still blocks a text conflict. The E2E check on `main` tests the combined result before a deploy. |
-| Linear history | on | Squash merge stays allowed. Merge commits are blocked. |
+| Branch up to date | off | When it is on, each merge makes every other pull request run CI again. GitHub still blocks a text conflict. The release pull request checks the combined result, and E2E tests it before a deploy. |
+| Merge method | `dev`: squash. `main`: merge commit | A release with a merge commit keeps the commits of `dev`, so the two branches do not drift apart. |
+| Linear history | `dev`: on. `main`: off | It blocks merge commits, and a release needs one. |
 | Block force pushes (`non_fast_forward`) | on | Protects the history that Vercel deploys. |
-| Restrict deletions (`deletion`) | on | Protects `main`. |
+| Restrict deletions (`deletion`) | on | Protects both branches. GitHub cannot delete `dev` after a release. |
 
 Each merge to `main` deploys production (`.github/workflows/deploy.yml`). The ruleset keeps unchecked code out of that path.
 
 ### Bypass policy
 
-- Only the **Repository admin** role can bypass, and only **For pull requests**. An emergency fix still needs a pull request. A direct push to `main` stays blocked.
+- Only the **Repository admin** role can bypass, and only **For pull requests**. An emergency fix still needs a pull request. A direct push to `dev` or `main` stays blocked.
 - Do not add GitHub Apps, bots or other roles to the bypass list.
 - Do not use the bypass to merge a pull request with a failing **Quality** check, unless the owner accepts the risk for that pull request.
 
 ### Add a required check
 
-`quality.yml` defines the checks **Quality** and **Build**. `REQUIRED_JOBS` in `scripts/quality/workflow.ts` lists them. For a new check, use a stable job name, add it to `REQUIRED_JOBS`, and add the name to `required_status_checks` in the ruleset after the check passes on a pull request. Do not use a `paths` filter on a required workflow: the workflow does not run, and the check stays pending and blocks the merge. Do not use an `if` condition on a required job: GitHub counts a skipped job as a pass, so the merge goes through without the gate. `scripts/quality/check-workflows.ts` enforces this for each job in `REQUIRED_JOBS`.
+`quality.yml` defines the checks **Quality** and **Build**. `REQUIRED_JOBS` in `scripts/quality/workflow.ts` lists them. For a new check, use a stable job name, add it to `REQUIRED_JOBS`, and add the name to `required_status_checks` in both rulesets after the check passes on a pull request. Do not use a `paths` filter on a required workflow: the workflow does not run, and the check stays pending and blocks the merge. Do not use an `if` condition on a required job: GitHub counts a skipped job as a pass, so the merge goes through without the gate. `scripts/quality/check-workflows.ts` enforces this for each job in `REQUIRED_JOBS`.
 
-### Recreate the ruleset
+### Recreate the rulesets
+
+This command makes the `dev` ruleset. For `main`, change `name` and `include` to `main`, change `allowed_merge_methods` to `["merge"]`, and remove `required_linear_history`. Do not use `~DEFAULT_BRANCH`: the protection then moves when the default branch changes.
 
 Run this command with an admin token. Use `PUT repos/pointmekin/jottrade/rulesets/<id>` to change an existing ruleset. The role id `5` is the repository admin role.
 
 ```sh
 gh api -X POST repos/pointmekin/jottrade/rulesets --input - <<'JSON'
 {
-  "name": "main",
+  "name": "dev",
   "target": "branch",
   "enforcement": "active",
   "bypass_actors": [
     { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
   ],
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "conditions": { "ref_name": { "include": ["refs/heads/dev"], "exclude": [] } },
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
@@ -336,6 +341,7 @@ gh api -X POST repos/pointmekin/jottrade/rulesets --input - <<'JSON'
     {
       "type": "pull_request",
       "parameters": {
+        "allowed_merge_methods": ["squash"],
         "required_approving_review_count": 0,
         "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false,
@@ -362,7 +368,8 @@ JSON
 ### Verify the effective rules
 
 ```sh
+gh api repos/pointmekin/jottrade/rules/branches/dev
 gh api repos/pointmekin/jottrade/rules/branches/main
 ```
 
-The output must contain `pull_request`, `required_status_checks` with the contexts `Quality` and `Build`, `required_linear_history`, `non_fast_forward` and `deletion`. On a pull request, the merge box must show **Quality** and **Build** as required checks. Do not merge a deliberately failing pull request to test the rule.
+Each output must contain `pull_request`, `required_status_checks` with the contexts `Quality` and `Build`, `non_fast_forward` and `deletion`. The output for `dev` must also contain `required_linear_history`. On a pull request, the merge box must show **Quality** and **Build** as required checks. Do not merge a deliberately failing pull request to test the rule.

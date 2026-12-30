@@ -1,6 +1,6 @@
 export const QUALITY_WORKFLOW = ".github/workflows/quality.yml";
 
-// The main ruleset requires these checks by job name; see docs/quality-gate.md.
+// The dev and main rulesets require these checks by job name; see docs/quality-gate.md.
 export const REQUIRED_JOBS = [
 	{ id: "quality", name: "Quality", command: "bun run quality" },
 	{ id: "build", name: "Build", command: "bun run build" },

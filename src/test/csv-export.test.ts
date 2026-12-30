@@ -38,6 +38,8 @@ const trade = (overrides: Partial<ExportTrade> = {}): ExportTrade => ({
 	setupId: 3,
 	confidence: null,
 	mistake: null,
+	executionRating: null,
+	isRatedAfterExit: null,
 	tags: [],
 	reviewedAt: null,
 	brokerSource: null,
@@ -68,6 +70,19 @@ describe("tradesToCsv", () => {
 		expect(header.startsWith("trade_id,account,account_currency,symbol")).toBe(
 			true,
 		);
+	});
+
+	it("writes a rating of zero, and leaves a trade without a rating empty", () => {
+		const [rated, unrated] = parse(
+			tradesToCsv(
+				[trade({ executionRating: 0, isRatedAfterExit: false }), trade()],
+				context,
+			),
+		);
+		expect(rated.execution_rating).toBe("0");
+		expect(rated.rated_after_exit).toBe("false");
+		expect(unrated.execution_rating).toBe("");
+		expect(unrated.rated_after_exit).toBe("");
 	});
 
 	it("round-trips quotes, commas, newlines and Unicode", () => {

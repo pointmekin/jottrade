@@ -117,6 +117,8 @@ export const mistakesText = (value: string | null | undefined) =>
 export const isSameMistake = (a: string, b: string) =>
 	mistakeLabel(a) === mistakeLabel(b);
 
+export const MAX_EXECUTION_RATING = 10;
+
 /** Undefined for a word that is not on the list. */
 export const mistakeMeaning = (value: string): string | undefined =>
 	MEANING_OF_MISTAKE[mistakeLabel(value)];
@@ -159,6 +161,9 @@ export type Trade = {
 	confidence?: TradeConfidence | null;
 	/** Read it with `mistakesOf`: a trade can have several. */
 	mistake?: string | null;
+	/** 0 to 10. Null when the trader did not rate it, which is not a zero. */
+	executionRating?: number | null;
+	isRatedAfterExit?: boolean | null;
 	setupId?: number | null;
 	notes?: string | null;
 	annotationRevision?: number;

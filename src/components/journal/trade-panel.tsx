@@ -21,6 +21,7 @@ import { TradeChart } from "./trade-chart";
 import { TradeFactList } from "./trade-facts";
 import { TradeListNav } from "./trade-list-nav";
 import { TradeMistakes } from "./trade-mistakes";
+import { TradeRating } from "./trade-rating";
 import { TradeResult } from "./trade-result";
 import { TradeReviewAnnotation } from "./trade-review-annotation";
 
@@ -63,6 +64,7 @@ function PanelContent({
 			<TradeChart trade={trade} size={ChartSize.Panel} />
 			<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar} />
 			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+			<TradeRating key={`rating-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />
 			<div className="sticky bottom-0 z-1 -mx-5 mt-auto flex items-end gap-2 bg-card/90 px-5 py-3 backdrop-blur-sm">
 				<div ref={setReviewBar} className="min-w-0 flex-1" />

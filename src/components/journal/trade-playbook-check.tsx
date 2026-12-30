@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { Check } from "lucide-react";
+import { Check, Flag, type LucideIcon, Minus } from "lucide-react";
 import { useState } from "react";
 import { TraderNote } from "@/components/trader-note";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,28 @@ const RESULT_LABELS: Record<CriterionResult, string> = {
 const CHOSEN_CLASS: Record<CriterionResult, string> = {
 	[CriterionResult.Followed]: "border-success bg-success-wash text-success",
 	[CriterionResult.Broke]: "border-warning bg-warning-wash text-warning",
+};
+
+const NO_ANSWER_MARK = {
+	Icon: Minus,
+	label: "No answer",
+	className: "text-faint",
+};
+
+const RESULT_MARKS: Record<
+	CriterionResult,
+	{ Icon: LucideIcon; label: string; className: string }
+> = {
+	[CriterionResult.Followed]: {
+		Icon: Check,
+		label: RESULT_LABELS[CriterionResult.Followed],
+		className: "text-success",
+	},
+	[CriterionResult.Broke]: {
+		Icon: Flag,
+		label: RESULT_LABELS[CriterionResult.Broke],
+		className: "text-warning",
+	},
 };
 
 export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
@@ -185,18 +207,26 @@ function CheckSummary({
 			</div>
 			<ul className="space-y-1 text-sm">
 				{check.items.map((item) => (
-					<li key={item.id} className="flex justify-between gap-3">
+					<li key={item.id} className="flex items-start gap-2">
+						<ResultMark result={item.result} />
 						<span>{item.text}</span>
-						<span className="shrink-0 text-muted-foreground">
-							{item.result
-								? `You marked ${RESULT_LABELS[item.result]}`
-								: "No answer"}
-						</span>
 					</li>
 				))}
 			</ul>
 			{notice && <p className="text-sm text-warning">{notice}</p>}
 		</div>
+	);
+}
+
+function ResultMark({ result }: { result: CriterionResult | null }) {
+	const { Icon, label, className } = result
+		? RESULT_MARKS[result]
+		: NO_ANSWER_MARK;
+	return (
+		<span title={label} className="mt-0.5 shrink-0">
+			<Icon aria-hidden strokeWidth={1.5} className={cn("size-4", className)} />
+			<span className="sr-only">{label}:</span>
+		</span>
 	);
 }
 

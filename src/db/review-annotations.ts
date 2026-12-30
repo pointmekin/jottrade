@@ -1,6 +1,7 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { currentExecutionFingerprint } from "@/lib/review-execution-fingerprint";
+import { TradeStatus } from "@/lib/trade";
 import { trades } from "./schema";
 import { ownedTrade } from "./trade-filter";
 
@@ -117,4 +118,25 @@ export async function writeTradeMistake(
 		.returning({ id: trades.id });
 	if (!saved.length)
 		throw new Error("Another tab or device changed it. Choose again.");
+}
+
+/** The last choice wins: one number replaces another, so no other choice is lost. */
+export async function writeExecutionRating(
+	userId: string,
+	data: { id: number; rating: number | null },
+) {
+	const saved = await db
+		.update(trades)
+		.set({
+			executionRating: data.rating,
+			isRatedAfterExit:
+				data.rating === null
+					? null
+					: sql`${trades.status} is not distinct from ${TradeStatus.Closed}`,
+			editRevision: sql`${trades.editRevision} + 1`,
+		})
+		.where(ownedTrade(userId, data.id))
+		.returning({ isRatedAfterExit: trades.isRatedAfterExit });
+	if (!saved.length) throw new Error("This trade is not there any more.");
+	return saved[0];
 }
