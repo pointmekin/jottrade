@@ -154,6 +154,21 @@ describe("TradePlaybookCheck", () => {
 		expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
 	});
 
+	it("marks each rule with an icon that has a name, and not with a sentence", async () => {
+		const check = buildPlaybookCheck(
+			strategy,
+			{ close: CriterionResult.Broke },
+			new Date("2026-10-01T08:00:00Z"),
+		);
+		await renderWith(loaded({ check }), "0 of 2 followed");
+
+		const [broken, unanswered] = await screen.findAllByRole("listitem");
+		expect(within(broken).getByTitle("Broke")).toBeTruthy();
+		expect(broken.textContent).toBe("Broke:Price closes above the range high.");
+		expect(within(unanswered).getByTitle("No answer")).toBeTruthy();
+		expect(screen.queryByText(/You marked/)).toBeNull();
+	});
+
 	it("keeps the old text and shows the stale notice after a playbook edit", async () => {
 		await renderWith(
 			loaded({
