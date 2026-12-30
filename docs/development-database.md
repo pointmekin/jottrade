@@ -3,6 +3,15 @@
 Use a local PostgreSQL database with synthetic data for development and
 verification. Do not use the production database for this work.
 
+## Which database each environment uses
+
+| Environment | Database | Who applies the migrations |
+| --- | --- | --- |
+| Agent worktrees, tests and disposable data | Local PostgreSQL (the default) | `npm run db:setup` and `npm run db:dev:migrate` |
+| Local work of the owner (optional) | The Neon `local` branch | The owner, by hand. See [Neon local database](#neon-local-database). |
+| Vercel previews | The Neon `dev` branch, one database for all previews | `.github/workflows/migrate-dev.yml`. See [Dev database](#dev-database). |
+| Production | The production database | `.github/workflows/deploy.yml`, before each deploy |
+
 ## Quick start
 
 ```sh
@@ -189,6 +198,45 @@ then `npm run db:dev:migrate`. Check the generated SQL before you commit it.
 - `db:seed` runs in one transaction. If it fails, the old rows stay.
 - If the server does not start, read `server.log` in `JOTTRADE_PG_DIR`. A
   second server on port 54329 or a stale `postmaster.pid` is the usual cause.
+
+### Dev database
+
+`.github/workflows/migrate-dev.yml` runs `bun run db:migrate` on the Neon
+`dev` branch after a merge into `dev` that changes `drizzle/**`. The preview
+of a pull request with a new migration can fail until that pull request
+merges.
+
+If a migration fails, read the log of the run first. If the migration is
+wrong, correct it with a pull request into `dev`. If the database is in an
+unknown state, repair it:
+
+1. In the Neon console, reset the `dev` branch from its parent. This deletes
+   the data that exists only in the `dev` branch.
+2. Start the workflow. It applies the migrations that the parent does not
+   have:
+
+   ```sh
+   gh workflow run migrate-dev.yml --ref dev
+   ```
+
+3. Make sure that the run passes.
+
+### Neon local database
+
+The owner can use the Neon `local` branch as the database of a local
+checkout. Set its URL as `DATABASE_URL` in `.env`, and leave
+`DATABASE_DRIVER` empty. No workflow migrates this database. After you pull a
+new migration, apply it by hand:
+
+```sh
+npm run db:migrate
+```
+
+`db:migrate` has no safety guard. Before you run it, make sure that
+`DATABASE_URL` is the URL of the `local` branch. The database name is
+`neondb`, so `db:setup`, `db:seed`, `db:reset` and the other guarded commands
+refuse it by design. Do not use this database for agent worktrees or
+disposable data.
 
 ### Production migrations
 
