@@ -16,6 +16,7 @@ backups/
 .dev.vars*
 .wrangler/
 /work/
+.claude/worktrees/
 
 # Playwright
 /test-results/

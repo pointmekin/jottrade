@@ -27,7 +27,7 @@ The gate prints a warning when the local Bun or Node version is not the pinned v
 ### Always, on the whole project
 
 - `tsc --noEmit`: types across `src/`, `scripts/` and the config files. `tsc` is the native TypeScript 7 compiler, from the `@typescript/native` package. The `typescript` package stays on version 5, because `typescript-eslint` needs its JavaScript API.
-- `vitest run`: all tests. The database integration tests skip unless their `*_TEST_DATABASE_URL` variables are set. The gate does not connect to a database.
+- `vitest run`: all tests in `src/` and `scripts/` of this checkout (`include` in `vitest.config.ts`). A test in another folder does not run; `src/test/test-scope.test.ts` fails when one is tracked outside `e2e/`. The database integration tests skip unless their `*_TEST_DATABASE_URL` variables are set. The gate does not connect to a database.
 
 ### On the files changed since `BASE`
 
@@ -50,6 +50,14 @@ The file lists go to the tools NUL-separated (`xargs -0`), so paths with spaces,
 `src/routeTree.gen.ts` is excluded from the file-scoped linters. TanStack Router generates it from `src/routes/` on every dev start and build, so a finding in it cannot be fixed by hand. `tsc` still checks it, and the build check below fails if the committed copy is out of date.
 
 Shared UI primitives (`src/components/ui/`) are linted by Biome. The ESLint and React Doctor configs ignore that directory, so those tools skip the files.
+
+### Nested worktrees
+
+Coding agents can put full worktrees in `.claude/worktrees/`. Each check reads only the active checkout, so you do not have to remove them:
+
+- Vitest: `include` in `vitest.config.ts`. This also covers the file names that `npm run verify` gives to Vitest.
+- Biome, ESLint, React Doctor and git: `.claude/worktrees` is in `biome.json`, `eslint.config.js`, `doctor.config.json` and `.gitignore`.
+- `tsc` skips folders that start with a dot, and Playwright reads only `e2e/`.
 
 ### Focused checks for tooling, config, shared UI and route changes
 
