@@ -10,6 +10,7 @@ export default tseslint.config(
 			".output/**",
 			".vercel/**",
 			"dist/**",
+			".claude/worktrees/**",
 		],
 	},
 	{
