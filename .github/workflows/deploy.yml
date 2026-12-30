@@ -1,6 +1,7 @@
 name: Deploy
 
-# Production deploys run only here. Vercel's Git auto-deploy for main is off
+# Production deploys run only here, for each release from dev into main.
+# Vercel's Git auto-deploy for dev and main is off
 # (vercel.json), and PR previews still come from Vercel's Git integration.
 # Order: E2E, build, migrate, deploy. A failed step stops the steps after it.
 # While a run is active, only the newest push waits, so several merges share one run.

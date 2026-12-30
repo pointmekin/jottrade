@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# tsc and Vitest check the whole project. main still has older findings, so
+# tsc and Vitest check the whole project. dev still has older findings, so
 # Biome, SonarJS and React Doctor check only the files changed since BASE.
 # scripts/quality/plan.ts also selects focused checks for tooling, config,
 # shared UI and route changes. See docs/quality-gate.md.
 set -euo pipefail
 
-BASE="${BASE:-origin/main}"
+BASE="${BASE:-origin/dev}"
 plan="$(mktemp -d)"
 trap 'rm -rf "$plan"' EXIT
 

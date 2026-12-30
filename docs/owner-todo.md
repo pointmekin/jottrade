@@ -70,12 +70,12 @@ The workflow deploys only from `main`. A manual run on a different branch does n
 
 ## 5. Vercel: check auto-deploy and previews
 
-- [ ] Push a commit to `main` (or merge a pull request). Make sure that Vercel does not start its own production deployment. Only the GitHub Actions workflow must deploy. `vercel.json` sets `git.deploymentEnabled.main` to `false`.
+- [ ] Merge a release into `main`. Make sure that Vercel does not start its own production deployment. Only the GitHub Actions workflow must deploy. `vercel.json` sets `git.deploymentEnabled` to `false` for `main` and `dev`.
 - [ ] Open a pull request. Make sure that Vercel still adds a preview deployment to it.
 
-## 6. GitHub: check the `main` ruleset
+## 6. GitHub: check the `dev` and `main` rulesets
 
-- [ ] Run `gh api repos/pointmekin/jottrade/rules/branches/main`. Make sure that the output lists the `Quality` and `Build` checks. See [docs/quality-gate.md](quality-gate.md), section "Branch protection".
+- [ ] Run `gh api repos/pointmekin/jottrade/rules/branches/dev`, and the same command for `main`. Make sure that each output lists the `Quality` and `Build` checks. See [docs/quality-gate.md](quality-gate.md), section "Branch protection".
 
 ## 7. App: set the review timezone for each account
 

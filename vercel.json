@@ -3,7 +3,8 @@
   "framework": "tanstack-start",
   "git": {
     "deploymentEnabled": {
-      "main": false
+      "main": false,
+      "dev": false
     }
   }
 }

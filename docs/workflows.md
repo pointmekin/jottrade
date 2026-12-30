@@ -7,7 +7,7 @@ These workflows apply to all contributors and all agents. They use only the repo
 Inputs:
 
 - One issue with acceptance criteria.
-- The base branch, usually `origin/main`.
+- The base branch, usually `origin/dev`.
 
 Scope:
 
@@ -25,7 +25,7 @@ Steps:
 6. Update `docs/feature-map.md` when the change adds or changes a feature.
 7. Run `npm run quality`.
 8. Run `npm run verify` when the change touches a critical flow.
-9. Open a pull request with `.github/pull_request_template.md`.
+9. Open a pull request into `dev` with `.github/pull_request_template.md`.
 
 Verification:
 
@@ -79,8 +79,8 @@ Scope:
 
 - Make only expand changes: add a table, a nullable column or a column with a default.
 - The live code must work with the new schema. `.github/workflows/deploy.yml` migrates production before it deploys the new code.
-- Migrations have no down step. A drop or a rename needs a separate, later pull request, after no live code uses the old name.
-- Do not edit a migration that is on `main`.
+- Migrations have no down step. A drop or a rename needs a later release, after no live code uses the old name. A later pull request in the same release is not enough.
+- Do not edit a migration that is on `dev`.
 
 Steps:
 
@@ -92,12 +92,12 @@ Steps:
 6. Remove the disposable database with `npm run db:drop` and the same `DATABASE_URL`.
 7. In the pull request, write the rollout impact: the new objects, and why the live code still works.
 
-When `main` adds a migration with the same index as your branch:
+When `dev` adds a migration with the same index as your branch:
 
-1. Take `main`'s `drizzle/meta`: `git checkout origin/main -- drizzle/meta`.
+1. Take `dev`'s `drizzle/meta`: `git checkout origin/dev -- drizzle/meta`.
 2. Delete the branch migration `drizzle/<index>_<tag>.sql`.
 3. Run `npx drizzle-kit generate --name <name>`. It writes the next index.
-4. On a new disposable `jottrade_test_*` database, apply `main`'s migrations first, then the branch migration. For example, run `npm run db:reset` on a checkout of `origin/main`, then `npm run db:dev:migrate` with the same `DATABASE_URL` on the branch.
+4. On a new disposable `jottrade_test_*` database, apply `dev`'s migrations first, then the branch migration. For example, run `npm run db:reset` on a checkout of `origin/dev`, then `npm run db:dev:migrate` with the same `DATABASE_URL` on the branch.
 5. Run `npm run quality`. `src/test/migration-journal.test.ts` checks the journal, the SQL files and the snapshot chain.
 
 Verification:
@@ -108,10 +108,39 @@ Verification:
 
 Stop when:
 
-- The migration applies after `main`'s migrations and the gate passes.
+- The migration applies after `dev`'s migrations and the gate passes.
 - The change needs a destructive step. Split it into a later pull request and ask the owner.
 
 Production migrations: see [Production migrations](development-database.md#production-migrations).
+
+## Release
+
+Feature pull requests go into `dev` with a squash merge. A release merges `dev` into `main` and deploys production.
+
+| Event | What runs |
+| --- | --- |
+| Pull request into `dev` | **Quality**, **Build**, a Vercel preview, and **Image** when its paths change |
+| Push to `dev` | Nothing |
+| Pull request from `dev` into `main` | **Quality** and **Build**, on the combined changes |
+| Push to `main` | **E2E**, then the production deploy |
+
+Steps:
+
+1. Open the pull request only when you are ready to release, because each push to `dev` runs its checks again:
+
+   ```sh
+   gh pr create --base main --head dev --title "chore: release <date>" --body "<the changes and the migrations>"
+   ```
+
+2. When the checks pass, merge it with a merge commit: `gh pr merge <number> --merge`. Do not use squash or rebase. They make new commits that `dev` does not have, and then the next release shows old changes and conflicts.
+3. Look at the **Deploy** run. When E2E fails, production does not change. Fix it with a pull request into `dev`, then release again.
+
+Do not merge `main` back into `dev` after a release. `main` has only an extra merge commit, with the same files.
+
+An urgent fix takes the same path. When `dev` has work that cannot go to production:
+
+1. Make a branch from `origin/main`. Open its pull request into `main`, and merge it with a merge commit.
+2. Cherry-pick the fix onto a branch from `origin/dev`. Open a pull request into `dev` immediately, so that the next release keeps the fix.
 
 ## Correction to guardrail
 
@@ -148,10 +177,10 @@ Trust indicators. Collect each from GitHub. There are no targets or scores.
   gh pr list --state merged --limit 50 --json number,title,reviews
   ```
 
-- Escaped regressions: `fix:` commits and reverts on `main` for a recent change.
+- Escaped regressions: `fix:` commits and reverts on `dev` for a recent change.
 
   ```sh
-  git log origin/main --oneline -i -E --grep '^(fix|revert)'
+  git log origin/dev --oneline -i -E --grep '^(fix|revert)'
   ```
 
 - Verification success rate: the share of successful runs of `quality.yml`. Each run has the `Quality` and `Build` jobs. `deploy.yml` runs `E2E` on `main`.
@@ -163,7 +192,7 @@ Trust indicators. Collect each from GitHub. There are no targets or scores.
 Event-triggered agent automation is deferred. Do not start an agent from an issue, an alert or a schedule until these prerequisites are true:
 
 - `npm run verify` passes reliably in CI.
-- The `main` ruleset enforces the required checks.
+- The `dev` and `main` rulesets enforce the required checks.
 - The trust indicators above have a baseline from at least one review cycle.
 
 After that, the first step is one pilot that opens a draft pull request from one issue or alert. No automation deploys or merges.

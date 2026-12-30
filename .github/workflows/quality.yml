@@ -1,6 +1,6 @@
 name: Quality
 
-# No paths filter and no job-level `if`: the main ruleset requires these checks
+# No paths filter and no job-level `if`: the dev and main rulesets require these checks
 # by job name, and a check that does not run blocks or skips the gate.
 # scripts/quality/check-workflows.ts enforces this. See docs/quality-gate.md.
 on:

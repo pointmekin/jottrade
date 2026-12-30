@@ -67,7 +67,7 @@ npm run serve    # Preview the production build
 
 To run JotTrade on your own computer or server with Docker, follow [docs/self-hosting.md](docs/self-hosting.md).
 
-The hosted JotTrade runs on Vercel. Production deploys run in GitHub Actions (`.github/workflows/deploy.yml`) on each push to `main`: build, then run the Drizzle migrations on the production database, then deploy the prebuilt output. Vercel does not auto-deploy `main`. Pull requests still get Vercel preview deployments. Setup and rollback steps: [docs/owner-todo.md](docs/owner-todo.md).
+The hosted JotTrade runs on Vercel. Production deploys run in GitHub Actions (`.github/workflows/deploy.yml`) on each release from `dev` into `main`: the E2E check, then build, then run the Drizzle migrations on the production database, then deploy the prebuilt output. Vercel does not auto-deploy `dev` or `main`. Pull requests still get Vercel preview deployments. Setup and rollback steps: [docs/owner-todo.md](docs/owner-todo.md).
 
 ## Contribute
 
