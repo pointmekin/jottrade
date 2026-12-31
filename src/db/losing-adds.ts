@@ -1,4 +1,15 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	lte,
+	ne,
+	or,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { loadBinanceFills } from "@/db/broker-deals";
 import { tradeExecutions, trades } from "@/db/schema";
@@ -15,12 +26,34 @@ import {
 	toAddFill,
 } from "@/lib/losing-add";
 import type { PositionFill } from "@/lib/position";
-import type { TradeSide } from "@/lib/trade";
+import { type Trade, TradeStatus } from "@/lib/trade";
 
-/** One symbol and side, for one trade. */
-type Book = { symbol: string; side: TradeSide };
+/** The trade that a read is for. */
+type Target = Pick<
+	Trade,
+	"symbol" | "side" | "status" | "entryDate" | "exitDate"
+>;
 
-const readTrades = (userId: string, portfolioIds: number[], book?: Book) =>
+/**
+ * Only a trade that was open during this one can change its check. A close
+ * without a time, or before its entry, counts as still open, as in `savedFills`.
+ */
+const openDuring = ({ symbol, side, status, entryDate, exitDate }: Target) =>
+	and(
+		eq(trades.symbol, symbol),
+		eq(trades.side, side),
+		or(
+			ne(trades.status, TradeStatus.Closed),
+			isNull(trades.exitDate),
+			gte(trades.exitDate, entryDate),
+			lt(trades.exitDate, trades.entryDate),
+		),
+		status === TradeStatus.Closed && exitDate && exitDate >= entryDate
+			? lte(trades.entryDate, exitDate)
+			: undefined,
+	);
+
+const readTrades = (userId: string, portfolioIds: number[], target?: Target) =>
 	db
 		.select({
 			id: trades.id,
@@ -42,8 +75,7 @@ const readTrades = (userId: string, portfolioIds: number[], book?: Book) =>
 				positionRow,
 				eq(trades.userId, userId),
 				inArray(trades.portfolioId, portfolioIds),
-				book && eq(trades.symbol, book.symbol),
-				book && eq(trades.side, book.side),
+				target && openDuring(target),
 			),
 		)
 		.orderBy(asc(trades.id));
@@ -80,13 +112,17 @@ const ticketKey = (portfolioId: number, ticket: string | null) =>
 	`${portfolioId}:${ticket}`;
 
 /** A Binance trade is a whole position with its average price. The ledger of the sync has the entries. */
-async function readBinanceFills(userId: string, rows: TradeRow[], book?: Book) {
+async function readBinanceFills(
+	userId: string,
+	rows: TradeRow[],
+	target?: Target,
+) {
 	const accounts = new Set(
 		rows.filter(isBinance).map(({ portfolioId }) => portfolioId),
 	);
 	const byTicket = new Map<string, PositionFill[]>();
 	if (accounts.size === 0) return byTicket;
-	const ledger = await loadBinanceFills(userId, [...accounts], book?.symbol);
+	const ledger = await loadBinanceFills(userId, [...accounts], target?.symbol);
 	const symbols = groupBy(ledger, ({ portfolioId, deal }) =>
 		ticketKey(portfolioId, deal.symbol),
 	);
@@ -101,13 +137,13 @@ async function readBinanceFills(userId: string, rows: TradeRow[], book?: Book) {
 async function loadChecks(
 	userId: string,
 	portfolioIds: number[],
-	book?: Book,
+	target?: Target,
 ): Promise<{ rows: TradeRow[]; checks: Map<number, AddCheck> }> {
 	if (portfolioIds.length === 0) return { rows: [], checks: new Map() };
-	const rows = await readTrades(userId, portfolioIds, book);
+	const rows = await readTrades(userId, portfolioIds, target);
 	const [executions, binance] = await Promise.all([
 		readExecutions(userId, rows),
-		readBinanceFills(userId, rows, book),
+		readBinanceFills(userId, rows, target),
 	]);
 	const checks = losingAdds(
 		rows.map((row) => {
@@ -145,8 +181,8 @@ export async function loadLosingAddIds(userId: string, portfolioIds: number[]) {
 /** Null for a trade that has no check: a pending order, or a row of a grouped position. */
 export async function loadLosingAdd(
 	userId: string,
-	{ id, portfolioId, ...book }: Book & { id: number; portfolioId: number },
+	{ id, portfolioId, ...target }: Target & { id: number; portfolioId: number },
 ): Promise<AddCheck | null> {
-	const { checks } = await loadChecks(userId, [portfolioId], book);
+	const { checks } = await loadChecks(userId, [portfolioId], target);
 	return checks.get(id) ?? null;
 }

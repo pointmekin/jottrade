@@ -38,6 +38,7 @@ const byId = (a: number, b: number) => a - b;
 describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	let scopes: typeof import("@/db/closed-scope");
 	let loadLosingAdds: typeof import("@/db/losing-adds").loadLosingAdds;
+	let loadLosingAdd: typeof import("@/db/losing-adds").loadLosingAdd;
 	let insights: typeof import("@/server/getInsights");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
@@ -63,7 +64,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 		schema = await import("@/db/schema");
 		orm = await import("drizzle-orm");
 		scopes = await import("@/db/closed-scope");
-		({ loadLosingAdds } = await import("@/db/losing-adds"));
+		({ loadLosingAdds, loadLosingAdd } = await import("@/db/losing-adds"));
 		insights = await import("@/server/getInsights");
 		session.userId = ALICE;
 		const [account] = await db
@@ -148,6 +149,48 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			}
 		},
 	);
+
+	it("gives one trade the same check as the whole account does", async () => {
+		// A trade after a close without a time, and one after a close before its entry.
+		const day = (date: number) => new Date(Date.UTC(2026, 2, date));
+		const badCloses = [
+			{ symbol: "NO-TIME", exitDate: null },
+			{ symbol: "WRONG-TIME", exitDate: day(1) },
+		];
+		await db.insert(schema.trades).values(
+			badCloses.flatMap(({ symbol, exitDate }) =>
+				[
+					{ entryDate: day(5), exitDate },
+					{ entryDate: day(6), exitDate: day(7) },
+				].map((dates) => ({
+					userId: ALICE,
+					portfolioId,
+					symbol,
+					side: TradeSide.Long,
+					status: TradeStatus.Closed,
+					entryPrice: "100",
+					quantity: "1",
+					...dates,
+				})),
+			),
+		);
+		const rows = await db
+			.select()
+			.from(schema.trades)
+			.where(
+				orm.and(
+					orm.eq(schema.trades.portfolioId, portfolioId),
+					orm.eq(schema.trades.userId, ALICE),
+				),
+			);
+		const all = await loadLosingAdds(ALICE, [portfolioId]);
+		const single = await Promise.all(
+			rows.map(
+				async (row) => [row.id, await loadLosingAdd(ALICE, row)] as const,
+			),
+		);
+		expect(single).toEqual(rows.map(({ id }) => [id, all.get(id) ?? null]));
+	});
 
 	it("gives the same trades as each session", async () => {
 		const { closed } = await scopes.loadClosedScope(ALICE, {

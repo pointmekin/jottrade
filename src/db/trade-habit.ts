@@ -42,7 +42,8 @@ export function habitCondition(
 /** An average entry needs each fill in order, so `losingAdds` finds these trades and `resolveEach` brings their ids. */
 function isLosingAdd(ids: number[] | undefined): SQL {
 	if (!ids) throw new Error("Resolve the accounts before this filter.");
-	return sql`${trades.id} = any(${`{${ids.join(",")}}`}::int[])`;
+	const list = `{${ids.join(",")}}`;
+	return sql`${trades.id} = any(${list}::int[])`;
 }
 
 /**
