@@ -248,6 +248,17 @@ npm run image:check jottrade:local
 
 It takes about 2 minutes, because the first broker sync is one minute after the start. Docker must be able to mount the repository and the folder for temporary files (`TMPDIR`).
 
+## Evidence check
+
+`.github/workflows/evidence.yml` runs on each pull request into `dev`, also when its description changes. When the diff changes a component, a page or `src/styles.css`, the description must have one of these:
+
+- a picture with an `https://` address;
+- a line `No visual change: <reason>`.
+
+Without one, the check gives a warning and passes. It is not in the rulesets. To make it block, set `EVIDENCE_MODE: block` in the workflow and add `Evidence` to the `dev` ruleset. Do this after some pull requests show that it gives no false warnings.
+
+The check cannot see if a picture shows the right thing. A reviewer does that. The rules are in `scripts/quality/evidence.ts`.
+
 ## Server boundaries
 
 Three layers stop the most common server mistakes. Each layer fails with a message that names the file, the line and the fix.
