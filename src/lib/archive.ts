@@ -39,6 +39,8 @@ export function buildArchive<Trade extends WithTradeId>(
 				"Money fields are in the currency of the owning account (accounts[].currency).",
 			attachments:
 				"Screenshots are referenced by URL and are not bundled. Download them separately to keep them.",
+			sample:
+				"The sample account and its invented trades are never in this file.",
 		},
 		counts: {
 			accounts: tables.accounts.length,

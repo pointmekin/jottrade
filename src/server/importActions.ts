@@ -19,7 +19,7 @@ import {
 	loadImportMatches,
 	loadRecorded,
 } from "@/db/import-records";
-import { requireOwnedPortfolio } from "@/db/portfolios";
+import { requireImportAccount, requireOwnedPortfolio } from "@/db/portfolios";
 import { loadSavedSymbols } from "@/db/saved-symbols";
 import { importBatches } from "@/db/schema";
 import { BROKER_NAME_COLUMN, BROKER_RECORD_COLUMN } from "@/lib/broker-ledger";
@@ -138,7 +138,7 @@ export const stageImport = createServerFn({ method: "POST" })
 	.validator(sourceSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const portfolio = await requireOwnedPortfolio(userId, data.portfolioId);
+		const portfolio = await requireImportAccount(userId, data.portfolioId);
 		if ((portfolio.currency ?? DEFAULT_CURRENCY) !== data.sourceCurrency)
 			throw Error(
 				"Source currency must match the selected account. No FX conversion is applied.",

@@ -48,6 +48,7 @@ const strategy = (id: number, name: string): Strategy => ({
 	riskGuidance: null,
 	criteriaVersion: 1,
 	archivedAt: null,
+	sampleAccountId: null,
 });
 const breakout = strategy(1, "Breakout");
 const fade = strategy(2, "Fade");

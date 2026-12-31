@@ -20,6 +20,8 @@ export const NO_INPUT_POSTS: Record<string, string> = {
 		"Acts on the signed-in user only; there is no input to validate.",
 	syncStaleBrokers:
 		"Syncs the signed-in user's own connections and takes no input.",
+	removeSampleAccount:
+		"Removes the one sample account of the signed-in user and takes no input.",
 };
 
 const NOT_CLIENT = [

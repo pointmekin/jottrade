@@ -36,6 +36,10 @@ const LEGS: Rule = {
 		],
 		"src/db/import-records.ts": [1, "Import matching compares the leg rows."],
 		"src/db/journal-archive.ts": [1, "The archive exports every row."],
+		"src/db/sample-account.ts": [
+			1,
+			"The removal of the sample also deletes the pictures of a trade in the bin.",
+		],
 		"src/db/trade-bin.ts": [1, "A leg cannot be in the bin."],
 		"src/db/trade-candles.ts": [
 			1,
@@ -74,6 +78,14 @@ const DELETED: Rule = {
 			"Reads the targets that the gate accepted. The gate leaves the bin out.",
 		],
 		"src/db/position-groups.ts": [1, "A leg cannot be in the bin."],
+		"src/db/sample-account.ts": [
+			1,
+			"The removal of the sample also deletes the pictures of a trade in the bin.",
+		],
+		"src/db/sample-rows.ts": [
+			2,
+			"A trade in the bin can come back, so its strategy and its tags must stay.",
+		],
 		"src/db/trade-bin.ts": [1, "A leg cannot be in the bin."],
 		"src/db/trade-bulk-edit.ts": [
 			4,

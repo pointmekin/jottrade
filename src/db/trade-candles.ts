@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loadPosition } from "@/db/positions";
+import { inOwnAccount } from "@/db/sample-rows";
 import {
 	brokerConnections,
 	brokerDeals,
@@ -26,6 +27,8 @@ export async function loadCandleTrade(userId: string, tradeId: number) {
 			.where(
 				and(
 					eq(brokerConnections.userId, userId),
+					// Real prices do not agree with an invented trade.
+					inOwnAccount(trade.portfolioId),
 					or(
 						eq(brokerConnections.portfolioId, trade.portfolioId),
 						eq(brokerConnections.broker, Broker.Exness),

@@ -1,10 +1,10 @@
 import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
-import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { accountNote } from "@/lib/account";
 import { formatBalance } from "@/lib/account-menu";
 import type { AccountRecord } from "@/server/portfolioActions";
 
-/** The accounts as buttons, for a part that needs one of them. */
+/** The accounts of the trader as buttons, for a part that needs one of them. The sample account is not one. */
 export function AccountChoices({
 	label,
 	onChoose,
@@ -15,15 +15,13 @@ export function AccountChoices({
 	noteOf?: (account: AccountRecord) => string | undefined;
 }) {
 	const { accounts } = useAccounts();
+	const own = accounts.filter(({ isSample }) => !isSample);
 	const money = useMoney();
 	const notesOf = (account: AccountRecord) =>
-		[
-			account.kind === AccountKind.Demo && ACCOUNT_KIND_LABELS[account.kind],
-			noteOf?.(account),
-		].filter(Boolean);
+		[accountNote(account), noteOf?.(account)].filter(Boolean);
 	return (
 		<ul aria-label={label} className="-mx-2 max-w-md">
-			{accounts.map((account) => (
+			{own.map((account) => (
 				<li key={account.id}>
 					<button
 						type="button"

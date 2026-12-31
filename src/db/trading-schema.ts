@@ -150,6 +150,8 @@ export const portfolios = pgTable(
 		overallLossLimit: numeric("overall_loss_limit"),
 		profitTarget: numeric("profit_target"),
 		isDefault: boolean("is_default").default(false),
+		/** Holds invented trades. The trader can rename it, so the name says nothing. */
+		isSample: boolean("is_sample").default(false).notNull(),
 		createdAt: timestamp("created_at").defaultNow(),
 	},
 	(table) => [
@@ -161,8 +163,20 @@ export const portfolios = pgTable(
 		uniqueIndex("portfolios_user_default_unique")
 			.on(table.userId)
 			.where(sql`is_default`),
+		uniqueIndex("portfolios_user_sample_unique")
+			.on(table.userId)
+			.where(sql`is_sample`),
 	],
 );
+
+/**
+ * The sample account that made the strategy or the tag. Null when the trader made it, and
+ * after the removal of the sample when a trade of another account uses it.
+ */
+const sampleAccountId = () =>
+	integer("sample_account_id").references(() => portfolios.id, {
+		onDelete: "set null",
+	});
 
 // Deposits, withdrawals and broker adjustments: balance changes outside a trade.
 export const cashFlows = pgTable(
@@ -301,21 +315,30 @@ export const trades = pgTable(
 	],
 );
 
-export const strategies = pgTable("strategies", {
-	id: serial("id").primaryKey(),
-	userId: text("user_id")
-		.notNull()
-		.references(() => user.id, { onDelete: "cascade" }),
-	name: text("name").notNull(),
-	description: text("description"),
-	criteria: jsonb("criteria")
-		.$type<PlaybookCriterion[]>()
-		.default([])
-		.notNull(),
-	riskGuidance: text("risk_guidance"),
-	criteriaVersion: integer("criteria_version").default(1).notNull(),
-	archivedAt: timestamp("archived_at", { withTimezone: true }),
-});
+export const strategies = pgTable(
+	"strategies",
+	{
+		id: serial("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		description: text("description"),
+		criteria: jsonb("criteria")
+			.$type<PlaybookCriterion[]>()
+			.default([])
+			.notNull(),
+		riskGuidance: text("risk_guidance"),
+		criteriaVersion: integer("criteria_version").default(1).notNull(),
+		archivedAt: timestamp("archived_at", { withTimezone: true }),
+		sampleAccountId: sampleAccountId(),
+	},
+	(t) => [
+		index("idx_strategies_sample_account")
+			.on(t.sampleAccountId)
+			.where(sql`${t.sampleAccountId} IS NOT NULL`),
+	],
+);
 
 export const tags = pgTable(
 	"tags",
@@ -326,9 +349,13 @@ export const tags = pgTable(
 			.references(() => user.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
 		color: text("color").$type<TagColor>().default(TagColor.Gray).notNull(),
+		sampleAccountId: sampleAccountId(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 	},
 	(t) => [
+		index("idx_tags_sample_account")
+			.on(t.sampleAccountId)
+			.where(sql`${t.sampleAccountId} IS NOT NULL`),
 		uniqueIndex("tags_user_name_unique").on(t.userId, sql`lower(${t.name})`),
 	],
 );

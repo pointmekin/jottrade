@@ -232,6 +232,13 @@
       "when": 1798721822340,
       "tag": "0032_ai_connection_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798728264545,
+      "tag": "0033_sample_account",
+      "breakpoints": true
     }
   ]
 }

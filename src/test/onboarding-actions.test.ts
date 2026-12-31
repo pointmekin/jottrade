@@ -48,11 +48,11 @@ const account = {
 
 const TEMP_SCHEMA = `
 create temp table "user"(id text primary key);
-create temp table portfolios(id serial primary key,user_id text not null references "user" on delete cascade,name text not null,description text,review_timezone text,review_week_starts_on integer default 1 not null,day_ends_at integer default 0 not null,kind text default 'REAL' not null,currency text default 'USD',starting_balance numeric,overall_loss_limit numeric,profit_target numeric,is_default boolean default false,created_at timestamp default now());
+create temp table portfolios(id serial primary key,user_id text not null references "user" on delete cascade,name text not null,description text,review_timezone text,review_week_starts_on integer default 1 not null,day_ends_at integer default 0 not null,kind text default 'REAL' not null,currency text default 'USD',starting_balance numeric,overall_loss_limit numeric,profit_target numeric,is_default boolean default false,is_sample boolean default false not null,created_at timestamp default now());
 create unique index on portfolios(user_id) where is_default;
-create temp table trades(id serial primary key,user_id text not null);
-create temp table cash_flows(id serial primary key,user_id text not null,kind text not null);
-create temp table review_periods(id serial primary key,user_id text not null,kind text not null,status text not null);
+create temp table trades(id serial primary key,user_id text not null,portfolio_id integer,deleted_at timestamptz);
+create temp table cash_flows(id serial primary key,user_id text not null,portfolio_id integer,kind text not null);
+create temp table review_periods(id serial primary key,user_id text not null,portfolio_id integer,kind text not null,status text not null);
 create temp table user_onboarding(user_id text primary key references "user" on delete cascade,dismissed_at timestamptz);
 insert into "user" values ('u1'),('u2');
 `;

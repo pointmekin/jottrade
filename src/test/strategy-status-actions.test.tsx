@@ -29,6 +29,7 @@ const breakout: Strategy = {
 	riskGuidance: null,
 	criteriaVersion: 1,
 	archivedAt: null,
+	sampleAccountId: null,
 };
 const archived = { ...breakout, archivedAt: new Date("2026-10-01") };
 

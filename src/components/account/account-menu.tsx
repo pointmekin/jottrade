@@ -16,7 +16,7 @@ import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
 import { useSignOut } from "@/hooks/use-sign-out";
-import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { AccountKind, accountNote } from "@/lib/account";
 import {
 	accountGroup,
 	groupBalance,
@@ -134,8 +134,9 @@ function AllAccounts() {
 	);
 	if (groups.length === 0) return null;
 	const hasDemo = accounts.some(
-		({ kind, currency }) =>
+		({ kind, isSample, currency }) =>
 			kind === AccountKind.Demo &&
+			!isSample &&
 			groups.some((item) => item.currency === currency),
 	);
 	return (
@@ -260,6 +261,7 @@ function AccountList() {
 			{accounts.map((account) => {
 				const isActive = account.id === activeAccount?.id;
 				const warning = warnings.get(account.id);
+				const note = accountNote(account);
 				return (
 					<DropdownMenuItem
 						key={account.id}
@@ -282,9 +284,9 @@ function AccountList() {
 							>
 								{account.name}
 							</span>
-							{account.kind === AccountKind.Demo && (
+							{note && (
 								<span className="block text-xs text-muted-foreground">
-									{ACCOUNT_KIND_LABELS[account.kind]}
+									{note}
 								</span>
 							)}
 							{warning && (

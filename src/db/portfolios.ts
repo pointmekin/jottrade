@@ -18,10 +18,24 @@ export async function requireOwnedPortfolio(
 			startingBalance: portfolios.startingBalance,
 			overallLossLimit: portfolios.overallLossLimit,
 			profitTarget: portfolios.profitTarget,
+			isSample: portfolios.isSample,
 		})
 		.from(portfolios)
 		.where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));
 	if (!portfolio) throw new Error("Account not found.");
+	return portfolio;
+}
+
+/** For an import or a broker connection. Records of the trader never go into the sample account. */
+export async function requireImportAccount(
+	userId: string,
+	portfolioId: number,
+) {
+	const portfolio = await requireOwnedPortfolio(userId, portfolioId);
+	if (portfolio.isSample)
+		throw new Error(
+			"The sample account holds only invented trades. Choose an account of your own.",
+		);
 	return portfolio;
 }
 
@@ -94,12 +108,13 @@ export const lockPortfolios = (userId: string, portfolioIds: number[]) =>
  * signed up before that hook. It is idempotent and safe under concurrent calls:
  * the partial unique index on (user_id) WHERE is_default turns a second insert
  * into a no-op, and a repair marks the same oldest account in every caller.
+ * The sample account is never the default one.
  */
 export async function ensureDefaultPortfolio(userId: string) {
 	const [first] = await db
 		.select({ id: portfolios.id, isDefault: portfolios.isDefault })
 		.from(portfolios)
-		.where(eq(portfolios.userId, userId))
+		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id))
 		.limit(1);
 	if (first?.isDefault) return;

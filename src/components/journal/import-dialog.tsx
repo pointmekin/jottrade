@@ -62,7 +62,7 @@ export function ImportDialog({
 				)}
 				{!isChoosing && (
 					<AccountProvider account={account}>
-						{accounts.length > 1 && (
+						{accounts.filter(({ isSample }) => !isSample).length > 1 && (
 							<p className="flex flex-wrap items-center gap-2 text-sm">
 								Import into {target?.name}
 								<Button
