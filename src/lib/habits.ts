@@ -7,6 +7,7 @@ import {
 	type HabitTrade,
 } from "./insights";
 import { NO_STRATEGY } from "./journal-search";
+import { type AddCheck, AddOutcome } from "./losing-add";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import type { RuleSuggestion } from "./rule-suggestion";
 import { mistakeLabel, mistakesOf } from "./trade";
@@ -80,6 +81,28 @@ export function orderRows<T extends InsightTrade>(
 			),
 		)
 		.filter(({ count }) => count > 0);
+}
+
+/**
+ * The closed trades that added to a losing trade. A trade that is not known is
+ * in neither side of the comparison, so it does not count as good.
+ */
+export function losingAddRows<T extends InsightTrade>(
+	trades: T[],
+	checks: Map<number, AddCheck>,
+) {
+	const outcomeOf = ({ id }: T) => checks.get(id)?.outcome;
+	const known = trades.filter(
+		(trade) => outcomeOf(trade) !== AddOutcome.Unknown,
+	);
+	return {
+		rows: orderRows(known, [HabitGroup.AddedToLosing], (trade) =>
+			outcomeOf(trade) === AddOutcome.Added
+				? HabitGroup.AddedToLosing
+				: undefined,
+		),
+		notKnown: trades.length - known.length,
+	};
 }
 
 export const countWithMistake = (trades: Pick<HabitTrade, "habits">[]) =>

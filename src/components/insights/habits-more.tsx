@@ -16,6 +16,7 @@ import {
 	drillDownSearch,
 	habitGroupSearch,
 } from "@/lib/journal-search";
+import { plural } from "@/lib/risk-rule-format";
 import type { HabitInsights } from "@/server/getInsights";
 
 function GroupTable({
@@ -54,6 +55,15 @@ function GroupTable({
 		</InsightSection>
 	);
 }
+
+const losingAddDetail = (notKnown: number) =>
+	[
+		"An entry at a worse price than the average entry that was still open, in the same symbol and direction.",
+		notKnown > 0 &&
+			`Not known for ${plural(notKnown, "trade")}, because a price, a size or a time is missing.`,
+	]
+		.filter(Boolean)
+		.join(" ");
 
 type Advanced = NonNullable<
 	ReturnType<typeof useDashboardAnalytics>["advanced"]["data"]
@@ -135,6 +145,13 @@ export function HabitsMore({ data }: { data: HabitInsights }) {
 				groupHead="Wait"
 				rows={data.waits}
 				empty="No trade here follows a loss."
+			/>
+			<GroupTable
+				title="Adds to a losing trade"
+				detail={losingAddDetail(data.losingAdds.notKnown)}
+				groupHead="Trade"
+				rows={data.losingAdds.rows}
+				empty="No known trade here added to a losing trade."
 			/>
 			<p className="text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
 			<InsightQuery query={advanced} name="findings">

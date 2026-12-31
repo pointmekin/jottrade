@@ -68,6 +68,7 @@ const DATABASE_TESTS = [
 	"src/test/habit-filter.integration.test.ts",
 	"src/test/habit-order.integration.test.ts",
 	"src/test/habit-reads.integration.test.ts",
+	"src/test/losing-adds.integration.test.ts",
 	"src/test/review-next-action.integration.test.ts",
 	"src/test/review-promise.integration.test.ts",
 	"src/test/review-queue.integration.test.ts",

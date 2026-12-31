@@ -299,8 +299,8 @@ describe.skipIf(!verifyUrl)("the balance at the entry of a trade", () => {
 				),
 			);
 			expect(results.length).toBeGreaterThan(0);
-			// The trade and the balance. This trade has no tags.
-			expect(results.flatMap(({ rows }) => rows)).toHaveLength(2);
+			// The trade, the balance, and the trades open during this one: only itself. It has no tags.
+			expect(results.flatMap(({ rows }) => rows)).toHaveLength(3);
 		} finally {
 			query.mockRestore();
 		}

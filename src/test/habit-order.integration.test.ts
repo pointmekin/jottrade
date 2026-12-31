@@ -18,7 +18,10 @@ const BOB = "seed-bob";
 const MINUTE = 60_000;
 const ACCOUNTS = 40;
 const LARGE_ACCOUNT_TRADES = 400;
-const GROUPS = Object.values(HabitGroup);
+// An add to a losing trade is not found in SQL. `habit-filter.integration.test.ts` has it.
+const GROUPS: HabitGroup[] = Object.values(HabitGroup).filter(
+	(habit) => habit !== HabitGroup.AddedToLosing,
+);
 
 /** Two of them contain a change of the clock in New York. */
 const STARTS = ["2026-03-08T04:00Z", "2026-11-01T03:00Z", "2026-06-10T15:00Z"];

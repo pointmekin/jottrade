@@ -9,6 +9,7 @@ import { useMoney } from "@/hooks/use-money";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
+import type { AddCheck } from "@/lib/losing-add";
 import { strategyLabel } from "@/lib/playbook";
 import {
 	formatQuantity,
@@ -22,6 +23,7 @@ import { heldText, knownPrices } from "@/lib/trade-story";
 import { unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeButton } from "./delete-trade-button";
+import { LosingAdd } from "./losing-add";
 import { TradeOverviewForm } from "./trade-overview-form";
 import { TradePath } from "./trade-path";
 
@@ -244,10 +246,12 @@ function TradePageFacts({
 export function TradeFacts({
 	trade,
 	accountReturn,
+	losingAdd,
 	onDeleted,
 }: {
 	trade: Trade;
 	accountReturn: AccountReturn;
+	losingAdd: AddCheck | null;
 	onDeleted: () => void;
 }) {
 	const [isEditing, setIsEditing] = useState(false);
@@ -271,7 +275,10 @@ export function TradeFacts({
 			}
 		>
 			<div className="space-y-5">
-				<TradePath trade={trade} />
+				<div className="space-y-3">
+					<TradePath trade={trade} />
+					<LosingAdd trade={trade} check={losingAdd} />
+				</div>
 				<TradePageFacts trade={trade} accountReturn={accountReturn} />
 			</div>
 		</Panel>

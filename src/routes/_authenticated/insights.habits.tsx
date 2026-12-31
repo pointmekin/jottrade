@@ -27,7 +27,7 @@ function HabitsPage() {
 						{data.habits.length > 0 && <SkipHabits data={data} />}
 						<HabitsTable data={data} />
 						<MoreLine
-							label="After a loss, order in the day, sessions and tags"
+							label="After a loss, order in the day, adds to a losing trade, sessions and tags"
 							isOpen={isOpen}
 							onOpenChange={setIsOpen}
 						>

@@ -217,6 +217,7 @@ export const HabitGroup = {
 	WaitUnder60: "wait-60",
 	WaitUnder240: "wait-240",
 	WaitLonger: "wait-longer",
+	AddedToLosing: "added-to-losing",
 } as const;
 
 export type HabitGroup = (typeof HabitGroup)[keyof typeof HabitGroup];
@@ -234,6 +235,7 @@ export const HABIT_GROUP_LABEL: Record<HabitGroup, string> = {
 	[HabitGroup.WaitUnder60]: "15 to 60 min after a loss",
 	[HabitGroup.WaitUnder240]: "1 to 4 h after a loss",
 	[HabitGroup.WaitLonger]: "4 h or more after a loss",
+	[HabitGroup.AddedToLosing]: "Added to a losing trade",
 };
 
 /** In the order of the day. The last group has no end. */

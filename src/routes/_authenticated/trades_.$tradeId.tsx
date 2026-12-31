@@ -103,6 +103,7 @@ function TradePage() {
 						<TradeDetailContent
 							trade={data}
 							accountReturn={data.accountReturn}
+							losingAdd={data.losingAdd}
 							onDeleted={goBack}
 						/>
 					</AccountProvider>

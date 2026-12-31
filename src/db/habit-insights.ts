@@ -1,6 +1,7 @@
 import { loadTradeChecks } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedAccounts } from "@/db/closed-scope";
+import { loadLosingAdds } from "@/db/losing-adds";
 import { isAccountGroup } from "@/lib/account-scope";
 import type { AnalysisScope } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
@@ -8,6 +9,7 @@ import {
 	countWithMistake,
 	habitGroups,
 	habitsOf,
+	losingAddRows,
 	orderRows,
 } from "@/lib/habits";
 import {
@@ -25,9 +27,13 @@ import { tradingDay } from "@/lib/trading-day";
 /** The habits of the period, and the results by the order of the trades. */
 export async function loadHabitInsights(userId: string, scope: AnalysisScope) {
 	const resolved = await resolveAccounts(userId, scope);
-	const [{ accounts, closed, currency }, checks] = await Promise.all([
+	const [{ accounts, closed, currency }, checks, adds] = await Promise.all([
 		loadClosedAccounts(userId, scope.portfolioId, resolved),
 		loadTradeChecks(userId, resolved),
+		loadLosingAdds(
+			userId,
+			resolved.map(({ portfolioId }) => portfolioId),
+		),
 	]);
 	const usesStrategies = closed.some((trade) => trade.setupId !== null);
 	const trades = closed.map((trade) => ({
@@ -75,5 +81,6 @@ export async function loadHabitInsights(userId: string, scope: AnalysisScope) {
 			WAIT_WINDOWS.map(({ group }) => group),
 			({ history }) => waitGroups(history.trades),
 		),
+		losingAdds: losingAddRows(closed, adds),
 	};
 }

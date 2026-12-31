@@ -35,6 +35,28 @@ async function logTradeOfToday(page: Page) {
 	await expect(form).toBeHidden();
 }
 
+/** Invented broker rows: a long, a second entry below it, and a long after both closed. */
+const LOSING_ADD_CSV = `ticket,opening_time_utc,closing_time_utc,type,lots,original_position_size,symbol,opening_price,closing_price,stop_loss,take_profit,commission,swap,profit,equity,margin_level,close_reason
+910001,2026-09-07T08:00:00,2026-09-07T15:00:00,buy,0.02,0.02,EURUSDm,1.14600,1.14100,,,,,-10.00,,,user
+910002,2026-09-07T10:30:00,2026-09-07T15:00:05,buy,0.02,0.02,EURUSDm,1.14300,1.14100,,,,,-4.00,,,user
+910003,2026-09-08T09:00:00,2026-09-08T12:00:00,buy,0.02,0.02,EURUSDm,1.14000,1.14500,,,,,10.00,,,user
+`;
+
+async function importLosingAdd(page: Page) {
+	await page.goto("/trades?period=all");
+	await page.getByRole("button", { name: "Import", exact: true }).click();
+	await page.getByRole("button", { name: "Other ways to import" }).click();
+	const dialog = page.getByRole("dialog", { name: "Other ways to import" });
+	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
+	await dialog.locator('input[type="file"]').setInputFiles({
+		name: "losing-add.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(LOSING_ADD_CSV),
+	});
+	await dialog.getByRole("button", { name: "Apply import" }).click();
+	await expect(dialog).toBeHidden();
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
@@ -46,6 +68,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 		about: "A user with one trade, opened today. The seed trades are older.",
 		user: "open-today",
 		prepare: logTradeOfToday,
+	},
+	"losing-add": {
+		about:
+			"A user with three closed trades. The second one added to the first.",
+		user: "losing-add",
+		prepare: importLosingAdd,
 	},
 };
 
