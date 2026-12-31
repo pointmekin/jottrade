@@ -153,6 +153,7 @@ const NOT_ADDED: AddCheck = { outcome: AddOutcome.NotAdded };
 
 /** One entry against everything that was open before its moment. */
 function checkEntry({ trade, fill, at }: FillEvent, open: Lot[]): AddCheck {
+	if (trade.isAverage) return unknown(AddGap.OwnEntries);
 	if (open.length === 0) return NOT_ADDED;
 	if (open.some((lot) => lot.hasUnknownExit))
 		return unknown(AddGap.EarlierExitTime);
@@ -211,10 +212,7 @@ function combined(before: AddCheck | undefined, next: AddCheck): AddCheck {
 /** The trades of one account, symbol and side. */
 function checkBook(trades: AddTrade[]): Map<number, AddCheck> {
 	const checks = new Map<number, AddCheck>(
-		trades.map((trade) => [
-			trade.id,
-			trade.isAverage ? unknown(AddGap.OwnEntries) : NOT_ADDED,
-		]),
+		trades.map(({ id }) => [id, NOT_ADDED]),
 	);
 	const lots = new Map<number, Lot>();
 	const moments = groupBy(trades.flatMap(eventsOf), ({ at }) => at.getTime());

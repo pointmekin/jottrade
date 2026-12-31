@@ -240,6 +240,9 @@ describe("a missing fact", () => {
 			outcome: Unknown,
 			gap: AddGap.OwnEntries,
 		});
+		expect(
+			gapOf(2, trade(1, 1), trade(2, 2, { price: "95", isAverage: true })),
+		).toEqual({ outcome: Unknown, gap: AddGap.OwnEntries });
 		expect(gapOf(2, average, trade(2, 2, { price: "95" }))).toEqual({
 			outcome: Unknown,
 			gap: AddGap.EarlierFact,
