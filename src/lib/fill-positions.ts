@@ -149,7 +149,9 @@ function walker(done: FillPosition[]) {
 	const start = (fill: Fill) => {
 		if (
 			fill.effect === FillEffect.Close ||
-			fill.effect === FillEffect.Reverse
+			fill.effect === FillEffect.Reverse ||
+			// Without a mark, a realized result shows that the fill closes something.
+			(!fill.effect && Number(fill.result))
 		) {
 			askOpening([fill]);
 			return null;
@@ -161,7 +163,10 @@ function walker(done: FillPosition[]) {
 		if (held.gte(fill.quantity)) {
 			addLeg(current, fill, ExecutionKind.Exit);
 			// The platform says that a part opens, so the size was smaller there.
-			if (fill.effect === FillEffect.Reverse)
+			if (
+				fill.effect === FillEffect.Reverse &&
+				!current.hints.includes(UNKNOWN_SIZE_HINT)
+			)
 				current.hints.push(UNKNOWN_SIZE_HINT);
 			if (held.gt(fill.quantity)) return current;
 			done.push(current);

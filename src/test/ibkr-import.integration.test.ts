@@ -205,7 +205,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 		});
 
 		it("waits for an answer about a sale without a purchase", async () => {
-			const sale = { ...FIRST_FILLS[2], effect: "" };
+			const sale = { ...FIRST_FILLS[2], effect: "", result: "0" };
 			const batch = await stage([sale]);
 			await expect(commit(batch)).rejects.toThrow();
 			expect(await readTrades()).toEqual([]);

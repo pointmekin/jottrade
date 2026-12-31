@@ -102,7 +102,7 @@ test("a sale without a purchase waits for an answer", async ({ page }) => {
 	await signUp(page);
 	await open(page, "/trades?period=all");
 	const dialog = await chooseFills(page, "sale.csv", [
-		{ ...FIRST_FILLS[2], effect: "" },
+		{ ...FIRST_FILLS[2], effect: "", result: "0" },
 	]);
 	await checkTrades(dialog);
 	await expect(

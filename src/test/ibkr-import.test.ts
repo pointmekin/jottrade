@@ -122,8 +122,14 @@ describe("the trades of a Flex Query", () => {
 
 	it("warns when the broker knew a smaller size than the journal", async () => {
 		const [buy, sale] = only("CHRL");
-		const { rows } = await read([{ ...buy, size: 200 }, sale]);
-		expect(rows[0].hints?.[0]).toContain("does not know the size");
+		const { rows } = await read([
+			{ ...buy, size: 400 },
+			sale,
+			{ ...sale, id: "304" },
+		]);
+		expect(rows[0].hints).toEqual([
+			expect.stringContaining("does not know the size"),
+		]);
 	});
 
 	it("has the total of the file", async () => {
@@ -259,11 +265,20 @@ describe("a sale without a purchase", () => {
 	});
 
 	it("can be a short when the file does not say it", async () => {
-		const { rows } = await read([{ ...sale, effect: "" }]);
+		const { rows } = await read([{ ...sale, effect: "", result: "0" }]);
 		expect(rows[0]).toMatchObject({
 			action: ImportAction.Ambiguous,
 			question: OpeningQuestion.IsShort,
 			record: { side: TradeSide.Short, status: TradeStatus.Open },
+		});
+	});
+
+	it("is never a short when it has a realized result", async () => {
+		const { rows } = await read([{ ...sale, effect: "" }]);
+		expect(rows[0]).toMatchObject({
+			action: ImportAction.Ambiguous,
+			question: OpeningQuestion.Unopened,
+			record: null,
 		});
 	});
 
