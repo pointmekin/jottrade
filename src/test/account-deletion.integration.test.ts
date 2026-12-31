@@ -26,6 +26,39 @@ let db: typeof import("@/db").db;
 let schema: typeof import("@/db/schema");
 let orm: typeof import("drizzle-orm");
 
+async function seedAiConnection(userId: string, portfolioId: number) {
+	const id = randomUUID();
+	const token = {
+		id,
+		token: id,
+		clientId: id,
+		userId,
+		referenceId: id,
+		expiresAt: new Date(),
+		createdAt: new Date(),
+		scopes: [],
+	};
+	await db
+		.insert(schema.oauthClient)
+		.values({ id, clientId: id, userId, redirectUris: [] });
+	await db.insert(schema.aiConnections).values({
+		id,
+		userId,
+		clientId: id,
+		name: "Fixture tool",
+		timeZone: "UTC",
+	});
+	await db
+		.insert(schema.aiConnectionAccounts)
+		.values({ connectionId: id, portfolioId });
+	await db.insert(schema.oauthRefreshToken).values(token);
+	await db.insert(schema.oauthAccessToken).values({ ...token, refreshId: id });
+	await db
+		.insert(schema.oauthConsent)
+		.values({ ...token, updatedAt: new Date() });
+	return id;
+}
+
 async function seedUser() {
 	const email = `deletion-${randomUUID()}@jottrade.test`;
 	const { headers, response } = await auth.api.signUpEmail({
@@ -203,11 +236,18 @@ async function seedUser() {
 		tradeId: trade.id,
 		reviewId: review.id,
 		connectionId: connection.id,
+		aiConnectionId: await seedAiConnection(userId, portfolioId),
 	};
 }
 
 // Every table with a foreign key to "user", plus the link tables below them.
-async function rowCounts({ userId, tradeId, reviewId, connectionId }: Fixture) {
+async function rowCounts({
+	userId,
+	tradeId,
+	reviewId,
+	connectionId,
+	aiConnectionId,
+}: Fixture) {
 	const { sql } = orm;
 	const { rows: owners } = await db.execute<{
 		table: string;
@@ -237,14 +277,26 @@ async function rowCounts({ userId, tradeId, reviewId, connectionId }: Fixture) {
 	await count("broker_deals", "connection_id", connectionId);
 	await count("broker_position_prices", "connection_id", connectionId);
 	await count("trade_candles", "trade_id", tradeId);
+	await count("ai_connection_accounts", "connection_id", aiConnectionId);
 	return counts;
 }
 
+// They hold no data of a user: short-lived codes, the keys of the server and its own address.
+const SERVER_TABLES = [
+	"verification",
+	"jwks",
+	"oauth_resource",
+	"oauth_client_resource",
+	"oauth_client_assertion",
+];
+
 async function allTables() {
 	const { rows } = await db.execute<{ name: string }>(
-		orm.sql`select tablename as name from pg_tables where schemaname = 'public' and tablename <> 'verification' order by 1`,
+		orm.sql`select tablename as name from pg_tables where schemaname = 'public' order by 1`,
 	);
-	return rows.map((row) => row.name);
+	return rows
+		.map((row) => row.name)
+		.filter((name) => !SERVER_TABLES.includes(name));
 }
 
 describe.skipIf(!verifyUrl)("account deletion on the verify database", () => {
