@@ -2,6 +2,7 @@ import { and, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadBalanceAtEntry } from "@/db/balance-at-entry";
+import { loadLosingAdd } from "@/db/losing-adds";
 import { loadGroupLegs } from "@/db/position-groups";
 import { readFloatingResults } from "@/db/position-prices";
 import { loadPosition } from "@/db/positions";
@@ -118,6 +119,7 @@ export async function loadTrade(
 
 	return {
 		...trade,
+		losingAdd: await loadLosingAdd(userId, trade),
 		tags: tagsByTrade.get(trade.id) ?? [],
 		accountReturn: computeAccountReturn(
 			{ ...trade, netPnl: Number(trade.netPnl ?? 0) },

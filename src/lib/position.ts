@@ -93,7 +93,7 @@ export type PositionReplay =
 	  };
 
 // Floating-point sums such as 0.1 + 0.2 must close a position exactly.
-const roundQuantity = (value: number) => Number(value.toFixed(8));
+export const roundQuantity = (value: number) => Number(value.toFixed(8));
 const feeOf = (fill: PositionFill) => Number(fill.fees || "0");
 
 function fillError(

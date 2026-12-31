@@ -8,6 +8,7 @@ import {
 	waitGroups,
 } from "@/lib/insights";
 import { habitGroupSearch, toHabitGroups } from "@/lib/journal-search";
+import { AddOutcome } from "@/lib/losing-add";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
@@ -36,6 +37,7 @@ const byId = (a: number, b: number) => a - b;
 
 describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	let scopes: typeof import("@/db/closed-scope");
+	let loadLosingAdds: typeof import("@/db/losing-adds").loadLosingAdds;
 	let insights: typeof import("@/server/getInsights");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
@@ -61,6 +63,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 		schema = await import("@/db/schema");
 		orm = await import("drizzle-orm");
 		scopes = await import("@/db/closed-scope");
+		({ loadLosingAdds } = await import("@/db/losing-adds"));
 		insights = await import("@/server/getInsights");
 		session.userId = ALICE;
 		const [account] = await db
@@ -92,6 +95,8 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 				side: TradeSide.Long,
 				status,
 				entryDate: new Date(entry),
+				entryPrice: String(100 + ((index * 7) % 11)),
+				quantity: "1",
 				exitDate: isClosed ? new Date(last.exit) : null,
 				netPnl: isClosed ? String([-20, -5, 0, 10, 35][random(5)]) : null,
 			};
@@ -121,7 +126,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			});
 			const [{ history }] = accounts;
 			expect(closed.length).toBeGreaterThan(150);
+			const adds = await loadLosingAdds(ALICE, [portfolioId]);
 			const groupings = [
+				(id: number) =>
+					adds.get(id)?.outcome === AddOutcome.Added
+						? HabitGroup.AddedToLosing
+						: undefined,
 				sequenceGroups(history.trades),
 				dayOrderGroups(history.trades, clock),
 				waitGroups(history.trades),
@@ -162,7 +172,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 				habits: toHabitGroups(scope.habit),
 			},
 		});
-		const rows = [...data.sequence, ...data.dayOrder, ...data.waits];
+		const rows = [
+			...data.sequence,
+			...data.dayOrder,
+			...data.waits,
+			...data.losingAdds.rows,
+		];
 		expect(rows.length).toBeGreaterThan(5);
 		for (const row of rows) {
 			const { habit } = habitGroupSearch(scope, row.key);
@@ -202,7 +217,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			expect(await totalOf({ ...closed, session: row.key }), row.name).toBe(
 				row.count,
 			);
-		for (const row of [...habits.sequence, ...habits.dayOrder, ...habits.waits])
+		for (const row of [
+			...habits.sequence,
+			...habits.dayOrder,
+			...habits.waits,
+			...habits.losingAdds.rows,
+		])
 			expect(await totalOf({ ...closed, habits: [row.key] }), row.name).toBe(
 				row.count,
 			);

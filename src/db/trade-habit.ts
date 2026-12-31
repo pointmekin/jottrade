@@ -28,11 +28,21 @@ const exitTime = sql`coalesce(exit_date, entry_date)`;
  */
 export function habitCondition(
 	userId: string,
-	{ habits, ...filter }: AccountFilter,
+	{ habits, losingAddIds, ...filter }: AccountFilter,
 ): SQL | undefined {
 	return and(
-		...(habits ?? []).map((habit) => isInGroup(userId, habit, filter)),
+		...(habits ?? []).map((habit) =>
+			habit === HabitGroup.AddedToLosing
+				? isLosingAdd(losingAddIds)
+				: isInGroup(userId, habit, filter),
+		),
 	);
+}
+
+/** An average entry needs each fill in order, so `losingAdds` finds these trades and `resolveEach` brings their ids. */
+function isLosingAdd(ids: number[] | undefined): SQL {
+	if (!ids) throw new Error("Resolve the accounts before this filter.");
+	return sql`${trades.id} = any(${`{${ids.join(",")}}`}::int[])`;
 }
 
 /**

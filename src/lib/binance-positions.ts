@@ -9,6 +9,7 @@ import {
 	signedVolume,
 } from "./binance-ledger";
 import type { StoredDeal } from "./broker-ledger";
+import { ExecutionKind, type PositionFill } from "./position";
 
 type Fill = StoredDeal<BinanceDeal>;
 type Side = { quantity: Decimal; value: Decimal };
@@ -171,6 +172,39 @@ export function replaySymbol(deals: Fill[]): SymbolReplay {
 			replay.fills.set(effect.fill.tradeId, effect);
 	}
 	return replay;
+}
+
+/**
+ * The separate entries and exits of each position, by its ticket. The journal
+ * keeps only their averages. A position that is older than the ledger is left
+ * out, because its first entries are not known.
+ */
+export function episodeFills({
+	fills,
+}: SymbolReplay): Map<string, PositionFill[]> {
+	const byTicket = new Map<string, PositionFill[]>();
+	const add = (
+		{ ticket, isFromStart }: Episode,
+		kind: ExecutionKind,
+		fill: Fill,
+		quantity: Decimal,
+	) => {
+		if (isFromStart) return;
+		const known = byTicket.get(ticket) ?? [];
+		byTicket.set(ticket, known);
+		known.push({
+			kind,
+			executedAt: new Date(fill.time),
+			price: fill.price ?? "",
+			quantity: quantity.toFixed(),
+		});
+	};
+	for (const { fill, closes, opens, openedQuantity } of fills.values()) {
+		const closed = money(fill.volume).minus(openedQuantity);
+		if (closes) add(closes, ExecutionKind.Exit, fill, closed);
+		if (opens) add(opens, ExecutionKind.Entry, fill, openedQuantity);
+	}
+	return byTicket;
 }
 
 const wasOpenAt = (episode: Episode, time: number) =>
