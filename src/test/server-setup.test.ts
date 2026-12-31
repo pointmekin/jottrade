@@ -99,6 +99,9 @@ describe("readSignUpMode", () => {
 	});
 });
 
+// eslint-disable-next-line sonarjs/no-clear-text-protocols -- the test shows that this address is refused.
+const HOME_NETWORK = "http://192.168.1.20:3000";
+
 describe("readAiConnections", () => {
 	it.each([
 		["https://journal.example.com", "", true],
@@ -106,7 +109,7 @@ describe("readAiConnections", () => {
 		["https://journal.example.com", "off", false],
 		["http://localhost:3000", "", true],
 		["http://127.0.0.1:3000", "", true],
-		["http://192.168.1.20:3000", "", false],
+		[HOME_NETWORK, "", false],
 		["http://localhost.example.com", "", false],
 		["", "", false],
 	])("at %j with %j is %s", (address, value, isOn) => {
@@ -116,7 +119,7 @@ describe("readAiConnections", () => {
 	});
 
 	it("says why it is off when the owner turned it on", () => {
-		vi.stubEnv("BETTER_AUTH_URL", "http://192.168.1.20:3000");
+		vi.stubEnv("BETTER_AUTH_URL", HOME_NETWORK);
 		expect(readAiConnections("on")).toBe(false);
 		expect(warn).toHaveBeenCalledOnce();
 	});

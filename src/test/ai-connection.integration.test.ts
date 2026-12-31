@@ -154,7 +154,7 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 		expect(await names(his)).toEqual([BOB_ACCOUNT]);
 		const [connection] = await connectionsOf(alice.userId);
 		expect(await store.endConnection(bob.userId, connection.id)).toBe(false);
-		expect(await store.countRequest(bob.userId, connection.id)).toBe(undefined);
+		expect(await store.countRequest(bob.userId, connection.id)).toBeUndefined();
 		expect(await statusOf(hers)).toBe(200);
 	});
 
