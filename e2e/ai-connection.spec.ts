@@ -135,10 +135,19 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 test("a trader refuses an AI tool, and an old request opens no choice", async ({
 	page,
 }) => {
-	await signIn(page, SeedUser.Sam);
+	// Other tests add accounts to the seed users at the same time.
+	const signUp = await page.request.post("/api/auth/sign-up/email", {
+		data: {
+			name: "AI Fixture",
+			email: `ai-${randomUUID()}@jottrade.test`,
+			password: SEED_PASSWORD,
+		},
+	});
+	expect(signUp.ok()).toBe(true);
 	const { answer } = await startConnection(page, await addTool(page));
 	// One account needs no choice.
-	await expect(page.getByLabel("Sam Main")).toBeChecked();
+	await expect(page.getByRole("checkbox")).toHaveCount(1);
+	await expect(page.getByRole("checkbox")).toBeChecked();
 	await page.getByRole("button", { name: "Cancel" }).click();
 	const { searchParams } = await answer;
 	expect(searchParams.get("error")).toBe("access_denied");
