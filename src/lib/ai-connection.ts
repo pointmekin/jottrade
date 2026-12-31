@@ -25,6 +25,7 @@ export const connectRequestSchema = z.object({
 export const connectChoiceSchema = connectRequestSchema.extend({
 	accountIds: z.array(z.number().int().positive()).min(1).max(200),
 	timeZone: dayClockSchema.shape.timeZone,
+	readsNotes: z.boolean().default(false),
 });
 
 export type ConnectChoice = z.infer<typeof connectChoiceSchema>;

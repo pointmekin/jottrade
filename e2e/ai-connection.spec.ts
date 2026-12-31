@@ -96,6 +96,11 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 		page.getByRole("button", { name: "Choose an account" }),
 	).toBeDisabled();
 	await page.getByLabel("Prop Challenge").check();
+	const notes = page.getByLabel("Also let it read the notes of my trades");
+	await expect(notes).not.toBeChecked();
+	await expect(page.getByText(/^Your notes, screenshots/)).toBeVisible();
+	await notes.check();
+	await expect(page.getByText(/^Your screenshots/)).toBeVisible();
 	await page.getByRole("button", { name: "Allow reading" }).click();
 
 	const { searchParams } = await answer;
@@ -122,7 +127,9 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	const section = page.getByRole("region", { name: "AI tools" });
 	await expect(section.getByText(RESOURCE)).toBeVisible();
 	const row = section.getByRole("listitem").filter({ hasText: TOOL_NAME });
-	await expect(row.getByText("Reads Prop Challenge")).toBeVisible();
+	await expect(
+		row.getByText("Reads Prop Challenge, with your notes"),
+	).toBeVisible();
 	await expect(row.getByText(/^Last used /)).toBeVisible();
 	await row
 		.getByRole("button", { name: `End the connection of ${TOOL_NAME}` })
@@ -146,8 +153,14 @@ test("a trader refuses an AI tool, and an old request opens no choice", async ({
 	expect(signUp.ok()).toBe(true);
 	const { answer } = await startConnection(page, await addTool(page));
 	// One account needs no choice.
-	await expect(page.getByRole("checkbox")).toHaveCount(1);
-	await expect(page.getByRole("checkbox")).toBeChecked();
+	const accounts = page
+		.getByRole("group", { name: "Which accounts can it read?" })
+		.getByRole("checkbox");
+	await expect(accounts).toHaveCount(1);
+	await expect(accounts).toBeChecked();
+	await expect(
+		page.getByLabel("Also let it read the notes of my trades"),
+	).not.toBeChecked();
 	await page.getByRole("button", { name: "Cancel" }).click();
 	const { searchParams } = await answer;
 	expect(searchParams.get("error")).toBe("access_denied");

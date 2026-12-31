@@ -39,9 +39,15 @@ const lastUse = ({ lastUsedAt }: Connection) =>
 		? `Last used ${formatEntryDate(lastUsedAt, deviceClock().timeZone)}`
 		: "Not used yet";
 
+function readsText({ accounts, readsNotes }: Connection) {
+	if (accounts.length === 0)
+		return "Reads no account, because its accounts are deleted";
+	return `Reads ${accounts.join(", ")}${readsNotes ? ", with your notes" : ""}`;
+}
+
 function ConnectionRow({ connection }: { connection: Connection }) {
 	const end = useEndAiConnection();
-	const { id, name, site, accounts } = connection;
+	const { id, name, site } = connection;
 	const handleEnd = () =>
 		end.mutate(id, {
 			onSuccess: () =>
@@ -55,9 +61,7 @@ function ConnectionRow({ connection }: { connection: Connection }) {
 					{name} <span className="text-muted-foreground">from {site}</span>
 				</p>
 				<p className="break-words text-muted-foreground">
-					{accounts.length > 0
-						? `Reads ${accounts.join(", ")}`
-						: "Reads no account, because its accounts are deleted"}
+					{readsText(connection)}
 				</p>
 				<p className="text-muted-foreground">{lastUse(connection)}</p>
 			</div>

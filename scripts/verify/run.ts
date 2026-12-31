@@ -36,6 +36,8 @@ const DATABASE_TESTS = [
 	"src/test/account-deletion.integration.test.ts",
 	"src/test/ai-connection.integration.test.ts",
 	"src/test/ai-answers.integration.test.ts",
+	"src/test/ai-read-tools.integration.test.ts",
+	"src/test/ai-trade-tool.integration.test.ts",
 	"src/test/trade-images.integration.test.ts",
 	"src/test/trade-create-idempotency.integration.test.ts",
 	"src/test/trade-close.integration.test.ts",
