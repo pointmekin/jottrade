@@ -150,6 +150,9 @@ npm run db:reset       # creates, migrates and seeds
 npm run db:drop        # cleanup
 ```
 
+`npm run proof` has its own `jottrade_test_proof_*` database for each checkout,
+and never uses the one in `.env`. `npm run proof -- down --all` drops it.
+
 Limits:
 
 - Two processes must not run `db:seed` or `db:reset` on the same database at

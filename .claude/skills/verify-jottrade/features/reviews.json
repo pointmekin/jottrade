@@ -1,0 +1,7 @@
+{
+  "name": "reviews",
+  "shots": [
+    { "name": "reviews-day", "path": "/reviews", "user": "alice", "viewports": ["desktop", "phone"] },
+    { "name": "reviews-catch-up", "path": "/reviews/catch-up", "user": "alice", "viewports": ["desktop", "phone"] }
+  ]
+}

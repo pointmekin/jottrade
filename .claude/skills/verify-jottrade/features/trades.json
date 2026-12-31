@@ -1,0 +1,12 @@
+{
+  "name": "trades",
+  "shots": [
+    { "name": "trades-list", "path": "/trades?period=all", "user": "alice", "viewports": ["desktop", "phone"] },
+    { "name": "trades-panel", "path": "/trades?period=all", "user": "bob",
+      "steps": [
+        { "click": { "css": "[data-trade-link] >> nth=0" } },
+        { "see": { "role": "complementary", "name": "Trade", "exact": true } }
+      ] },
+    { "name": "trades-empty", "path": "/trades", "user": "erin" }
+  ]
+}
