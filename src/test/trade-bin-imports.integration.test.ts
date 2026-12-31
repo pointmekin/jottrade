@@ -30,6 +30,12 @@ vi.mock("@/lib/auth", () => ({
 	},
 }));
 vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
+// The pause between history requests is for the request limit of Exness. The local
+// fake has no limit, and the pauses took 4.4 s of the longest test.
+vi.mock("@/broker/broker-error", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/broker/broker-error")>()),
+	wait: async () => {},
+}));
 
 const CSV = [
 	tradeHeaders,
