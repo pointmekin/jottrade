@@ -80,7 +80,8 @@ export function ConnectForm({
 	// An address of an app does not replace this page, so the page must also show the answer.
 	const goBack = (url: string, title: string) => {
 		onAnswer({ title, text: `Go back to ${name}.` });
-		window.location.assign(url);
+		// "Back" must not offer the same request a second time.
+		window.location.replace(url);
 	};
 	const handleAllow = (event: FormEvent) => {
 		event.preventDefault();

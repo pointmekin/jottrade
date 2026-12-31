@@ -135,10 +135,13 @@ test("a trader refuses an AI tool, and an old request opens no choice", async ({
 	expect(searchParams.get("error")).toBe("access_denied");
 	expect(searchParams.has("code")).toBe(false);
 
-	const response = await page.goto("/connect?request=b2xk");
-	expect(response?.headers()["content-security-policy"]).toBe(
-		"frame-ancestors 'none'",
-	);
+	// With a session, the sign-in page goes on to the page of the trader.
+	for (const path of ["/sign-in", "/connect?request=b2xk"]) {
+		const response = await page.goto(path);
+		expect(response?.headers()["content-security-policy"], path).toBe(
+			"frame-ancestors 'none'",
+		);
+	}
 	await expect(
 		page.getByRole("heading", { name: "This request is too old" }),
 	).toBeVisible();

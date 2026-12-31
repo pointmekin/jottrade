@@ -8,6 +8,12 @@ export const REQUEST_OLD =
 const REQUEST_MAX = 8_000;
 const TOOL_NAME_MAX = 60;
 
+/** Another site must not show the page in a frame and lead a click to "Allow reading". */
+export const NO_FRAME = {
+	"content-security-policy": "frame-ancestors 'none'",
+	"x-frame-options": "DENY",
+};
+
 /** The query of the AI tool as one value, because the router writes a query in its own way and the signature then fails. */
 export const connectRequestSchema = z.object({
 	request: z

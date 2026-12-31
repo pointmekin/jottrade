@@ -26,7 +26,7 @@ An AI tool, such as Claude or Codex, can read your journal and answer a question
 | Claude Code 2.1.358 | Connect worked with a test server that uses the same packages. It is not tested with JotTrade. |
 | Claude.ai, Claude Desktop, ChatGPT | Not tested. Their documentation describes the registration that JotTrade uses. |
 
-JotTrade accepts a tool that publishes a Client ID Metadata Document. It does not accept an open registration, so a tool that has only that cannot connect. It serves the MCP versions 2026-07-28 and 2025-06-18.
+JotTrade accepts a tool that publishes a Client ID Metadata Document. It does not accept an open registration, so a tool that has only that cannot connect. It also does not accept a request that asks for a new sign-in (`prompt=login`). It serves the MCP versions 2026-07-28 and 2025-06-18.
 
 ## What a tool can read
 
@@ -41,6 +41,11 @@ JotTrade accepts a tool that publishes a Client ID Metadata Document. It does no
 - Your notes, screenshots and broker keys stay in JotTrade.
 - A tool cannot change a trade or place an order.
 - One connection can ask 120 times in a minute.
+
+## What the server stores
+
+- The access token is not stored. A refresh token is stored as a hash.
+- For 30 seconds after a renewal, the server keeps its answer, encrypted with `BETTER_AUTH_SECRET`. So a tool that lost the answer can ask again.
 
 ## End a connection
 
