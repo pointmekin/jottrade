@@ -40,6 +40,16 @@ const { RiskRulesSettings } = await import(
 	"@/components/settings/risk-rules-settings"
 );
 
+// Radix Checkbox measures itself; jsdom has no ResizeObserver.
+vi.stubGlobal(
+	"ResizeObserver",
+	class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	},
+);
+
 const NEW_YORK = "America/New_York";
 const VERSION_3 = {
 	version: 3,
@@ -185,6 +195,29 @@ describe("RiskRulesSettings", () => {
 		expect(
 			await screen.findByText("No change. Nothing was saved."),
 		).toBeTruthy();
+	});
+
+	it("saves a required stop alone, and shows a saved one", async () => {
+		mocks.saveRiskRules.mockResolvedValue({ saved: true });
+		renderRules({ current: null });
+		const box = await screen.findByRole("checkbox", {
+			name: "Every trade needs a stop",
+		});
+		expect(box.getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(box);
+		fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+		await screen.findByText("Rules saved.");
+		expect(mocks.saveRiskRules).toHaveBeenCalledWith({
+			data: { portfolioId: 2, rules: { requireStop: true } },
+		});
+		cleanup();
+
+		renderRules({
+			current: { ...VERSION_3, rules: { v: 1, requireStop: true } },
+		});
+		expect(
+			(await screen.findByRole("checkbox")).getAttribute("aria-checked"),
+		).toBe("true");
 	});
 
 	it("does not send an empty set", async () => {

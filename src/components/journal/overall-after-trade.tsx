@@ -6,8 +6,8 @@ import { useOverall } from "@/hooks/use-overall";
 import { plannedRiskOf } from "@/lib/log-trade";
 import { sumRisk } from "@/lib/open-risk";
 import { overallAfterTrade, overallRoom } from "@/lib/prop-limits";
-import { ruleEntryOf } from "@/lib/risk-rule-evaluation";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
+import { ruleEntryOf } from "@/lib/rule-entry";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { cn } from "@/lib/utils";
 

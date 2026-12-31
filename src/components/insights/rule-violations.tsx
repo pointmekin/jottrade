@@ -25,6 +25,8 @@ function violationDetail(
 ) {
 	const { actual, limit } = violation;
 	switch (violation.kind) {
+		case RiskRuleKind.RequiredStop:
+			return "no stop";
 		case RiskRuleKind.TradeRiskAmount:
 		case RiskRuleKind.DailyLoss:
 			return `${formatMoney(actual ?? 0, currency)} of ${formatMoney(limit ?? 0, currency)}`;

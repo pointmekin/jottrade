@@ -1,6 +1,7 @@
 import { RiskRuleKind } from "./risk-rule-evaluation";
 
 export const RULE_LABEL: Record<RiskRuleKind, string> = {
+	[RiskRuleKind.RequiredStop]: "Required stop",
 	[RiskRuleKind.TradeRiskAmount]: "Risk per trade",
 	[RiskRuleKind.TradeRiskPercent]: "Risk % per trade",
 	[RiskRuleKind.DailyLoss]: "Daily loss",

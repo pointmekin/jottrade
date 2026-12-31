@@ -9,6 +9,7 @@ import {
 describe("riskRulesInputSchema", () => {
 	it("accepts each rule alone, with decimal strings", () => {
 		const inputs = [
+			{ requireStop: true },
 			{ maxTradeRiskAmount: "250.50" },
 			{ maxTradeRiskPercent: "0.5" },
 			{ dailyLoss: { unit: DailyLossUnit.Amount, value: "500" } },
@@ -33,6 +34,7 @@ describe("riskRulesInputSchema", () => {
 
 	it("rejects values out of range", () => {
 		const inputs = [
+			{ requireStop: false },
 			{ maxTradeRiskAmount: "0" },
 			{ maxTradeRiskAmount: "1e3" },
 			{ maxTradeRiskAmount: 100 },

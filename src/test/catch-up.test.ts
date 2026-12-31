@@ -124,6 +124,10 @@ describe("a broken rule", () => {
 			{ kind: RiskRuleKind.TradeRiskPercent, limit: 1, actual: 1.456 },
 			"You risked 1.46%. Your rule is 1%.",
 		],
+		[
+			{ kind: RiskRuleKind.RequiredStop, limit: null, actual: null },
+			"You logged this trade with no stop. Your rule needs one.",
+		],
 	])("is a fact with the value and the limit: %o", (patch, sentence) => {
 		expect(brokenRuleSentence(result(patch), entry, "USD", formatMoney)).toBe(
 			sentence,

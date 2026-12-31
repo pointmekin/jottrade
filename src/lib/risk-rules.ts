@@ -25,6 +25,7 @@ const percent = positiveDecimal
 	.transform(canonicalDecimal);
 
 const riskRulesShape = {
+	requireStop: z.literal(true).optional(),
 	maxTradeRiskAmount: amount.optional(),
 	maxTradeRiskPercent: percent.optional(),
 	dailyLoss: z

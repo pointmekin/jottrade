@@ -187,6 +187,8 @@ export function brokenRuleSentence(
 	const { kind, actual, limit } = result;
 	const money = (value: number | null) => formatMoney(value ?? 0, currency);
 	switch (kind) {
+		case RiskRuleKind.RequiredStop:
+			return "You logged this trade with no stop. Your rule needs one.";
 		case RiskRuleKind.TradeRiskAmount:
 			return `You risked ${money(actual)}. Your rule is ${money(limit)}.`;
 		case RiskRuleKind.TradeRiskPercent:

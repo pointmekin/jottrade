@@ -7,10 +7,10 @@ import {
 	evaluateEntry,
 	RULES_UNREADABLE,
 	type RuleCheck,
-	ruleEntryOf,
 	type StoredRuleCheck,
 } from "@/lib/risk-rule-evaluation";
 import { ruleOutcomeText } from "@/lib/rule-check-text";
+import { ruleEntryOf } from "@/lib/rule-entry";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { getRuleContext } from "@/server/riskRuleActions";
 

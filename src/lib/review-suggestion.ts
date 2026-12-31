@@ -22,6 +22,8 @@ const MISTAKE_PROMISE: Record<string, string> = {
 
 function rulePromise({ kind, limit }: RuleViolation) {
 	switch (kind) {
+		case RiskRuleKind.RequiredStop:
+			return "Set the stop before the entry, on every trade.";
 		case RiskRuleKind.DailyTradeCount:
 			return `Stop after ${plural(limit ?? 0, "trade")} a day.`;
 		case RiskRuleKind.DailyLoss:

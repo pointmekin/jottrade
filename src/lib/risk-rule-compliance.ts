@@ -4,6 +4,7 @@ import { dayStartBalances } from "./day-start-balances";
 import {
 	cooldown,
 	dailyLoss,
+	planRules,
 	RiskRuleKind,
 	type RuleContext,
 	type RuleEntry,
@@ -12,8 +13,6 @@ import {
 	type RuleResult,
 	type RuleTrade,
 	type RuleVersion,
-	tradeRiskAmount,
-	tradeRiskPercent,
 	versionInEffect,
 } from "./risk-rule-evaluation";
 import { DailyLossUnit } from "./risk-rules";
@@ -83,6 +82,7 @@ export type RuleDay = {
 };
 
 const UNIT: Record<RiskRuleKind, ComplianceUnit> = {
+	[RiskRuleKind.RequiredStop]: ComplianceUnit.Trade,
 	[RiskRuleKind.TradeRiskAmount]: ComplianceUnit.Trade,
 	[RiskRuleKind.TradeRiskPercent]: ComplianceUnit.Trade,
 	[RiskRuleKind.DailyLoss]: ComplianceUnit.Day,
@@ -232,8 +232,7 @@ function checkTrades(
 			imported: trade.imported,
 		};
 		for (const result of [
-			tradeRiskAmount(rules, context, entry),
-			tradeRiskPercent(rules, context, entry),
+			...planRules(rules, context, entry),
 			cooldown(rules, context, entry),
 		])
 			tally.add(result, version, fields);

@@ -63,6 +63,7 @@ describe("stricterThanSaved", () => {
 describe("ruleLimitText", () => {
 	const rules = {
 		v: 1,
+		requireStop: true,
 		maxTradeRiskPercent: "1.5",
 		dailyLoss: { unit: DailyLossUnit.Amount, value: "300" },
 		maxTradesPerDay: 4,
@@ -70,6 +71,7 @@ describe("ruleLimitText", () => {
 	} as const;
 
 	it.each([
+		[RiskRuleKind.RequiredStop, "On every trade"],
 		[RiskRuleKind.TradeRiskPercent, "1.5% of balance"],
 		[RiskRuleKind.TradeRiskAmount, null],
 		[RiskRuleKind.DailyLoss, "$300.00"],

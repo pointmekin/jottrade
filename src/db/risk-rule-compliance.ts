@@ -49,11 +49,15 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 				entryDate: trades.entryDate,
 				exitDate: trades.exitDate,
 				netPnl: trades.netPnl,
+				initialStopPrice: trades.initialStopPrice,
 				initialRiskAmount: trades.initialRiskAmount,
 				initialRiskPercent: trades.initialRiskPercent,
 				riskCurrency: sql<
 					string | null
 				>`${trades.initialRiskSnapshot}->>'accountCurrency'`,
+				riskSource: sql<
+					InitialRiskSnapshot["captureSource"]
+				>`${trades.initialRiskSnapshot}->>'captureSource'`,
 				riskReason: sql<
 					InitialRiskSnapshot["unavailableReason"]
 				>`${trades.initialRiskSnapshot}->>'unavailableReason'`,
@@ -76,7 +80,9 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 			tradeRows.map(
 				({
 					riskCurrency,
+					riskSource,
 					riskReason,
+					initialStopPrice,
 					initialRiskAmount,
 					initialRiskPercent,
 					...trade
@@ -84,10 +90,15 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 					...trade,
 					netPnl: toNumber(trade.netPnl),
 					plan: {
+						initialStopPrice,
 						initialRiskAmount,
 						initialRiskPercent,
 						initialRiskSnapshot: riskCurrency
-							? { accountCurrency: riskCurrency, unavailableReason: riskReason }
+							? {
+									accountCurrency: riskCurrency,
+									captureSource: riskSource,
+									unavailableReason: riskReason,
+								}
 							: null,
 					},
 				}),
