@@ -194,6 +194,7 @@ describe.skipIf(!verifyUrl)("one trade for an AI tool", () => {
 			trade: {
 				result: "Not known",
 				percentOfBalance: "Not known",
+				balanceAtEntry: "Not known",
 				exitPrice: "Not known",
 				closedAt: "Not known",
 			},

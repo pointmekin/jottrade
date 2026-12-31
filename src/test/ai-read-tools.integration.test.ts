@@ -363,7 +363,12 @@ describe.skipIf(!verifyUrl)("the read tools for an AI tool", () => {
 			},
 		});
 		const breaks = "newestBreaks" in answer ? answer.newestBreaks : [];
-		expect(breaks).toHaveLength(page.violations.length);
+		expect(breaks?.map(({ day, timeZone }) => ({ day, timeZone }))).toEqual(
+			page.violations.map(({ dayKey, timezone }) => ({
+				day: dayKey,
+				timeZone: timezone,
+			})),
+		);
 		expect(breaks?.map(({ rule }) => rule)).toEqual(
 			expect.arrayContaining([
 				"Daily loss: $120.00 of $100.00",

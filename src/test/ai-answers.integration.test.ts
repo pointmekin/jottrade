@@ -205,6 +205,7 @@ describe.skipIf(!verifyUrl)("the answers for an AI tool", () => {
 			.select()
 			.from(schema.strategies)
 			.where(eq(schema.strategies.userId, ALICE))
+			.orderBy(schema.strategies.id)
 			.limit(1);
 		const rename = (name: string) =>
 			db

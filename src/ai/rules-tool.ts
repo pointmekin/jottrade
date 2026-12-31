@@ -54,6 +54,7 @@ function ruleRow(kind: RiskRuleKind, insights: Insights, currency: string) {
 
 const breakFacts = (violation: RuleViolation, currency: string) => ({
 	day: violation.dayKey,
+	timeZone: violation.timezone,
 	rule: ruleLineOf(
 		{
 			...violation,

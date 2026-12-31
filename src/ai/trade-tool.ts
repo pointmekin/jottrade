@@ -160,7 +160,8 @@ function resultFacts(trade: StoredTrade, { currency }: ChosenAccount) {
 		result: knownNumber(trade.netPnl),
 		r: knownRounded(calculateRealizedR(trade, currency)),
 		percentOfBalance: knownRounded(trade.netPnl === null ? null : percent),
-		balanceAtEntry,
+		// Zero is what the journal gives when it has no deposit and no earlier result.
+		balanceAtEntry: known(balanceAtEntry || null),
 	};
 }
 

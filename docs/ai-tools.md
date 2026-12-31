@@ -23,7 +23,7 @@ This is off by default. The owner of the server turns it on with `AI_CONNECTIONS
 
 | Tool | Result |
 | --- | --- |
-| OpenCode 2.6.7 | Connect, ask a question and end the connection work. |
+| OpenCode 2.6.7 | Connect, a question for each tool, the notes off and on, and end the connection work. |
 | Codex 0.180.0 | Connect and end work. A question to its model is not tested. |
 | Claude Code 2.1.358 | Connect worked with a test server that uses the same packages. It is not tested with JotTrade. |
 | Claude.ai, Claude Desktop, ChatGPT | Not tested. Their documentation describes the registration that JotTrade uses. |
