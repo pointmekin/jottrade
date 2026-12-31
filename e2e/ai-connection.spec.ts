@@ -12,12 +12,18 @@ const pool = new Pool({ connectionString: process.env.VERIFY_DATABASE_URL });
 test.afterAll(() => pool.end());
 test.describe.configure({ mode: "default" });
 
-async function addTool() {
+async function addTool(page: Page) {
 	const id = `tool-${randomUUID()}`;
+	// The first request to the sign-in makes the row of the /mcp address.
+	await page.request.get("/api/auth/jwks");
 	await pool.query(
 		`INSERT INTO oauth_client (id, client_id, name, redirect_uris, token_endpoint_auth_method, grant_types, response_types, scopes, application_type)
 		 VALUES ($1, $1, 'Invented Tool', $2, 'none', '{authorization_code,refresh_token}', '{code}', '{journal:read,offline_access}', 'native')`,
 		[id, [RETURNS_TO]],
+	);
+	await pool.query(
+		"INSERT INTO oauth_client_resource (id, client_id, resource_id) VALUES ($1, $1, $2)",
+		[id, RESOURCE],
 	);
 	return id;
 }
@@ -67,8 +73,10 @@ const callTool = (request: APIRequestContext, token: string, name: string) =>
 
 test("a trader signs in, chooses an account, and ends the connection of an AI tool", async ({
 	page,
+	// The tool has no cookie of the browser.
+	request,
 }) => {
-	const clientId = await addTool();
+	const clientId = await addTool(page);
 	const { verifier, answer } = await startConnection(page, clientId);
 
 	await expect(page).toHaveURL(/\/sign-in\?next=/);
@@ -90,7 +98,7 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 
 	const { searchParams } = await answer;
 	expect(searchParams.get("state")).toBe("1e5");
-	const tokens = await page.request.post("/api/auth/oauth2/token", {
+	const tokens = await request.post("/api/auth/oauth2/token", {
 		form: {
 			grant_type: "authorization_code",
 			code: searchParams.get("code") ?? "",
@@ -102,7 +110,7 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	});
 	expect(tokens.ok(), await tokens.text()).toBe(true);
 	const { access_token: token } = await tokens.json();
-	const accounts = await callTool(page.request, token, "list_accounts");
+	const accounts = await callTool(request, token, "list_accounts");
 	expect(accounts.status()).toBe(200);
 	const text = await accounts.text();
 	expect(text).toContain("Prop Challenge");
@@ -119,7 +127,7 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	await expect(
 		section.getByText("No AI tool can read your journal."),
 	).toBeVisible();
-	const refused = await callTool(page.request, token, "list_accounts");
+	const refused = await callTool(request, token, "list_accounts");
 	expect(refused.status()).toBe(401);
 });
 
@@ -127,7 +135,7 @@ test("a trader refuses an AI tool, and an old request opens no choice", async ({
 	page,
 }) => {
 	await signIn(page, SeedUser.Sam);
-	const { answer } = await startConnection(page, await addTool());
+	const { answer } = await startConnection(page, await addTool(page));
 	// One account needs no choice.
 	await expect(page.getByLabel("Sam Main")).toBeChecked();
 	await page.getByRole("button", { name: "Cancel" }).click();
@@ -137,11 +145,12 @@ test("a trader refuses an AI tool, and an old request opens no choice", async ({
 
 	// With a session, the sign-in page goes on to the page of the trader.
 	for (const path of ["/sign-in", "/connect?request=b2xk"]) {
-		const response = await page.goto(path);
-		expect(response?.headers()["content-security-policy"], path).toBe(
+		const response = await page.request.get(path);
+		expect(response.headers()["content-security-policy"], path).toBe(
 			"frame-ancestors 'none'",
 		);
 	}
+	await open(page, "/connect?request=b2xk");
 	await expect(
 		page.getByRole("heading", { name: "This request is too old" }),
 	).toBeVisible();
