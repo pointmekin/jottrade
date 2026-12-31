@@ -9,6 +9,8 @@ export const RiskCaptureSource = {
 	LegacyAttested: "LEGACY_ATTESTED",
 	Broker: "BROKER",
 } as const;
+export type RiskCaptureSource =
+	(typeof RiskCaptureSource)[keyof typeof RiskCaptureSource];
 export const ConversionSource = {
 	Identity: "IDENTITY",
 	InstrumentPrice: "INSTRUMENT_PRICE",

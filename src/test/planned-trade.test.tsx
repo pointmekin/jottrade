@@ -33,6 +33,7 @@ vi.mock("@/server/tradeRiskActions", () => ({ getOpenRisk: vi.fn() }));
 
 const NOW = new Date("2026-10-09T14:00:00Z");
 const ALL_RULES: Omit<RiskRules, "v"> = {
+	requireStop: true,
 	maxTradeRiskAmount: "500",
 	maxTradeRiskPercent: "5",
 	dailyLoss: { unit: DailyLossUnit.Amount, value: "300" },
@@ -155,7 +156,7 @@ describe("planned trade", () => {
 			const context = contextOf(ALL_RULES, facts);
 			const { rules } = check(plan, { context, openTrades: held });
 			const lines = rules?.map(({ status, sentence, ...line }) => line);
-			expect(lines).toHaveLength(5);
+			expect(lines).toHaveLength(6);
 			expect(lines).toEqual(await previewLines(plan, context, held));
 		},
 	);
@@ -213,6 +214,18 @@ describe("planned trade", () => {
 			reason,
 		});
 		expect(answer.suggestedSize).toHaveProperty("reason");
+	});
+
+	it("breaks the required stop when the plan has none", () => {
+		expect(ruleOf(check(), RiskRuleKind.RequiredStop)).toMatchObject({
+			status: "Kept",
+			sentence: "This trade has a stop, as your rule needs",
+		});
+		const answer = check(planOf({ initialStopPrice: "" }));
+		expect(ruleOf(answer, RiskRuleKind.RequiredStop)).toMatchObject({
+			status: "Broken",
+			sentence: "This trade has no stop, and your rule needs one",
+		});
 	});
 
 	it("does not know the risk together when an open risk is unknown", () => {

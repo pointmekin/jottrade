@@ -14,6 +14,8 @@ export function ruleLimitText(
 	const { maxTradeRiskAmount, maxTradeRiskPercent, dailyLoss, cooldown } =
 		rules;
 	switch (kind) {
+		case RiskRuleKind.RequiredStop:
+			return rules.requireStop ? "On every trade" : null;
 		case RiskRuleKind.TradeRiskAmount:
 			return maxTradeRiskAmount
 				? formatMoney(Number(maxTradeRiskAmount), currency)

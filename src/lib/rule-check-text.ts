@@ -48,6 +48,8 @@ function detailOf(
 	if (result.reason) return lowerFirst(result.reason);
 	const { actual, limit } = result;
 	switch (result.kind) {
+		case RiskRuleKind.RequiredStop:
+			return result.outcome === RuleOutcome.Violated ? "no stop" : "stop set";
 		case RiskRuleKind.TradeRiskAmount:
 		case RiskRuleKind.DailyLoss:
 			return `${formatMoney(actual ?? 0, currency)} of ${formatMoney(limit ?? 0, currency)}`;
@@ -95,6 +97,10 @@ export function ruleSentenceOf(
 		return `${RULE_LABEL[kind]} not checked: ${lowerFirst(result.reason)}`;
 	const money = (value: number | null) => formatMoney(value ?? 0, currency);
 	switch (kind) {
+		case RiskRuleKind.RequiredStop:
+			return result.outcome === RuleOutcome.Violated
+				? "This trade has no stop, and your rule needs one"
+				: "This trade has a stop, as your rule needs";
 		case RiskRuleKind.TradeRiskAmount:
 			return `${riskText(result, money)}, limit ${money(limit)}`;
 		case RiskRuleKind.TradeRiskPercent:

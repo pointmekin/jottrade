@@ -6,9 +6,9 @@ import {
 	RiskRuleKind,
 	type RuleHistory,
 	RuleOutcome,
-	ruleEntryOf,
 } from "@/lib/risk-rule-evaluation";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
+import { ruleEntryOf } from "@/lib/rule-entry";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { RiskUnavailableReason } from "@/lib/trade-risk-schema";

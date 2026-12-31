@@ -6,9 +6,9 @@ import {
 	evaluateEntry,
 	type RuleContext,
 	RuleOutcome,
-	ruleEntryOf,
 } from "@/lib/risk-rule-evaluation";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
+import { ruleEntryOf } from "@/lib/rule-entry";
 import { suggestSize } from "@/lib/suggested-size";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";

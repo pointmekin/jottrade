@@ -9,10 +9,10 @@ import {
 	evaluateEntry,
 	type RuleContext,
 	RuleOutcome,
-	ruleEntryOf,
 } from "./risk-rule-evaluation";
 import { hasRiskRules, RULES_DISCLAIMER } from "./risk-rules";
 import { RULE_KEPT_TEXT, ruleSentenceOf } from "./rule-check-text";
+import { ruleEntryOf } from "./rule-entry";
 import { suggestSize } from "./suggested-size";
 import { type TradeCaptureValues, tradeCaptureSchema } from "./trade-capture";
 import { calculatePlannedRewardRisk } from "./trade-risk";

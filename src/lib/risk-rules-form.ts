@@ -6,6 +6,7 @@ import {
 import type { RuleSuggestion } from "./rule-suggestion";
 
 export type RulesForm = {
+	requireStop: boolean;
 	tradeRiskAmount: string;
 	tradeRiskPercent: string;
 	dailyLossValue: string;
@@ -16,6 +17,7 @@ export type RulesForm = {
 };
 
 export const EMPTY_FORM: RulesForm = {
+	requireStop: false,
 	tradeRiskAmount: "",
 	tradeRiskPercent: "",
 	dailyLossValue: "",
@@ -26,6 +28,7 @@ export const EMPTY_FORM: RulesForm = {
 };
 
 export const toForm = (rules: RiskRules | undefined): RulesForm => ({
+	requireStop: rules?.requireStop ?? false,
 	tradeRiskAmount: rules?.maxTradeRiskAmount ?? "",
 	tradeRiskPercent: rules?.maxTradeRiskPercent ?? "",
 	dailyLossValue: rules?.dailyLoss?.value ?? "",
@@ -50,6 +53,7 @@ const filled = (value: string) => value.trim() || undefined;
 
 export function toInput(form: RulesForm) {
 	return riskRulesInputSchema.safeParse({
+		requireStop: form.requireStop || undefined,
 		maxTradeRiskAmount: filled(form.tradeRiskAmount),
 		maxTradeRiskPercent: filled(form.tradeRiskPercent),
 		dailyLoss: filled(form.dailyLossValue) && {

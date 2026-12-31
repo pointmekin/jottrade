@@ -310,6 +310,34 @@ describe("rule check preview", () => {
 		await waitFor(() => expect(createTrade).toHaveBeenCalledOnce());
 	});
 
+	it("breaks a required stop only when the trade is complete without one", async () => {
+		vi.mocked(getRuleContext).mockResolvedValue({
+			...context,
+			version: { ...context.version, rules: { v: 1, requireStop: true } },
+		} as RuleContext);
+		setup(<TradeEntryForm />);
+		expect((await ruleCheck()).textContent).toContain(
+			"Required stop not checked: enter valid prices and quantity",
+		);
+		expect(screen.getByRole("button", { name: "Log trade" })).toBeTruthy();
+
+		fill("Symbol", "EURUSD");
+		fill("Entry", "1.1");
+		fill("Size, lots", "1");
+		expect((await ruleCheck()).textContent).toContain(
+			"This trade has no stop, and your rule needs one",
+		);
+		expect(
+			screen.getByRole<HTMLButtonElement>("button", {
+				name: "Log anyway, breaks 1 rule",
+			}).disabled,
+		).toBe(false);
+
+		fill("Stop", "1.09");
+		expect((await ruleCheck()).textContent).toContain("Your rule is fine.");
+		expect(screen.getByRole("button", { name: "Log trade" })).toBeTruthy();
+	});
+
 	it("never counts an unknown rule as kept", async () => {
 		vi.mocked(getRuleContext).mockResolvedValue({
 			...context,

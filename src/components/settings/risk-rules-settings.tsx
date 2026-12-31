@@ -9,7 +9,9 @@ import {
 } from "react";
 import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useMoney } from "@/hooks/use-money";
 import { authClient } from "@/lib/auth-client";
 import { HIDDEN_AMOUNT } from "@/lib/currency";
@@ -42,6 +44,10 @@ import {
 	saveRiskRules,
 } from "@/server/riskRuleActions";
 import { SettingsSection } from "./settings-section";
+
+type SetText = (
+	key: Exclude<keyof RulesForm, "requireStop">,
+) => (value: string) => void;
 
 const formatSince = (date: Date, timeZone: string) =>
 	new Intl.DateTimeFormat("en-GB", {
@@ -172,10 +178,11 @@ function RulesEditor({
 	const [invalid, setInvalid] = useState<string>();
 	const [result, setResult] = useState<string>();
 	const queryClient = useQueryClient();
-	const set = (key: keyof RulesForm) => (value: string) => {
-		setForm((previous) => ({ ...previous, [key]: value }));
+	const patch = (changes: Partial<RulesForm>) => {
+		setForm((previous) => ({ ...previous, ...changes }));
 		setResult(undefined);
 	};
+	const set: SetText = (key) => (value) => patch({ [key]: value });
 	const mutation = useMutation({
 		mutationFn: (rules: RiskRulesInput | null) =>
 			rules
@@ -236,6 +243,15 @@ function RulesEditor({
 						value={form.tradeRiskPercent}
 						onChange={set("tradeRiskPercent")}
 					/>
+					<Label className="min-h-9 text-sm text-foreground pointer-coarse:min-h-11">
+						<Checkbox
+							checked={form.requireStop}
+							onCheckedChange={(checked) =>
+								patch({ requireStop: checked === true })
+							}
+						/>
+						Every trade needs a stop
+					</Label>
 				</RuleGroup>
 				<DailyLossGroup form={form} currency={currency} set={set} />
 				<RuleGroup title="Trades per day">
@@ -300,7 +316,7 @@ function DailyLossGroup({
 }: {
 	form: RulesForm;
 	currency: string;
-	set: (key: keyof RulesForm) => (value: string) => void;
+	set: SetText;
 }) {
 	const unitId = useId();
 	return (

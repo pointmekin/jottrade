@@ -42,7 +42,7 @@ const LOSING_ADD_CSV = `ticket,opening_time_utc,closing_time_utc,type,lots,origi
 910003,2026-09-08T09:00:00,2026-09-08T12:00:00,buy,0.02,0.02,EURUSDm,1.14000,1.14500,,,,,10.00,,,user
 `;
 
-async function importLosingAdd(page: Page) {
+async function importCsv(page: Page, csv: string) {
 	await page.goto("/trades?period=all");
 	await page.getByRole("button", { name: "Import", exact: true }).click();
 	await page.getByRole("button", { name: "Other ways to import" }).click();
@@ -51,10 +51,51 @@ async function importLosingAdd(page: Page) {
 	await dialog.locator('input[type="file"]').setInputFiles({
 		name: "losing-add.csv",
 		mimeType: "text/csv",
-		buffer: Buffer.from(LOSING_ADD_CSV),
+		buffer: Buffer.from(csv),
 	});
 	await dialog.getByRole("button", { name: "Apply import" }).click();
 	await expect(dialog).toBeHidden();
+}
+
+async function logTradeNow(page: Page, symbol: string, stop: string) {
+	await page.goto("/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
+	const form = page.getByRole("dialog", { name: "Log trade" });
+	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("10");
+	await form.getByLabel("Stop", { exact: true }).fill(stop);
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
+	await expect(form).toBeHidden();
+}
+
+/** The rules start now, so the invented file has a trade of this minute. */
+async function importTradeNow(page: Page) {
+	const at = (seconds: number) =>
+		new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19);
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+920001,${at(0)},${at(1)},buy,0.02,0.02,EURUSDm,1.14600,1.14700,,,,,2.00,,,user
+`,
+	);
+}
+
+async function setRules(page: Page) {
+	await page.goto("/settings/reviews");
+	await page.getByLabel("IANA timezone").fill("UTC");
+	await page.getByRole("button", { name: "Save review preferences" }).click();
+	await expect(page.getByText("Review preferences saved")).toBeVisible();
+	await page.goto("/settings/rules");
+	await page.getByLabel("Max trades per day").fill("5");
+	const stop = page.getByRole("checkbox", { name: "Every trade needs a stop" });
+	// A base commit from before #216 has no such rule.
+	if (await stop.count()) await stop.check();
+	await page.getByRole("button", { name: "Save rules" }).click();
+	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await logTradeNow(page, "AAPL", "98");
+	await logTradeNow(page, "TSLA", "");
+	await importTradeNow(page);
 }
 
 export const SCENARIOS: Record<string, Scenario> = {
@@ -73,7 +114,13 @@ export const SCENARIOS: Record<string, Scenario> = {
 		about:
 			"A user with three closed trades. The second one added to the first.",
 		user: "losing-add",
-		prepare: importLosingAdd,
+		prepare: (page) => importCsv(page, LOSING_ADD_CSV),
+	},
+	rules: {
+		about:
+			"A user with a required stop and 5 trades a day: a trade with a stop, one without, and an imported one.",
+		user: "rules",
+		prepare: setRules,
 	},
 };
 

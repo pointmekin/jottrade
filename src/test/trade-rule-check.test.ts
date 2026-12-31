@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadRuleContext } from "@/db/risk-rule-context";
-import { type RuleContext, RuleOutcome } from "@/lib/risk-rule-evaluation";
+import {
+	RiskRuleKind,
+	type RuleContext,
+	RuleOutcome,
+} from "@/lib/risk-rule-evaluation";
 import { TradeSide } from "@/lib/trade";
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { createTrade } from "@/server/tradeActions";
@@ -108,6 +112,30 @@ describe("stored entry rule check", () => {
 		await createTrade({ data: { ...capture, ruleNote: "Not needed." } });
 		expect(storedCheck()).toMatchObject({ acknowledged: false, note: null });
 		expect(mocks.values.mock.lastCall?.[0]).not.toHaveProperty("ruleNote");
+	});
+
+	it("stores a required stop as broken without a stop, and as kept with one", async () => {
+		vi.mocked(loadRuleContext).mockResolvedValue({
+			...context,
+			version: {
+				version: 2,
+				timezone: "UTC",
+				dayEndsAt: 0,
+				rules: { v: 1, requireStop: true },
+			},
+		});
+		const stopOf = () =>
+			storedCheck().outcomes.find(
+				(item: { kind: string }) => item.kind === RiskRuleKind.RequiredStop,
+			);
+
+		const saved = await createTrade({ data: capture });
+		expect(saved.success).toBe(true);
+		expect(stopOf()).toMatchObject({ outcome: RuleOutcome.Violated });
+		expect(storedCheck()).toMatchObject({ acknowledged: true });
+
+		await createTrade({ data: { ...capture, initialStopPrice: "99" } });
+		expect(stopOf()).toMatchObject({ outcome: RuleOutcome.Pass });
 	});
 
 	it("stores no check when the account has no rules", async () => {
