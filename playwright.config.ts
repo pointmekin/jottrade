@@ -66,11 +66,12 @@ export default defineConfig({
 			RESEND_API_KEY: "",
 			EMAIL_FROM: "",
 		}),
-		// e2e/sign-up-mode.spec.ts: the same build and database, closed after the build.
+		// e2e/sign-up-mode.spec.ts and e2e/ai-connection.spec.ts: the same build and database, closed after the build.
 		server(closedURL, {
 			PORT: new URL(closedURL).port,
 			BETTER_AUTH_URL: closedURL,
 			SIGN_UP_MODE: "closed",
+			AI_CONNECTIONS: "off",
 		}),
 	],
 });

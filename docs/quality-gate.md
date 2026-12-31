@@ -265,11 +265,13 @@ Three layers stop the most common server mistakes. Each layer fails with a messa
 
 | Check | Runs in | Fails when |
 | --- | --- | --- |
-| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts`, `src/lib/server-setup.ts`, `src/lib/server-setup-plugin.ts`, `src/server.ts` or a driver package |
+| `src/test/server-boundaries.test.ts` (`scripts/quality/server-boundaries.ts`) | `npm run quality` (Vitest), before any build | A `createServerFn` has no `.middleware([authMiddleware])`; a POST has no `.validator()`; a `src/server/` file exports a helper or re-exports a value; a server function imports `requireUserId`; client code (components, hooks, routes, `src/lib/`) directly imports `src/ai/`, `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts`, `src/lib/server-setup.ts`, `src/lib/server-setup-plugin.ts`, `src/server.ts` or a driver package |
 | TanStack Start import protection (`vite.config.ts`) | `bun run build`: the **Build** check, and the focused build check when `src/server/` or `src/db/` changes | Any module in the client graph, also through other files, imports a module in `scripts/quality/server-only.ts` |
 | Client bundle check (`scripts/verify/check-client-bundle.ts`) | **Build** and `npm run verify` | The built client files contain a server-only marker, variable name or secret value |
 
 `import type` from a server-only module is allowed, because TypeScript removes it. A client import of a server function from `src/server/` is allowed, because TanStack Start replaces the handler with an RPC call.
+
+`src/routes/api/`, `src/routes/mcp.ts` and `src/routes/[.]well-known.$.ts` are server code: they have only server handlers. The last two are not below `/api/`, because `robots.txt` keeps automatic tools out of it and the OAuth standard fixes the second address.
 
 Narrow exceptions, each with a reason, are in `scripts/quality/server-boundaries.ts`:
 

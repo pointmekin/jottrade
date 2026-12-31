@@ -60,6 +60,7 @@ export function openPalette(
 		gemini,
 		screenshots: false,
 		email: false,
+		aiConnections: false,
 		signUp: true,
 	});
 	const view = render(

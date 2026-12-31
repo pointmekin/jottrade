@@ -34,6 +34,8 @@ const DATABASE_TESTS = [
 	"src/test/two-factor.integration.test.ts",
 	"src/test/session-revocation.integration.test.ts",
 	"src/test/account-deletion.integration.test.ts",
+	"src/test/ai-connection.integration.test.ts",
+	"src/test/ai-answers.integration.test.ts",
 	"src/test/trade-images.integration.test.ts",
 	"src/test/trade-create-idempotency.integration.test.ts",
 	"src/test/trade-close.integration.test.ts",
@@ -96,6 +98,7 @@ const BLANK_KEYS = [
 	"EMAIL_FROM",
 	"CRON_SECRET",
 	"SIGN_UP_MODE",
+	"AI_CONNECTIONS",
 ];
 // The build and the database tests run without them. Only the main server of the
 // browser suite gets them, which also shows that the server reads them at run time.

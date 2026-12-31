@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ImportHistory } from "@/components/journal/import-history";
+import { AiConnections } from "@/components/settings/ai-connections";
 import { DataExport } from "@/components/settings/data-export";
 import { DeletedTrades } from "@/components/settings/deleted-trades";
 import { ImportFormats } from "@/components/settings/import-formats";
@@ -29,6 +30,7 @@ function DataPage() {
 			/>
 			<ImportFormats />
 			<DeletedTrades />
+			<AiConnections />
 			<DataExport />
 		</SettingsSection>
 	);

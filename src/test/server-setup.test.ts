@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readServerSetup, readSignUpMode } from "@/lib/server-setup";
+import {
+	readAiConnections,
+	readServerSetup,
+	readSignUpMode,
+} from "@/lib/server-setup";
 
 const SERVICES = [
 	{
@@ -18,6 +22,7 @@ const NOTHING = {
 	gemini: false,
 	screenshots: false,
 	email: false,
+	aiConnections: false,
 };
 const PARTS = SERVICES.filter(({ names }) => names.length > 1).flatMap(
 	({ service, names }) =>
@@ -34,6 +39,8 @@ beforeEach(() => {
 	vi.stubEnv("NODE_ENV", "production");
 	for (const name of SERVICES.flatMap(({ names }) => names))
 		vi.stubEnv(name, "");
+	vi.stubEnv("AI_CONNECTIONS", "");
+	vi.stubEnv("BETTER_AUTH_URL", "");
 });
 afterEach(() => {
 	vi.unstubAllEnvs();
@@ -88,6 +95,35 @@ describe("readSignUpMode", () => {
 	it.each(["Closed", "off", " first"])("refuses %j", (value) => {
 		expect(() => readSignUpMode(value)).toThrow(
 			`SIGN_UP_MODE must be one of open, first, closed; got "${value}".`,
+		);
+	});
+});
+
+describe("readAiConnections", () => {
+	it.each([
+		["https://journal.example.com", "", true],
+		["https://journal.example.com", "on", true],
+		["https://journal.example.com", "off", false],
+		["http://localhost:3000", "", true],
+		["http://127.0.0.1:3000", "", true],
+		["http://192.168.1.20:3000", "", false],
+		["http://localhost.example.com", "", false],
+		["", "", false],
+	])("at %j with %j is %s", (address, value, isOn) => {
+		vi.stubEnv("BETTER_AUTH_URL", address);
+		expect(readAiConnections(value)).toBe(isOn);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("says why it is off when the owner turned it on", () => {
+		vi.stubEnv("BETTER_AUTH_URL", "http://192.168.1.20:3000");
+		expect(readAiConnections("on")).toBe(false);
+		expect(warn).toHaveBeenCalledOnce();
+	});
+
+	it("refuses another value", () => {
+		expect(() => readAiConnections("true")).toThrow(
+			'AI_CONNECTIONS must be one of on, off; got "true".',
 		);
 	});
 });

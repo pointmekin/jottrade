@@ -17,18 +17,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const isHidden = useHiddenAmountsStore((state) => state.isHidden);
 	// Catch up has its own two buttons at the bottom of a phone.
 	const isFullScreen = pathname.startsWith("/reviews/catch-up");
+	// An AI tool opened this page to ask one question, so there is no way to another page.
+	const isAlone = pathname === "/connect";
 	return (
 		<HiddenAmountsContext value={isHidden}>
 			<SidebarProvider>
-				<aside aria-label="Sidebar" className="hidden md:block">
-					<AppSidebar />
-				</aside>
-				{!isFullScreen && <BottomNav />}
-				<LazyCommandPalette />
+				{!isAlone && (
+					<aside aria-label="Sidebar" className="hidden md:block">
+						<AppSidebar />
+					</aside>
+				)}
+				{!isFullScreen && !isAlone && <BottomNav />}
+				{!isAlone && <LazyCommandPalette />}
 				<div
 					className={cn(
 						"w-full min-w-0 transform-gpu",
-						!isFullScreen && "pb-16 md:pb-0",
+						!isFullScreen && !isAlone && "pb-16 md:pb-0",
 					)}
 				>
 					{children}

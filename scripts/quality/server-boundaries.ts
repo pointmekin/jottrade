@@ -27,6 +27,10 @@ const NOT_CLIENT = [
 	"src/db/",
 	"src/test/",
 	"src/routes/api/",
+	// These two have server handlers only, no page. The address of each one is fixed: `robots.txt`
+	// keeps automatic tools out of /api/, and the OAuth standard fixes /.well-known/.
+	"src/routes/mcp.ts",
+	"src/routes/[.]well-known.$.ts",
 	"src/routeTree.gen.ts",
 ];
 

@@ -1,0 +1,47 @@
+# AI tools
+
+An AI tool, such as Claude or Codex, can read your journal and answer a question about it. JotTrade calculates each figure, so the tool gives the same numbers as the pages.
+
+## Connect a tool
+
+1. In JotTrade, open Settings, Your data, AI tools. Copy the address. It ends with `/mcp`.
+2. Add the address to your AI tool as an MCP server or a connector.
+3. The tool opens JotTrade in the browser. Sign in, choose the accounts, and select **Allow reading**.
+4. Ask a question, for example "How did my gold trades do last month?".
+
+| Tool | How to add the address |
+| --- | --- |
+| Claude Code | `claude mcp add --transport http jottrade <address>`, then `/mcp` in a session |
+| Codex | `codex mcp add jottrade --url <address>`, then `codex mcp login jottrade` |
+| OpenCode | Add it to `mcp` in `opencode.json` with `"type": "remote"`, then `opencode mcp auth jottrade` |
+| Claude.ai, Claude Desktop | Settings, Connectors, Add custom connector |
+| ChatGPT | Add it as an app with an MCP server. Your plan must permit this. |
+
+## What we tested
+
+| Tool | Result |
+| --- | --- |
+| OpenCode 2.6.7 | Connect, ask a question and end the connection work. |
+| Codex 0.180.0 | Connect and end work. A question to its model is not tested. |
+| Claude Code 2.1.358 | Connect worked with a test server that uses the same packages. It is not tested with JotTrade. |
+| Claude.ai, Claude Desktop, ChatGPT | Not tested. Their documentation describes the registration that JotTrade uses. |
+
+JotTrade accepts a tool that publishes a Client ID Metadata Document. It does not accept an open registration, so a tool that has only that cannot connect. It serves the MCP versions 2026-07-28 and 2025-06-18.
+
+## What a tool can read
+
+| Tool | What it gives |
+| --- | --- |
+| `list_accounts` | The accounts that you chose, with the currency and the last broker sync |
+| `get_today` | The result of the trading day, and what is left before each limit |
+| `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session |
+
+- A tool reads only the accounts that you chose. To change them, end the connection and connect again.
+- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols.
+- Your notes, screenshots and broker keys stay in JotTrade.
+- A tool cannot change a trade or place an order.
+- One connection can ask 120 times in a minute.
+
+## End a connection
+
+Settings, Your data, AI tools, **End**. The next request of the tool fails. A new password from "Forgot password?" also ends each connection. A tool that you do not use for 30 days must connect again.

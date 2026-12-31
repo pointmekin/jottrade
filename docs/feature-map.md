@@ -46,6 +46,10 @@ To run one file: `npx vitest run src/test/<file>`. Vitest collects tests only fr
 | `/settings/brokers`, `/settings/rules`, `/settings/symbols`, `/settings/tags`, `/settings/reviews`, `/settings/appearance`, `/settings/security` | `settings.<page>.tsx` | Signed in | One page each. `src/lib/settings-pages.ts` lists them. |
 | `/settings/data` | `settings.data.tsx` | Signed in | Search: `batch` opens one import. |
 | `/profile` | `src/routes/_authenticated/profile.tsx` | Signed in | Old address. Redirects to `/settings/security` with its search and hash. |
+| `/connect` | `src/routes/_authenticated/connect.tsx` | Signed in | The page where a trader lets an AI tool read the journal. Search: `request`, the signed request of the tool. No sidebar. Another site cannot show it in a frame. |
+| `/mcp` | `src/routes/mcp.ts` | A connection of an AI tool | The address for AI tools (Model Context Protocol). 401 without a connection, 404 when AI connections are off. |
+| `/.well-known/*` | `src/routes/[.]well-known.$.ts` | Public | Better Auth tells an AI tool how to sign in. |
+| `/api/connect` | `src/routes/api/connect.ts` | Public | Redirects the signed request of an AI tool to `/connect`. The router writes a query in its own way, so the request goes as one value. |
 | `/api/auth/*` | `src/routes/api/auth/$.ts` | Public | Better Auth handler (GET, POST). |
 | `/api/health` | `src/routes/api/health.ts` | Public | 200 when the server and the database work, 503 when the database does not. Docker reads it (see "Self-hosting"). |
 
@@ -76,6 +80,15 @@ Each page sets the title of the browser tab with `pageTitle` (`src/lib/page-titl
 - **Flows**: Google sign-in, Gemini, screenshot storage and email each need all their values. With a part of them, the service counts as not set up, and the server log names the missing variable. Without Google, `/sign-in` and `/sign-up` show only the email form, and Better Auth has no Google provider. Without email, `/forgot-password` says that the server cannot send email and who can help, and the reset request gives the same refusal for each address. Outside production, email always counts as set up, because the server log shows the reset link.
 - **Code**: `src/lib/server-setup.ts` (server-only) reads the variables when the process starts, not in the build. `getServerSetup` (`src/server/setupActions.ts`) is public and answers only yes or no. The loader of `src/routes/_unauthenticated/route.tsx` gives the answer to the public pages, also in the first HTML, so the form does not move. Other components use `useServerSetup` (`src/hooks/use-server-setup.ts`). A prerendered page must use this hook and no loader.
 - **Verification**: Unit `server-setup.test.ts` (each service with all, no and a part of its values; the log), `auth-pages.test.tsx`, `password-forms.test.tsx`, `trade-images.test.tsx`, `command-palette-fallback.test.tsx`. E2E `server-setup.spec.ts` (one build and two servers: one with invented values, one without). Gap: an upload to a real bucket.
+
+### AI tools
+
+- **Flows**: Settings, Your data, AI tools shows the address `/mcp`. The trader adds it to an AI tool, and the tool opens `/connect` (after the sign-in, when there is no session). The page names the tool, its site and the place of the answer. The trader chooses the accounts and selects "Allow reading" or "Cancel". The same part of Settings lists each connection with its accounts and its last use, and ends it. [ai-tools.md](ai-tools.md) is the guide.
+- **Tools**: `list_accounts`, `get_today` and `get_performance`. Each one only reads. Each answer gives the account, the currency, the period, the filters, the number of closed trades with "Few trades" under 20, and the last sync. A missing fact is "Not known". No answer has a note.
+- **Data**: `ai_connections` and `ai_connection_accounts` (`src/db/ai-connection-schema.ts`), and the tables of Better Auth. The access token names the connection, and `countRequest` (`src/ai/connections.ts`) looks it up on each request. So the end of a connection works at once. The same statement counts the requests: at most 120 in a minute for one connection, over all copies of the server. A password reset and the deletion of the user end each connection.
+- **Code**: `src/ai/` (server-only). The tools use `loadToday`, `loadAnalytics` and `loadPerformanceInsights`, as the pages do. The connection keeps the time zone of the browser that agreed, because a page uses the time zone of the device.
+- **Off switch**: `AI_CONNECTIONS=off`. It is also off with a plain HTTP address of another computer.
+- **Verification**: Unit `ai-connection.test.ts`, `server-setup.test.ts`; DB (verify) `ai-connection.integration.test.ts` (another user, an account that was not chosen, an ended connection with a good token, a password reset, the request limit, the closed endpoints), `ai-answers.integration.test.ts` (each figure against the server function of the page, notes, the bin, a missing result, an old sync); E2E `ai-connection.spec.ts`. Gap: a run with the real AI tools is by hand.
 
 ### Self-hosting
 
