@@ -10,10 +10,14 @@ import { deriveOnboarding } from "@/lib/onboarding";
 const mocks = vi.hoisted(() => ({
 	onboarding: {} as Record<string, unknown>,
 	dismiss: vi.fn(),
+	openSample: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-onboarding", () => ({
 	useOnboarding: () => mocks.onboarding,
+}));
+vi.mock("@/hooks/use-sample-account", () => ({
+	useOpenSample: () => ({ mutate: mocks.openSample, isPending: false }),
 }));
 vi.mock("@/server/onboardingActions", () => ({
 	setOnboardingDismissed: mocks.dismiss,
@@ -58,6 +62,18 @@ describe("OnboardingChecklist", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Set up account" }));
 
 		expect(screen.getByText("account dialog")).toBeTruthy();
+	});
+
+	it("offers the sample account beside the first step only", () => {
+		const first = show({});
+		fireEvent.click(
+			screen.getByRole("button", { name: "Look around with a sample account" }),
+		);
+		expect(mocks.openSample).toHaveBeenCalledTimes(1);
+		first.unmount();
+
+		show({ isAccountConfigured: true });
+		expect(screen.queryByRole("button", { name: /sample/ })).toBeNull();
 	});
 
 	it("shows progress from the real facts", () => {

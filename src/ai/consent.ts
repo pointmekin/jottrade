@@ -1,6 +1,6 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { agreeFor } from "@/ai/auth-plugins";
 import { createConnection, endConnection } from "@/ai/connections";
 import { db } from "@/db";
@@ -57,7 +57,8 @@ export async function readConnectRequest(
 			currency: portfolios.currency,
 		})
 		.from(portfolios)
-		.where(eq(portfolios.userId, userId))
+		// An AI tool must not read invented trades as real ones.
+		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id));
 	return {
 		name: tool.name,

@@ -19,6 +19,7 @@ const account = (id: number, name: string, extra = {}) => ({
 	kind: AccountKind.Real as AccountKind,
 	currency: "USD",
 	balance: 100,
+	isSample: false,
 	tradeCount: 1,
 	reviewTimezone: null,
 	dayEndsAt: 0,

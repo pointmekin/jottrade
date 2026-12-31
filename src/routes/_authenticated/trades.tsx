@@ -17,6 +17,7 @@ import { ListMenu } from "@/components/journal/list-menu";
 import { TradeList } from "@/components/journal/trade-list";
 import { TradePanel } from "@/components/journal/trade-panel";
 import { PeriodStrip } from "@/components/period/period-strip";
+import { NoImportInSample } from "@/components/sample/sample-notice";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useHasSidePanel } from "@/hooks/use-has-side-panel";
 import { useHeldHeight } from "@/hooks/use-held-height";
@@ -103,7 +104,7 @@ function TradesPage() {
 	);
 	const setFilters = (filters: JournalFilters) =>
 		navigate({ search: { ...search, ...filters, page: 1 } });
-	const { scopeId } = useAccounts();
+	const { scopeId, activeAccount } = useAccounts();
 	// The address asks for the panel once, so the same link can open it again.
 	const forgetLogTrade = () => {
 		if (search.intent === undefined) return;
@@ -123,7 +124,7 @@ function TradesPage() {
 				actions={
 					<>
 						<AccountEntriesLink />
-						<ImportButton />
+						{!activeAccount?.isSample && <ImportButton />}
 					</>
 				}
 				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
@@ -146,6 +147,7 @@ function TradesPage() {
 				<main className="flex min-w-0 flex-1 flex-col gap-2">
 					<CountedAccounts />
 					<BrokerSyncNotice />
+					{activeAccount?.isSample && <NoImportInSample />}
 					<div className="-mx-4 overflow-clip border-y border-border bg-card px-4 md:mx-0 md:rounded-lg md:border-x md:px-7">
 						<div className="-mx-4 border-b border-border px-4 py-3 md:-mx-7 md:px-7">
 							<FilterBar

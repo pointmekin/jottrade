@@ -46,6 +46,10 @@ vi.mock("@/server/tradeReviewActions", () => ({
 	saveTradeMistake: vi.fn(),
 	saveTradeReviewAnnotation: vi.fn(),
 }));
+vi.mock("@/server/sampleAccountActions", () => ({
+	openSampleAccount: vi.fn(),
+	removeSampleAccount: vi.fn(),
+}));
 vi.mock("@/server/candleActions", () => ({ getTradeCandles: vi.fn() }));
 vi.mock("@/components/journal/trade-chart", () => ({ TradeChart: () => null }));
 vi.mock("@tanstack/react-router", () => import("./router-mock"));

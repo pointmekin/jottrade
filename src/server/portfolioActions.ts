@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { loadAccountBalances } from "@/db/account-balances";
 import { loadCurrencyUse, saveAccount } from "@/db/account-currency";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
+import { removeSample } from "@/db/sample-account";
 import { portfolios, trades } from "@/db/schema";
 import { liveTrade } from "@/db/trade-filter";
 import { AccountKind } from "@/lib/account";
@@ -24,6 +25,8 @@ export type AccountRecord = {
 	kind: AccountKind;
 	currency: string;
 	isDefault: boolean;
+	/** Holds invented trades, and no total of another account counts them. */
+	isSample: boolean;
 	reviewTimezone: string | null;
 	/** The hour at which a trading day ends, in `reviewTimezone`. */
 	dayEndsAt: number;
@@ -44,6 +47,7 @@ type AccountFields = Pick<
 	| "kind"
 	| "currency"
 	| "isDefault"
+	| "isSample"
 	| "reviewTimezone"
 	| "dayEndsAt"
 	| "reviewWeekStartsOn"
@@ -58,6 +62,7 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		kind: row.kind === AccountKind.Demo ? AccountKind.Demo : AccountKind.Real,
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
+		isSample: row.isSample,
 		reviewTimezone: row.reviewTimezone,
 		dayEndsAt: row.dayEndsAt,
 		weekStartsOn: row.reviewWeekStartsOn,
@@ -77,6 +82,7 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				kind: portfolios.kind,
 				currency: portfolios.currency,
 				isDefault: portfolios.isDefault,
+				isSample: portfolios.isSample,
 				reviewTimezone: portfolios.reviewTimezone,
 				dayEndsAt: portfolios.dayEndsAt,
 				reviewWeekStartsOn: portfolios.reviewWeekStartsOn,
@@ -225,6 +231,10 @@ export const deleteAccount = createServerFn({ method: "POST" })
 		if (!account) throw new Error("Account not found.");
 		if (account.name !== data.confirmName) {
 			throw new Error("Account name does not match.");
+		}
+		if (account.isSample) {
+			await removeSample(userId);
+			return { success: true };
 		}
 
 		const results = await db.batch([

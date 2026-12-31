@@ -26,7 +26,7 @@ export type NewConnection = {
 	readsNotes: boolean;
 };
 
-/** Refuses the whole choice when one account is not of this user. */
+/** Refuses the whole choice when one account is not of this user, or is the sample account. */
 export async function createConnection({
 	accountIds,
 	...connection
@@ -39,6 +39,7 @@ export async function createConnection({
 			and(
 				eq(portfolios.userId, connection.userId),
 				inArray(portfolios.id, chosen),
+				eq(portfolios.isSample, false),
 			),
 		);
 	if (chosen.length === 0 || owned.length !== chosen.length)
@@ -94,7 +95,7 @@ export type AiConnection = {
 	readsNotes: boolean;
 };
 
-/** The accounts that the trader chose, as they are now. It also asks for the owner of the account. */
+/** The accounts that the trader chose, as they are now. It also asks for the owner, and never gives the sample account. */
 export async function readChosenAccounts({ id, userId }: AiConnection) {
 	const rows = await db
 		.select({
@@ -115,6 +116,7 @@ export async function readChosenAccounts({ id, userId }: AiConnection) {
 			and(
 				eq(portfolios.id, aiConnectionAccounts.portfolioId),
 				eq(portfolios.userId, userId),
+				eq(portfolios.isSample, false),
 			),
 		)
 		.leftJoin(

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { OpenSampleButton } from "@/components/sample/open-sample-button";
 import { Button } from "@/components/ui/button";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { AccountEntriesView } from "@/lib/account-entry";
@@ -157,6 +158,9 @@ export function OnboardingChecklist() {
 								variant={step === progress.nextStep ? "default" : "ghost"}
 								onSetupAccount={() => setIsAccountDialogOpen(true)}
 							/>
+							{step === OnboardingStep.Account && (
+								<OpenSampleButton size="sm" />
+							)}
 						</li>
 					))}
 			</ol>

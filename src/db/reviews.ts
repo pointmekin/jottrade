@@ -102,6 +102,35 @@ const toRecord = (trade: typeof trades.$inferSelect) => ({
 	reviewedAt: trade.reviewedAt,
 	editRevision: trade.editRevision,
 });
+type SnapshotTrade = Pick<
+	typeof trades.$inferSelect,
+	| "id"
+	| "symbol"
+	| "side"
+	| "status"
+	| "entryDate"
+	| "exitDate"
+	| "netPnl"
+	| "notes"
+	| "mistake"
+>;
+/** What a review keeps of a trade. `fills` are the stored fills, if the trade has any. */
+export const reviewTradeSnapshot = async (
+	trade: SnapshotTrade,
+	fills?: StoredExecution[],
+) => ({
+	id: trade.id,
+	symbol: trade.symbol,
+	side: trade.side,
+	status: trade.status,
+	entryDate: trade.entryDate.toISOString(),
+	exitDate: trade.exitDate?.toISOString() ?? null,
+	netPnl: trade.netPnl,
+	notes: trade.notes,
+	mistake: trade.mistake,
+	executionFacts: reviewExecutionFacts(trade),
+	executionFingerprint: await currentExecutionFingerprint(trade, fills),
+});
 export async function loadReviewSources(
 	userId: string,
 	portfolioId: number,
@@ -175,20 +204,7 @@ export async function loadReviewSources(
 	);
 	const tradeSnapshotsPromise = Promise.all(
 		selectedTrades.map(async (trade) => ({
-			id: trade.id,
-			symbol: trade.symbol,
-			side: trade.side,
-			status: trade.status,
-			entryDate: trade.entryDate.toISOString(),
-			exitDate: trade.exitDate?.toISOString() ?? null,
-			netPnl: trade.netPnl,
-			notes: trade.notes,
-			mistake: trade.mistake,
-			executionFacts: reviewExecutionFacts(trade),
-			executionFingerprint: await currentExecutionFingerprint(
-				trade,
-				trade.stored,
-			),
+			...(await reviewTradeSnapshot(trade, trade.stored)),
 			...(trade.fills && { fills: trade.fills }),
 		})),
 	);

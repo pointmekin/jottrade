@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ accounts: [], activeAccount: { id: 1 }, scopeId: 1 }),
 }));
+vi.mock("@/components/sample/sample-notice", () => ({
+	NoImportInSample: Empty,
+}));
 vi.mock("@/hooks/use-day-clock", () => ({
 	useClockOf: () => () => ({ timeZone: "UTC", dayEndsAt: 0 }),
 	useDayClock: () => ({

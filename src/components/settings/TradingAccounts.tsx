@@ -5,6 +5,9 @@ import { AccountKindBadge } from "@/components/account/account-kind-badge";
 import { AccountsPending } from "@/components/account/account-required";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
+import { OpenSampleButton } from "@/components/sample/open-sample-button";
+import { RemoveSampleDialog } from "@/components/sample/remove-sample-dialog";
+import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -85,6 +88,7 @@ export function TradingAccounts({
 							/>
 						))}
 					</ul>
+					{!activeAccount?.isSample && <SampleOffer />}
 				</>
 			)}
 			<AccountFormDialog
@@ -99,6 +103,21 @@ export function TradingAccounts({
 				}}
 			/>
 		</SettingsSection>
+	);
+}
+
+function SampleOffer() {
+	return (
+		<div className="space-y-2 pt-4">
+			<SectionHeading title="Sample account" />
+			<div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+				<p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">
+					See JotTrade with two months of invented trades. They never count in
+					your other accounts, and you can remove them.
+				</p>
+				<OpenSampleButton />
+			</div>
+		</div>
 	);
 }
 
@@ -136,7 +155,7 @@ function AccountItem({
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="truncate font-medium">{account.name}</h3>
-						<AccountKindBadge kind={account.kind} />
+						<AccountKindBadge kind={account.kind} isSample={account.isSample} />
 						{account.isDefault && <Badge variant="secondary">Default</Badge>}
 					</div>
 					{account.description && (
@@ -158,14 +177,28 @@ function AccountItem({
 					>
 						<Pencil className="size-3.5" />
 					</Button>
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label={`Delete ${account.name}`}
-						onClick={onDelete}
-					>
-						<Trash2 className="size-3.5" />
-					</Button>
+					{account.isSample ? (
+						<RemoveSampleDialog
+							trigger={
+								<Button
+									variant="ghost"
+									size="icon"
+									aria-label={`Remove ${account.name}`}
+								>
+									<Trash2 className="size-3.5" />
+								</Button>
+							}
+						/>
+					) : (
+						<Button
+							variant="ghost"
+							size="icon"
+							aria-label={`Delete ${account.name}`}
+							onClick={onDelete}
+						>
+							<Trash2 className="size-3.5" />
+						</Button>
+					)}
 				</div>
 			</div>
 			<Button

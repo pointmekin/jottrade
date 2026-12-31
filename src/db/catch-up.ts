@@ -18,6 +18,7 @@ import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { type DayClock, tradingDay } from "@/lib/trading-day";
 import { inReviewQueue, realizedAtSql } from "./review-queue";
 import { loadComplianceHistory } from "./risk-rule-compliance";
+import { inOwnAccount } from "./sample-rows";
 import { reviewPeriods, trades } from "./schema";
 import { positionRow } from "./trade-filter";
 import { zonedDay } from "./trading-day-sql";
@@ -94,7 +95,12 @@ const readMistakesByUse = async (userId: string) =>
 			})
 			.from(trades)
 			.where(
-				and(positionRow, eq(trades.userId, userId), isNotNull(trades.mistake)),
+				and(
+					positionRow,
+					eq(trades.userId, userId),
+					isNotNull(trades.mistake),
+					inOwnAccount(trades.portfolioId),
+				),
 			)
 			.groupBy(trades.mistake),
 	);

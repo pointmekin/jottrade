@@ -24,7 +24,8 @@ export function DataExport() {
 					One JSON file with all your accounts, trades, funding entries,
 					strategies, tags and reviews. Screenshots are listed by link and are
 					not included. Deleted trades are not in it: restore one first to keep
-					it. It holds no password or sign-in data.
+					it. The sample account is not in it, because its trades are invented.
+					It holds no password or sign-in data.
 				</p>
 				<Button
 					variant="outline"

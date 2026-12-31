@@ -40,15 +40,17 @@ export const createTag = createServerFn({ method: "POST" })
 			.onConflictDoNothing()
 			.returning(tagColumns);
 		if (created) return created;
+		// The trader asked for this tag, so it stays when the sample account goes.
 		const [existing] = await db
-			.select(tagColumns)
-			.from(tags)
+			.update(tags)
+			.set({ sampleAccountId: null })
 			.where(
 				and(
 					eq(tags.userId, userId),
 					sql`lower(${tags.name}) = lower(${data.name})`,
 				),
-			);
+			)
+			.returning(tagColumns);
 		if (!existing) throw new Error("The tag was not saved. Try again.");
 		return existing;
 	});

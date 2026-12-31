@@ -12,7 +12,7 @@ import {
 	requireOwnedConnection,
 	staleConnectionIds,
 } from "@/db/broker-connections";
-import { requireOwnedPortfolio } from "@/db/portfolios";
+import { requireImportAccount, requireOwnedPortfolio } from "@/db/portfolios";
 import { readOpenPosition } from "@/db/position-prices";
 import { BROKER_INFO } from "@/lib/broker";
 import {
@@ -56,6 +56,8 @@ export const connectBroker = createServerFn({ method: "POST" })
 	.validator(connectBrokerSchema)
 	.handler(async ({ data, context }): Promise<BrokerConnectResult> => {
 		const { userId } = context;
+		if (data.portfolioId !== null)
+			await requireImportAccount(userId, data.portfolioId);
 		const { externalAccountId, name, isDemo, currency } = await brokerProviders[
 			data.broker
 		].identify(data, data.accountId);
