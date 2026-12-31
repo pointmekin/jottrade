@@ -95,7 +95,15 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 			site: "tool.example",
 			returnsTo: "http://127.0.0.1:4999/callback",
 		});
-		expect(shown?.accounts.map(({ id }) => id).sort()).toEqual(ALICE_ACCOUNTS);
+		// Other files also add accounts to this user, in any order of the files.
+		const owned = await db
+			.select({ id: schema.portfolios.id })
+			.from(schema.portfolios)
+			.where(eq(schema.portfolios.userId, alice.userId));
+		const shownIds = shown?.accounts.map(({ id }) => id);
+		expect(new Set(shownIds)).toEqual(new Set(owned.map(({ id }) => id)));
+		expect(shownIds).toEqual(expect.arrayContaining(ALICE_ACCOUNTS));
+		expect(shownIds).not.toContain(BOB_ACCOUNT);
 	});
 
 	it("refuses a changed request and an account of another user", async () => {
