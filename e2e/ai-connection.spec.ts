@@ -153,8 +153,14 @@ test("a trader refuses an AI tool, and an old request opens no choice", async ({
 	expect(signUp.ok()).toBe(true);
 	const { answer } = await startConnection(page, await addTool(page));
 	// One account needs no choice.
-	await expect(page.getByRole("checkbox")).toHaveCount(1);
-	await expect(page.getByRole("checkbox")).toBeChecked();
+	const accounts = page
+		.getByRole("group", { name: "Which accounts can it read?" })
+		.getByRole("checkbox");
+	await expect(accounts).toHaveCount(1);
+	await expect(accounts).toBeChecked();
+	await expect(
+		page.getByLabel("Also let it read the notes of my trades"),
+	).not.toBeChecked();
 	await page.getByRole("button", { name: "Cancel" }).click();
 	const { searchParams } = await answer;
 	expect(searchParams.get("error")).toBe("access_denied");
