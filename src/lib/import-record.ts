@@ -52,6 +52,20 @@ const FUNDING_KINDS: Record<string, AccountEntryKind> = {
 	Withdrawal: AccountEntryKind.Withdrawal,
 };
 
+export function returnOf(
+	side: TradeSide,
+	entryPrice: string,
+	exitPrice: string | null,
+) {
+	if (exitPrice === null) return null;
+	const percent = priceReturnPercent(
+		side,
+		Number(entryPrice),
+		Number(exitPrice),
+	)?.toFixed(2);
+	// The database has no -0.00, and an undo compares the stored text.
+	return percent === "-0.00" ? "0.00" : (percent ?? null);
+}
 export function tradeBrokerRecord(value: ImportedTrade): BrokerTrade {
 	const side = value.side === "buy" ? TradeSide.Long : TradeSide.Short;
 	return {
@@ -66,13 +80,7 @@ export function tradeBrokerRecord(value: ImportedTrade): BrokerTrade {
 		exitPrice: value.exitPrice ?? null,
 		fees: value.fees,
 		netPnl: value.netPnl ?? null,
-		returnPercent: value.exitPrice
-			? (priceReturnPercent(
-					side,
-					Number(value.entryPrice),
-					Number(value.exitPrice),
-				)?.toFixed(2) ?? null)
-			: null,
+		returnPercent: returnOf(side, value.entryPrice, value.exitPrice ?? null),
 		brokerSource: brokerSource(value),
 		brokerTicket: value.ticket,
 		brokerProfit: value.profit ?? null,

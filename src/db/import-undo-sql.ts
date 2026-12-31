@@ -12,6 +12,8 @@ export function flowSnapshotSql(alias = "f") {
 	const f = sql.raw(alias);
 	return sql`jsonb_build_object('kind','adjustments','occurredAt',to_char(${f}.occurred_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'amount',${f}.amount::text,'entryKind',${f}.kind,'brokerSource',${f}.broker_source,'brokerAdjustment',${f}.broker_adjustment,'importHash',${f}.import_hash)`;
 }
+/** An older import could record a return of -0.00, but the trade has 0.00: `numeric` has no negative zero. */
+const recordedTradeSql = sql`(p->'after') - 'pnlCalculation' || CASE WHEN p->'after'->>'returnPercent'='-0.00' THEN '{"returnPercent":"0.00"}'::jsonb ELSE '{}'::jsonb END`;
 export function undoClassificationSql(
 	userId: string,
 	portfolioId: number,
@@ -27,7 +29,7 @@ export function undoClassificationSql(
  WHEN f.id IS NOT NULL AND f.edit_revision<>(p->>'afterRevision')::int THEN 'Account entry changed after this import.'
  WHEN t.id IS NOT NULL AND (COALESCE(jsonb_array_length(t.screenshots),0)>0 OR t.annotation_revision>0 OR t.reviewed_at IS NOT NULL OR t.reviewed_execution_fingerprint IS NOT NULL) THEN 'Trade has screenshots, annotations or review status.'
  WHEN EXISTS(SELECT 1 FROM review_source_trades rt WHERE rt.trade_id=t.id) OR EXISTS(SELECT 1 FROM review_source_cash_flows rf WHERE rf.cash_flow_id=f.id) THEN 'Record belongs to a persisted review, including drafts.'
- WHEN t.id IS NOT NULL AND ${tradeSnapshotSql()} <> (p->'after') - 'pnlCalculation' THEN 'Broker fields no longer match the import snapshot.'
+ WHEN t.id IS NOT NULL AND ${tradeSnapshotSql()} <> (${recordedTradeSql}) THEN 'Broker fields no longer match the import snapshot.'
  WHEN f.id IS NOT NULL AND ${flowSnapshotSql()} <> p->'after' THEN 'Broker fields no longer match the import snapshot.'
  ELSE NULL END AS reason
  FROM import_batches b CROSS JOIN LATERAL jsonb_array_elements(b.outcomes) p

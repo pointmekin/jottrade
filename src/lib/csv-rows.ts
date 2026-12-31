@@ -20,7 +20,6 @@ import {
 	type FileContext,
 	readCosts,
 	readResult,
-	returnOf,
 } from "./csv-result";
 import { isCancelled, isNotFilled, sideOf } from "./csv-sides";
 import type { CsvTable, TableRow } from "./csv-table";
@@ -31,6 +30,7 @@ import {
 	ImportKind,
 	LeftOut,
 } from "./import-batch";
+import { returnOf } from "./import-record";
 import {
 	type ImportRowIssue,
 	subtractImportMoney,
