@@ -1,0 +1,35 @@
+name: Evidence
+
+# Asks for pictures on a pull request that changes UI files. It does not block a
+# merge: see "Evidence check" in docs/quality-gate.md. A release into main repeats
+# changes that were already checked.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The head and not the merge commit, so changes of dev do not count.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      # The script reads the description from the event file, never from a shell argument.
+      - run: bun scripts/quality/check-evidence.ts
+        env:
+          EVIDENCE_MODE: warn
