@@ -52,6 +52,8 @@ test("a deleted trade comes back with Undo from the keyboard, and from Settings"
 
 	await openTradePage(page, row.locator("[data-trade-link]"));
 	await page.getByRole("button", { name: "Delete trade" }).click();
+	// The trade page has no rows, so only the address shows that the delete is saved.
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
 	await expect(row).toHaveCount(0);
 	await page.setViewportSize({ width: 320, height: 700 });
 	await open(page, "/settings/data");
@@ -74,6 +76,7 @@ test("a deleted trade comes back with Undo from the keyboard, and from Settings"
 
 	await openTradePage(page, row.locator("[data-trade-link]"));
 	await page.getByRole("button", { name: "Delete trade" }).click();
+	await expect(page).toHaveURL(/\/trades(\?|$)/);
 	await expect(row).toHaveCount(0);
 	await open(page, "/settings/data");
 	await deleted.getByRole("button", { name: `Delete now: ${NAME}` }).click();

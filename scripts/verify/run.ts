@@ -17,7 +17,6 @@ drops the database.
 
   --no-build   Reuse the existing .output/ build.`;
 
-const DEFAULT_PORT = 3101;
 const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
@@ -124,20 +123,6 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	});
 }
 
-function canListen(port: number, host?: string): Promise<boolean> {
-	return new Promise((resolve) => {
-		const server = createServer()
-			.once("error", () => resolve(false))
-			.once("listening", () => server.close(() => resolve(true)))
-			.listen(port, host);
-	});
-}
-
-// The app listens on all interfaces, and the suite calls 127.0.0.1.
-async function portIsFree(port: number) {
-	return (await canListen(port)) && (await canListen(port, "127.0.0.1"));
-}
-
 function anyFreePort(): Promise<number> {
 	return new Promise((resolve, reject) => {
 		const server = createServer()
@@ -191,9 +176,8 @@ async function main(argv: string[]) {
 	const shouldBuild = !argv.includes("--no-build");
 	const playwrightArgs = argv.filter((arg) => arg !== "--no-build");
 
-	const port = (await portIsFree(DEFAULT_PORT))
-		? DEFAULT_PORT
-		: await anyFreePort();
+	// Not a fixed port: the server starts minutes later, so two runs could both see it as free.
+	const port = await anyFreePort();
 	const bareUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const closedUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const baseUrl = `http://127.0.0.1:${port}`;
