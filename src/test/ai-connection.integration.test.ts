@@ -101,6 +101,7 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 			.from(schema.portfolios)
 			.where(eq(schema.portfolios.userId, alice.userId));
 		const shownIds = shown?.accounts.map(({ id }) => id);
+		expect(shownIds).toHaveLength(owned.length);
 		expect(new Set(shownIds)).toEqual(new Set(owned.map(({ id }) => id)));
 		expect(shownIds).toEqual(expect.arrayContaining(ALICE_ACCOUNTS));
 		expect(shownIds).not.toContain(BOB_ACCOUNT);
