@@ -1,0 +1,1 @@
+ALTER TABLE "ai_connections" ADD COLUMN "reads_notes" boolean DEFAULT false NOT NULL;

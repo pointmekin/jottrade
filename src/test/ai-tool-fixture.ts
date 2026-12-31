@@ -65,10 +65,15 @@ export const refresh = ({ refresh_token }: Tokens) =>
 export async function connectTool(
 	{ userId, cookie }: { userId: string; cookie: string },
 	accountIds: number[],
-	timeZone = "UTC",
+	readsNotes = false,
 ): Promise<Tokens> {
 	const { request, verifier } = await askToConnect(cookie);
-	const url = await allowConnection(userId, { request, accountIds, timeZone });
+	const url = await allowConnection(userId, {
+		request,
+		accountIds,
+		timeZone: "UTC",
+		readsNotes,
+	});
 	const response = await postToken({
 		grant_type: "authorization_code",
 		code: new URL(url).searchParams.get("code") ?? "",
@@ -119,3 +124,14 @@ export async function askTool(tokens: Tokens, name: string, args?: object) {
 	if (isError) throw new Error(text);
 	return JSON.parse(text);
 }
+
+/** Each tool that reads one account. Only `get_trade` needs more than the account. */
+export const accountTools = (trade: number): [string, object][] => [
+	["get_today", {}],
+	["get_performance", {}],
+	["get_open_risk", {}],
+	["search_trades", {}],
+	["get_trade", { trade }],
+	["get_habits", {}],
+	["get_rule_results", {}],
+];

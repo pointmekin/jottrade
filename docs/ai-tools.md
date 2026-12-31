@@ -36,11 +36,25 @@ JotTrade accepts a tool that publishes a Client ID Metadata Document. It does no
 | --- | --- |
 | `list_accounts` | The accounts that you chose, with the currency and the last broker sync |
 | `get_today` | The result of the trading day, and what is left before each limit |
+| `get_open_risk` | Each open trade with its stop, its risk and its last price, and the risk of all of them |
+| `search_trades` | The trades that match the filters of the Trades page, 50 in a page, with the count and the result of all of them |
+| `get_trade` | One trade with its plan, its fills, its result and its rule check. The notes are off until you turn them on. |
 | `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session |
+| `get_habits` | The habits of a period, and which ones stand out |
+| `get_rule_results` | Your rules, how often each was kept, broken or "Not known", and the newest breaks |
+
+Examples of a question:
+
+- "How much do I lose if each stop is hit?"
+- "Show my losing gold trades of last month, and look at the largest one."
+- "Which habit costs me the most?"
+- "Which rule do I break most often?"
 
 - A tool reads only the accounts that you chose. To change them, end the connection and connect again.
-- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols.
-- Your notes, screenshots and broker keys stay in JotTrade.
+- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols, and your tags and mistakes.
+- Your notes stay in JotTrade, except when you select "Also let it read the notes of my trades" for a connection. The notes are then in the answer of `get_trade` only. To turn them off, end the connection and connect again.
+- Your screenshots and broker keys always stay in JotTrade.
+- An answer says "Few trades" under 20 trades, and "Not known" for a fact that the journal does not have.
 - A tool cannot change a trade or place an order.
 - One connection can ask 120 times in a minute.
 

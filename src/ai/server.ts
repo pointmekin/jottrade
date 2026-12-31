@@ -13,11 +13,15 @@ import {
 	ToolProblem,
 } from "@/ai/answer";
 import { type AiConnection, readChosenAccounts } from "@/ai/connections";
+import { getHabits } from "@/ai/habits-tool";
+import { getOpenRisk } from "@/ai/open-risk-tool";
 import { getPerformance } from "@/ai/performance-tool";
+import { accountShape, periodShape, scopeShape } from "@/ai/question";
+import { getRuleResults } from "@/ai/rules-tool";
+import { searchSchema, searchTrades } from "@/ai/search-tool";
 import { getToday } from "@/ai/today-tool";
+import { getTrade } from "@/ai/trade-tool";
 import { ACCOUNT_KIND_LABELS, type AccountKind } from "@/lib/account";
-import { PeriodPreset } from "@/lib/period";
-import { TradeSide } from "@/lib/trade";
 
 const INSTRUCTIONS = `JotTrade is the trading journal of the person who asks. These tools only read it. They cannot change a trade or place an order.
 JotTrade calculates each figure. Repeat it, and do not calculate it again from other figures.
@@ -36,15 +40,6 @@ const FAILED = "JotTrade could not read the journal. Try again.";
 
 /** A question is less than 1 KB. */
 const REQUEST_BYTES = 64 * 1024;
-
-const account = z
-	.number()
-	.int()
-	.positive()
-	.optional()
-	.describe(
-		"The id of an account from `list_accounts`. Not needed when the connection has one account.",
-	);
 
 async function listAccounts(connection: AiConnection) {
 	const accounts = await readChosenAccounts(connection);
@@ -75,6 +70,131 @@ async function answer(tool: string, read: () => Promise<object>) {
 	}
 }
 
+function addTool<Shape extends z.ZodRawShape>(
+	server: McpServer,
+	name: string,
+	tool: { title: string; description: string; question: z.ZodObject<Shape> },
+	read: (question: z.output<z.ZodObject<Shape>>) => Promise<object>,
+) {
+	server.registerTool(
+		name,
+		{
+			title: tool.title,
+			description: `${tool.description} Only reads.`,
+			inputSchema: tool.question,
+			annotations: READS,
+		},
+		// The type of the package does not follow a generic shape. It validates the question with it.
+		(question: unknown) =>
+			answer(name, () => read(question as z.output<z.ZodObject<Shape>>)),
+	);
+}
+
+function addAccountTools(server: McpServer, connection: AiConnection) {
+	addTool(
+		server,
+		"list_accounts",
+		{
+			title: "Accounts",
+			description:
+				"Lists the trading accounts that the trader chose for this connection, with the currency and the time of the last broker sync.",
+			question: z.object({}),
+		},
+		() => listAccounts(connection),
+	);
+	addTool(
+		server,
+		"get_today",
+		{
+			title: "Today",
+			description:
+				"Gives the result of the current trading day of one account, and what is left before each limit that the trader set.",
+			question: z.object(accountShape),
+		},
+		(question) => getToday(connection, question),
+	);
+	addTool(
+		server,
+		"get_open_risk",
+		{
+			title: "Open risk",
+			description:
+				"Gives each open trade of one account with its stop, its risk and its last price, and the risk of all of them.",
+			question: z.object(accountShape),
+		},
+		(question) => getOpenRisk(connection, question),
+	);
+}
+
+function addTradeTools(server: McpServer, connection: AiConnection) {
+	addTool(
+		server,
+		"search_trades",
+		{
+			title: "Trades",
+			description:
+				"Finds trades of one account with the filters of the Trades page. Gives 50 trades in a page, and the count and the result of all matching trades. Without a period, it is the last 90 days. For totals by strategy, symbol or weekday, use `get_performance`.",
+			question: searchSchema,
+		},
+		(question) => searchTrades(connection, question),
+	);
+	addTool(
+		server,
+		"get_trade",
+		{
+			title: "One trade",
+			description:
+				"Gives one trade with its plan, its fills, its result and its rule check. It gives the notes only when the trader turned them on for this connection.",
+			question: z.object({
+				...accountShape,
+				trade: z
+					.number()
+					.int()
+					.positive()
+					.max(2_147_483_647)
+					.describe("The id of a trade from another tool."),
+			}),
+		},
+		(question) => getTrade(connection, question),
+	);
+}
+
+function addInsightTools(server: McpServer, connection: AiConnection) {
+	addTool(
+		server,
+		"get_performance",
+		{
+			title: "Performance",
+			description:
+				"Gives the totals of one account in a period: result, win rate, profit factor and balance, and the same by strategy, symbol, side, weekday and session. Without a period, it is the last 90 days.",
+			question: z.object(scopeShape),
+		},
+		(question) => getPerformance(connection, question),
+	);
+	addTool(
+		server,
+		"get_habits",
+		{
+			title: "Habits",
+			description:
+				"Gives the habits of one account in a period and which ones stand out: mistakes, trades after a loss, the order in the day, the wait after a loss, and adds to a losing trade. Without a period, it is the last 90 days.",
+			question: z.object(scopeShape),
+		},
+		(question) => getHabits(connection, question),
+	);
+	addTool(
+		server,
+		"get_rule_results",
+		{
+			title: "Rule results",
+			description:
+				'Gives the trading rules of one account, how often each was kept, broken or "Not known" in a period, and the newest breaks. Without a period, it is the last 90 days.',
+			question: z.object(periodShape),
+		},
+		(question) => getRuleResults(connection, question),
+	);
+}
+
 function serverFor(connection: AiConnection) {
 	const server = new McpServer(
 		{ name: "jottrade", title: "JotTrade", version: "1.0.0" },
@@ -83,60 +203,9 @@ function serverFor(connection: AiConnection) {
 			capabilities: { tools: { listChanged: false } },
 		},
 	);
-	server.registerTool(
-		"list_accounts",
-		{
-			title: "Accounts",
-			description:
-				"Lists the trading accounts that the trader chose for this connection, with the currency and the time of the last broker sync. Only reads.",
-			inputSchema: z.object({}),
-			annotations: READS,
-		},
-		() => answer("list_accounts", () => listAccounts(connection)),
-	);
-	server.registerTool(
-		"get_today",
-		{
-			title: "Today",
-			description:
-				"Gives the result of the current trading day of one account, and what is left before each limit that the trader set. Only reads.",
-			inputSchema: z.object({ account }),
-			annotations: READS,
-		},
-		(question) => answer("get_today", () => getToday(connection, question)),
-	);
-	server.registerTool(
-		"get_performance",
-		{
-			title: "Performance",
-			description:
-				"Gives the totals of one account in a period: result, win rate, profit factor and balance, and the same by strategy, symbol, side, weekday and session. Without a period, it is the last 90 days. Only reads.",
-			inputSchema: z.object({
-				account,
-				period: z
-					.enum(PeriodPreset)
-					.exclude(["Custom"])
-					.optional()
-					.describe("mtd is this month, and ytd is this year."),
-				from: z.iso
-					.date()
-					.optional()
-					.describe("The first trading day, for example 2026-03-01."),
-				to: z.iso.date().optional().describe("The last trading day."),
-				symbol: z
-					.string()
-					.trim()
-					.min(1)
-					.max(50)
-					.optional()
-					.describe("Only symbols that contain this text."),
-				side: z.enum(TradeSide).optional(),
-			}),
-			annotations: READS,
-		},
-		(question) =>
-			answer("get_performance", () => getPerformance(connection, question)),
-	);
+	addAccountTools(server, connection);
+	addTradeTools(server, connection);
+	addInsightTools(server, connection);
 	return server;
 }
 

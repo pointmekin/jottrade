@@ -40,9 +40,11 @@ describe.skipIf(!verifyUrl)("the answers for an AI tool", () => {
 			name: "Test tool",
 			timeZone: CLOCK.timeZone,
 			accountIds,
+			readsNotes: false,
 		}),
 		userId,
 		timeZone: CLOCK.timeZone,
+		readsNotes: false,
 	});
 
 	beforeAll(async () => {

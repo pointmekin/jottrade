@@ -11,7 +11,8 @@ import { deviceClock } from "@/lib/trading-day";
 
 const SENT = [
 	"The results, balances and limits of these accounts, with their amounts. “Hide amounts” does not hide them here.",
-	"The names of the accounts, strategies and symbols.",
+	"Each trade in these accounts, with its plan, prices, times, fills and rule check.",
+	"The names of the accounts, strategies and symbols, and your tags and mistakes.",
 ];
 
 function AccountChoice({
@@ -60,6 +61,28 @@ function AccountChoice({
 	);
 }
 
+function NotesChoice({
+	isOn,
+	onChange,
+}: {
+	isOn: boolean;
+	onChange: (isOn: boolean) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-center gap-2.5">
+			<Checkbox
+				id={id}
+				checked={isOn}
+				onCheckedChange={(checked) => onChange(checked === true)}
+			/>
+			<label htmlFor={id} className="flex min-h-10 flex-1 items-center">
+				Also let it read the notes of my trades
+			</label>
+		</div>
+	);
+}
+
 export function ConnectForm({
 	request,
 	tool,
@@ -73,6 +96,7 @@ export function ConnectForm({
 	const [chosen, setChosen] = useState(
 		accounts.length === 1 ? [accounts[0].id] : [],
 	);
+	const [readsNotes, setReadsNotes] = useState(false);
 	const allow = useAllowAiConnection();
 	const refuse = useRefuseAiConnection();
 	const isBusy = allow.isPending || refuse.isPending;
@@ -88,7 +112,12 @@ export function ConnectForm({
 		event.preventDefault();
 		refuse.reset();
 		allow.mutate(
-			{ request, accountIds: chosen, timeZone: deviceClock().timeZone },
+			{
+				request,
+				accountIds: chosen,
+				timeZone: deviceClock().timeZone,
+				readsNotes,
+			},
 			{ onSuccess: ({ url }) => goBack(url, `${name} is connected`) },
 		);
 	};
@@ -111,6 +140,7 @@ export function ConnectForm({
 				. Cancel if you did not start this.
 			</p>
 			<AccountChoice accounts={accounts} chosen={chosen} onChange={setChosen} />
+			<NotesChoice isOn={readsNotes} onChange={setReadsNotes} />
 			<section aria-label="What it gets" className="text-sm">
 				<h2 className="text-muted-foreground">
 					What leaves JotTrade when you ask it a question
@@ -119,11 +149,14 @@ export function ConnectForm({
 					{SENT.map((line) => (
 						<li key={line}>{line}</li>
 					))}
+					{readsNotes && <li>The notes of your trades.</li>}
 				</ul>
 				<p className="mt-3">
-					Your notes, screenshots and broker keys stay in JotTrade. The tool
-					cannot change a trade or place an order. You can end this at any time
-					in Settings, Your data.
+					{readsNotes
+						? "Your screenshots and broker keys stay in JotTrade."
+						: "Your notes, screenshots and broker keys stay in JotTrade."}{" "}
+					The tool cannot change a trade or place an order. You can end this at
+					any time in Settings, Your data.
 				</p>
 			</section>
 			{error && (

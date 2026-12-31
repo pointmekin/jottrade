@@ -27,6 +27,8 @@ export const aiConnections = pgTable(
 		name: text("name").notNull(),
 		/** The zone of the browser that agreed. It decides the day of an account without its own day. */
 		timeZone: text("time_zone").notNull(),
+		/** The trader turned notes on for this connection. */
+		readsNotes: boolean("reads_notes").default(false).notNull(),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.defaultNow()
 			.notNull(),

@@ -81,7 +81,7 @@ async function answer(query: string, accept: boolean) {
 /** Gives the address that takes the trader back to the AI tool. */
 export async function allowConnection(
 	userId: string,
-	{ request, accountIds, timeZone }: ConnectChoice,
+	{ request, accountIds, timeZone, readsNotes }: ConnectChoice,
 ) {
 	const { query, clientId, name } = await requireTool(request);
 	const id = await createConnection({
@@ -90,6 +90,7 @@ export async function allowConnection(
 		name,
 		timeZone,
 		accountIds,
+		readsNotes,
 	});
 	try {
 		const url = await agreeFor(id, () => answer(query, true));

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Tokens } from "./ai-tool-fixture";
 
@@ -65,9 +65,10 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 	const connect = (
 		user: { userId: string; cookie: string },
 		accountIds: number[],
+		readsNotes = false,
 	) => {
 		browser.cookie = user.cookie;
-		return tool.connectTool(user, accountIds);
+		return tool.connectTool(user, accountIds, readsNotes);
 	};
 	const connectionsOf = (userId: string) => store.listConnections(userId);
 	const statusOf = async ({ access_token }: Tokens) =>
@@ -120,7 +121,11 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 			{ request, accountIds: [1, BOB_ACCOUNT] },
 		])
 			await expect(
-				consent.allowConnection(alice.userId, { ...choice, timeZone: "UTC" }),
+				consent.allowConnection(alice.userId, {
+					...choice,
+					timeZone: "UTC",
+					readsNotes: false,
+				}),
 			).rejects.toThrow();
 		expect(await connectionsOf(alice.userId)).toEqual(before);
 	});
@@ -133,21 +138,73 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 		expect(url.searchParams.has("code")).toBe(false);
 	});
 
-	it("reads the chosen account and no other", async () => {
+	/** A trade in the account, in the order of the ids. */
+	const tradeOf = async (accountId: number) => {
+		const [trade] = await db
+			.select({ id: schema.trades.id })
+			.from(schema.trades)
+			.where(eq(schema.trades.portfolioId, accountId))
+			.orderBy(schema.trades.id)
+			.limit(1);
+		return trade.id;
+	};
+
+	it("reads the chosen account and no other, with each tool", async () => {
 		const tokens = await connect(alice, [2]);
 		const { accounts } = await tool.askTool(tokens, "list_accounts");
 		expect(accounts.map(({ id }: { id: number }) => id)).toEqual([2]);
-		expect((await tool.askTool(tokens, "get_today")).account.id).toBe(2);
-		const refusals = await Promise.all(
-			["get_today", "get_performance"].flatMap((name) =>
+		const { result } = await tool.readMcp(
+			await tool.callMcp(tokens.access_token, "tools/list"),
+		);
+		const tools = tool.accountTools(await tradeOf(2));
+		// A new tool must join this test.
+		expect(
+			result.tools.map(({ name }: { name: string }) => name).sort(),
+		).toEqual(["list_accounts", ...tools.map(([name]) => name)].sort());
+		for (const [name, question] of tools)
+			expect((await tool.askTool(tokens, name, question)).account.id).toBe(2);
+
+		for (const [name, question] of tools) {
+			const refusals = await Promise.all(
 				[1, BOB_ACCOUNT, 999_999].map((account) =>
-					tool.callTool(tokens, name, { account }),
+					tool.callTool(tokens, name, { ...question, account }),
 				),
+			);
+			// The same words for each, so the tool cannot learn which accounts exist.
+			expect(new Set(refusals.map(({ text }) => text)).size, name).toBe(1);
+			expect(refusals[0].text).toContain("cannot read this account");
+			expect(refusals.every(({ isError }) => isError)).toBe(true);
+		}
+	});
+
+	it("gives no trade of another account or user by its id", async () => {
+		const tokens = await connect(alice, [2]);
+		const refusals = await Promise.all(
+			[await tradeOf(1), await tradeOf(BOB_ACCOUNT), 999_999].map((trade) =>
+				tool.callTool(tokens, "get_trade", { trade }),
 			),
 		);
-		// The same words for each, so the tool cannot learn which accounts exist.
-		expect(new Set(refusals.map(({ text }) => text)).size).toBe(1);
 		expect(refusals.every(({ isError }) => isError)).toBe(true);
+		expect(new Set(refusals.map(({ text }) => text)).size).toBe(1);
+	});
+
+	it("gives notes only when the trader turned them on", async () => {
+		const [trade] = await db
+			.select({ id: schema.trades.id, notes: schema.trades.notes })
+			.from(schema.trades)
+			.where(
+				and(eq(schema.trades.portfolioId, 2), isNotNull(schema.trades.notes)),
+			)
+			.limit(1);
+		const question = { trade: trade.id };
+		const off = await connect(alice, [2]);
+		const { text } = await tool.callTool(off, "get_trade", question);
+		expect(text).not.toContain(trade.notes);
+		const on = await connect(alice, [2], true);
+		const answer = await tool.askTool(on, "get_trade", question);
+		expect(answer.notes.note).toBe(trade.notes);
+		const [withNotes, without] = await connectionsOf(alice.userId);
+		expect([withNotes.readsNotes, without.readsNotes]).toEqual([true, false]);
 	});
 
 	it("keeps two users apart", async () => {
@@ -199,6 +256,7 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 			request,
 			accountIds: [user.accountId],
 			timeZone: "UTC",
+			readsNotes: false,
 		});
 		await store.endEveryConnection(user.userId);
 		const response = await tool.postToken({

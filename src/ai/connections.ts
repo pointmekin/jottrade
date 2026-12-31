@@ -23,6 +23,7 @@ export type NewConnection = {
 	name: string;
 	timeZone: string;
 	accountIds: number[];
+	readsNotes: boolean;
 };
 
 /** Refuses the whole choice when one account is not of this user. */
@@ -79,13 +80,19 @@ export async function countRequest(userId: string, id: string) {
 			id: aiConnections.id,
 			userId: aiConnections.userId,
 			timeZone: aiConnections.timeZone,
+			readsNotes: aiConnections.readsNotes,
 			requestCount: aiConnections.requestCount,
 			retryAfter: sql<number>`greatest(1, ceil(extract(epoch from ${aiConnections.windowStartedAt} + interval '1 minute' - now())))::int`,
 		});
 	return connection;
 }
 
-export type AiConnection = { id: string; userId: string; timeZone: string };
+export type AiConnection = {
+	id: string;
+	userId: string;
+	timeZone: string;
+	readsNotes: boolean;
+};
 
 /** The accounts that the trader chose, as they are now. It also asks for the owner of the account. */
 export async function readChosenAccounts({ id, userId }: AiConnection) {
@@ -133,6 +140,7 @@ export async function listConnections(userId: string) {
 				id: aiConnections.id,
 				clientId: aiConnections.clientId,
 				name: aiConnections.name,
+				readsNotes: aiConnections.readsNotes,
 				createdAt: aiConnections.createdAt,
 				lastUsedAt: aiConnections.lastUsedAt,
 			})
