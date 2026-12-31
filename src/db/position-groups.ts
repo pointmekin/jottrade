@@ -5,7 +5,7 @@ import {
 	inArray,
 	isNotNull,
 	isNull,
-	ne,
+	notInArray,
 	or,
 	sql,
 } from "drizzle-orm";
@@ -20,7 +20,7 @@ import { loadPosition } from "@/db/positions";
 import { tradeExecutions, trades, tradeTags } from "@/db/schema";
 import { liveTrade, ownedTrade, positionRow } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { MT5_SOURCE } from "@/lib/import-record";
+import { PLATFORM_SOURCES } from "@/lib/import-record";
 import {
 	PositionError,
 	positionErrorMessage,
@@ -68,8 +68,11 @@ export async function loadGroupSuggestions(
 				eq(trades.portfolioId, portfolioId),
 				eq(trades.status, TradeStatus.Closed),
 				isNotNull(trades.importHash),
-				// A report has one row for each position, so two of its rows are two positions.
-				or(isNull(trades.brokerSource), ne(trades.brokerSource, MT5_SOURCE)),
+				// A file of a platform gives whole positions, so two of its trades are two positions.
+				or(
+					isNull(trades.brokerSource),
+					notInArray(trades.brokerSource, PLATFORM_SOURCES),
+				),
 			),
 		)
 		.orderBy(asc(trades.exitDate), asc(trades.id));

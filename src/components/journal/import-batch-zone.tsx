@@ -13,9 +13,11 @@ import {
 	type FileDraft,
 	isExnessCsv,
 	openDraft,
+	openFills,
 	openReport,
 } from "@/lib/csv-draft";
 import type { CsvFormat, SavedFormat } from "@/lib/csv-format";
+import { readIbkrFile } from "@/lib/ibkr-file";
 import {
 	type ImportDecision,
 	ImportKind,
@@ -27,6 +29,7 @@ import { invalidateImportQueries } from "@/lib/query-keys";
 import { isReportFile, readReportFile } from "@/lib/read-report-file";
 import { repairImportRow, stageImport } from "@/server/importActions";
 import { CsvMatchStep } from "./csv-match-step";
+import { FillsStep } from "./fills-step";
 import { ImportPreview } from "./import-preview";
 import { ImportSourceUpload } from "./import-source-upload";
 import { ReportStep } from "./report-step";
@@ -48,6 +51,15 @@ async function readTradeReport(file: File, currency: string) {
 	if (reported && reported !== currency)
 		throw Error(
 			`This report is in ${reported}, and the import is in ${currency}. Choose an account in ${reported}.`,
+		);
+	return read;
+}
+
+function readFills(csv: string, currency: string) {
+	const read = readIbkrFile(csv);
+	if (read && "fills" in read && !read.fills.currencies.includes(currency))
+		throw Error(
+			`The fills in this file are in ${read.fills.currencies.join(", ")}, and the import is in ${currency}. Choose an account in one of these currencies.`,
 		);
 	return read;
 }
@@ -77,11 +89,17 @@ async function openFile(
 				sourceCurrency: currency,
 			},
 		});
-	return openDraft({ ...opened, csv }, await loadSaved());
+	const read = readFills(csv, currency);
+	const saved = await loadSaved();
+	if (!read) return openDraft({ ...opened, csv }, saved);
+	if ("fills" in read) return openFills(opened, read.fills, saved);
+	const draft = openDraft({ ...opened, csv: read.csvToMatch }, saved);
+	return { ...draft, note: read.note };
 }
 
 function DraftStep(props: ComponentProps<typeof CsvMatchStep>) {
-	const { report } = props.draft;
+	const { report, fills } = props.draft;
+	if (fills) return <FillsStep {...props} fills={fills} />;
 	return report ? (
 		<ReportStep {...props} report={report} />
 	) : (

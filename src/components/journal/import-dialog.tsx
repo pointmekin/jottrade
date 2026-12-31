@@ -48,7 +48,7 @@ export function ImportDialog({
 							"One account statement brings your trades, deposits, withdrawals and dividends."}
 						{!isChoosing &&
 							hasOtherWays &&
-							"Use a report of MetaTrader 5, or a CSV file from any broker or platform."}
+							"Use a report of MetaTrader 5, a Flex Query of Interactive Brokers, or a CSV file from any platform."}
 					</DialogDescription>
 				</DialogHeader>
 				{isChoosing && (

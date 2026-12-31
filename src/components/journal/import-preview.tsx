@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RowKind } from "@/lib/csv-format";
 import { rowsToRead } from "@/lib/csv-review";
 import type { ImportDecision, ImportReceipt } from "@/lib/import-batch";
 import { buildImportPlan } from "@/lib/import-plan";
@@ -74,6 +75,7 @@ export function ImportPreview({
 						key={row.rowNumber}
 						row={row}
 						columns={columns ?? undefined}
+						isOfFills={format?.rowKind === RowKind.Fills}
 						currency={batch.sourceCurrency}
 						decision={decisions[row.rowNumber]}
 						pending={pending}

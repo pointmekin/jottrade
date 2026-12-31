@@ -221,6 +221,19 @@ async function loadIdentities(
 	}));
 }
 
+/** What the account has, and what each import recorded. */
+export async function loadRecorded(
+	userId: string,
+	portfolioId: number,
+	kind: ImportKind,
+) {
+	const existing = await loadExisting(userId, portfolioId, kind);
+	// Identities last, so a commit between the two reads shows as recorded.
+	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+	const identities = await loadIdentities(userId, portfolioId, kind);
+	return { existing, identities };
+}
+
 export async function loadImportMatches(
 	userId: string,
 	portfolioId: number,
@@ -228,10 +241,11 @@ export async function loadImportMatches(
 	rows: ImportPreviewRow[],
 	match = matchImportRows,
 ): Promise<ImportPreviewRow[]> {
-	const existing = await loadExisting(userId, portfolioId, kind);
-	// Identities last, so a commit between the two reads shows as recorded.
-	// react-doctor-disable-next-line react-doctor/server-sequential-independent-await
-	const identities = await loadIdentities(userId, portfolioId, kind);
+	const { existing, identities } = await loadRecorded(
+		userId,
+		portfolioId,
+		kind,
+	);
 	return match(rows, existing, identities);
 }
 

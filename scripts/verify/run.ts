@@ -56,6 +56,7 @@ const DATABASE_TESTS = [
 	"src/test/csv-import.integration.test.ts",
 	"src/test/import-undo-zero.integration.test.ts",
 	"src/test/mt5-import.integration.test.ts",
+	"src/test/ibkr-import.integration.test.ts",
 	"src/test/daily-results.integration.test.ts",
 	"src/test/trading-day-screens.integration.test.ts",
 	"src/test/trading-day-change.integration.test.ts",

@@ -29,6 +29,14 @@ export function ImportOtherWays({ onDone }: { onDone: () => void }) {
 								Excel). HTML works too. JotTrade knows the columns.
 							</p>
 							<p>
+								<span className="text-foreground">Interactive Brokers:</span> in
+								Client Portal, open {"Performance & Reports"}, then Flex
+								Queries, and add an Activity Flex Query. Click the section
+								Trades, choose Executions and Select All, and choose the format
+								CSV. Then run it for your period. JotTrade makes trades from the
+								fills.
+							</p>
+							<p>
 								<span className="text-foreground">Another platform:</span>{" "}
 								export your closed trades as a CSV file. JotTrade knows the
 								trade CSV of Exness (History of orders). For another file, you

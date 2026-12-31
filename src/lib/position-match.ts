@@ -102,8 +102,9 @@ export const hasComparableNumbers = (a: BrokerTrade, b: BrokerTrade) =>
 		POSITION_NUMBER_SOURCES.includes(b.brokerSource));
 
 /**
- * MetaTrader 5 gives each position a number, and a report has one row for it. So the number, with
- * the same market and opening, finds the position again. Null leaves the row to the other rules.
+ * MetaTrader 5 gives each position a number. In a file of single fills, it is the number of the fill
+ * that opened the position. So the number, with the same market and opening, finds the position
+ * again. Null leaves the row to the other rules.
  */
 export function matchPosition(
 	record: BrokerTrade,
@@ -124,7 +125,7 @@ export function matchPosition(
 	if (synced)
 		return recorded(synced, "The sync with your broker has this trade.");
 	const fromReport = same.filter(
-		({ snapshot }) => snapshot.brokerSource === MT5_SOURCE,
+		({ snapshot }) => snapshot.brokerSource === record.brokerSource,
 	);
 	if (fromReport.length)
 		return fromReport.length === 1

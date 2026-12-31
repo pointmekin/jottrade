@@ -94,6 +94,7 @@ export function summarizeImport(
 		unknownAmounts: rows.filter(
 			(row) =>
 				!row.leftOut &&
+				!row.question &&
 				(!row.record ||
 					(row.record.kind === ImportKind.Trades &&
 						row.record.netPnl === null &&

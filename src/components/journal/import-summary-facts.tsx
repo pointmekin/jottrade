@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useMoney } from "@/hooks/use-money";
 import {
 	type BatchFormat,
+	FilePlatform,
 	hasCosts,
-	PLATFORM_NAME,
 	ResultBasis,
 	zoneName,
 } from "@/lib/csv-format";
@@ -82,6 +82,31 @@ export function ImportSummaryFacts({
 	);
 }
 
+const FILE_NAME: Record<FilePlatform, string> = {
+	[FilePlatform.MetaTrader5]: "a MetaTrader 5 report",
+	[FilePlatform.InteractiveBrokers]: "a Flex Query of Interactive Brokers",
+};
+
+function platformTotal(
+	platform: FilePlatform,
+	{ inFile, ofRows }: { inFile: string; ofRows: string },
+	isEqual: boolean,
+	hasOpen: boolean,
+) {
+	const isFills = platform === FilePlatform.InteractiveBrokers;
+	if (isEqual) {
+		const open = hasOpen
+			? " This includes what the open positions cost until now."
+			: "";
+		return isFills
+			? `The trades add up to the realized P/L in the file, ${inFile} after fees.`
+			: `The positions add up to the deals in the report, ${inFile} after fees.${open}`;
+	}
+	return isFills
+		? `The realized P/L in the file is ${inFile} after fees, and the trades below have ${ofRows} of it. The rest belongs to the rows that need an answer.`
+		: `The deals in the report add up to ${inFile} after fees, and its positions to ${ofRows}. This occurs when the period starts or ends during a trade, or when the broker corrected a deal. Choose a longer period, or compare the two in MetaTrader 5.`;
+}
+
 /** The total that the file gives, next to the total of its rows. */
 function FileTotal({
 	format,
@@ -97,19 +122,15 @@ function FileTotal({
 		formatMoney(Number(value), batch.sourceCurrency, { signed: true }),
 	);
 	const isEqual = Number(total.inFile) === Number(total.ofRows);
-	// A report has each trade two times, as deals and as a position.
-	if (format.platform && isEqual)
-		return (
-			<p>
-				{`The positions add up to the deals in the report, ${inFile} after fees.`}
-				{batch.summary.openRows > 0 &&
-					" This includes what the open positions cost until now."}
-			</p>
-		);
 	if (format.platform)
 		return (
-			<p className="text-warning">
-				{`The deals in the report add up to ${inFile} after fees, and its positions to ${ofRows}. This occurs when the period starts or ends during a trade, or when the broker corrected a deal. Choose a longer period, or compare the two in MetaTrader 5.`}
+			<p className={isEqual ? undefined : "text-warning"}>
+				{platformTotal(
+					format.platform,
+					{ inFile, ofRows },
+					isEqual,
+					batch.summary.openRows > 0,
+				)}
 			</p>
 		);
 	const isGross =
@@ -138,7 +159,7 @@ export function FileFactsNote({
 	return (
 		<div className="space-y-1 text-sm">
 			{format.platform && (
-				<p>{`JotTrade read this file as a ${PLATFORM_NAME[format.platform]} report.`}</p>
+				<p>{`JotTrade read this file as ${FILE_NAME[format.platform]}.`}</p>
 			)}
 			{format.timeZone && (
 				<p className="text-muted-foreground">
