@@ -193,7 +193,7 @@ function positionRow(
 		record,
 		...(question && {
 			question,
-			reason: `This file sells ${symbol} without a purchase, and it does not say why. Is it a short? Add it. Was it a purchase in an older file, or a transfer? Leave it out, and import the older file first.`,
+			reason: `This file sells more ${symbol} than JotTrade knows, and it does not say why. Is it a short? Add it. Was it a purchase in an older file, or a transfer? Leave it out, and import the older file first.`,
 		}),
 	};
 }

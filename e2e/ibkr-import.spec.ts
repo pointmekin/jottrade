@@ -106,7 +106,7 @@ test("a sale without a purchase waits for an answer", async ({ page }) => {
 	]);
 	await checkTrades(dialog);
 	await expect(
-		dialog.getByText(/This file sells ALFA without a purchase/),
+		dialog.getByText(/This file sells more ALFA than JotTrade knows/),
 	).toBeVisible();
 	const apply = dialog.getByRole("button", { name: "Apply import" });
 	await expect(apply).toBeDisabled();

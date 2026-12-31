@@ -32,7 +32,7 @@ export type Fill = {
 
 /** A question that a file cannot answer about how a position started. */
 export const OpeningQuestion = {
-	/** A sale comes first, and the file does not say if it opens a short. */
+	/** A sale has no purchase, and the file does not say if it opens a short. */
 	IsShort: "is-short",
 	/** A fill closes more than JotTrade knows. */
 	Unopened: "unopened",
@@ -142,6 +142,8 @@ function walker(done: FillPosition[]) {
 		const position = openPosition(fill, part);
 		if (done.some(({ question }) => question === OpeningQuestion.Unopened))
 			position.hints.push(UNKNOWN_SIZE_HINT);
+		if (!fill.effect && fill.side === TradeSide.Short)
+			position.question = OpeningQuestion.IsShort;
 		return position;
 	};
 	const start = (fill: Fill) => {
@@ -152,15 +154,15 @@ function walker(done: FillPosition[]) {
 			askOpening([fill]);
 			return null;
 		}
-		const position = open(fill);
-		if (!fill.effect && fill.side === TradeSide.Short)
-			position.question = OpeningQuestion.IsShort;
-		return position;
+		return open(fill);
 	};
 	const reduce = (current: FillPosition, fill: Fill) => {
 		const held = sizeOf(current.legs);
 		if (held.gte(fill.quantity)) {
 			addLeg(current, fill, ExecutionKind.Exit);
+			// The platform says that a part opens, so the size was smaller there.
+			if (fill.effect === FillEffect.Reverse)
+				current.hints.push(UNKNOWN_SIZE_HINT);
 			if (held.gt(fill.quantity)) return current;
 			done.push(current);
 			return null;

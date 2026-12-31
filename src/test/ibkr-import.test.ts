@@ -107,13 +107,23 @@ describe("the trades of a Flex Query", () => {
 		});
 	});
 
-	it("does the same without the column that says it", async () => {
+	it("asks about the short when no column says that the fill opens it", async () => {
 		const fills = only("CHRL").map((fill) => ({ ...fill, effect: "" }));
 		const { rows } = await read(fills);
-		expect(tradesOf(rows).map(({ quantity }) => quantity)).toEqual([
-			"100",
-			"50",
+		expect(actions(rows)).toEqual([
+			ImportAction.Insert,
+			ImportAction.Ambiguous,
 		]);
+		expect(rows[1]).toMatchObject({
+			question: OpeningQuestion.IsShort,
+			record: { side: TradeSide.Short, quantity: "50" },
+		});
+	});
+
+	it("warns when the broker knew a smaller size than the journal", async () => {
+		const [buy, sale] = only("CHRL");
+		const { rows } = await read([{ ...buy, size: 200 }, sale]);
+		expect(rows[0].hints?.[0]).toContain("does not know the size");
 	});
 
 	it("has the total of the file", async () => {
