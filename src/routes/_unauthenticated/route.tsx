@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { serverSetupQuery } from "@/hooks/use-server-setup";
+import { NO_FRAME } from "@/lib/ai-connection";
 
 export const Route = createFileRoute("/_unauthenticated")({
 	// The pages wait for the answer, so the form does not move. They read it from the
@@ -7,4 +8,6 @@ export const Route = createFileRoute("/_unauthenticated")({
 	// Without an answer, the email form must still open.
 	loader: ({ context }) =>
 		context.queryClient.ensureQueryData(serverSetupQuery).catch(() => null),
+	// With a session, the sign-in page goes on to /connect in the same document.
+	headers: () => NO_FRAME,
 });

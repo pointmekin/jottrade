@@ -15,6 +15,8 @@ import { SERVER_ONLY_FILES, SERVER_ONLY_PACKAGES } from './scripts/quality/serve
 if (process.env.TSS_PRERENDERING === 'true') {
   process.env.DATABASE_URL = 'postgresql://prerender:none@prerender.invalid/none'
   process.env.BETTER_AUTH_URL = 'https://prerender.invalid'
+  // Its start writes to the database.
+  process.env.AI_CONNECTIONS = 'off'
 }
 
 const config = defineConfig({

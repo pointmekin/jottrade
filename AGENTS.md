@@ -52,13 +52,14 @@ Routes live in `src/routes/`. Underscore-prefixed directories are route groups; 
 - `_authenticated/` contains protected home, trades, trade detail (`trades_.$tradeId.tsx`), calendar, strategies, reviews, and settings routes. `dashboard.tsx`, `journal.tsx`, `journal_.$tradeId.tsx` and `profile.tsx` only redirect the old addresses.
 - `_unauthenticated/` contains sign-in and sign-up routes.
 - `api/` contains API route handlers, including Better Auth endpoints.
+- `mcp.ts` is the address for AI tools, and `[.]well-known.$.ts` tells them how to sign in. Both have only server handlers. `_authenticated/connect.tsx` is the page where the trader agrees.
 - `index.tsx` is the public landing page.
 
 The guard runs on the client: unauthenticated visitors to protected routes are redirected to `/sign-in`.
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts` and `broker-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -76,6 +77,7 @@ Key server modules include:
 - `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
+- `aiConnectionActions.ts` for the AI tools that a trader connected. The sign-in plugins, the connections and the tools live in `src/ai/`; the tools call the reads in `src/db/`, so they give the numbers of the pages.
 
 `setupActions.ts` is the one public server function: which optional services this server has.
 
@@ -95,6 +97,7 @@ The core tables are:
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.
 - `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
+- `ai_connections` and `ai_connection_accounts`, which store the AI tools that can read the journal and the accounts that the trader chose. Better Auth owns `jwks` and the `oauth_*` tables. The end of a connection deletes its row, and its tokens go with it.
 
 Migrations live in `drizzle/`.
 
@@ -157,7 +160,7 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - Keep a component to one job. Biome fails a function above 120 lines, and SonarJS fails a file above 400 lines (500 for tests).
 - A component reads shared state (account, currency) from its hook, not from props passed down.
 - `src/server/` files export only `createServerFn` or `createMiddleware` results and types. Put a helper they share in a server-only module: `src/lib/auth.ts` for the session, `src/db/` for queries.
-- Client code (components, hooks, routes, `src/lib/`) never imports `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a database driver. Call a server function instead. `import type` is allowed. `scripts/quality/server-only.ts` lists these modules; the build fails on a violation.
+- Client code (components, hooks, routes, `src/lib/`) never imports `src/ai/`, `src/broker/`, `src/db/`, `src/lib/auth.ts`, `src/lib/gcp.ts` or a database driver. Call a server function instead. `import type` is allowed. `scripts/quality/server-only.ts` lists these modules; the build fails on a violation.
 
 ## Environment variables
 
@@ -166,6 +169,7 @@ Fix the cause of a finding. Do not suppress a rule or change a threshold to pass
 - `DATABASE_URL`: required. Server-only; never use a `VITE_` prefix.
 - `DATABASE_DRIVER`: optional. `neon` (default) or `pg`.
 - `BETTER_AUTH_SECRET`: required in production. `BETTER_AUTH_URL`: required in production (the reset link in the email starts with it).
+- `AI_CONNECTIONS`: optional. `off` (default) or `on`. Another value stops the start. `on` needs an HTTPS or loopback `BETTER_AUTH_URL`.
 - `SIGN_UP_MODE`: optional. `open` (default), `first` (only the first person) or `closed`. Another value stops the start.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: optional, Google sign-in. An optional service without all its values is hidden (`src/lib/server-setup.ts`).
 - `GCP_BUCKET_NAME`, `GCP_SERVICE_ACCOUNT_KEY`: trade screenshots.

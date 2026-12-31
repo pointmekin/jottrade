@@ -21,7 +21,9 @@ test("the list of pages has every signed-in route", () => {
 	const files = readdirSync(ROUTES_DIR).map((file) =>
 		file.replace(/\.tsx$/, ""),
 	);
-	expect(new Set(PAGES.flatMap((item) => item.files))).toEqual(new Set(files));
+	// /connect stands alone: it shows no amount, and it has no Find or ask to hide one.
+	const covered = [...PAGES.flatMap((item) => item.files), "connect"];
+	expect(new Set(covered)).toEqual(new Set(files));
 });
 
 /** Hides the amounts on the open page, loads it again, and shows them again. */
