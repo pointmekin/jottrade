@@ -1,6 +1,7 @@
 import { useMoney } from "@/hooks/use-money";
 import type { Money } from "@/lib/currency";
 import { FIELD_CLASS } from "@/lib/field-class";
+import { OpeningQuestion } from "@/lib/fill-positions";
 import {
 	ImportAction,
 	type ImportDecision,
@@ -59,7 +60,9 @@ function DecisionSelect({
 			<option value={row.action}>{row.action}</option>
 			{isSelectable && row.record && (
 				<option value={ImportAction.Insert}>
-					Insert as a distinct execution
+					{row.question === OpeningQuestion.IsShort
+						? "It is a short: add it"
+						: "Insert as a distinct execution"}
 				</option>
 			)}
 			{row.reason.includes("removed") && (
@@ -78,7 +81,9 @@ function DecisionSelect({
 					))}
 			{row.action !== ImportAction.Exclude && (
 				<option value={ImportAction.Exclude}>
-					Explicitly exclude this record
+					{row.question
+						? "An older file or a transfer: leave it out"
+						: "Explicitly exclude this record"}
 				</option>
 			)}
 		</select>
@@ -96,16 +101,20 @@ function exnessRowTitle(
 
 /** The title of a row of a file with matched columns. */
 function fileRowTitle(
-	{ rowNumber, record }: ImportPreviewRow,
+	{ rowNumber, record, source }: ImportPreviewRow,
 	currency: string,
 	{ formatMoney }: Money,
+	isOfFills: boolean,
 ) {
-	if (record?.kind !== ImportKind.Trades) return `Row ${rowNumber}`;
+	// A trade from fills has no row of its own in the file.
+	const name = `${isOfFills ? "Record" : "Row"} ${rowNumber}`;
+	if (record?.kind !== ImportKind.Trades)
+		return isOfFills ? `${name}: ${source.Symbol}` : name;
 	const result =
 		record.netPnl === null
 			? "open"
 			: formatMoney(Number(record.netPnl), currency, { signed: true });
-	return `Row ${rowNumber}: ${record.symbol}, ${result}`;
+	return `${name}: ${record.symbol}, ${result}`;
 }
 
 export function ImportDecisionRow({
@@ -116,10 +125,13 @@ export function ImportDecisionRow({
 	onRepair,
 	currency,
 	columns,
+	isOfFills = false,
 }: {
 	row: ImportPreviewRow;
 	/** The matched columns of the file. An Exness file has none. */
 	columns?: string[];
+	/** JotTrade made the trade from several rows, so no single row can be repaired. */
+	isOfFills?: boolean;
 	decision: ImportDecision | undefined;
 	pending: boolean;
 	onDecision: (value: ImportDecision) => void;
@@ -137,7 +149,7 @@ export function ImportDecisionRow({
 				<div>
 					<p className="text-sm font-medium">
 						{columns
-							? fileRowTitle(row, currency, money)
+							? fileRowTitle(row, currency, money, isOfFills)
 							: exnessRowTitle(row, money)}
 					</p>
 					<p className="mt-1 text-xs text-muted-foreground">{row.reason}</p>
@@ -187,7 +199,7 @@ export function ImportDecisionRow({
 					{issue.column}: {issue.message}
 				</p>
 			))}
-			{selectable && (
+			{selectable && !isOfFills && (
 				<ImportRowEditor
 					row={row}
 					columns={columns}

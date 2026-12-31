@@ -14,10 +14,20 @@ const LEFT_OUT_WORDS: Record<LeftOut, [string, string]> = {
 	[LeftOut.OtherAccount]: ["row of another account", "rows of other accounts"],
 	[LeftOut.Side]: ["row that is not a trade", "rows that are not trades"],
 	[LeftOut.Total]: ["total or note at the end", "totals or notes at the end"],
+	[LeftOut.Option]: ["fill of an option", "fills of options"],
+	[LeftOut.Conversion]: ["currency conversion", "currency conversions"],
+	[LeftOut.OtherCurrency]: [
+		"fill in another currency",
+		"fills in other currencies",
+	],
+	[LeftOut.UnknownAsset]: [
+		"fill of a bond or another product",
+		"fills of bonds or other products",
+	],
 };
 
 /** "Left out: 2 cancelled orders, 1 total or note at the end." */
-export function leftOutText(rows: ImportPreviewRow[]) {
+export function leftOutText(rows: Pick<ImportPreviewRow, "leftOut">[]) {
 	const parts = Object.values(LeftOut).flatMap((reason) => {
 		const count = rows.filter(({ leftOut }) => leftOut === reason).length;
 		return count ? [plural(count, ...LEFT_OUT_WORDS[reason])] : [];
@@ -61,7 +71,7 @@ export function bulkChoices(
 		(row) => needsAnswer(row) && !decisions[row.rowNumber],
 	);
 	const doubtful = open.filter(
-		({ action }) => action === ImportAction.Ambiguous,
+		({ action, record }) => action === ImportAction.Ambiguous && record,
 	);
 	const known = doubtful.flatMap(({ rowNumber, candidates }) => {
 		const [candidate] = candidates;

@@ -14,7 +14,11 @@ import {
 	requireImportHead,
 	undoImport,
 } from "@/db/import-batches";
-import { loadBrokerMatches, loadImportMatches } from "@/db/import-records";
+import {
+	loadBrokerMatches,
+	loadImportMatches,
+	loadRecorded,
+} from "@/db/import-records";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { loadSavedSymbols } from "@/db/saved-symbols";
 import { importBatches } from "@/db/schema";
@@ -23,9 +27,14 @@ import {
 	type BatchFormat,
 	csvFormatSchema,
 	formatNameSchema,
+	RowKind,
 } from "@/lib/csv-format";
 import { matchFileRows } from "@/lib/csv-match";
-import { parseFileSource, parseFileTable } from "@/lib/csv-source";
+import {
+	matchFillSource,
+	parseFileSource,
+	parseFileTable,
+} from "@/lib/csv-source";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { sha256Hex } from "@/lib/hash";
 import {
@@ -91,15 +100,28 @@ async function readSource(
 		};
 	}
 	const { name, ...file } = matched;
-	const { rows, format } = await parseFileSource(
-		{
+	const scope = {
+		userId,
+		portfolioId,
+		accountCurrency: sourceCurrency,
+		savedSymbols: await loadSavedSymbols(userId),
+	};
+	const { platform, rowKind } = file.format;
+	if (platform && rowKind === RowKind.Fills) {
+		const { existing, identities } = await loadRecorded(
 			userId,
 			portfolioId,
-			accountCurrency: sourceCurrency,
-			savedSymbols: await loadSavedSymbols(userId),
-		},
-		{ csv, ...file },
-	);
+			ImportKind.Trades,
+		);
+		const { rows, format } = await matchFillSource(
+			scope,
+			{ csv, platform, ...file },
+			existing,
+			identities,
+		);
+		return { rows, format: { ...format, name } };
+	}
+	const { rows, format } = await parseFileSource(scope, { csv, ...file });
 	return {
 		rows: await loadImportMatches(
 			userId,
@@ -144,6 +166,10 @@ async function repairedRows(
 ) {
 	const { portfolioId, sourceCurrency, format } = batch;
 	const kind = z.enum(ImportKind).parse(batch.kind);
+	if (format?.rowKind === RowKind.Fills)
+		throw Error(
+			"This row is made from several fills. Correct the file, then import it again.",
+		);
 	if (format) {
 		const { rows } = await parseFileTable(
 			{
@@ -230,7 +256,7 @@ export const repairImportRow = createServerFn({ method: "POST" })
 		return importReceipt(updated);
 	});
 const decisionSchema = z.object({
-	rowNumber: z.number().int().min(2),
+	rowNumber: z.number().int().positive(),
 	action: z.enum(ImportAction),
 	targetId: z.number().int().positive().optional(),
 	expectedRevision: z.number().int().nonnegative().optional(),

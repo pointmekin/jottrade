@@ -8,7 +8,7 @@ import {
 import { tradeExecutions, trades } from "@/db/schema";
 import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { MT5_SOURCE } from "@/lib/import-record";
+import { isPlatformSource } from "@/lib/import-record";
 import {
 	ExecutionKind,
 	type PositionFill,
@@ -121,7 +121,7 @@ export async function loadPosition(
 		exitQuoteToAccountRate: row.exitQuoteToAccountRate ?? undefined,
 		sourceTradeId: row.sourceTradeId,
 		brokerRealizedPnl:
-			row.sourceTradeId || trade.brokerSource === MT5_SOURCE
+			row.sourceTradeId || isPlatformSource(trade.brokerSource)
 				? row.realizedPnl
 				: undefined,
 	}));
@@ -167,7 +167,7 @@ export async function loadPositionForWrite(
 		);
 	if (
 		position.trade.executionCount === 0 ||
-		position.trade.brokerSource === MT5_SOURCE
+		isPlatformSource(position.trade.brokerSource)
 	)
 		assertMaterializable(position);
 	return position;

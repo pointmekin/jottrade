@@ -10,7 +10,7 @@ import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
 import {
 	IN_BIN_REASON,
 	isFileSource,
-	MT5_SOURCE,
+	isPlatformSource,
 	storedTicket,
 } from "./import-record";
 import { normalizeInstrumentSymbol } from "./instruments";
@@ -265,7 +265,7 @@ function matchRow(
 	)
 		return recorded(row, own);
 	const position =
-		isOnlyRow && record.brokerSource === MT5_SOURCE && record.brokerTicket
+		isOnlyRow && isPlatformSource(record.brokerSource) && record.brokerTicket
 			? matchPosition(record, stored.ofTicket(record.brokerTicket))
 			: null;
 	if (position)

@@ -17,6 +17,7 @@ import {
 	withLabels,
 } from "./csv-format";
 import { guessFormat } from "./csv-guess";
+import { leftOutText } from "./csv-review";
 import { type FileRow, readFileRows } from "./csv-rows";
 import {
 	type CsvTable,
@@ -25,6 +26,9 @@ import {
 	readCsvRecords,
 	tableOf,
 } from "./csv-table";
+import type { IbkrReport } from "./ibkr-file";
+import { IBKR_FORMAT } from "./ibkr-format";
+import { readFillRows } from "./ibkr-rows";
 import { MT5_FORMAT } from "./mt5-format";
 import type { Mt5Report } from "./mt5-report";
 
@@ -53,6 +57,8 @@ export type FileDraft = OpenedFile & {
 	note?: string;
 	/** A report of a platform has known columns, so the trader answers only the time zone. */
 	report?: Mt5Report;
+	/** A file with the single fills of Interactive Brokers. */
+	fills?: IbkrReport;
 };
 
 /** Starts with the saved matching of a file with the same columns, else with a guess. */
@@ -111,6 +117,29 @@ export function openReport(
 	};
 }
 
+/** Starts with the time zone and the account of the last file, else with the time of New York. */
+export function openFills(
+	file: Omit<OpenedFile, "csv">,
+	fills: IbkrReport,
+	saved: SavedFormat[],
+): FileDraft {
+	const name = PLATFORM_NAME[FilePlatform.InteractiveBrokers];
+	const known = saved.find(
+		({ format }) => format.platform === FilePlatform.InteractiveBrokers,
+	);
+	const { timeZone, account } = known?.format ?? IBKR_FORMAT;
+	return {
+		...file,
+		csv: fills.csv,
+		records: readCsvRecords(fills.csv),
+		headerRow: 1,
+		format: { ...IBKR_FORMAT, timeZone, account },
+		savedName: known?.name ?? null,
+		name: known?.name ?? name,
+		fills,
+	};
+}
+
 /** Other names of columns need another matching. The answer about the clock stays. */
 export function withHeaderRow(draft: FileDraft, headerRow: number): FileDraft {
 	const format = guessFormat(tableOf(draft.records, headerRow));
@@ -131,6 +160,8 @@ export type DraftView = {
 	missing: string[];
 	/** The first rows as JotTrade reads them. Empty while an answer is missing. */
 	firstRows: FileRow[];
+	/** What a file of fills has that is not a trade. */
+	leftOut: string | null;
 };
 
 export function viewOf(
@@ -142,16 +173,30 @@ export function viewOf(
 	const format = withProvenFacts(answers, facts);
 	const conflict = fileConflict(facts);
 	const missing = missingAnswers(format, facts);
+	const context = { accountCurrency: currency, savedSymbols, source: "" };
+	const answered = { table, facts, format, conflict, missing };
+	if (format.platform === FilePlatform.InteractiveBrokers) {
+		const isReadable = !conflict && !missing.length;
+		const rows = isReadable ? readFillRows(table, format, context).rows : [];
+		return {
+			...answered,
+			// The journal can have the start of a position, so a question waits for the preview.
+			firstRows: rows
+				.filter(({ record, question }) => record && !question)
+				.slice(0, FIRST_ROWS),
+			leftOut: leftOutText(rows),
+		};
+	}
 	const { rows } = splitTotals(table, format);
 	const firstRows =
 		conflict || missing.length
 			? []
-			: readFileRows({ ...table, rows: rows.slice(0, FIRST_ROWS) }, format, {
-					accountCurrency: currency,
-					savedSymbols,
-					source: "",
-				});
-	return { table, facts, format, conflict, missing, firstRows };
+			: readFileRows(
+					{ ...table, rows: rows.slice(0, FIRST_ROWS) },
+					format,
+					context,
+				);
+	return { ...answered, firstRows, leftOut: null };
 }
 
 /** What to keep for the next file. A sign that this file did not show stays open. */

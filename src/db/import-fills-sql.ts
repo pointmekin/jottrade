@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
 import { ImportAction } from "@/lib/import-batch";
+import { ExecutionKind } from "@/lib/position";
 
 /** The result of the exits in a snapshot of a trade. */
 export const exitsNetSql = (snapshot: string) =>
 	sql.raw(
-		`COALESCE((SELECT SUM((fill->>'realizedPnl')::numeric) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${snapshot}->'fills')='array' THEN ${snapshot}->'fills' ELSE '[]'::jsonb END) fill),0)`,
+		`COALESCE((SELECT SUM((fill->>'realizedPnl')::numeric) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${snapshot}->'fills')='array' THEN ${snapshot}->'fills' ELSE '[]'::jsonb END) fill WHERE fill->>'kind'='${ExecutionKind.Exit}'),0)`,
 	);
 
 const WRITTEN = [ImportAction.Insert, ImportAction.Reimport]

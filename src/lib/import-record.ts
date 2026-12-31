@@ -11,6 +11,7 @@ import {
 	ImportKind,
 } from "./import-batch";
 import { type CsvRow, sumImportMoney } from "./import-values";
+import { ExecutionKind } from "./position";
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
@@ -27,6 +28,11 @@ export const fileSourceName = (columnsHash: string) =>
 export const platformSourceName = (platform: FilePlatform) =>
 	`${FILE_SOURCE_PREFIX}${platform}`;
 export const MT5_SOURCE = platformSourceName(FilePlatform.MetaTrader5);
+/** A file of a platform numbers each position, and gives the result of each exit. */
+export const PLATFORM_SOURCES =
+	Object.values(FilePlatform).map(platformSourceName);
+export const isPlatformSource = (source: string | null) =>
+	source !== null && PLATFORM_SOURCES.includes(source);
 /** True for a trade from a file with matched columns. */
 export const isFileSource = (source: string | null) =>
 	source?.startsWith(FILE_SOURCE_PREFIX) === true;
@@ -124,7 +130,9 @@ export function recordAccountNet(record: BrokerRecord | null): string {
 	)
 		// The part of an open position that is closed has a result now.
 		return sumImportMoney(
-			(record.fills ?? []).map(({ realizedPnl }) => realizedPnl ?? "0"),
+			(record.fills ?? []).flatMap(({ kind, realizedPnl }) =>
+				kind === ExecutionKind.Exit ? [realizedPnl ?? "0"] : [],
+			),
 		);
 	return recordNet(record);
 }

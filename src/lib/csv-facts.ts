@@ -213,7 +213,9 @@ export function missingAnswers(format: CsvFormat, facts: FileFacts): string[] {
 		["Account in the file", mustChooseAccount(format, facts)],
 		[
 			"What one row is",
-			looksLikeFills(format) && format.rowKind !== RowKind.Trades,
+			!format.platform &&
+				looksLikeFills(format) &&
+				format.rowKind !== RowKind.Trades,
 		],
 	];
 	return [

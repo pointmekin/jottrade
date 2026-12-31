@@ -85,11 +85,15 @@ export const RowKind = { Trades: "trades", Fills: "fills" } as const;
 export type RowKind = (typeof RowKind)[keyof typeof RowKind];
 
 /** A platform whose own file JotTrade reads, so nobody has to match its columns. */
-export const FilePlatform = { MetaTrader5: "mt5" } as const;
+export const FilePlatform = {
+	MetaTrader5: "mt5",
+	InteractiveBrokers: "ibkr",
+} as const;
 export type FilePlatform = (typeof FilePlatform)[keyof typeof FilePlatform];
 
 export const PLATFORM_NAME: Record<FilePlatform, string> = {
 	[FilePlatform.MetaTrader5]: "MetaTrader 5",
+	[FilePlatform.InteractiveBrokers]: "Interactive Brokers",
 };
 
 /** What a word in the side column means. */
