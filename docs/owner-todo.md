@@ -173,3 +173,14 @@ These items are not about deploys. They come from the audit of the merged work f
 - [ ] After the workflow merges, start it: `gh workflow run migrate-dev.yml --ref dev`. Make sure that the run passes.
 
 If you change the password of the Neon `dev` branch, update this secret and the Vercel **Preview** variable `DATABASE_URL`. To repair the database, see [Dev database](development-database.md#dev-database).
+
+## 15. AI tools: turn on the connection
+
+An AI tool can read the journal after the trader agrees. This is off until you turn it on. Do these steps after the release that has the feature.
+
+- [ ] In Vercel, open the jottrade project, go to **Settings → Environment Variables**, and add `AI_CONNECTIONS` with the value `on` for **Production** only. A preview has another address than `BETTER_AUTH_URL`, so a connection does not work there.
+- [ ] Make sure that `BETTER_AUTH_URL` is the production URL and starts with `https://`. With another address, the feature stays off, and the server log says why.
+- [ ] Deploy again, so that the new variable applies.
+- [ ] Test: open **Settings → Your data**. Make sure that **AI tools** shows an address that ends with `/mcp`. Connect one AI tool, ask a question, and select **End**. See [ai-tools.md](ai-tools.md).
+
+To turn it off, remove the variable and deploy again. Then no connection works.

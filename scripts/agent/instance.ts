@@ -77,7 +77,6 @@ const BLANK_KEYS = [
 	"EMAIL_FROM",
 	"CRON_SECRET",
 	"SIGN_UP_MODE",
-	"AI_CONNECTIONS",
 	"JOTTRADE_DB_ALLOW_REMOTE_HOST",
 ];
 
@@ -92,6 +91,7 @@ export function proofEnv(instance: Instance): NodeJS.ProcessEnv {
 		DATABASE_DRIVER: "pg",
 		BETTER_AUTH_SECRET: secretOf(instance),
 		BETTER_AUTH_URL: instance.url,
+		AI_CONNECTIONS: "on",
 		PORT: String(instance.port),
 	};
 }

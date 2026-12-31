@@ -167,18 +167,32 @@ test("an address of this app cannot agree in place of the trader", async ({
 	}
 });
 
-test("a server with AI connections off has no address for them", async ({
-	page,
-}) => {
-	const off = process.env.VERIFY_CLOSED_URL ?? "";
-	const statuses = await Promise.all(
-		[
-			"/mcp",
-			"/.well-known/oauth-protected-resource/mcp",
-			"/.well-known/oauth-authorization-server/api/auth",
-			"/api/auth/oauth2/authorize",
-			"/api/auth/jwks",
-		].map(async (path) => (await page.request.get(`${off}${path}`)).status()),
-	);
-	expect(new Set(statuses)).toEqual(new Set([404]));
-});
+for (const { state, url } of [
+	{ state: "without AI_CONNECTIONS", url: process.env.VERIFY_BARE_URL },
+	{ state: "with AI_CONNECTIONS=off", url: process.env.VERIFY_CLOSED_URL },
+])
+	test.describe(`a server ${state}`, () => {
+		test.use({ baseURL: url });
+
+		test("has no address for AI tools, and nothing in Settings", async ({
+			page,
+		}) => {
+			const statuses = await Promise.all(
+				[
+					"/mcp",
+					"/.well-known/oauth-protected-resource/mcp",
+					"/.well-known/oauth-authorization-server/api/auth",
+					"/api/auth/oauth2/authorize",
+					"/api/auth/jwks",
+				].map(async (path) => (await page.request.get(path)).status()),
+			);
+			expect(new Set(statuses)).toEqual(new Set([404]));
+
+			await signIn(page, SeedUser.Sam);
+			await open(page, "/settings/data");
+			await expect(
+				page.getByRole("heading", { name: "Full archive" }),
+			).toBeVisible();
+			await expect(page.getByText("AI tools")).toHaveCount(0);
+		});
+	});

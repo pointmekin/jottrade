@@ -88,11 +88,12 @@ Set the values in `self-host/.env`. After a change, run `docker compose up --det
 
 | `AI_CONNECTIONS` | What happens |
 | --- | --- |
-| `on` | A person can connect an AI tool in Settings, Your data. This is also the value when the line is not there. |
-| `off` | Nobody can connect an AI tool, and each connection that exists stops. The server has no address for AI tools. |
+| `off` | Nobody can connect an AI tool, and Settings does not show it. The server has no address for AI tools, and gets nothing from their sites. This is also the value when the line is not there. |
+| `on` | A person can connect an AI tool in Settings, Your data. |
 
 - With another value, the server does not start.
-- `BETTER_AUTH_URL` must start with `https://`, or be an address of the same computer, such as `http://localhost:3000`. With another address, AI connections are off. The standard for this sign-in refuses plain HTTP, because it sends a secret for the journal.
+- After a change to `off`, no connection works. A change back to `on` lets the connections that nobody ended work again.
+- For `on`, `BETTER_AUTH_URL` must start with `https://`, or be an address of the same computer, such as `http://localhost:3000`. With another address, AI connections are off. The standard for this sign-in refuses plain HTTP, because it sends a secret for the journal.
 - An AI tool on the internet, such as Claude.ai or ChatGPT, must be able to open your address. A server in your home network works only with a tool on a computer in that network.
 
 ### Optional
@@ -254,7 +255,7 @@ JotTrade sends no data about its use, to nobody. It has no analytics and no upda
 | Google sign-in | Somebody signs in with Google. The browser also loads the profile picture from Google. | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `googleusercontent.com` |
 | Google Cloud Storage | Somebody adds, opens or deletes a screenshot, or a deleted trade with screenshots goes away for good | `storage.googleapis.com`, `oauth2.googleapis.com` |
 | Gemini | Somebody selects "Interpret with Gemini". The request has the text that the person typed. | `generativelanguage.googleapis.com` |
-| AI tools | Somebody connects an AI tool, or a connected tool renews its access. The server reads the public description of the tool. | The site of the tool, for example `claude.ai`, `chatgpt.com` or `opencode.ai` |
+| AI tools | Only with `AI_CONNECTIONS=on`: somebody connects an AI tool, or a connected tool renews its access. The server reads the public description of the tool. | The site of the tool, for example `claude.ai`, `chatgpt.com` or `opencode.ai` |
 
 A connected AI tool asks this server, so the journal data that the trader chose goes to that tool. The page where the trader agrees says what it gets.
 

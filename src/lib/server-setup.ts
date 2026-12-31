@@ -55,7 +55,7 @@ function hasSafeAddress(address = "") {
 	return protocol === "https:" || isThisComputer(hostname);
 }
 
-/** If AI tools can connect to the journal, from AI_CONNECTIONS. */
+/** If AI tools can connect to the journal. Only AI_CONNECTIONS=on turns it on. */
 export function readAiConnections(value = process.env.AI_CONNECTIONS) {
 	const values: string[] = Object.values(Switch);
 	if (value && !values.includes(value)) {
@@ -63,13 +63,11 @@ export function readAiConnections(value = process.env.AI_CONNECTIONS) {
 			`AI_CONNECTIONS must be one of ${values.join(", ")}; got "${value}".`,
 		);
 	}
-	if (value === Switch.Off) return false;
+	if (value !== Switch.On) return false;
 	if (hasSafeAddress(process.env.BETTER_AUTH_URL)) return true;
-	if (value === Switch.On) {
-		console.warn(
-			"AI connections are off: BETTER_AUTH_URL must start with https://, or be an address of this computer.",
-		);
-	}
+	console.warn(
+		"AI connections are off: BETTER_AUTH_URL must start with https://, or be an address of this computer.",
+	);
 	return false;
 }
 

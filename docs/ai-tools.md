@@ -4,6 +4,8 @@ An AI tool, such as Claude or Codex, can read your journal and answer a question
 
 ## Connect a tool
 
+This is off by default. The owner of the server turns it on with `AI_CONNECTIONS=on`. See [Self-hosting](self-hosting.md#ai-tools) for your own server.
+
 1. In JotTrade, open Settings, Your data, AI tools. Copy the address. It ends with `/mcp`.
 2. Add the address to your AI tool as an MCP server or a connector.
 3. The tool opens JotTrade in the browser. Sign in, choose the accounts, and select **Allow reading**.

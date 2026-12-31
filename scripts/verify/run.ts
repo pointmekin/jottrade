@@ -98,7 +98,6 @@ const BLANK_KEYS = [
 	"EMAIL_FROM",
 	"CRON_SECRET",
 	"SIGN_UP_MODE",
-	"AI_CONNECTIONS",
 ];
 // The build and the database tests run without them. Only the main server of the
 // browser suite gets them, which also shows that the server reads them at run time.
@@ -212,6 +211,7 @@ async function main(argv: string[]) {
 		EXNESS_API_URL: exness.url,
 		BINANCE_API_URL: binance.url,
 		RESEND_API_URL: resend.url,
+		AI_CONNECTIONS: "on",
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
 		VERIFY_BARE_URL: bareUrl,

@@ -103,26 +103,34 @@ describe("readSignUpMode", () => {
 const HOME_NETWORK = "http://192.168.1.20:3000";
 
 describe("readAiConnections", () => {
+	it.each([undefined, "", "off"])(
+		"is off with %j, also with HTTPS",
+		(value) => {
+			vi.stubEnv("BETTER_AUTH_URL", "https://journal.example.com");
+			vi.stubEnv("AI_CONNECTIONS", value);
+			expect(readAiConnections()).toBe(false);
+			expect(warn).not.toHaveBeenCalled();
+		},
+	);
+
 	it.each([
-		["https://journal.example.com", "", true],
-		["https://journal.example.com", "on", true],
-		["https://journal.example.com", "off", false],
-		["http://localhost:3000", "", true],
-		["http://127.0.0.1:3000", "", true],
-		[HOME_NETWORK, "", false],
-		["http://localhost.example.com", "", false],
-		["", "", false],
-	])("at %j with %j is %s", (address, value, isOn) => {
+		"https://journal.example.com",
+		"http://localhost:3000",
+		"http://127.0.0.1:3000",
+	])("is on at %j when the owner turned it on", (address) => {
 		vi.stubEnv("BETTER_AUTH_URL", address);
-		expect(readAiConnections(value)).toBe(isOn);
+		expect(readAiConnections("on")).toBe(true);
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	it("says why it is off when the owner turned it on", () => {
-		vi.stubEnv("BETTER_AUTH_URL", HOME_NETWORK);
-		expect(readAiConnections("on")).toBe(false);
-		expect(warn).toHaveBeenCalledOnce();
-	});
+	it.each([HOME_NETWORK, "http://localhost.example.com", ""])(
+		"stays off at %j, and says why",
+		(address) => {
+			vi.stubEnv("BETTER_AUTH_URL", address);
+			expect(readAiConnections("on")).toBe(false);
+			expect(warn).toHaveBeenCalledOnce();
+		},
+	);
 
 	it("refuses another value", () => {
 		expect(() => readAiConnections("true")).toThrow(
