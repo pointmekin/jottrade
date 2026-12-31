@@ -45,6 +45,7 @@ const DATABASE_TESTS = [
 	"src/test/rule-compliance.integration.test.ts",
 	"src/test/home.integration.test.ts",
 	"src/test/today-rule-reads.integration.test.ts",
+	"src/test/planned-trade.integration.test.ts",
 	"src/test/prop-limits.integration.test.ts",
 	"src/test/account-currency.integration.test.ts",
 	"src/test/account-currency-race.integration.test.ts",
