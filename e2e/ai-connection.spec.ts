@@ -4,6 +4,8 @@ import { Pool } from "pg";
 import { expect, open, SEED_PASSWORD, SeedUser, signIn, test } from "./support";
 
 const RETURNS_TO = "http://127.0.0.1:4999/callback";
+// The database tests leave connections of another tool.
+const TOOL_NAME = "Browser Tool";
 const BASE_URL = process.env.VERIFY_BASE_URL ?? "";
 const RESOURCE = `${BASE_URL}/mcp`;
 
@@ -18,8 +20,8 @@ async function addTool(page: Page) {
 	await page.request.get("/api/auth/jwks");
 	await pool.query(
 		`INSERT INTO oauth_client (id, client_id, name, redirect_uris, token_endpoint_auth_method, grant_types, response_types, scopes, application_type)
-		 VALUES ($1, $1, 'Invented Tool', $2, 'none', '{authorization_code,refresh_token}', '{code}', '{journal:read,offline_access}', 'native')`,
-		[id, [RETURNS_TO]],
+		 VALUES ($1, $1, $3, $2, 'none', '{authorization_code,refresh_token}', '{code}', '{journal:read,offline_access}', 'native')`,
+		[id, [RETURNS_TO], TOOL_NAME],
 	);
 	await pool.query(
 		"INSERT INTO oauth_client_resource (id, client_id, resource_id) VALUES ($1, $1, $2)",
@@ -85,7 +87,7 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
 	await expect(
-		page.getByRole("heading", { name: "Let Invented Tool read your journal?" }),
+		page.getByRole("heading", { name: `Let ${TOOL_NAME} read your journal?` }),
 	).toBeVisible();
 	await expect(
 		page.getByText(/“Hide amounts” does not hide them/),
@@ -119,14 +121,13 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	await open(page, "/settings/data");
 	const section = page.getByRole("region", { name: "AI tools" });
 	await expect(section.getByText(RESOURCE)).toBeVisible();
-	await expect(section.getByText("Reads Prop Challenge")).toBeVisible();
-	await expect(section.getByText(/^Last used /)).toBeVisible();
-	await section
-		.getByRole("button", { name: "End the connection of Invented Tool" })
+	const row = section.getByRole("listitem").filter({ hasText: TOOL_NAME });
+	await expect(row.getByText("Reads Prop Challenge")).toBeVisible();
+	await expect(row.getByText(/^Last used /)).toBeVisible();
+	await row
+		.getByRole("button", { name: `End the connection of ${TOOL_NAME}` })
 		.click();
-	await expect(
-		section.getByText("No AI tool can read your journal."),
-	).toBeVisible();
+	await expect(row).toHaveCount(0);
 	const refused = await callTool(request, token, "list_accounts");
 	expect(refused.status()).toBe(401);
 });
