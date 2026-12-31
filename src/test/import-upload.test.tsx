@@ -64,8 +64,8 @@ describe("import upload messages", () => {
 	});
 	it.each([
 		[
-			new File(["text"], "trades.xlsx", { type: "application/vnd.ms-excel" }),
-			"This file is not a CSV. Export your trades as a .csv file.",
+			new File(["text"], "trades.pdf", { type: "application/pdf" }),
+			"JotTrade cannot read this type of file. Choose a .csv file, or a MetaTrader 5 report as .xlsx or .html.",
 		],
 		[
 			new File([], "trades.csv", { type: "text/csv" }),

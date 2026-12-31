@@ -84,6 +84,14 @@ export type ResultBasis = (typeof ResultBasis)[keyof typeof ResultBasis];
 export const RowKind = { Trades: "trades", Fills: "fills" } as const;
 export type RowKind = (typeof RowKind)[keyof typeof RowKind];
 
+/** A platform whose own file JotTrade reads, so nobody has to match its columns. */
+export const FilePlatform = { MetaTrader5: "mt5" } as const;
+export type FilePlatform = (typeof FilePlatform)[keyof typeof FilePlatform];
+
+export const PLATFORM_NAME: Record<FilePlatform, string> = {
+	[FilePlatform.MetaTrader5]: "MetaTrader 5",
+};
+
 /** What a word in the side column means. */
 export const SideWord = { ...TradeSide, LeaveOut: "leave-out" } as const;
 export type SideWord = (typeof SideWord)[keyof typeof SideWord];
@@ -96,6 +104,7 @@ const label = z.string().min(1).max(MAX_LABEL);
 
 /** How to read one kind of CSV file. The names of the columns belong to it. */
 export const csvFormatSchema = z.object({
+	platform: z.enum(FilePlatform).optional(),
 	labels: z.array(label).min(2).max(MAX_COLUMNS),
 	columns: z.partialRecord(z.enum(FileField), label),
 	timeZone: z.string().max(80).refine(isNamedTimeZone).nullable(),

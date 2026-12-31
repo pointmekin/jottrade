@@ -13,7 +13,7 @@ export function flowSnapshotSql(alias = "f") {
 	return sql`jsonb_build_object('kind','adjustments','occurredAt',to_char(${f}.occurred_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'amount',${f}.amount::text,'entryKind',${f}.kind,'brokerSource',${f}.broker_source,'brokerAdjustment',${f}.broker_adjustment,'importHash',${f}.import_hash)`;
 }
 /** An older import could record a return of -0.00, but the trade has 0.00: `numeric` has no negative zero. */
-const recordedTradeSql = sql`(p->'after') - 'pnlCalculation' || CASE WHEN p->'after'->>'returnPercent'='-0.00' THEN '{"returnPercent":"0.00"}'::jsonb ELSE '{}'::jsonb END`;
+const recordedTradeSql = sql`(p->'after') - 'pnlCalculation' - 'fills' || CASE WHEN p->'after'->>'returnPercent'='-0.00' THEN '{"returnPercent":"0.00"}'::jsonb ELSE '{}'::jsonb END`;
 export function undoClassificationSql(
 	userId: string,
 	portfolioId: number,

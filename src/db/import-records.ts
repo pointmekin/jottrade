@@ -1,5 +1,6 @@
 import {
 	and,
+	asc,
 	eq,
 	inArray,
 	isNull,
@@ -9,11 +10,17 @@ import {
 	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { cashFlows, importIdentities, trades } from "@/db/schema";
+import {
+	cashFlows,
+	importIdentities,
+	tradeExecutions,
+	trades,
+} from "@/db/schema";
 import { matchBrokerRows, minutesNear } from "@/lib/broker-match";
 import type { ImportPreviewRow } from "@/lib/import-batch";
 import {
 	type BrokerAdjustment,
+	type BrokerFill,
 	type BrokerTrade,
 	ImportKind,
 } from "@/lib/import-batch";
@@ -54,12 +61,13 @@ const TRADE_COLUMNS = {
 	pnlCalculationSnapshot: trades.pnlCalculationSnapshot,
 	groupedIntoId: trades.groupedIntoId,
 	deletedAt: trades.deletedAt,
+	executionCount: trades.executionCount,
 };
 
 export function storedTradeSnapshot(
 	row: Pick<
 		typeof trades.$inferSelect,
-		Exclude<keyof typeof TRADE_COLUMNS, "deletedAt">
+		Exclude<keyof typeof TRADE_COLUMNS, "deletedAt" | "executionCount">
 	>,
 ): BrokerTrade {
 	return {
@@ -98,6 +106,37 @@ export function storedAdjustmentSnapshot(
 		importHash: row.importHash,
 	};
 }
+/** The fills of the trades that have them. Most trades have none. */
+async function loadFills(userId: string, tradeIds: number[]) {
+	const fills = new Map<number, BrokerFill[]>();
+	if (!tradeIds.length) return fills;
+	const stored = await db
+		.select()
+		.from(tradeExecutions)
+		.where(
+			and(
+				eq(tradeExecutions.userId, userId),
+				inArray(tradeExecutions.tradeId, tradeIds),
+			),
+		)
+		.orderBy(asc(tradeExecutions.executedAt), asc(tradeExecutions.sequence));
+	for (const row of stored) {
+		const group = fills.get(row.tradeId) ?? [];
+		fills.set(row.tradeId, group);
+		group.push({
+			kind: row.kind,
+			executedAt: row.executedAt.toISOString(),
+			price: row.price,
+			quantity: row.quantity,
+			fees: row.fees,
+			exitQuoteToAccountRate: row.exitQuoteToAccountRate,
+			realizedPnl: row.realizedPnl,
+			sourceTradeId: row.sourceTradeId,
+		});
+	}
+	return fills;
+}
+
 async function loadExisting(
 	userId: string,
 	portfolioId: number,
@@ -116,10 +155,16 @@ async function loadExisting(
 				),
 			)
 			.orderBy(trades.id);
+		const fills = await loadFills(
+			userId,
+			stored.flatMap(({ id, executionCount }) => (executionCount ? [id] : [])),
+		);
 		return stored.map((row) => ({
 			id: row.id,
 			revision: row.editRevision,
-			snapshot: storedTradeSnapshot(row),
+			snapshot: fills.has(row.id)
+				? { ...storedTradeSnapshot(row), fills: fills.get(row.id) }
+				: storedTradeSnapshot(row),
 			importHash: row.importHash,
 			notes: row.notes,
 			initialRiskAmount: row.initialRiskAmount,

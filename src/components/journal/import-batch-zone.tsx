@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCommitImport } from "@/hooks/use-commit-import";
@@ -9,19 +9,27 @@ import {
 	useSaveImportFormat,
 } from "@/hooks/use-import-formats";
 import { authClient } from "@/lib/auth-client";
-import { type FileDraft, isExnessCsv, openDraft } from "@/lib/csv-draft";
-import type { CsvFormat } from "@/lib/csv-format";
+import {
+	type FileDraft,
+	isExnessCsv,
+	openDraft,
+	openReport,
+} from "@/lib/csv-draft";
+import type { CsvFormat, SavedFormat } from "@/lib/csv-format";
 import {
 	type ImportDecision,
 	ImportKind,
 	type ImportReceipt,
 } from "@/lib/import-batch";
 import type { CsvRow } from "@/lib/import-values";
+import { readReport } from "@/lib/mt5-report";
 import { invalidateImportQueries } from "@/lib/query-keys";
+import { isReportFile, readReportFile } from "@/lib/read-report-file";
 import { repairImportRow, stageImport } from "@/server/importActions";
 import { CsvMatchStep } from "./csv-match-step";
 import { ImportPreview } from "./import-preview";
 import { ImportSourceUpload } from "./import-source-upload";
+import { ReportStep } from "./report-step";
 
 type ImportBatchZoneProps = {
 	/** The records of a new CSV file. A batch that is already staged knows its own kind. */
@@ -33,6 +41,53 @@ type ImportBatchZoneProps = {
 };
 
 type ChosenFile = { file: File; portfolioId: number; currency: string };
+
+async function readTradeReport(file: File, currency: string) {
+	const read = readReport(await readReportFile(file));
+	const reported = "report" in read ? read.report.currency : null;
+	if (reported && reported !== currency)
+		throw Error(
+			`This report is in ${reported}, and the import is in ${currency}. Choose an account in ${reported}.`,
+		);
+	return read;
+}
+
+/** An Exness CSV and a file with adjustments go straight to the preview. Another file has a question first. */
+async function openFile(
+	kind: ImportKind,
+	{ file, portfolioId, currency }: ChosenFile,
+	loadSaved: () => Promise<SavedFormat[]>,
+) {
+	const opened = { portfolioId, currency, fileName: file.name };
+	if (isReportFile(file.name)) {
+		const read = await readTradeReport(file, currency);
+		const saved = await loadSaved();
+		if ("report" in read) return openReport(opened, read.report, saved);
+		const draft = openDraft({ ...opened, csv: read.csvToMatch }, saved);
+		return { ...draft, note: read.note };
+	}
+	const csv = await file.text();
+	if (kind !== ImportKind.Trades || isExnessCsv(csv))
+		return stageImport({
+			data: {
+				portfolioId,
+				fileName: file.name,
+				csv,
+				kind,
+				sourceCurrency: currency,
+			},
+		});
+	return openDraft({ ...opened, csv }, await loadSaved());
+}
+
+function DraftStep(props: ComponentProps<typeof CsvMatchStep>) {
+	const { report } = props.draft;
+	return report ? (
+		<ReportStep {...props} report={report} />
+	) : (
+		<CsvMatchStep {...props} />
+	);
+}
 
 function ScopedImportBatchZone({
 	kind = ImportKind.Trades,
@@ -54,16 +109,8 @@ function ScopedImportBatchZone({
 		onSuccess: (result) =>
 			"records" in result ? setDraft(result) : updateStage(result),
 	});
-	const readFile = async ({ file, portfolioId, currency }: ChosenFile) => {
-		const csv = await file.text();
-		const opened = { portfolioId, fileName: file.name, csv };
-		if (kind !== ImportKind.Trades || isExnessCsv(csv))
-			return stageImport({
-				data: { ...opened, kind, sourceCurrency: currency },
-			});
-		const saved = await queryClient.fetchQuery(importFormatsQuery);
-		return openDraft({ ...opened, currency }, saved);
-	};
+	const readFile = (chosen: ChosenFile) =>
+		openFile(kind, chosen, () => queryClient.fetchQuery(importFormatsQuery));
 	// The next file can come at once, so it must find this matching.
 	const saveMatching = (name: string, format: CsvFormat) =>
 		saveFormat.mutateAsync({ name, format }).catch((error: Error) => {
@@ -158,7 +205,7 @@ function ScopedImportBatchZone({
 				</div>
 			)}
 			{!batch && draft && (
-				<CsvMatchStep
+				<DraftStep
 					draft={draft}
 					pending={pending}
 					onChange={setDraft}
@@ -168,6 +215,7 @@ function ScopedImportBatchZone({
 			)}
 			{!batch && !draft && (
 				<ImportSourceUpload
+					kind={kind}
 					pending={pending}
 					onStage={(file, portfolioId, currency) =>
 						leave(() =>

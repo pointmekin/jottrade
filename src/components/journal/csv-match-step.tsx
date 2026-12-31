@@ -129,6 +129,7 @@ function Intro({ draft, view }: { draft: FileDraft; view: DraftView }) {
 			<p>
 				{`${draft.fileName}, ${plural(view.table.rows.length, "row")}, goes to ${account}.`}
 			</p>
+			{draft.note && <p>{draft.note}</p>}
 			<p className="text-muted-foreground">
 				{draft.savedName &&
 					`This file has the columns of your matching “${draft.savedName}”${zoneText(view.format)}. Check that it is still right.`}
