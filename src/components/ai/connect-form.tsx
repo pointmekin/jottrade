@@ -24,6 +24,7 @@ function AccountChoice({
 	onChange: (chosen: number[]) => void;
 }) {
 	const id = useId();
+	const chosenIds = new Set(chosen);
 	return (
 		<fieldset>
 			<legend className="text-sm text-muted-foreground">
@@ -34,7 +35,7 @@ function AccountChoice({
 					<li key={account.id} className="flex items-center gap-2.5">
 						<Checkbox
 							id={`${id}-${account.id}`}
-							checked={chosen.includes(account.id)}
+							checked={chosenIds.has(account.id)}
 							onCheckedChange={(isChosen) =>
 								onChange(
 									isChosen

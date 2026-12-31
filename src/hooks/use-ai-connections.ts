@@ -38,12 +38,17 @@ export const useConnectRequest = (request: string | undefined) =>
 	});
 
 /** Each answer gives the address that takes the browser back to the AI tool. */
-export const useAllowAiConnection = () =>
-	useMutation({
+export function useAllowAiConnection() {
+	const client = useQueryClient();
+	return useMutation({
 		mutationFn: (data: ConnectChoice) => allowAiConnection({ data }),
+		onSuccess: () => client.invalidateQueries(aiConnectionsQuery),
 	});
+}
 
 export const useRefuseAiConnection = () =>
+	// A refusal saves nothing, so no list is out of date.
+	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
 	useMutation({
 		mutationFn: (request: string) => refuseAiConnection({ data: { request } }),
 	});
