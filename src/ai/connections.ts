@@ -7,6 +7,7 @@ import {
 	brokerConnections,
 	portfolios,
 } from "@/db/schema";
+import { siteOf } from "@/lib/ai-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { groupBy } from "@/lib/group-by";
 
@@ -130,6 +131,7 @@ export async function listConnections(userId: string) {
 		db
 			.select({
 				id: aiConnections.id,
+				clientId: aiConnections.clientId,
 				name: aiConnections.name,
 				createdAt: aiConnections.createdAt,
 				lastUsedAt: aiConnections.lastUsedAt,
@@ -151,8 +153,9 @@ export async function listConnections(userId: string) {
 			.orderBy(asc(portfolios.id)),
 	]);
 	const byConnection = groupBy(accounts, (account) => account.connectionId);
-	return connections.map((connection) => ({
+	return connections.map(({ clientId, ...connection }) => ({
 		...connection,
+		site: siteOf(clientId),
 		accounts: (byConnection.get(connection.id) ?? []).map(({ name }) => name),
 	}));
 }

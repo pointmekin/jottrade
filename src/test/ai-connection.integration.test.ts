@@ -163,7 +163,10 @@ describe.skipIf(!verifyUrl)("the connection of an AI tool", () => {
 		const tokens = await connect(user, [user.accountId]);
 		expect(await statusOf(tokens)).toBe(200);
 		const [connection] = await connectionsOf(user.userId);
-		expect(connection).toMatchObject({ name: "Invented Tool" });
+		expect(connection).toMatchObject({
+			name: "Invented Tool",
+			site: "tool.example",
+		});
 		expect(connection.lastUsedAt).toBeInstanceOf(Date);
 
 		expect(await store.endConnection(user.userId, connection.id)).toBe(true);

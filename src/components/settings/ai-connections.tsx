@@ -41,7 +41,7 @@ const lastUse = ({ lastUsedAt }: Connection) =>
 
 function ConnectionRow({ connection }: { connection: Connection }) {
 	const end = useEndAiConnection();
-	const { id, name, accounts } = connection;
+	const { id, name, site, accounts } = connection;
 	const handleEnd = () =>
 		end.mutate(id, {
 			onSuccess: () =>
@@ -51,7 +51,9 @@ function ConnectionRow({ connection }: { connection: Connection }) {
 	return (
 		<li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
 			<div className="min-w-0 flex-1 text-sm">
-				<p className="break-words">{name}</p>
+				<p className="break-words">
+					{name} <span className="text-muted-foreground">from {site}</span>
+				</p>
 				<p className="break-words text-muted-foreground">
 					{accounts.length > 0
 						? `Reads ${accounts.join(", ")}`
