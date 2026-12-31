@@ -2,21 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
 	groupBrokerRows,
-	loadGroupLegs,
 	loadGroupSuggestions,
 	ungroupBrokerRows,
 } from "@/db/position-groups";
 import {
 	type ExecutionFill,
-	loadPosition,
 	loadPositionForWrite,
 	writePositionFills,
 } from "@/db/positions";
-import {
-	ExecutionKind,
-	executionInputSchema,
-	replayPosition,
-} from "@/lib/position";
+import { loadTradeFills } from "@/db/trades";
+import { ExecutionKind, executionInputSchema } from "@/lib/position";
 import { authMiddleware } from "./auth-middleware";
 
 const tradeRefSchema = z.object({ tradeId: z.number().int().positive() });
@@ -48,22 +43,7 @@ function requireFill(fills: ExecutionFill[], executionId: number) {
 export const getPositionExecutions = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(tradeRefSchema)
-	.handler(async ({ data, context }) => {
-		const { trade, instrument, fills } = await loadPosition(
-			context.userId,
-			data.tradeId,
-		);
-		const legIds = [
-			...new Set(fills.flatMap((fill) => fill.sourceTradeId ?? [])),
-		];
-		return {
-			editRevision: trade.editRevision,
-			isMaterialized: trade.executionCount > 0,
-			legs: await loadGroupLegs(context.userId, legIds),
-			fills,
-			replay: replayPosition(trade.side, fills, instrument),
-		};
-	});
+	.handler(({ data, context }) => loadTradeFills(context.userId, data.tradeId));
 
 export const addExecution = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

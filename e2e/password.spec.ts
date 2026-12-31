@@ -48,6 +48,10 @@ test("a user resets a forgotten password with the emailed link", async ({
 
 	await open(page, "/sign-in");
 	await page.getByRole("link", { name: "Forgot password?" }).click();
+	// The sign-in page also has a field "Email".
+	await expect(
+		page.getByRole("heading", { name: "Reset your password" }),
+	).toBeVisible();
 	await page.getByLabel("Email").fill(email);
 	await page.getByRole("button", { name: "Send reset link" }).click();
 	await expect(page.getByText(SENT)).toBeVisible();

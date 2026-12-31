@@ -5,6 +5,7 @@ import {
 	type CsvFormat,
 	DecimalSign,
 	FileField,
+	FilePlatform,
 	SideWord,
 	SizeUnit,
 } from "./csv-format";
@@ -20,7 +21,6 @@ import {
 	type FileContext,
 	readCosts,
 	readResult,
-	returnOf,
 } from "./csv-result";
 import { isCancelled, isNotFilled, sideOf } from "./csv-sides";
 import type { CsvTable, TableRow } from "./csv-table";
@@ -31,12 +31,14 @@ import {
 	ImportKind,
 	LeftOut,
 } from "./import-batch";
+import { returnOf } from "./import-record";
 import {
 	type ImportRowIssue,
 	subtractImportMoney,
 	sumImportMoney,
 } from "./import-values";
 import { QuantityUnit } from "./instruments";
+import { withPartialClose } from "./mt5-rows";
 import { TradeSide, TradeStatus } from "./trade";
 import { resolveRiskInstrument } from "./trade-risk";
 
@@ -132,7 +134,7 @@ function readTrade(
 	const result = readResult(reader, priced, costs, context);
 	const stop = optionalPrice(reader, FileField.Stop);
 	const target = optionalPrice(reader, FileField.Target);
-	const record: BrokerTrade = {
+	const facts: BrokerTrade = {
 		kind: ImportKind.Trades,
 		...priced,
 		status: isClosed ? TradeStatus.Closed : TradeStatus.Open,
@@ -149,6 +151,10 @@ function readTrade(
 		importHash: null,
 		pnlCalculation: result?.calculation ?? null,
 	};
+	const record =
+		format.platform === FilePlatform.MetaTrader5
+			? withPartialClose(reader, facts)
+			: facts;
 	return {
 		...row,
 		issues,

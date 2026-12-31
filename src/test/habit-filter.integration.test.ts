@@ -8,6 +8,7 @@ import {
 	waitGroups,
 } from "@/lib/insights";
 import { habitGroupSearch, toHabitGroups } from "@/lib/journal-search";
+import { AddOutcome } from "@/lib/losing-add";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
@@ -36,6 +37,8 @@ const byId = (a: number, b: number) => a - b;
 
 describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 	let scopes: typeof import("@/db/closed-scope");
+	let loadLosingAdds: typeof import("@/db/losing-adds").loadLosingAdds;
+	let loadLosingAdd: typeof import("@/db/losing-adds").loadLosingAdd;
 	let insights: typeof import("@/server/getInsights");
 	let db: typeof import("@/db").db;
 	let schema: typeof import("@/db/schema");
@@ -61,6 +64,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 		schema = await import("@/db/schema");
 		orm = await import("drizzle-orm");
 		scopes = await import("@/db/closed-scope");
+		({ loadLosingAdds, loadLosingAdd } = await import("@/db/losing-adds"));
 		insights = await import("@/server/getInsights");
 		session.userId = ALICE;
 		const [account] = await db
@@ -92,6 +96,8 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 				side: TradeSide.Long,
 				status,
 				entryDate: new Date(entry),
+				entryPrice: String(100 + ((index * 7) % 11)),
+				quantity: "1",
 				exitDate: isClosed ? new Date(last.exit) : null,
 				netPnl: isClosed ? String([-20, -5, 0, 10, 35][random(5)]) : null,
 			};
@@ -121,7 +127,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			});
 			const [{ history }] = accounts;
 			expect(closed.length).toBeGreaterThan(150);
+			const adds = await loadLosingAdds(ALICE, [portfolioId]);
 			const groupings = [
+				(id: number) =>
+					adds.get(id)?.outcome === AddOutcome.Added
+						? HabitGroup.AddedToLosing
+						: undefined,
 				sequenceGroups(history.trades),
 				dayOrderGroups(history.trades, clock),
 				waitGroups(history.trades),
@@ -138,6 +149,48 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			}
 		},
 	);
+
+	it("gives one trade the same check as the whole account does", async () => {
+		// A trade after a close without a time, and one after a close before its entry.
+		const day = (date: number) => new Date(Date.UTC(2026, 2, date));
+		const badCloses = [
+			{ symbol: "NO-TIME", exitDate: null },
+			{ symbol: "WRONG-TIME", exitDate: day(1) },
+		];
+		await db.insert(schema.trades).values(
+			badCloses.flatMap(({ symbol, exitDate }) =>
+				[
+					{ entryDate: day(5), exitDate },
+					{ entryDate: day(6), exitDate: day(7) },
+				].map((dates) => ({
+					userId: ALICE,
+					portfolioId,
+					symbol,
+					side: TradeSide.Long,
+					status: TradeStatus.Closed,
+					entryPrice: "100",
+					quantity: "1",
+					...dates,
+				})),
+			),
+		);
+		const rows = await db
+			.select()
+			.from(schema.trades)
+			.where(
+				orm.and(
+					orm.eq(schema.trades.portfolioId, portfolioId),
+					orm.eq(schema.trades.userId, ALICE),
+				),
+			);
+		const all = await loadLosingAdds(ALICE, [portfolioId]);
+		const single = await Promise.all(
+			rows.map(
+				async (row) => [row.id, await loadLosingAdd(ALICE, row)] as const,
+			),
+		);
+		expect(single).toEqual(rows.map(({ id }) => [id, all.get(id) ?? null]));
+	});
 
 	it("gives the same trades as each session", async () => {
 		const { closed } = await scopes.loadClosedScope(ALICE, {
@@ -162,7 +215,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 				habits: toHabitGroups(scope.habit),
 			},
 		});
-		const rows = [...data.sequence, ...data.dayOrder, ...data.waits];
+		const rows = [
+			...data.sequence,
+			...data.dayOrder,
+			...data.waits,
+			...data.losingAdds.rows,
+		];
 		expect(rows.length).toBeGreaterThan(5);
 		for (const row of rows) {
 			const { habit } = habitGroupSearch(scope, row.key);
@@ -202,7 +260,12 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			expect(await totalOf({ ...closed, session: row.key }), row.name).toBe(
 				row.count,
 			);
-		for (const row of [...habits.sequence, ...habits.dayOrder, ...habits.waits])
+		for (const row of [
+			...habits.sequence,
+			...habits.dayOrder,
+			...habits.waits,
+			...habits.losingAdds.rows,
+		])
 			expect(await totalOf({ ...closed, habits: [row.key] }), row.name).toBe(
 				row.count,
 			);

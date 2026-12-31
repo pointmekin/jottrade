@@ -117,6 +117,14 @@ The code is in `src/lib/habits.ts`, `src/lib/habit-finding.ts` and `src/lib/insi
 - **After a loss, after a win**: the first entry in the account after the exit of a losing or a winning trade. An entry at the same time as the exit does not count as after it. A trade that follows both is "After a loss". All others are "Other trades". The three groups add up to the scope.
 - **Order in the day**: the place of the entry among all entries of the account on that trading day, with open trades and without pending orders. Equal times order by id.
 - **Wait after a loss**: the time from the latest losing exit to the entry, for the trades in "After a loss". A window includes its start and not its end.
+- **Added to a losing trade**: a trade with an entry at a worse price than the average entry of what was still open in the same account, symbol and side. Worse is below the average for a long and above it for a short. The same price is not worse. `losingAdds` in `src/lib/losing-add.ts` finds it from the saved trades each time. Nothing stores it.
+  - The entry can be a later fill of one position, or a separate trade while an earlier one is open. A position counts once, also with several such entries. The rows of a grouped position do not count again.
+  - The average uses the size that is still open. An exit takes its part away at the average entry of its own trade, as in a position with several fills. It uses the sizes as they are saved, so it needs one unit for a symbol.
+  - All entries of one moment are one entry. So two rows of one entry, which a broker reports after a partial close, are not adds to each other. An exit at the moment of an entry comes first, so an entry at the close of the trade before is not an add. One trade keeps the order of its own fills.
+  - A Binance trade is a whole position with its average price. Its entries come from the ledger of the sync (`broker_deals`). After a disconnect, or for a position that is older than the ledger, they are not known.
+  - **Not known**: the trade opened while another one was open, and a fact is missing: its price, the price or size of an earlier entry, or the time when an earlier trade closed. An entry with nothing open before it is never an add, also without a price. Habits says how many closed trades are not known. They are in neither side of the comparison, so they do not count as good.
+  - Pending orders and trades in the bin do not count.
+  - It is a fact from the prices and not a judgement: some traders plan their entries in steps. The mistake "Averaged down" is the trader's own mark. Neither one changes the other.
 - These groups read the whole account, so a filter does not change the group of a trade. A partial exit is not an exit here: a trade wins or loses when it closes.
 
 ## Returns

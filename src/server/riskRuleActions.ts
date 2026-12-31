@@ -3,6 +3,7 @@ import { z } from "zod";
 import { loadComplianceHistory } from "@/db/risk-rule-compliance";
 import { loadRuleContext } from "@/db/risk-rule-context";
 import { appendRiskRuleVersion, loadRiskRules } from "@/db/risk-rules";
+import { loadRuleInsights } from "@/db/rule-insights";
 import {
 	isTradeAttributeFiltered,
 	oneAccountScopeSchema,
@@ -11,7 +12,6 @@ import {
 import { evaluateCompliance } from "@/lib/risk-rule-compliance";
 import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { riskRulesInputSchema } from "@/lib/risk-rules";
-import { evaluateRuleInsights } from "@/lib/rule-insights";
 import { evaluateToday, openInitialRisk } from "@/lib/rule-today";
 import { authMiddleware } from "./auth-middleware";
 
@@ -68,18 +68,7 @@ export const getRuleCompliance = createServerFn({ method: "GET" })
 export const getRuleInsights = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(oneAccountScopeSchema)
-	.handler(async ({ data, context }) => {
-		const [history, { current }] = await Promise.all([
-			loadComplianceHistory(context.userId, data.portfolioId),
-			loadRiskRules(context.userId, data.portfolioId),
-		]);
-		if (!history) return null;
-		return {
-			...evaluateRuleInsights(history, toDateRange(data)),
-			currentRules: current?.rules ?? null,
-			scopeIgnored: isTradeAttributeFiltered(data),
-		};
-	});
+	.handler(({ data, context }) => loadRuleInsights(context.userId, data));
 
 export type RuleInsightsResult = NonNullable<
 	Awaited<ReturnType<typeof getRuleInsights>>

@@ -1,0 +1,109 @@
+import { chromium, expect, type Page } from "@playwright/test";
+import { FAKE_API_KEY, FAKE_PRIVATE_KEY } from "../verify/fake-exness";
+import { type Instance, sessionFile } from "./instance";
+import { hasSession, saveSession } from "./sessions";
+
+type Scenario = {
+	about: string;
+	/** The new user of the scenario. A shot names it in `user`. */
+	user: string;
+	prepare: (page: Page) => Promise<void>;
+};
+
+async function connectExness(page: Page) {
+	await page.goto("/settings/brokers");
+	await page.getByRole("button", { name: "Connect Exness" }).click();
+	const dialog = page.getByRole("dialog", { name: "Connect Exness" });
+	await dialog.getByLabel("Exness account number").fill("70000001");
+	await dialog.getByLabel("API key").fill(FAKE_API_KEY);
+	await dialog.getByLabel("Private signing key").fill(FAKE_PRIVATE_KEY);
+	await dialog.getByRole("button", { name: "Connect and sync" }).click();
+	await expect(dialog).toBeHidden();
+}
+
+async function logTradeOfToday(page: Page) {
+	const today = new Date().toISOString().slice(0, 10);
+	await page.goto("/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
+	const form = page.getByRole("dialog", { name: "Log trade" });
+	await form.getByRole("textbox", { name: "Symbol" }).fill("AAPL");
+	await form.getByRole("button", { name: "Choose another day" }).click();
+	await form.getByLabel("Opened", { exact: true }).fill(`${today}T00:00`);
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("10");
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
+	await expect(form).toBeHidden();
+}
+
+/** Invented broker rows: a long, a second entry below it, and a long after both closed. */
+const LOSING_ADD_CSV = `ticket,opening_time_utc,closing_time_utc,type,lots,original_position_size,symbol,opening_price,closing_price,stop_loss,take_profit,commission,swap,profit,equity,margin_level,close_reason
+910001,2026-09-07T08:00:00,2026-09-07T15:00:00,buy,0.02,0.02,EURUSDm,1.14600,1.14100,,,,,-10.00,,,user
+910002,2026-09-07T10:30:00,2026-09-07T15:00:05,buy,0.02,0.02,EURUSDm,1.14300,1.14100,,,,,-4.00,,,user
+910003,2026-09-08T09:00:00,2026-09-08T12:00:00,buy,0.02,0.02,EURUSDm,1.14000,1.14500,,,,,10.00,,,user
+`;
+
+async function importLosingAdd(page: Page) {
+	await page.goto("/trades?period=all");
+	await page.getByRole("button", { name: "Import", exact: true }).click();
+	await page.getByRole("button", { name: "Other ways to import" }).click();
+	const dialog = page.getByRole("dialog", { name: "Other ways to import" });
+	await dialog.getByRole("checkbox", { name: /I confirm/ }).check();
+	await dialog.locator('input[type="file"]').setInputFiles({
+		name: "losing-add.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(LOSING_ADD_CSV),
+	});
+	await dialog.getByRole("button", { name: "Apply import" }).click();
+	await expect(dialog).toBeHidden();
+}
+
+export const SCENARIOS: Record<string, Scenario> = {
+	broker: {
+		about:
+			"A user with a synced Exness account: closed trades and an open one.",
+		user: "broker",
+		prepare: connectExness,
+	},
+	"open-today": {
+		about: "A user with one trade, opened today. The seed trades are older.",
+		user: "open-today",
+		prepare: logTradeOfToday,
+	},
+	"losing-add": {
+		about:
+			"A user with three closed trades. The second one added to the first.",
+		user: "losing-add",
+		prepare: importLosingAdd,
+	},
+};
+
+/** Makes the user and the data one time for each database. */
+export async function runScenario(instance: Instance, name: string) {
+	const scenario = SCENARIOS[name];
+	if (!scenario)
+		throw new Error(
+			`No scenario "${name}". Known: ${Object.keys(SCENARIOS).join(", ")}.`,
+		);
+	if (await hasSession(instance, scenario.user)) return;
+	await saveSession(
+		instance,
+		{
+			name: scenario.user,
+			email: `${scenario.user}@jottrade.test`,
+			address: `10.201.0.${Object.keys(SCENARIOS).indexOf(name) + 1}`,
+		},
+		true,
+	);
+	const browser = await chromium.launch({ channel: "chromium" });
+	try {
+		const page = await browser.newPage({
+			baseURL: instance.url,
+			storageState: sessionFile(instance, scenario.user),
+			timezoneId: "UTC",
+			locale: "en-US",
+		});
+		await scenario.prepare(page);
+	} finally {
+		await browser.close();
+	}
+}

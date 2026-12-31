@@ -7,9 +7,11 @@ import {
 	habitRule,
 	habitSearch,
 	habitsOf,
+	losingAddRows,
 } from "@/lib/habits";
 import { HabitGroup } from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
+import { type AddCheck, AddGap, AddOutcome } from "@/lib/losing-add";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { insightTrade } from "./insight-trade-fixture";
 
@@ -88,6 +90,38 @@ describe("habitGroups", () => {
 		expect(habitSearch("no-strategy")).toEqual({ setupId: NO_STRATEGY });
 		expect(habitSearch("broke-rule")).toEqual({
 			ruleCheck: RuleOutcome.Violated,
+		});
+	});
+});
+
+describe("losingAddRows", () => {
+	const trades = Array.from({ length: 60 }, (_, index) =>
+		insightTrade(
+			index,
+			new Date(Date.UTC(2026, 2, 1, index)).toISOString(),
+			index % 2 ? 20 + (index % 5) : -30 - (index % 7),
+		),
+	);
+	const checksOf = (even: AddCheck, odd: AddCheck) =>
+		new Map(trades.map(({ id }) => [id, id % 2 ? odd : even]));
+	const added = { outcome: AddOutcome.Added } as AddCheck;
+	const notKnown = { outcome: AddOutcome.Unknown, gap: AddGap.OwnPrice };
+
+	it("compares the adds with the trades that are known not to be one", () => {
+		const { rows, notKnown: missing } = losingAddRows(
+			trades,
+			checksOf(added, { outcome: AddOutcome.NotAdded }),
+		);
+		expect(missing).toBe(0);
+		expect(rows).toMatchObject([
+			{ key: HabitGroup.AddedToLosing, count: 30, othersAvg: 22 },
+		]);
+	});
+
+	it("does not count a trade that is not known as good", () => {
+		expect(losingAddRows(trades, checksOf(added, notKnown))).toMatchObject({
+			rows: [{ count: 30, othersAvg: null }],
+			notKnown: 30,
 		});
 	});
 });

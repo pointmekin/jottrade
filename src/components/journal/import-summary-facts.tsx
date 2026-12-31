@@ -3,6 +3,7 @@ import { useMoney } from "@/hooks/use-money";
 import {
 	type BatchFormat,
 	hasCosts,
+	PLATFORM_NAME,
 	ResultBasis,
 	zoneName,
 } from "@/lib/csv-format";
@@ -81,8 +82,8 @@ export function ImportSummaryFacts({
 	);
 }
 
-/** What the trader must know about a file that JotTrade read with matched columns. */
-export function FileFactsNote({
+/** The total that the file gives, next to the total of its rows. */
+function FileTotal({
 	format,
 	batch,
 }: {
@@ -91,29 +92,61 @@ export function FileFactsNote({
 }) {
 	const { formatMoney } = useMoney();
 	const { total } = format;
-	const money = (value: string) =>
-		formatMoney(Number(value), batch.sourceCurrency, { signed: true });
-	const leftOut = leftOutText(batch.rows);
-	const symbols = fallbackSymbols(batch.rows);
+	if (!total) return null;
+	const [inFile, ofRows] = [total.inFile, total.ofRows].map((value) =>
+		formatMoney(Number(value), batch.sourceCurrency, { signed: true }),
+	);
+	const isEqual = Number(total.inFile) === Number(total.ofRows);
+	// A report has each trade two times, as deals and as a position.
+	if (format.platform && isEqual)
+		return (
+			<p>
+				{`The positions add up to the deals in the report, ${inFile} after fees.`}
+				{batch.summary.openRows > 0 &&
+					" This includes what the open positions cost until now."}
+			</p>
+		);
+	if (format.platform)
+		return (
+			<p className="text-warning">
+				{`The deals in the report add up to ${inFile} after fees, and its positions to ${ofRows}. This occurs when the period starts or ends during a trade, or when the broker corrected a deal. Choose a longer period, or compare the two in MetaTrader 5.`}
+			</p>
+		);
 	const isGross =
 		hasCosts(format) && format.resultBasis === ResultBasis.BeforeFees;
-	const isEqual = total && Number(total.inFile) === Number(total.ofRows);
+	if (isEqual)
+		return (
+			<p>{`The rows add up to the total in the file, ${inFile}${isGross ? " before fees" : ""}.`}</p>
+		);
+	return (
+		<p className="text-warning">
+			{`The file says a total of ${inFile}, and its rows add up to ${ofRows}. Check the columns.`}
+		</p>
+	);
+}
+
+/** What the trader must know about a file that JotTrade read with matched columns. */
+export function FileFactsNote({
+	format,
+	batch,
+}: {
+	format: BatchFormat;
+	batch: ImportReceipt;
+}) {
+	const leftOut = leftOutText(batch.rows);
+	const symbols = fallbackSymbols(batch.rows);
 	return (
 		<div className="space-y-1 text-sm">
+			{format.platform && (
+				<p>{`JotTrade read this file as a ${PLATFORM_NAME[format.platform]} report.`}</p>
+			)}
 			{format.timeZone && (
 				<p className="text-muted-foreground">
 					{`Times in the file are in ${zoneName(format.timeZone)}.`}
 				</p>
 			)}
 			{leftOut && <p>{leftOut}</p>}
-			{total && isEqual && (
-				<p>{`The rows add up to the total in the file, ${money(total.inFile)}${isGross ? " before fees" : ""}.`}</p>
-			)}
-			{total && !isEqual && (
-				<p className="text-warning">
-					{`The file says a total of ${money(total.inFile)}, and its rows add up to ${money(total.ofRows)}. Check the columns.`}
-				</p>
-			)}
+			<FileTotal format={format} batch={batch} />
 			{symbols.length > 0 && (
 				<p>
 					{`JotTrade does not know the contract of ${symbols.join(", ")}, so it calculates 1 ${batch.sourceCurrency} for each point. If that is wrong, `}

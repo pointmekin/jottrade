@@ -1,11 +1,14 @@
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+	brokerConnections,
 	brokerDeals,
 	type importBatches,
 	importIdentities,
 	trades,
 } from "@/db/schema";
+import { type BinanceDeal, BinanceDealType } from "@/lib/binance-ledger";
+import { Broker } from "@/lib/broker";
 import {
 	BROKER_RECORD_COLUMN,
 	type KnownEntry,
@@ -39,6 +42,26 @@ export async function storeDeals(connectionId: number, deals: LedgerDeal[]) {
 	if (first) await db.batch([first, ...rest]);
 }
 
+const dealColumns = {
+	deal: brokerDeals.deal,
+	storedAt: brokerDeals.storedAt,
+	processedAt: brokerDeals.processedAt,
+};
+
+const toStoredDeal = <T extends LedgerDeal>({
+	deal,
+	storedAt,
+	processedAt,
+}: Pick<
+	typeof brokerDeals.$inferSelect,
+	keyof typeof dealColumns
+>): StoredDeal<T> => ({
+	// Each broker stores and reads only its own type of deal.
+	...(deal as T),
+	storedAt: storedAt.getTime(),
+	isProcessed: processedAt !== null,
+});
+
 /**
  * The deals that the journal does not have yet, with every other deal of the
  * same positions and of the open positions, which the charges depend on.
@@ -57,11 +80,7 @@ export async function loadPendingDeals<T extends LedgerDeal = LedgerDeal>(
 			),
 		);
 	const rows = await db
-		.select({
-			deal: brokerDeals.deal,
-			storedAt: brokerDeals.storedAt,
-			processedAt: brokerDeals.processedAt,
-		})
+		.select(dealColumns)
 		.from(brokerDeals)
 		.where(
 			and(
@@ -76,11 +95,38 @@ export async function loadPendingDeals<T extends LedgerDeal = LedgerDeal>(
 			),
 		)
 		.orderBy(asc(brokerDeals.id));
-	return rows.map(({ deal, storedAt, processedAt }) => ({
-		// Each broker stores and reads only its own type of deal.
-		...(deal as T),
-		storedAt: storedAt.getTime(),
-		isProcessed: processedAt !== null,
+	return rows.map((row) => toStoredDeal<T>(row));
+}
+
+/** Each trade of the Binance connections of some accounts, with the start sizes. */
+export async function loadBinanceFills(
+	userId: string,
+	portfolioIds: number[],
+	symbol?: string,
+) {
+	const rows = await db
+		.select({ ...dealColumns, portfolioId: brokerConnections.portfolioId })
+		.from(brokerDeals)
+		.innerJoin(
+			brokerConnections,
+			eq(brokerConnections.id, brokerDeals.connectionId),
+		)
+		.where(
+			and(
+				eq(brokerConnections.userId, userId),
+				eq(brokerConnections.broker, Broker.Binance),
+				inArray(brokerConnections.portfolioId, portfolioIds),
+				symbol === undefined ? undefined : eq(brokerDeals.positionId, symbol),
+				inArray(sql`${brokerDeals.deal}->>'type'`, [
+					BinanceDealType.Fill,
+					BinanceDealType.Start,
+				]),
+			),
+		)
+		.orderBy(asc(brokerDeals.id));
+	return rows.map(({ portfolioId, ...row }) => ({
+		portfolioId,
+		deal: toStoredDeal<BinanceDeal>(row),
 	}));
 }
 

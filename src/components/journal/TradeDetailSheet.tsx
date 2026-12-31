@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Panel } from "@/components/panel";
+import type { AddCheck } from "@/lib/losing-add";
 import { isSimpleImport } from "@/lib/position";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
@@ -25,10 +26,12 @@ import { TradeTags } from "./trade-tags";
 export function TradeDetailContent({
 	trade,
 	accountReturn,
+	losingAdd,
 	onDeleted,
 }: {
 	trade: Trade & { portfolioId: number };
 	accountReturn: AccountReturn;
+	losingAdd: AddCheck | null;
 	onDeleted: () => void;
 }) {
 	const queryClient = useQueryClient();
@@ -72,6 +75,7 @@ export function TradeDetailContent({
 					<TradeFacts
 						trade={trade}
 						accountReturn={accountReturn}
+						losingAdd={losingAdd}
 						onDeleted={onDeleted}
 					/>
 					{!isSimpleImport(trade) && (

@@ -2,6 +2,7 @@ import type { ImportedAdjustment } from "./adjustment-import";
 import type { BatchFormat } from "./csv-format";
 import type { CsvRow, ImportRowIssue } from "./import-values";
 import type { PnlCalculationSnapshot } from "./pnl-context";
+import type { ExecutionKind } from "./position";
 import type { ImportedTrade } from "./trade-import";
 import type { InitialRiskSnapshot } from "./trade-risk-schema";
 
@@ -29,6 +30,18 @@ export const ImportAction = {
 	Reimport: "reimport",
 } as const;
 export type ImportAction = (typeof ImportAction)[keyof typeof ImportAction];
+/** One entry or exit of a position that is partly closed. */
+export type BrokerFill = {
+	kind: ExecutionKind;
+	executedAt: string;
+	price: string;
+	quantity: string;
+	fees: string;
+	exitQuoteToAccountRate: string | null;
+	/** What the platform paid for an exit, after all costs. */
+	realizedPnl: string | null;
+	sourceTradeId: number | null;
+};
 export type BrokerTrade = {
 	kind: typeof ImportKind.Trades;
 	symbol: string;
@@ -51,6 +64,8 @@ export type BrokerTrade = {
 	importHash: string | null;
 	/** How JotTrade calculated the result, when the file has none. Without the key, the import does not touch it. */
 	pnlCalculation?: PnlCalculationSnapshot | null;
+	/** Without the key, the import does not touch the fills of the trade. */
+	fills?: BrokerFill[];
 };
 export type BrokerAdjustment = {
 	kind: typeof ImportKind.Adjustments;

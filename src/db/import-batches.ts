@@ -12,6 +12,7 @@ import {
 } from "@/lib/import-batch";
 import { importedLevels } from "@/lib/import-levels";
 import { summarizeImport } from "@/lib/import-reconciliation";
+import { importFillsSql, undoFillsSql } from "./import-fills-sql";
 import { groupedLevelsSql, importLevelsSql } from "./import-levels-sql";
 import { importParentLockSql, importScopeLockSql } from "./import-locks";
 import { importUndoSql, undoClassificationSql } from "./import-undo-sql";
@@ -123,6 +124,7 @@ export async function applyImportPlan(
 				summary,
 			),
 		),
+		db.execute(importFillsSql(userId, portfolioId, batch.id)),
 		...levelWrites,
 	]);
 	if (!results[3].rows.length) {
@@ -153,6 +155,7 @@ export async function undoImport(userId: string, batchId: string) {
 		db.execute(
 			importUndoSql(userId, batch.portfolioId, batchId, batch.revision),
 		),
+		db.execute(undoFillsSql(userId, batch.portfolioId, batchId)),
 	]);
 	if (!results[3].rows.length)
 		throw Error("This batch has not been applied or changed during undo.");

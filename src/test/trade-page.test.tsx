@@ -21,6 +21,7 @@ import { TradeListNav } from "@/components/journal/trade-list-nav";
 import { TradeMistakes } from "@/components/journal/trade-mistakes";
 import { TradePriceLine } from "@/components/journal/trade-price-line";
 import { TradeResult } from "@/components/journal/trade-result";
+import { type AddCheck, AddGap, AddOutcome } from "@/lib/losing-add";
 import { QueryKey } from "@/lib/query-keys";
 import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
 import { getPositionExecutions } from "@/server/positionActions";
@@ -29,7 +30,8 @@ import { saveTradeMistake } from "@/server/tradeReviewActions";
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const position = vi.hoisted(() => ({ data: null as unknown }));
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async () => ({
+	Link: (await import("./router-mock")).Link,
 	useNavigate: () => navigate,
 	useBlocker: () => ({ status: "idle" }),
 }));
@@ -199,11 +201,16 @@ describe("the price line", () => {
 });
 
 describe("the facts", () => {
-	const facts = (trade: Trade, percent: number | null = 2) =>
+	const facts = (
+		trade: Trade,
+		percent: number | null = 2,
+		losingAdd: AddCheck | null = null,
+	) =>
 		show(
 			<TradeFacts
 				trade={trade}
 				accountReturn={{ percent, balanceAtEntry: 10500 }}
+				losingAdd={losingAdd}
 				onDeleted={vi.fn()}
 			/>,
 		);
@@ -222,6 +229,43 @@ describe("the facts", () => {
 		cleanup();
 		facts(closed, null);
 		expect(screen.getByText("No balance at entry")).toBeTruthy();
+	});
+
+	it("name both entries of an add to a losing trade, and open the earlier trade", () => {
+		const entryAt = (tradeId: number, hour: number, price: number) => ({
+			tradeId,
+			at: new Date(Date.UTC(2026, 8, 1, hour)),
+			price,
+		});
+		const add = {
+			outcome: AddOutcome.Added,
+			earlier: entryAt(9, 8, 1.1),
+			entry: entryAt(1, 9, 1.09),
+			average: 1.1,
+		};
+		const text = () => screen.getByText(/^Added to a losing trade/).textContent;
+		facts(closed, 2, add);
+		expect(text()).toMatch(
+			/^Added to a losing trade: you entered at 1\.10000 USD on Sep 1, \d\d:00, then at 1\.09000 USD on Sep 1, \d\d:00\.$/,
+		);
+		expect(
+			screen.getByRole("link", { name: /^1\.10000 USD/ }).getAttribute("href"),
+		).toBe("/trades/9");
+		cleanup();
+		facts(closed, 2, { ...add, average: 1.095 });
+		expect(text()).toContain(", below your average of 1.09500 USD.");
+	});
+
+	it("say why an add is not known, and nothing when there was none", () => {
+		facts(closed, 2, { outcome: AddOutcome.Unknown, gap: AddGap.OwnPrice });
+		expect(
+			screen.getByText(
+				"Added to a losing trade: not known, because this trade has no entry price.",
+			),
+		).toBeTruthy();
+		cleanup();
+		facts(closed, 2, { outcome: AddOutcome.NotAdded });
+		expect(screen.queryByText(/^Added to a losing trade/)).toBeNull();
 	});
 
 	it("change into the form and back in the same place", () => {

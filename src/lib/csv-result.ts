@@ -1,7 +1,6 @@
 import { contractDefaults, type SavedSymbol } from "./contract";
 import { CostSign, FileField, hasCosts, ResultBasis } from "./csv-format";
 import { money, type Reader } from "./csv-reader";
-import { priceReturnPercent } from "./finance";
 import type { BrokerTrade } from "./import-batch";
 import { subtractImportMoney, sumImportMoney } from "./import-values";
 import { calculateManualPnl } from "./pnl-context";
@@ -114,19 +113,4 @@ export function readResult(
 				costs,
 				context,
 			);
-}
-
-export function returnOf(
-	side: TradeSide,
-	entryPrice: string,
-	exitPrice: string | null,
-) {
-	if (exitPrice === null) return null;
-	const percent = priceReturnPercent(
-		side,
-		Number(entryPrice),
-		Number(exitPrice),
-	)?.toFixed(2);
-	// The database has no -0.00, and an undo compares the stored text.
-	return percent === "-0.00" ? "0.00" : (percent ?? null);
 }

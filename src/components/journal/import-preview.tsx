@@ -11,6 +11,11 @@ import { FileFactsNote, ImportSummaryFacts } from "./import-summary-facts";
 
 const PAGE_SIZE = 25;
 
+function backText(format: ImportReceipt["format"]) {
+	if (!format) return "Cancel";
+	return format.platform ? "Back to the time zone" : "Back to the columns";
+}
+
 export function ImportPreview({
 	batch,
 	pending,
@@ -41,9 +46,10 @@ export function ImportPreview({
 		error =
 			cause instanceof Error ? cause.message : "Resolve every source record.";
 	}
-	const columns = batch.format
-		? Object.values(batch.format.columns)
-		: undefined;
+	const { format } = batch;
+	const columns = format?.platform
+		? format.labels
+		: format && Object.values(format.columns);
 	const allRows = batch.format ? rowsToRead(batch.rows) : batch.rows;
 	const rows = allRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 	return (
@@ -67,7 +73,7 @@ export function ImportPreview({
 					<ImportDecisionRow
 						key={row.rowNumber}
 						row={row}
-						columns={columns}
+						columns={columns ?? undefined}
 						currency={batch.sourceCurrency}
 						decision={decisions[row.rowNumber]}
 						pending={pending}
@@ -102,7 +108,7 @@ export function ImportPreview({
 				</div>
 				<div className="flex gap-2">
 					<Button variant="outline" disabled={pending} onClick={onCancel}>
-						{batch.format ? "Back to the columns" : "Cancel"}
+						{backText(format)}
 					</Button>
 					<Button
 						disabled={pending || Boolean(error)}

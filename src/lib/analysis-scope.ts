@@ -65,6 +65,8 @@ export type TradeFilter = z.infer<typeof tradeFilterSchema>;
 /** The filter on one account, with instants as bounds. Only `resolveAccounts` makes one from a request. */
 export type AccountFilter = Omit<TradeFilter, "portfolioId"> & {
 	portfolioId: number;
+	/** The trades of `HabitGroup.AddedToLosing`. Only the server sets it. */
+	losingAddIds?: number[];
 };
 
 export const analysisScopeSchema = tradeFilterSchema.extend({

@@ -72,6 +72,13 @@ function findTarget(
 	if (target.isGroupedLeg && action !== ImportAction.Adopt)
 		throw Error("Trade is grouped into a position. Ungroup it first.");
 	if (
+		target.snapshot.kind === ImportKind.Trades &&
+		row.record?.kind === ImportKind.Trades &&
+		row.record.fills &&
+		target.snapshot.fills?.some(({ sourceTradeId }) => sourceTradeId)
+	)
+		throw Error("This trade is a group of trades. Ungroup it first.");
+	if (
 		decision?.expectedRevision !== undefined &&
 		decision.expectedRevision !== target.revision
 	)

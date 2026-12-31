@@ -1,9 +1,11 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { loadLosingAddIds } from "@/db/losing-adds";
 import { portfolios } from "@/db/schema";
 import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
-import type { TradeFilter } from "@/lib/analysis-scope";
+import type { AccountFilter, TradeFilter } from "@/lib/analysis-scope";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { HabitGroup } from "@/lib/insights";
 import {
 	boundEnd,
 	boundStart,
@@ -14,6 +16,8 @@ import {
 
 type AccountRef = { portfolioId: AccountScope };
 type OneAccount<T> = Omit<T, "portfolioId"> & { portfolioId: number };
+type LosingAddIds = Pick<AccountFilter, "losingAddIds">;
+type Resolved<T> = OneAccount<T> & LosingAddIds;
 type Request = AccountRef & Partial<DayClock>;
 
 const readGroupAccounts = (userId: string, ids: number[]) =>
@@ -47,19 +51,19 @@ function withBounds<T extends Partial<DayClock>>(request: T): T {
  *
  * A group keeps only the accounts of the user in its currency, so two currencies
  * never add up. It can be empty: then the caller must read nothing. One account
- * needs no read here, because each query also asks for the user.
+ * needs no read of the account, because each query also asks for the user.
  */
 export async function resolveEach<T extends Request>(
 	userId: string,
 	requests: T[],
-): Promise<OneAccount<T>[][]> {
+): Promise<Resolved<T>[][]> {
 	const ids = requests.flatMap(({ portfolioId }) =>
 		isAccountGroup(portfolioId) ? portfolioId.ids : [],
 	);
 	const owned = ids.length
 		? await readGroupAccounts(userId, [...new Set(ids)])
 		: [];
-	return requests.map((request) => {
+	const resolved = requests.map((request) => {
 		const { portfolioId } = request;
 		if (!isAccountGroup(portfolioId))
 			return [withBounds({ ...request, portfolioId })];
@@ -79,6 +83,31 @@ export async function resolveEach<T extends Request>(
 				}),
 			);
 	});
+	return withLosingAdds(userId, resolved);
+}
+
+const asksLosingAdds = (request: object) =>
+	(request as Pick<TradeFilter, "habits">).habits?.includes(
+		HabitGroup.AddedToLosing,
+	);
+
+/** One read for all requests that filter by an add to a losing trade. */
+async function withLosingAdds<T extends { portfolioId: number }>(
+	userId: string,
+	requests: T[][],
+): Promise<(T & LosingAddIds)[][]> {
+	const asked = requests.flat().filter(asksLosingAdds);
+	if (asked.length === 0) return requests;
+	const ids = await loadLosingAddIds(userId, [
+		...new Set(asked.map(({ portfolioId }) => portfolioId)),
+	]);
+	return requests.map((accounts) =>
+		accounts.map((account) =>
+			asksLosingAdds(account)
+				? { ...account, losingAddIds: ids.get(account.portfolioId) ?? [] }
+				: account,
+		),
+	);
 }
 
 export async function resolveAccounts<T extends Request>(

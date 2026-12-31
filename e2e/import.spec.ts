@@ -91,7 +91,9 @@ test("the drop zone opens the file picker before the confirmation", async ({
 	await open(page, "/trades");
 	const dialog = await openCsvImport(page);
 	const picker = page.waitForEvent("filechooser");
-	await dialog.getByText("Drop one CSV or click to choose").click();
+	await dialog
+		.getByText("Drop one CSV or MetaTrader 5 report, or click to choose")
+		.click();
 	await (await picker).setFiles(CSV);
 	await expect(dialog.getByRole("status")).toContainText(
 		"exness-trades.csv is selected.",

@@ -4,54 +4,29 @@ import { loadPeriodNotes } from "@/db/account-history";
 import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedAccounts } from "@/db/closed-scope";
 import { loadOpenPositions } from "@/db/open-positions";
-import { requireOwnedPortfolio } from "@/db/portfolios";
-import { readOpenPrices } from "@/db/position-prices";
 import { loadReviewFocus } from "@/db/review-focus";
-import { loadRuleHistory } from "@/db/risk-rule-compliance";
+import { loadToday } from "@/db/today";
 import { accountGroupSchema, accountScopeSchema } from "@/lib/account-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
-import { evaluateHomeToday } from "@/lib/home-today";
 import {
 	latestTrades,
 	summarizeInsight,
 	toListedTrade,
 } from "@/lib/insight-groups";
 import { journalDays } from "@/lib/result-line";
-import { accountClock } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 const LATEST_SIZE = 5;
 
 const accountSchema = z.object({ portfolioId: z.number().int().positive() });
 
-async function readToday(
-	userId: string,
-	portfolioId: number,
-	timeZone: string,
-) {
-	const [account, history, prices] = await Promise.all([
-		requireOwnedPortfolio(userId, portfolioId),
-		loadRuleHistory(userId, portfolioId),
-		readOpenPrices(userId, portfolioId),
-	]);
-	return evaluateHomeToday(history, [...prices.values()], {
-		clock: accountClock({
-			timezone: account.reviewTimezone ?? timeZone,
-			dayEndsAt: account.dayEndsAt,
-		}),
-		now: new Date(),
-		limits: account,
-	});
-}
-
-/** Live, for the whole account. `timeZone` decides the day of an account without rules and without a review timezone. */
 export const getHomeToday = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(
 		accountSchema.extend(analysisScopeSchema.pick({ timeZone: true }).shape),
 	)
 	.handler(({ data, context }) =>
-		readToday(context.userId, data.portfolioId, data.timeZone),
+		loadToday(context.userId, data.portfolioId, data.timeZone),
 	);
 
 /** Today of each account of a group. Each has its own day and its own limits, so the page adds only the results. */
@@ -68,7 +43,7 @@ export const getHomeTodays = createServerFn({ method: "GET" })
 		return Promise.all(
 			accounts.map(async ({ portfolioId }) => ({
 				portfolioId,
-				today: await readToday(userId, portfolioId, data.timeZone),
+				today: await loadToday(userId, portfolioId, data.timeZone),
 			})),
 		);
 	});
