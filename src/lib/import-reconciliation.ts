@@ -1,4 +1,5 @@
 import {
+	type BrokerRecord,
 	type BrokerTrade,
 	ImportAction,
 	type ImportCommitPlan,
@@ -16,6 +17,13 @@ const MUTATING_ACTIONS = new Set<ImportAction>([
 	ImportAction.Correct,
 	ImportAction.Adopt,
 ]);
+/** The import replaces the fills of a trade only when the source has them. */
+const isWithFills = (record: BrokerRecord | null) =>
+	record?.kind === ImportKind.Trades && record.fills !== undefined;
+const replacedNet = ({ before, after }: ImportCommitPlan) =>
+	before?.kind === ImportKind.Trades && !isWithFills(after)
+		? recordAccountNet({ ...before, fills: undefined })
+		: recordAccountNet(before);
 /** A matched file gives no result to an open trade, because it is not a result yet. */
 const isOpenInFile = (trade: BrokerTrade) =>
 	trade.status === TradeStatus.Open && isFileSource(trade.brokerSource);
@@ -41,7 +49,7 @@ export function summarizeImport(
 		if (item.action === ImportAction.Correct)
 			return subtractImportMoney(
 				recordAccountNet(item.after),
-				recordAccountNet(item.before),
+				replacedNet(item),
 			);
 		return "0";
 	});

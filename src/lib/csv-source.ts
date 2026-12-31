@@ -9,6 +9,7 @@ import {
 	type BatchFormat,
 	type CsvFormat,
 	columnsKey,
+	FilePlatform,
 	hasSameColumns,
 	withLabels,
 } from "./csv-format";
@@ -23,9 +24,11 @@ import {
 } from "./import-batch";
 import {
 	fileSourceName,
+	platformSourceName,
 	recordFingerprint,
 	rowFingerprint,
 } from "./import-record";
+import { mt5Total } from "./mt5-rows";
 
 const LEFT_OUT_REASON: Record<LeftOut, string> = {
 	[Reason.Cancelled]: "Left out: this order was cancelled.",
@@ -50,7 +53,9 @@ export async function parseFileTable(
 	originals: ImportPreviewRow["source"][] = [],
 ) {
 	const { userId, portfolioId, accountCurrency, savedSymbols } = scope;
-	const source = fileSourceName(await sha256Hex(columnsKey(format.labels)));
+	const source = format.platform
+		? platformSourceName(format.platform)
+		: fileSourceName(await sha256Hex(columnsKey(format.labels)));
 	const read = readFileRows(table, format, {
 		accountCurrency,
 		savedSymbols,
@@ -90,6 +95,12 @@ export async function parseFileTable(
 			};
 		}),
 	);
+	if (format.platform === FilePlatform.MetaTrader5)
+		// The total comes from the deals of the report, so it is not a row of the trader.
+		return {
+			rows: rows.filter((row) => row.leftOut !== Reason.Total),
+			total: mt5Total(read, format),
+		};
 	return { rows, total: fileTotal(read, format) };
 }
 

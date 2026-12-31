@@ -8,6 +8,7 @@ import {
 import { tradeExecutions, trades } from "@/db/schema";
 import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { MT5_SOURCE } from "@/lib/import-record";
 import {
 	ExecutionKind,
 	type PositionFill,
@@ -119,7 +120,10 @@ export async function loadPosition(
 		fees: row.fees,
 		exitQuoteToAccountRate: row.exitQuoteToAccountRate ?? undefined,
 		sourceTradeId: row.sourceTradeId,
-		brokerRealizedPnl: row.sourceTradeId ? row.realizedPnl : undefined,
+		brokerRealizedPnl:
+			row.sourceTradeId || trade.brokerSource === MT5_SOURCE
+				? row.realizedPnl
+				: undefined,
 	}));
 	return toPosition(fills);
 }
@@ -161,7 +165,11 @@ export async function loadPositionForWrite(
 		throw new Error(
 			"A grouped position keeps its broker fills. Ungroup it to change them.",
 		);
-	if (position.trade.executionCount === 0) assertMaterializable(position);
+	if (
+		position.trade.executionCount === 0 ||
+		position.trade.brokerSource === MT5_SOURCE
+	)
+		assertMaterializable(position);
 	return position;
 }
 

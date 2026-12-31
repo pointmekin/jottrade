@@ -3,11 +3,31 @@ import { ErrorCode, useDropzone } from "react-dropzone";
 import { Input } from "@/components/ui/input";
 import { useAccounts } from "@/hooks/use-accounts";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { ImportKind } from "@/lib/import-batch";
 import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES } from "@/lib/import-source";
 
+const FILE_TEXT = {
+	[ImportKind.Trades]: {
+		accept: {
+			"text/csv": [".csv"],
+			"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+				".xlsx",
+			],
+			"text/html": [".html", ".htm"],
+		},
+		label: "CSV file or MetaTrader 5 report",
+		drop: "Drop one CSV or MetaTrader 5 report, or click to choose",
+		wrongType:
+			"JotTrade cannot read this type of file. Choose a .csv file, or a MetaTrader 5 report as .xlsx or .html.",
+	},
+	[ImportKind.Adjustments]: {
+		accept: { "text/csv": [".csv"] },
+		label: "CSV file",
+		drop: "Drop one CSV or click to choose",
+		wrongType: "This file is not a CSV. Choose a .csv file.",
+	},
+};
 const REJECTION_MESSAGES: Record<string, string> = {
-	[ErrorCode.FileInvalidType]:
-		"This file is not a CSV. Export your trades as a .csv file.",
 	[ErrorCode.FileTooLarge]: IMPORT_TOO_LARGE,
 	[ErrorCode.FileTooSmall]: "This file is empty. Export it again.",
 	[ErrorCode.TooManyFiles]: "Upload one file at a time.",
@@ -17,21 +37,25 @@ function zoneText(
 	pending: boolean,
 	hasAccount: boolean,
 	waitingFile: File | null,
+	drop: string,
 ) {
 	if (pending) return "Reading source…";
 	if (!hasAccount) return "Choose an account before you upload a file.";
 	if (waitingFile)
 		return `${waitingFile.name} is selected. To continue, check the confirmation above.`;
-	return "Drop one CSV or click to choose";
+	return drop;
 }
 
 export function ImportSourceUpload({
+	kind,
 	pending,
 	onStage,
 }: {
+	kind: ImportKind;
 	pending: boolean;
 	onStage: (file: File, portfolioId: number, currency: string) => void;
 }) {
+	const text = FILE_TEXT[kind];
 	const sourceId = useId();
 	const { activeAccount } = useAccounts();
 	const [sourceCurrency, setSourceCurrency] = useState("");
@@ -50,7 +74,7 @@ export function ImportSourceUpload({
 		multiple: false,
 		minSize: 1,
 		maxSize: MAX_IMPORT_BYTES,
-		accept: { "text/csv": [".csv"] },
+		accept: text.accept,
 		disabled: pending || !activeAccount,
 		onDrop: ([file]) => stageOrWait(file ?? null, confirmed),
 	});
@@ -92,9 +116,9 @@ export function ImportSourceUpload({
 				{...dropzone.getRootProps()}
 				className="cursor-pointer rounded-lg border border-dashed border-edge p-8 transition-colors duration-150 hover:bg-field text-center"
 			>
-				<input {...dropzone.getInputProps()} aria-label="CSV file" />
+				<input {...dropzone.getInputProps()} aria-label={text.label} />
 				<output className="block break-words">
-					{zoneText(pending, Boolean(activeAccount), waitingFile)}
+					{zoneText(pending, Boolean(activeAccount), waitingFile, text.drop)}
 				</output>
 				<p className="mt-1 text-xs text-muted-foreground">
 					Up to 5 MB and 5000 records. Broker exports may be capped at 1000
@@ -103,7 +127,9 @@ export function ImportSourceUpload({
 			</div>
 			{rejection && (
 				<p role="alert" className="text-sm text-warning">
-					{REJECTION_MESSAGES[rejection.code] ?? rejection.message}
+					{rejection.code === ErrorCode.FileInvalidType
+						? text.wrongType
+						: (REJECTION_MESSAGES[rejection.code] ?? rejection.message)}
 				</p>
 			)}
 		</>

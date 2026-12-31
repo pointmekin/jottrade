@@ -1,6 +1,7 @@
 import { AccountEntryKind } from "./account-entry";
 import type { ImportedAdjustment } from "./adjustment-import";
 import { Broker } from "./broker";
+import { FilePlatform } from "./csv-format";
 import { priceReturnPercent } from "./finance";
 import { sha256Hex } from "./hash";
 import {
@@ -9,7 +10,7 @@ import {
 	type BrokerTrade,
 	ImportKind,
 } from "./import-batch";
-import type { CsvRow } from "./import-values";
+import { type CsvRow, sumImportMoney } from "./import-values";
 import { TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
@@ -23,6 +24,9 @@ export const FILE_SOURCE_PREFIX = "csv:";
 /** The source name of a set of columns. It does not change when the trader renames the matching. */
 export const fileSourceName = (columnsHash: string) =>
 	`${FILE_SOURCE_PREFIX}${columnsHash.slice(0, 8)}`;
+export const platformSourceName = (platform: FilePlatform) =>
+	`${FILE_SOURCE_PREFIX}${platform}`;
+export const MT5_SOURCE = platformSourceName(FilePlatform.MetaTrader5);
 /** True for a trade from a file with matched columns. */
 export const isFileSource = (source: string | null) =>
 	source?.startsWith(FILE_SOURCE_PREFIX) === true;
@@ -118,7 +122,10 @@ export function recordAccountNet(record: BrokerRecord | null): string {
 		record?.kind === ImportKind.Trades &&
 		record.status !== TradeStatus.Closed
 	)
-		return "0";
+		// The part of an open position that is closed has a result now.
+		return sumImportMoney(
+			(record.fills ?? []).map(({ realizedPnl }) => realizedPnl ?? "0"),
+		);
 	return recordNet(record);
 }
 /** The broker deal ID identifies a synced row, so a changed detail never makes a second record. */
@@ -181,6 +188,7 @@ export async function recordFingerprint(
 				record.brokerCommission,
 				record.brokerSwap,
 				record.brokerCloseReason,
+				...(record.fills?.length ? [record.fills] : []),
 			]),
 		);
 	const value = record.brokerAdjustment;

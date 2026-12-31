@@ -48,7 +48,7 @@ export function ImportDialog({
 							"One account statement brings your trades, deposits, withdrawals and dividends."}
 						{!isChoosing &&
 							hasOtherWays &&
-							"Use a CSV file from any broker or platform."}
+							"Use a report of MetaTrader 5, or a CSV file from any broker or platform."}
 					</DialogDescription>
 				</DialogHeader>
 				{isChoosing && (
@@ -82,7 +82,7 @@ export function ImportDialog({
 									size="sm"
 									onClick={() => setHasOtherWays(true)}
 								>
-									Import a CSV from another broker
+									Import from another broker or platform
 								</Button>
 							</p>
 						)}

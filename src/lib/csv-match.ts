@@ -7,8 +7,18 @@ import {
 	type ImportPreviewRow,
 } from "./import-batch";
 import type { ExistingImportRecord, ImportIdentity } from "./import-matching";
-import { IN_BIN_REASON, isFileSource, storedTicket } from "./import-record";
+import {
+	IN_BIN_REASON,
+	isFileSource,
+	MT5_SOURCE,
+	storedTicket,
+} from "./import-record";
 import { normalizeInstrumentSymbol } from "./instruments";
+import {
+	hasComparableNumbers,
+	matchPosition,
+	type StoredTrade,
+} from "./position-match";
 import { TradeStatus } from "./trade";
 import {
 	isCloseTrade,
@@ -22,7 +32,6 @@ import {
 export const READ_BEFORE_REASON =
 	"You imported this row before, and JotTrade read it in another way then. Update the recorded trade, or leave this row out.";
 
-type StoredTrade = ExistingImportRecord & { snapshot: BrokerTrade };
 type Known = {
 	/** The identity of the trade that JotTrade reads now. */
 	identity: ImportIdentity | undefined;
@@ -98,7 +107,7 @@ function storedTrades(existing: ExistingImportRecord[]) {
 		const near = minutesNear(record.entryDate).flatMap(
 			(minute) => byMinute.get(minute) ?? [],
 		);
-		const { brokerTicket: ticket, brokerSource } = record;
+		const { brokerTicket: ticket } = record;
 		const sameTicket = ticket ? (byTicket.get(ticket) ?? []) : [];
 		return [
 			...new Set([
@@ -116,14 +125,15 @@ function storedTrades(existing: ExistingImportRecord[]) {
 					const hasOtherTicket =
 						ticket &&
 						snapshot.brokerTicket &&
-						snapshot.brokerSource === brokerSource &&
+						hasComparableNumbers(record, snapshot) &&
 						snapshot.brokerTicket !== ticket;
 					return !hasOtherTicket && isCloseTrade(record, snapshot);
 				}),
 			]),
 		].filter(({ id }) => !isClaimed(id));
 	};
-	return { byId, likely };
+	const ofTicket = (ticket: string) => byTicket.get(ticket) ?? [];
+	return { byId, likely, ofTicket };
 }
 
 /** What the account knows about each row. Equal rows of a file take the recorded ones in turn. */
@@ -245,6 +255,7 @@ function matchRow(
 	{ identity, earlier, hasNewerRow }: Known,
 	stored: ReturnType<typeof storedTrades>,
 	isClaimed: (id: number) => boolean,
+	isOnlyRow: boolean,
 ): ImportPreviewRow {
 	const own = stored.byId.get(identity?.recordId ?? -1);
 	if (
@@ -253,6 +264,14 @@ function matchRow(
 			legacyEconomicFactsMatch(record, own.snapshot))
 	)
 		return recorded(row, own);
+	const position =
+		isOnlyRow && record.brokerSource === MT5_SOURCE && record.brokerTicket
+			? matchPosition(record, stored.ofTicket(record.brokerTicket))
+			: null;
+	if (position)
+		return position.item.isInBin
+			? recorded(row, position.item)
+			: target(row, position.action, position.reason, position.item);
 	const likely = stored.likely(record, isClaimed);
 	const opened = matchOpening(row, record, likely);
 	if (opened) return opened;
@@ -260,6 +279,15 @@ function matchRow(
 	return before
 		? matchEarlier(row, record, before, hasNewerRow)
 		: matchNew(row, { identity, earlier }, likely);
+}
+
+const ticketOf = ({ record }: ImportPreviewRow) =>
+	record?.kind === ImportKind.Trades ? record.brokerTicket : null;
+
+function countOf(keys: (string | null)[]) {
+	const count = new Map<string | null, number>();
+	for (const key of keys) count.set(key, (count.get(key) ?? 0) + 1);
+	return count;
 }
 
 /**
@@ -280,9 +308,8 @@ export function matchFileRows(
 			claimed.add(identity.recordId);
 		else if (earlier?.recordId != null) claimed.add(earlier.recordId);
 	}
-	const count = new Map<string | null, number>();
-	for (const { fingerprint } of rows)
-		count.set(fingerprint, (count.get(fingerprint) ?? 0) + 1);
+	const count = countOf(rows.map(({ fingerprint }) => fingerprint));
+	const tickets = countOf(rows.map(ticketOf));
 	return rows.map((row, index) => {
 		const { record } = row;
 		if (record?.kind !== ImportKind.Trades) return row;
@@ -295,6 +322,7 @@ export function matchFileRows(
 			facts,
 			stored,
 			(id) => claimed.has(id) && !ownIds.includes(id),
+			tickets.get(ticketOf(row)) === 1,
 		);
 		if (matched.candidates.length === 1) claimed.add(matched.candidates[0].id);
 		if (

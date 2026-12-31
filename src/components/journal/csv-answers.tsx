@@ -11,10 +11,10 @@ import {
 	RowKind,
 	SideWord,
 	SizeUnit,
-	zoneName,
 } from "@/lib/csv-format";
 import { unknownSides } from "@/lib/csv-sides";
 import { readAmount, readFileTime } from "@/lib/csv-values";
+import { ZONES } from "@/lib/csv-zones";
 import { CsvChoice } from "./csv-choice";
 
 type AnswerProps = {
@@ -22,11 +22,6 @@ type AnswerProps = {
 	facts: FileFacts;
 	onChange: (patch: Partial<CsvFormat>) => void;
 };
-
-const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const ZONES = [
-	...new Set([deviceZone, "UTC", ...Intl.supportedValuesOf("timeZone")]),
-].map((zone) => [zone, zoneName(zone)] as const);
 
 const DAY = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
