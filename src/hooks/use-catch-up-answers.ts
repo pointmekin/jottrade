@@ -38,6 +38,25 @@ function cancelWaiting(
 	return waiting.length > 0;
 }
 
+/**
+ * An Undo saves after its card can leave with the next answer. Then the card has
+ * the revision from before the Undo. A change by another device stays a conflict.
+ */
+function revisionAfterUndo(
+	queryClient: QueryClient,
+	tradeId: number,
+	revision: number,
+) {
+	const undone = queryClient
+		.getMutationCache()
+		.findAll({
+			mutationKey: writeKey(tradeId, Write.Reopen),
+			status: "success",
+		})
+		.at(-1)?.state.data as RevisionedFields<NoteFields> | undefined;
+	return undone?.revision === revision + 1 ? undone.revision : revision;
+}
+
 const isTradeChange = (message: string) => message.includes("changed");
 
 function reasonOf(error: Error) {
@@ -132,7 +151,7 @@ export function useCatchUpAnswers(roundKey: string) {
 					data: {
 						portfolioId,
 						id,
-						expectedRevision: revision,
+						expectedRevision: revisionAfterUndo(queryClient, id, revision),
 						notes: fields.notes,
 						review: "COMPLETE",
 						expectedFingerprint: fingerprint,

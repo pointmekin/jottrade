@@ -46,6 +46,7 @@ vi.mock("@/lib/auth", () => ({
 	},
 }));
 vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
+vi.mock("@/broker/broker-error", () => import("./broker-error-mock"));
 
 const HOUR_MS = 60 * 60 * 1000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR_MS);
@@ -127,11 +128,8 @@ describe.skipIf(!verifyUrl)("trade candles on the seeded database", () => {
 			},
 		});
 		fetchSpy.mockClear();
-		return {
-			portfolioId,
-			connectionId,
-			trades: await readTrades(portfolioId),
-		};
+		const trades = await readTrades(portfolioId);
+		return { portfolioId, connectionId, trades };
 	}
 	/** Each request that left for a broker since the connection. */
 	const requests = () =>

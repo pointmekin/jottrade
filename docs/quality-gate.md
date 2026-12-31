@@ -137,7 +137,7 @@ The command needs PostgreSQL on `127.0.0.1:54329`. `scripts/db` starts the local
    - `src/test/sign-up-provisioning.integration.test.ts`: a sign-up through the real Better Auth instance creates one default account.
    - `src/test/sign-up-mode.integration.test.ts`: each value of `SIGN_UP_MODE`. It makes a second, empty database for `first`, and drops it.
    - `src/test/password-recovery.integration.test.ts`: through the real Better Auth instance, an unknown and a known email get the same reset response; a reset token expires after 1 hour, works one time, and fails when expired; a password change needs the current password; a Google-only user gets no credential change.
-5. It starts the production server on port 3101, or on a free port if 3101 is in use, and runs the Playwright suite in `e2e/`. This server gets invented Google, Gemini and Resend values. Emails go to a local fake. A second server of the same build has none of them, for `server-setup.spec.ts`. A third one has sign-up closed, for `sign-up-mode.spec.ts`.
+5. It starts the production server on a free port and runs the Playwright suite in `e2e/`. This server gets invented Google, Gemini and Resend values. Emails go to a local fake. A second server of the same build has none of them, for `server-setup.spec.ts`. A third one has sign-up closed, for `sign-up-mode.spec.ts`.
 6. It always drops the database at the end, also after a failure or `Ctrl+C`.
 
 The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and Resend variables until the browser suite. It never reads production credentials.

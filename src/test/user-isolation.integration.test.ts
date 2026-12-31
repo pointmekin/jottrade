@@ -54,6 +54,19 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 	let aliceCashFlowId: number;
 	let snapshot: () => Promise<unknown>;
 
+	/** Another test file can leave a trade in the bin, and no read by id finds it. */
+	const firstTrade = async (portfolioId: number) => {
+		const { and, eq } = await import("drizzle-orm");
+		const { liveTrade } = await import("@/db/trade-filter");
+		const [trade] = await db
+			.select()
+			.from(schema.trades)
+			.where(and(eq(schema.trades.portfolioId, portfolioId), liveTrade))
+			.orderBy(schema.trades.id)
+			.limit(1);
+		return trade;
+	};
+
 	beforeAll(async () => {
 		const target = checkTarget({ ...process.env, DATABASE_URL: verifyUrl });
 		if (!target.ok || !target.database.startsWith("jottrade_test_")) {
@@ -77,11 +90,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 			risk: await import("@/server/tradeRiskActions"),
 		};
 		const { eq, or } = await import("drizzle-orm");
-		const [trade] = await db
-			.select()
-			.from(schema.trades)
-			.where(eq(schema.trades.portfolioId, ALICE_ACCOUNT))
-			.limit(1);
+		const trade = await firstTrade(ALICE_ACCOUNT);
 		const [cashFlow] = await db
 			.select()
 			.from(schema.cashFlows)
@@ -275,11 +284,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 			}),
 		).rejects.toThrow("Trade not found.");
 		// Old data can hold a foreign setup_id; the read joins on the owner.
-		const [bobTrade] = await db
-			.select()
-			.from(schema.trades)
-			.where(eq(schema.trades.portfolioId, BOB_ACCOUNT))
-			.limit(1);
+		const bobTrade = await firstTrade(BOB_ACCOUNT);
 		const setSetup = (setupId: number | null) =>
 			db
 				.update(schema.trades)
@@ -299,11 +304,7 @@ describe.skipIf(!verifyUrl)("user isolation on the seeded database", () => {
 	it("rejects a move of the user's own trade into another user's account", async () => {
 		session.userId = BOB;
 		const { eq } = await import("drizzle-orm");
-		const [bobTrade] = await db
-			.select()
-			.from(schema.trades)
-			.where(eq(schema.trades.portfolioId, BOB_ACCOUNT))
-			.limit(1);
+		const bobTrade = await firstTrade(BOB_ACCOUNT);
 
 		await expect(
 			server.trades.updateTrade({

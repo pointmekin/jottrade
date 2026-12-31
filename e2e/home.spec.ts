@@ -185,11 +185,12 @@ for (const width of [375, 1280]) {
 		await signIn(page, SeedUser.Alice);
 		let isDown = true;
 		await page.route("**/_serverFn/**", async (route) => {
+			if (!isDown) return route.continue();
 			const response = await route.fetch();
 			const body = await response.text();
 			// Only the list of accounts loads.
-			if (isDown && !body.includes("isDefault")) await route.abort();
-			else await route.fulfill({ response, body });
+			if (body.includes("isDefault")) await route.fulfill({ response, body });
+			else await route.abort();
 		});
 		await open(page, "/home?period=all&symbol=AAPL");
 		const parts = ["Today", "Result", "Open", "Worth a look", "Latest trades"];
@@ -211,7 +212,5 @@ for (const width of [375, 1280]) {
 		await expect(
 			page.getByRole("region", { name: "Key numbers" }),
 		).toBeVisible();
-		// The last "Try again" can still wait for its answer when the test ends.
-		await page.unrouteAll({ behavior: "wait" });
 	});
 }

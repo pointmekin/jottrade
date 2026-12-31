@@ -221,6 +221,32 @@ describe("Catch up", () => {
 		);
 	});
 
+	it("marks a trade as reviewed again while its Undo is still on its way", async () => {
+		await setup();
+		fireEvent.click(button(/^Reviewed/));
+		await waitFor(() => expect(reviews()).toHaveLength(1));
+		await isFront("SECOND");
+		let sendStored = () => {};
+		vi.mocked(getTradeReviewAnnotation).mockReturnValueOnce(
+			new Promise((resolve) => {
+				sendStored = () => resolve(saved(1));
+			}) as never,
+		);
+		fireEvent.click(button("Undo"));
+		await isFront("FIRST");
+		fireEvent.click(button(/^Reviewed/));
+		await isFront("SECOND");
+		expect(reviews()).toHaveLength(1);
+		sendStored();
+		await waitFor(() =>
+			expect(reviews()).toMatchObject([
+				{ id: 1, review: "COMPLETE", expectedRevision: 0 },
+				{ id: 1, review: "REOPEN", expectedRevision: 1 },
+				{ id: 1, review: "COMPLETE", expectedRevision: 2 },
+			]),
+		);
+	});
+
 	it("brings the card back with the reason when the save fails", async () => {
 		vi.mocked(saveTradeReviewAnnotation).mockRejectedValueOnce(
 			new Error("The trade changed."),

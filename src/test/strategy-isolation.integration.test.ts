@@ -231,7 +231,8 @@ describe.skipIf(!verifyUrl)("strategy isolation on the seeded database", () => {
 				.where(eq(schema.trades.symbol, "PLAYBOOK"));
 			expect(saved).toMatchObject({ setupId: id, targetPrice: "110" });
 
-			await server.trades.deleteTrade({ data: { id: trade.id } });
+			// Not `deleteTrade`: the other files read the trades of Bob, and a trade in the bin stays.
+			await db.delete(schema.trades).where(eq(schema.trades.id, trade.id));
 			await server.strategies.deleteStrategy({ data: { id } });
 		});
 
