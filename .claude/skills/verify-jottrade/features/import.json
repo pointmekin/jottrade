@@ -1,0 +1,15 @@
+{
+  "name": "import",
+  "shots": [
+    { "name": "import-start", "path": "/trades?period=all", "user": "bob",
+      "steps": [{ "click": { "role": "button", "name": "Import", "exact": true } }] },
+    { "name": "import-preview", "path": "/trades?period=all", "user": "erin",
+      "steps": [
+        { "click": { "role": "button", "name": "Import", "exact": true } },
+        { "click": { "role": "button", "name": "Other ways to import" } },
+        { "click": { "role": "checkbox", "name": "I confirm" } },
+        { "upload": { "css": "input[type=file]", "within": { "role": "dialog", "name": "Other ways to import" } }, "file": "e2e/fixtures/exness-trades.csv" },
+        { "see": { "text": "EURUSD", "within": { "role": "dialog", "name": "Other ways to import" } } }
+      ] }
+  ]
+}

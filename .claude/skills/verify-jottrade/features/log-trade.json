@@ -1,0 +1,20 @@
+{
+  "name": "log-trade",
+  "shots": [
+    { "name": "log-trade-form", "path": "/trades", "user": "bob", "viewports": ["desktop", "phone"],
+      "steps": [
+        { "click": { "role": "button", "name": "Log trade" } },
+        { "see": { "role": "dialog", "name": "Log trade" } }
+      ] },
+    { "name": "log-trade-saved", "path": "/trades?period=all", "user": "erin",
+      "steps": [
+        { "click": { "role": "button", "name": "Log trade" } },
+        { "fill": { "role": "textbox", "name": "Symbol", "within": { "role": "dialog", "name": "Log trade" } }, "value": "PROOF" },
+        { "fill": { "label": "Entry", "exact": true, "within": { "role": "dialog", "name": "Log trade" } }, "value": "100" },
+        { "fill": { "css": "input[name=quantity]", "within": { "role": "dialog", "name": "Log trade" } }, "value": "2" },
+        { "click": { "role": "button", "name": "Log trade", "within": { "role": "dialog", "name": "Log trade" } } },
+        { "gone": { "role": "dialog", "name": "Log trade" } },
+        { "see": { "role": "row", "name": "PROOF", "within": { "role": "table", "name": "Trades" } } }
+      ] }
+  ]
+}

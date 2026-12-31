@@ -25,13 +25,14 @@ Steps:
 6. Update `docs/feature-map.md` when the change adds or changes a feature.
 7. Run `npm run quality`.
 8. Run `npm run verify` when the change touches a critical flow.
-9. Open a pull request into `dev` with `.github/pull_request_template.md`.
+9. When the change touches rendered UI, take the before and after pictures with `npm run proof -- compare`. See [verify-jottrade](../.claude/skills/verify-jottrade/SKILL.md).
+10. Open a pull request into `dev` with `.github/pull_request_template.md`.
 
 Verification:
 
 - `npm run quality` exits 0.
 - `npm run verify` passes for a critical-flow change.
-- The pull request shows each command and its result.
+- The pull request shows each command and its result, and the pictures of a UI change.
 
 Stop when:
 
@@ -164,6 +165,7 @@ Recorded corrections:
 
 | Date | Failure class | Remedy |
 | --- | --- | --- |
+| 2026-12-31 | Agents looked at a UI change and wrote "I looked at it", but the pull request had no pictures: 19 of 20 UI pull requests from #251 on. | Script: `npm run proof -- compare` takes the same pictures on the base commit and on the branch. The step is in [Bounded implementation](#bounded-implementation). |
 | 2026-11-07 | Import verification passed on empty accounts while legacy grouped trades blocked an unchanged reimport. | Unit and database checks cover legacy adoption after grouping, including unchanged positions, fills and account totals; changed grouped executions remain protected. |
 | 2026-10-08 | PRs #48 and #49 both added migration index `0008` to `drizzle/meta/_journal.json`. Only a manual integration found it. | Automated check: `src/test/migration-journal.test.ts` (`scripts/quality/migrations.ts`) fails when journal indexes are not unique and contiguous from 0, when a journal tag and a `drizzle/*.sql` file do not match, or when the snapshot `prevId` chain breaks. The renumber steps are in [Migration and rollout](#migration-and-rollout). |
 

@@ -1,0 +1,10 @@
+{
+  "name": "home",
+  "scenarios": ["open-today"],
+  "shots": [
+    { "name": "home-all-time", "path": "/home?period=all", "user": "alice", "viewports": ["desktop", "phone"],
+      "steps": [{ "see": { "role": "region", "name": "Result", "exact": true } }] },
+    { "name": "home-open-trade-today", "path": "/home", "user": "open-today" },
+    { "name": "home-no-trades", "path": "/home", "user": "erin" }
+  ]
+}
