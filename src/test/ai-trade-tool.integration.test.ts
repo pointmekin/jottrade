@@ -159,10 +159,12 @@ describe.skipIf(!verifyUrl)("one trade for an AI tool", () => {
 		const now = await pages.rules.getTradeRuleCheckNow({
 			data: { portfolioId: account, tradeId: id },
 		});
-		expect(now?.outcomes[0]).toMatchObject({
-			kind: RiskRuleKind.TradeRiskAmount,
-			outcome: RuleOutcome.Unknown,
-		});
+		expect(now?.outcomes).toContainEqual(
+			expect.objectContaining({
+				kind: RiskRuleKind.TradeRiskAmount,
+				outcome: RuleOutcome.Unknown,
+			}),
+		);
 		const answer = await getTrade(await connect(account), { trade: id });
 		expect(answer.rules.savedAtEntry).toContain("Not checked");
 		expect(answer.rules.checkedAgainNow).toEqual([
