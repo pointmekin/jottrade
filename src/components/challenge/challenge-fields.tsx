@@ -1,6 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ComponentProps, useEffect, useMemo } from "react";
-import { useForm, useFormContext, useWatch } from "react-hook-form";
+import {
+	useForm,
+	useFormContext,
+	useFormState,
+	useWatch,
+} from "react-hook-form";
 import {
 	AmountField,
 	OverallLimitFields,
@@ -169,11 +174,22 @@ export function ChallengeFields({
 		defaultValues: limits ?? saved,
 	});
 
-	// Back and a link change the address. The saved limits can load after the trader starts to type.
+	const { dirtyFields } = useFormState({ control: form.control });
+	const hasTyped = Object.entries(dirtyFields).some(
+		([name, isDirty]) => isDirty && name !== "from" && name !== "to",
+	);
+
+	// Back and a link change the address.
 	useEffect(() => {
 		if (limits) form.reset(limits);
-		else form.reset(saved, { keepDirtyValues: true });
-	}, [limits, saved, form]);
+	}, [limits, form]);
+
+	// The saved limits belong together: a typed 50 and a saved "%" are another limit. So they fill all fields, or none.
+	useEffect(() => {
+		if (limits || hasTyped) return;
+		const { from, to } = form.getValues();
+		form.reset({ ...saved, from, to });
+	}, [limits, hasTyped, saved, form]);
 
 	return (
 		<Form {...form}>
@@ -191,7 +207,7 @@ export function ChallengeFields({
 				</fieldset>
 				<fieldset className="space-y-3">
 					<legend className="text-xl font-medium">Limits to try</legend>
-					{source && !limits && (
+					{source && !limits && !hasTyped && (
 						<p className="text-sm text-muted-foreground">
 							Filled in from the limits of {source.name}. Change them as you
 							like.

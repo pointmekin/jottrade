@@ -115,7 +115,7 @@ export const startText = ({ outcome, endDay, tradingDays }: ChallengeStart) =>
 
 /** Why the start ended, in the numbers of its last day. */
 export function endText(
-	{ outcome, endDay }: ChallengeStart,
+	{ outcome, endDay, tradingDays }: ChallengeStart,
 	last: {
 		dayResult: number;
 		dailyLimit: number | null;
@@ -136,5 +136,8 @@ export function endText(
 		return `On ${day} the loss of the day was ${money(-last.dayResult)}. The daily limit was ${money(last.dailyLimit ?? 0)}.`;
 	if (outcome === ChallengeOutcome.Unknown)
 		return `A trade that closed on ${day} has no result, so nobody can say how this start ends.`;
-	return `The days stop on ${day}, at a balance of ${balance}. The target was ${target}.`;
+	const text = `The days stop on ${day}, at a balance of ${balance}. The target was ${target}`;
+	return last.balance >= rules.startingBalance + rules.target
+		? `${text}, but this start has ${tradingDays} of the ${rules.minDays} trading days that it needs.`
+		: `${text}.`;
 }

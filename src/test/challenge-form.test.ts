@@ -151,5 +151,16 @@ describe("the words", () => {
 		expect(text(ChallengeOutcome.OverallLimit)).toContain(
 			"the balance was $8,980.00. The lowest balance allowed was $9,000.00.",
 		);
+		expect(text(ChallengeOutcome.Unfinished)).toMatch(
+			/at a balance of \$8,980\.00\. The target was \$10,800\.00\.$/,
+		);
+		expect(
+			endText(
+				startOf(ChallengeOutcome.Unfinished),
+				{ ...last, balance: 10_900 },
+				toChallengeRules({ ...FORM, minDays: "9" }),
+				formatMoney,
+			),
+		).toMatch(/but this start has 5 of the 9 trading days that it needs\.$/);
 	});
 });

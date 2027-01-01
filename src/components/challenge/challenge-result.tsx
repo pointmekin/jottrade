@@ -53,16 +53,20 @@ function StartRow({
 	start,
 	openStart,
 	onOpenStart,
+	isReturn,
 	...tried
-}: Tried & OpenStart & { start: ChallengeStart }) {
+}: Tried &
+	OpenStart & {
+		start: ChallengeStart;
+		/** The page comes back from a trade of this start. */
+		isReturn: boolean;
+	}) {
 	const isOpen = openStart === start.day;
 	const ref = useRef<HTMLLIElement>(null);
-	const wasOpen = useRef(isOpen);
 
-	// A page that comes back from a trade opens at the start that the trader left.
 	useEffect(() => {
-		if (wasOpen.current) ref.current?.scrollIntoView({ block: "start" });
-	}, []);
+		if (isReturn) ref.current?.scrollIntoView({ block: "start" });
+	}, [isReturn]);
 
 	return (
 		<li ref={ref} className="scroll-mt-28">
@@ -93,6 +97,7 @@ function OutcomeGroup({
 	const listId = useId();
 	const openIndex = starts.findIndex(({ day }) => day === openStart);
 	const [isOpen, setIsOpen] = useState(openIndex >= 0);
+	const [returnDay, setReturnDay] = useState(isOpen ? openStart : undefined);
 	const [shown, setShown] = useState(Math.max(PAGE, openIndex + 1));
 	return (
 		<li>
@@ -100,7 +105,10 @@ function OutcomeGroup({
 				type="button"
 				aria-expanded={isOpen}
 				aria-controls={isOpen ? listId : undefined}
-				onClick={() => setIsOpen(!isOpen)}
+				onClick={() => {
+					setIsOpen(!isOpen);
+					setReturnDay(undefined);
+				}}
 				className={ROW}
 			>
 				<Chevron isOpen={isOpen} />
@@ -115,6 +123,7 @@ function OutcomeGroup({
 								key={start.day}
 								start={start}
 								openStart={openStart}
+								isReturn={start.day === returnDay}
 								{...rest}
 							/>
 						))}

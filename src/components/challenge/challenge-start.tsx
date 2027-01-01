@@ -73,16 +73,16 @@ function DayBlock({ day, account }: { day: Day; account: AccountRecord }) {
 	return (
 		<li className="space-y-0.5">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1 text-sm">
-				<h5 className="font-medium">{dayLabel(day.day)}</h5>
+				<h4 className="font-medium">{dayLabel(day.day)}</h4>
 				<span>{money(day.dayResult, true)}</span>
 				<p className="basis-full text-xs text-muted-foreground">
 					Balance {money(day.balance)}. Lowest allowed {money(day.lowest)}.
 				</p>
 			</div>
 			<ul>
-				{day.exits.map((exit) => (
+				{day.exits.map((exit, index) => (
 					<ExitRow
-						key={`${exit.tradeId} ${new Date(exit.at).getTime()} ${exit.amount}`}
+						key={`${exit.tradeId} ${index}`}
 						exit={exit}
 						account={account}
 					/>
