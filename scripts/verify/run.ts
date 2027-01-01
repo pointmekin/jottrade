@@ -23,6 +23,7 @@ const DATABASE_TESTS = [
 	"src/test/saved-symbols.integration.test.ts",
 	"src/test/trade-templates.integration.test.ts",
 	"src/test/all-accounts.integration.test.ts",
+	"src/test/monthly-results.integration.test.ts",
 	"src/test/sample-account.integration.test.ts",
 	"src/test/sample-ai-tools.integration.test.ts",
 	"src/test/trade-neighbours.integration.test.ts",

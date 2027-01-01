@@ -47,6 +47,7 @@ type HistoryRow = Pick<
 const toTradeRecord = ({ riskCurrency, ...trade }: HistoryRow) => ({
 	...trade,
 	netPnl: Number(trade.netPnl ?? 0),
+	hasResult: trade.netPnl !== null,
 	initialRiskSnapshot: riskCurrency ? { accountCurrency: riskCurrency } : null,
 });
 

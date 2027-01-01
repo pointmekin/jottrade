@@ -5,10 +5,13 @@ import {
 	loadClosedScope,
 	loadStrategyNames,
 } from "@/db/closed-scope";
+import { loadWeekStart } from "@/db/review-preferences";
+import { AccountEntryKind } from "@/lib/account-entry";
 import { summarizeAccounts } from "@/lib/account-totals";
 import { type AnalysisScope, toDateRange } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
+import { FigureStep, figurePoints } from "@/lib/figure-over-time";
 import { splitByOutcome } from "@/lib/group-summary";
 import {
 	bestTrades,
@@ -23,6 +26,7 @@ import {
 } from "@/lib/insight-groups";
 import { SESSION_WINDOWS, sessionName, sessionOf } from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
+import { monthlyResults } from "@/lib/monthly-results";
 import { computeAvgHoldTime } from "@/lib/risk-metrics";
 import { TRADE_SIDE_LABEL, type TradeSide } from "@/lib/trade";
 import { clockOf, tradingWeekday } from "@/lib/trading-day";
@@ -65,11 +69,15 @@ export async function loadPerformanceInsights(
 	userId: string,
 	scope: AnalysisScope,
 ) {
-	const [{ closed }, strategyNames] = await Promise.all([
+	const [{ accounts, closed }, strategyNames] = await Promise.all([
 		loadClosedScope(userId, scope),
 		loadStrategyNames(userId),
 	]);
-	const [best, worst] = await Promise.all([
+	const [weekStartsOn, best, worst] = await Promise.all([
+		loadWeekStart(
+			userId,
+			accounts.map(({ scope }) => scope.portfolioId),
+		),
 		withNotes(userId, bestTrades(closed, EXTREMES)),
 		withNotes(userId, worstTrades(closed, EXTREMES)),
 	]);
@@ -121,5 +129,23 @@ export async function loadPerformanceInsights(
 		},
 		best: best.map(toListedTrade),
 		worst: worst.map(toListedTrade),
+		/** Whole months of the whole history: the period does not cut them. */
+		months: monthlyResults(
+			accounts.map((account) => ({
+				history: account.history,
+				matching: account.matching,
+				clock: clockOf(account.scope),
+			})),
+		),
+		/** The months leave them out, as Calendar does. */
+		hasAdjustments: accounts.some(({ history }) =>
+			history.cashFlows.some(
+				({ kind }) => kind === AccountEntryKind.Adjustment,
+			),
+		),
+		overTime: {
+			[FigureStep.Week]: figurePoints(closed, FigureStep.Week, weekStartsOn),
+			[FigureStep.Month]: figurePoints(closed, FigureStep.Month, weekStartsOn),
+		},
 	};
 }

@@ -7,6 +7,7 @@ import {
 	type BreakevenSetting,
 	BreakevenUnit,
 	outcomeOf,
+	TradeOutcome,
 } from "@/lib/trade-outcome";
 import { UTC_DAY } from "@/lib/trading-day";
 import { checkTarget } from "../../scripts/db/target";
@@ -282,6 +283,57 @@ describe.skipIf(!verifyUrl)("win, loss and breakeven in the database", () => {
 				expect(trade.outcome).toBe(outcomes.get(trade.id));
 		},
 	);
+
+	it("uses the range of the account of each trade in the win rate over time", async () => {
+		const settings = [OFF, WITHIN_5, WITHIN_TENTH_R];
+		const decided = await Promise.all(
+			ids.map(async (id, at) =>
+				(await factsOf(id)).flatMap((fact) => {
+					if (!fact.exitDate) return [];
+					const outcome = outcomeOf(
+						{
+							...fact,
+							riskCurrency: fact.initialRiskSnapshot?.accountCurrency,
+						},
+						{ ...settings[at], currency: CURRENCY },
+					);
+					const day = fact.exitDate.toISOString().slice(0, 10);
+					return [{ day, outcome }];
+				}),
+			),
+		);
+		const expectPoints = async (
+			portfolioId: number | { currency: string; ids: number[] },
+			trades: (typeof decided)[number],
+		) => {
+			const { overTime } = await insights.getPerformanceInsights({
+				data: { portfolioId, timeZone: "UTC" },
+			});
+			expect(overTime.month).toHaveLength(1);
+			expect(overTime.week.length).toBeGreaterThan(1);
+			for (const point of [...overTime.month, ...overTime.week]) {
+				const own = trades.filter(
+					({ day }) => day >= point.from && day <= point.to,
+				);
+				const count = (outcome: TradeOutcome) =>
+					own.filter((trade) => trade.outcome === outcome).length;
+				const wins = count(TradeOutcome.Win);
+				expect(point.count).toBe(own.length);
+				expect(point.winRate, point.from).toBeCloseTo(
+					(wins / (wins + count(TradeOutcome.Loss))) * 100,
+					8,
+				);
+			}
+			return overTime.month[0];
+		};
+		const [off, amount, inR] = await Promise.all(
+			ids.map((id, at) => expectPoints(id, decided[at])),
+		);
+		expect(new Set([off, amount, inR].map((p) => p.winRate)).size).toBe(3);
+		for (const on of [amount, inR])
+			expect(on).toEqual({ ...off, winRate: on.winRate });
+		await expectPoints({ currency: CURRENCY, ids }, decided.flat());
+	});
 
 	it.each([0, 1, 2])(
 		"filters the trades after a loss, after a win and by the wait like the groups, account %i",
