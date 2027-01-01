@@ -1,9 +1,11 @@
 import { realizedAt } from "./analytics";
+import { checkPositions } from "./position-rules";
 import type { ComplianceHistory } from "./risk-rule-compliance";
 import {
 	buildRuleContext,
 	evaluateEntry,
 	type RuleCheck,
+	versionInEffect,
 } from "./risk-rule-evaluation";
 import { TradeStatus } from "./trade";
 
@@ -21,10 +23,10 @@ export function evaluateTradeNow(
 			(item.entryDate.getTime() === at && item.id < trade.id),
 	);
 	const context = buildRuleContext(
-		{ ...history, trades: earlier },
+		{ ...history, trades: earlier, positions: undefined },
 		trade.entryDate,
 	);
-	return evaluateEntry(context, {
+	const check = evaluateEntry(context, {
 		entryDate: trade.entryDate,
 		plan: trade.plan,
 		exit:
@@ -32,4 +34,16 @@ export function evaluateTradeNow(
 				? { at: realizedAt(trade), netPnl: trade.netPnl }
 				: null,
 	});
+	// The same checks as Insights, so a later add to this position counts here too.
+	const ofPosition = new Map(
+		checkPositions(history.positions ?? [], (time) =>
+			versionInEffect(history.versions, time),
+		)
+			.filter((item) => item.tradeId === tradeId)
+			.map(({ result }) => [result.kind, result]),
+	);
+	return {
+		...check,
+		outcomes: check.outcomes.map((item) => ofPosition.get(item.kind) ?? item),
+	};
 }

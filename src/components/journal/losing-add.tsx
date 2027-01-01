@@ -1,18 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { type AddCheck, AddGap, AddOutcome } from "@/lib/losing-add";
+import { ADD_GAP_TEXT, type AddCheck, AddOutcome } from "@/lib/losing-add";
 import { type Trade, TradeSide } from "@/lib/trade";
 import { axisTimeText } from "@/lib/trade-time";
-
-const GAP_TEXT: Record<AddGap, string> = {
-	[AddGap.OwnPrice]: "this trade has no entry price",
-	[AddGap.OwnEntries]:
-		"the journal has only the average price of this position",
-	[AddGap.EarlierFact]:
-		"an entry that was still open has no known price or size",
-	[AddGap.EarlierExitTime]: "an earlier trade has no known close time",
-};
 
 /** The earlier entry and the new one, without a judgement: some traders plan their entries in steps. */
 export function LosingAdd({
@@ -27,7 +18,7 @@ export function LosingAdd({
 	if (check.outcome === AddOutcome.Unknown)
 		return (
 			<p className="text-sm text-muted-foreground">
-				{`Added to a losing trade: not known, because ${GAP_TEXT[check.gap]}.`}
+				{`Added to a losing trade: not known, because ${ADD_GAP_TEXT[check.gap]}.`}
 			</p>
 		);
 	const { entry, earlier, average } = check;

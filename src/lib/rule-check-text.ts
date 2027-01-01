@@ -5,7 +5,12 @@ import {
 	RuleOutcome,
 	type RuleResult,
 } from "./risk-rule-evaluation";
-import { formatRuleTime, plural, RULE_LABEL } from "./risk-rule-format";
+import {
+	addPricesText,
+	formatRuleTime,
+	plural,
+	RULE_LABEL,
+} from "./risk-rule-format";
 
 /** The trader's words for one rule on one trade. */
 export const RULE_KEPT_TEXT: Record<RuleOutcome, string> = {
@@ -56,7 +61,12 @@ function detailOf(
 		case RiskRuleKind.TradeRiskPercent:
 			return `${(actual ?? 0).toFixed(2)}% of ${limit}%`;
 		case RiskRuleKind.DailyTradeCount:
+		case RiskRuleKind.OpenPositions:
 			return `${actual} of ${limit}`;
+		case RiskRuleKind.LosingAdd:
+			return result.outcome === RuleOutcome.Violated
+				? addPricesText(result)
+				: "not an add to a loss";
 		case RiskRuleKind.Cooldown:
 			return cooldownDetail(result, timeZone);
 	}
@@ -111,6 +121,12 @@ export function ruleSentenceOf(
 			return `This is trade ${actual} today, limit ${limit}`;
 		case RiskRuleKind.Cooldown:
 			return `Cooldown ${cooldownDetail(result, timeZone)}`;
+		case RiskRuleKind.LosingAdd:
+			return result.outcome === RuleOutcome.Violated
+				? `This adds to a losing trade: ${addPricesText(result)}`
+				: "This does not add to a losing trade";
+		case RiskRuleKind.OpenPositions:
+			return `This is open position ${actual} for this symbol and side, limit ${limit}`;
 	}
 }
 

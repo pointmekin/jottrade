@@ -6,9 +6,19 @@ import {
 	summarizeTrades,
 } from "./analytics";
 import { roundCents } from "./currency";
+import { type PositionTrade, positionsAt } from "./open-positions";
 import type { Realization } from "./position";
+import { positionRules } from "./position-rules";
 import type { RiskRules } from "./risk-rules";
 import { DailyLossUnit } from "./risk-rules";
+import {
+	compare,
+	RiskRuleKind,
+	RuleOutcome,
+	type RuleResult,
+	result,
+	ruleResultSchema,
+} from "./rule-result";
 import { TradeStatus } from "./trade";
 import {
 	type InitialRiskSnapshot,
@@ -18,23 +28,7 @@ import {
 } from "./trade-risk-schema";
 import { accountClock, tradingDay, tradingDayStart } from "./trading-day";
 
-export const RiskRuleKind = {
-	RequiredStop: "required_stop",
-	TradeRiskAmount: "trade_risk_amount",
-	TradeRiskPercent: "trade_risk_percent",
-	DailyLoss: "daily_loss",
-	DailyTradeCount: "daily_trade_count",
-	Cooldown: "cooldown",
-} as const;
-export type RiskRuleKind = (typeof RiskRuleKind)[keyof typeof RiskRuleKind];
-
-export const RuleOutcome = {
-	Pass: "pass",
-	Violated: "violated",
-	Unknown: "unknown",
-	NotSet: "not_set",
-} as const;
-export type RuleOutcome = (typeof RuleOutcome)[keyof typeof RuleOutcome];
+export { RiskRuleKind, RuleOutcome, type RuleResult };
 
 export type RuleVersion = {
 	version: number;
@@ -57,6 +51,8 @@ export type RuleHistory = {
 	currency: string;
 	trades: RuleTrade[];
 	cashFlows: CashFlow[];
+	/** Read only when a rule needs them: see `needsPositions`. */
+	positions?: PositionTrade[];
 };
 
 /** The facts of one account day that the entry check reads. */
@@ -69,6 +65,8 @@ export type RuleContext = {
 	enteredCount: number;
 	dayStartBalance: number | null;
 	recentClosed: { exitDate: string | null; netPnl: number | null }[];
+	/** What was open at the entry, in every symbol. Missing when no rule needs it. */
+	positions?: PositionTrade[];
 };
 
 /** The stored plan columns are enough, so a saved trade is checked like a new one. */
@@ -88,17 +86,9 @@ export type RuleEntry = {
 	exit: { at: Date; netPnl: number | null } | null;
 	/** The form has no price or no size yet, so an empty stop is not a choice. */
 	isIncomplete?: boolean;
+	/** The new trade as a position. Without it, the position rules are not known. */
+	position?: PositionTrade;
 };
-
-const ruleResultSchema = z.object({
-	kind: z.enum(RiskRuleKind),
-	outcome: z.enum(RuleOutcome),
-	limit: z.number().nullable(),
-	actual: z.number().nullable(),
-	reason: z.string().nullable(),
-	until: z.string().nullable(),
-});
-export type RuleResult = z.infer<typeof ruleResultSchema>;
 
 const ruleCheckShape = {
 	version: z.number().int().positive().nullable(),
@@ -224,33 +214,9 @@ export function buildRuleContext(
 				exitDate: trade.exitDate?.toISOString() ?? null,
 				netPnl: trade.netPnl,
 			})),
+		positions: history.positions && positionsAt(history.positions, entryDate),
 	};
 }
-
-const result = (
-	kind: RiskRuleKind,
-	outcome: RuleOutcome,
-	fields: Partial<RuleResult> = {},
-): RuleResult => ({
-	kind,
-	outcome,
-	limit: null,
-	actual: null,
-	reason: null,
-	until: null,
-	...fields,
-});
-
-const compare = (
-	kind: RiskRuleKind,
-	limit: number,
-	actual: number,
-	isViolated: boolean,
-) =>
-	result(kind, isViolated ? RuleOutcome.Violated : RuleOutcome.Pass, {
-		limit,
-		actual,
-	});
 
 function riskReason(plan: RulePlan | null, currency: string) {
 	if (!plan) return RiskUnavailableReason.InvalidInput;
@@ -433,6 +399,7 @@ export function evaluateEntry(
 			dailyLoss(rules, context, entry),
 			dailyTradeCount(rules, context),
 			cooldown(rules, context, entry),
+			...positionRules(rules, context.positions, entry.position),
 		],
 	};
 }

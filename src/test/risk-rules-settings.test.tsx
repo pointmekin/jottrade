@@ -216,8 +216,37 @@ describe("RiskRulesSettings", () => {
 			current: { ...VERSION_3, rules: { v: 1, requireStop: true } },
 		});
 		expect(
-			(await screen.findByRole("checkbox")).getAttribute("aria-checked"),
+			(
+				await screen.findByRole("checkbox", {
+					name: "Every trade needs a stop",
+				})
+			).getAttribute("aria-checked"),
 		).toBe("true");
+	});
+
+	it("saves the two rules about open positions, and shows saved ones", async () => {
+		mocks.saveRiskRules.mockResolvedValue({ saved: true });
+		renderRules({ current: null });
+		const name = "No adds to a losing trade";
+		const box = await screen.findByRole("checkbox", { name });
+		expect(box.getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(box);
+		type(/Max open positions/, "2");
+		fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+		await screen.findByText("Rules saved.");
+		const rules = { noLosingAdds: true, maxOpenPositions: 2 };
+		expect(mocks.saveRiskRules).toHaveBeenCalledWith({
+			data: { portfolioId: 2, rules },
+		});
+		cleanup();
+
+		renderRules({ current: { ...VERSION_3, rules: { v: 1, ...rules } } });
+		expect(
+			(await screen.findByRole("checkbox", { name })).getAttribute(
+				"aria-checked",
+			),
+		).toBe("true");
+		expect((field(/Max open positions/) as HTMLInputElement).value).toBe("2");
 	});
 
 	it("does not send an empty set", async () => {

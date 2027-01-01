@@ -76,8 +76,8 @@ export function RuleCheckPreview({
 			/>
 			{lines.some(isOverOnlyTogether) && (
 				<p className="text-muted-foreground">
-					The saved check reads this trade alone, so it does not count your open
-					trades.
+					The saved risk check reads this trade alone, so it does not count your
+					open trades.
 				</p>
 			)}
 			{/* The server keeps a reason only with a rule that this trade breaks alone. */}
@@ -100,7 +100,7 @@ export function RuleCheckPreview({
 					About this check
 				</summary>
 				<p className="mt-1">
-					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${zoneText(timezone, query.data.version?.dayEndsAt)}, rules v${check.version}. The saved check reads this trade alone.`}
+					{`${account?.name ?? "Account"}, ${formatRuleDay(check.dayKey)}, ${zoneText(timezone, query.data.version?.dayEndsAt)}, rules v${check.version}. The saved risk check reads this trade alone.`}
 				</p>
 				<p role="note" className="mt-1">
 					{RULES_DISCLAIMER}

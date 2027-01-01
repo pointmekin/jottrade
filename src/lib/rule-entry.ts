@@ -1,3 +1,4 @@
+import { newPosition } from "./open-positions";
 import { calculateManualPnl } from "./pnl-context";
 import type { RuleEntry } from "./risk-rule-evaluation";
 import type { TradeCaptureValues } from "./trade-capture";
@@ -18,6 +19,7 @@ export function ruleEntryOf(
 	const entry = {
 		entryDate: new Date(values.entryDate),
 		plan,
+		position: newPosition(values),
 		isIncomplete:
 			!isPositive(Number(values.entryPrice)) ||
 			!isPositive(Number(values.quantity)),

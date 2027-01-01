@@ -47,6 +47,8 @@ const riskRulesShape = {
 			minutes: z.number().int().min(1).max(1440),
 		})
 		.optional(),
+	noLosingAdds: z.literal(true).optional(),
+	maxOpenPositions: z.number().int().min(1).max(100).optional(),
 };
 
 export const storedRiskRulesSchema = z.object({
