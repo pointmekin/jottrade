@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
+import { FIXED_LIMIT } from "@/lib/overall-limit";
 import { deleteAccount } from "@/server/portfolioActions";
 
 const state = vi.hoisted(() => ({
@@ -20,6 +21,11 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/server/portfolioActions", () => ({
 	deleteAccount: vi.fn(),
+}));
+
+const propEntries = vi.hoisted(() => ({ current: [] as object[] }));
+vi.mock("@/server/propEntryActions", () => ({
+	getPropEntries: async () => propEntries.current,
 }));
 
 // The real client asks a server for the session, and its answer comes after the test ends.
@@ -37,6 +43,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 			currency: "USD",
 			isDefault: true,
 			isSample: false,
+			archivedAt: null,
 			reviewTimezone: null,
 			dayEndsAt: 0,
 			weekStartsOn: 1,
@@ -45,6 +52,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 			startingBalance: null,
 			overallLossLimit: null,
 			profitTarget: null,
+			...FIXED_LIMIT,
 			breakevenWithin: null,
 			breakevenUnit: "AMOUNT" as const,
 		},
@@ -64,6 +72,7 @@ const account = {
 	currency: "USD",
 	isDefault: false,
 	isSample: false,
+	archivedAt: null,
 	reviewTimezone: null,
 	dayEndsAt: 0,
 	weekStartsOn: 1,
@@ -72,6 +81,7 @@ const account = {
 	startingBalance: null,
 	overallLossLimit: null,
 	profitTarget: null,
+	...FIXED_LIMIT,
 	breakevenWithin: null,
 	breakevenUnit: "AMOUNT" as const,
 };
@@ -102,6 +112,7 @@ afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 	state.activeAccountId = 1;
+	propEntries.current = [];
 });
 
 describe("DeleteAccountDialog", () => {
@@ -118,6 +129,44 @@ describe("DeleteAccountDialog", () => {
 
 		typeConfirmation("Exness Demo");
 		expect(confirm.hasAttribute("disabled")).toBe(false);
+	});
+
+	it("offers the archive first, and deletes nothing", () => {
+		const onArchiveInstead = vi.fn();
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<DeleteAccountDialog
+					account={account}
+					onOpenChange={vi.fn()}
+					onArchiveInstead={onArchiveInstead}
+				/>
+			</QueryClientProvider>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Archive instead" }));
+		expect(onArchiveInstead).toHaveBeenCalledOnce();
+		expect(deleteAccount).not.toHaveBeenCalled();
+	});
+
+	it("does not offer the archive when the account cannot go there", () => {
+		renderDialog();
+		expect(
+			screen.queryByRole("button", { name: "Archive instead" }),
+		).toBeNull();
+	});
+
+	it("names the fees and payouts that go with the account", async () => {
+		propEntries.current = [
+			{ id: 1, portfolioId: 7 },
+			{ id: 2, portfolioId: 7 },
+			{ id: 3, portfolioId: 8 },
+		];
+		renderDialog();
+
+		await waitFor(() =>
+			expect(screen.getByRole("alertdialog").textContent).toContain(
+				"Its trades in “Deleted trades” and its 2 entries in “Fees and payouts” go too.",
+			),
+		);
 	});
 
 	it("sends the typed confirmation on delete", async () => {

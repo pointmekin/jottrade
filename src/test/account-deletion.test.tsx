@@ -75,7 +75,7 @@ describe("account deletion", () => {
 
 		const dialog = await screen.findByRole("alertdialog");
 		for (const item of [
-			/trading accounts, trades and funding entries/i,
+			/trading accounts, trades, funding entries, and prop fees and payouts/i,
 			/strategies, tags and saved views/i,
 			/daily and weekly reviews/i,
 			/trade screenshots/i,

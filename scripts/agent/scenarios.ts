@@ -21,6 +21,20 @@ async function connectExness(page: Page) {
 	await expect(dialog).toBeHidden();
 }
 
+/** A base commit from before #244 has no archive. */
+async function archiveExness(page: Page) {
+	await connectExness(page);
+	await page.goto("/settings/accounts");
+	await expect(page.getByRole("button", { name: /^Edit/ })).toHaveCount(2);
+	const more = page.getByRole("button", { name: /^More actions for/ });
+	if (!(await more.count())) return;
+	await more.last().click();
+	await page.getByRole("menuitem", { name: "Archive" }).click();
+	const dialog = page.getByRole("alertdialog");
+	await dialog.getByRole("button", { name: "Archive" }).click();
+	await expect(dialog).toBeHidden();
+}
+
 async function logTradeOfToday(page: Page) {
 	const today = new Date().toISOString().slice(0, 10);
 	await page.goto("/trades");
@@ -199,12 +213,95 @@ async function setBreakevenRange(page: Page) {
 	await expect(form).toBeHidden();
 }
 
+/**
+ * A start of $50,000 and a limit of $2,000, with day ends of $51,000 and $50,400.
+ * A base commit from before #249 has only a fixed limit.
+ */
+async function setTrailingLimit(page: Page) {
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+950001,2026-12-10T08:00:00,2026-12-10T11:00:00,buy,1,1,EURUSDm,1.14600,1.15600,,,,,1000.00,,,user
+950002,2026-12-11T08:00:00,2026-12-11T09:00:00,buy,1,1,EURUSDm,1.14600,1.14000,,,,,-600.00,,,user
+`,
+	);
+	await page.goto("/settings/accounts");
+	await page.getByRole("button", { name: /^Edit/ }).first().click();
+	const form = page.getByRole("dialog");
+	await form.getByText("Prop challenge limits").click();
+	await form.getByLabel("Starting balance").fill("50000");
+	await form.getByLabel("Overall loss limit").fill("2000");
+	const kind = form.getByLabel("The overall limit");
+	if (await kind.count()) {
+		await kind.selectOption({ label: "Moves up at the end of each day" });
+		await form
+			.getByLabel("Where it stops moving")
+			.selectOption({ label: "At the starting balance" });
+	}
+	await form.getByRole("button", { name: "Save changes" }).click();
+	await expect(form).toBeHidden();
+}
+
+/** Two prop accounts with fees and payouts. A base commit from before #217 has only the accounts. */
+async function addPropEntries(page: Page) {
+	const firms = [
+		{
+			name: "Challenge 50K",
+			entries: [
+				["Challenge fee", "300", "2026-09-01", "Phase 1"],
+				["Reset", "99.50", "2026-09-20", "Second try"],
+				["Refund", "300", "2026-11-02", "Fee back with the first payout"],
+				["Payout", "1450", "2026-11-02", ""],
+			],
+		},
+		{
+			name: "Challenge 100K",
+			entries: [["Challenge fee", "540", "2026-10-05", "Phase 1"]],
+		},
+	];
+	await page.goto("/settings/accounts");
+	for (const { name, entries } of firms) {
+		await page.getByRole("button", { name: "Add account" }).click();
+		const form = page.getByRole("dialog", { name: "New account" });
+		await form.getByPlaceholder("Exness Standard").fill(name);
+		await form.getByText("Prop challenge limits").click();
+		await form.getByLabel("Starting balance").fill("50000");
+		await form.getByLabel("Overall loss limit").fill("5000");
+		await form.getByRole("button", { name: "Create account" }).click();
+		await expect(form).toBeHidden();
+		const line = page.getByRole("button", {
+			name: `Fees and payouts of ${name}`,
+		});
+		const account = page
+			.getByRole("listitem")
+			.filter({ has: page.getByRole("heading", { name }) });
+		await expect(account).toBeVisible();
+		if (!(await line.count())) continue;
+		await line.click();
+		for (const [kind, amount, day, note] of entries) {
+			await account.getByRole("combobox", { name: "Type" }).click();
+			await page.getByRole("option", { name: kind }).click();
+			await account.getByLabel("Amount").fill(amount);
+			await account.getByLabel("Date").fill(day);
+			await account.getByLabel("Note").fill(note);
+			await account.getByRole("button", { name: "Add", exact: true }).click();
+			await expect(account.getByLabel("Amount")).toHaveValue("");
+		}
+	}
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
 			"A user with a synced Exness account: closed trades and an open one.",
 		user: "broker",
 		prepare: connectExness,
+	},
+	archived: {
+		about:
+			"A user with two accounts. The one with the Exness trades is archived.",
+		user: "archived",
+		prepare: archiveExness,
 	},
 	"open-today": {
 		about: "A user with one trade, opened today. The seed trades are older.",
@@ -245,6 +342,18 @@ export const SCENARIOS: Record<string, Scenario> = {
 		about: "The trades of `scratches`, with a breakeven range of $5.",
 		user: "breakeven",
 		prepare: setBreakevenRange,
+	},
+	"trailing-limit": {
+		about:
+			"A prop account: a start of $50,000, a limit of $2,000 that moves up, and day ends of $51,000 and $50,400.",
+		user: "trailing-limit",
+		prepare: setTrailingLimit,
+	},
+	"prop-entries": {
+		about:
+			"Two prop accounts: one paid $399.50 and got $1,750.00, the other paid $540.00.",
+		user: "prop-entries",
+		prepare: addPropEntries,
 	},
 };
 

@@ -89,7 +89,8 @@ export function useBrokerAutoSync() {
 	const queryClient = useQueryClient();
 	const connections = useBrokerConnections();
 	const isConnected = connections.data?.some(
-		(connection) => connection.status === BrokerConnectionStatus.Active,
+		({ status, isArchived }) =>
+			status === BrokerConnectionStatus.Active && !isArchived,
 	);
 	useQuery({
 		queryKey: [QueryKey.BrokerAutoSync, session?.user.id],

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { newIds } from "@/db/new-ids";
 import {
+	addInCurrency,
 	inCurrency,
+	lockAccountInUse,
 	lockPortfolioInCurrency,
 	requireOwnedPortfolio,
 } from "@/db/portfolios";
@@ -18,6 +20,7 @@ import {
 import { moveToBin } from "@/db/trade-bin";
 import { ownedTrade } from "@/db/trade-filter";
 import { insertTradeTags } from "@/db/trade-tags";
+import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { newPosition } from "@/lib/open-positions";
 import { calculateManualPnl } from "@/lib/pnl-context";
@@ -120,12 +123,45 @@ async function tagLinks(userId: string, tagIds: number[] = []) {
 	return { tradeId, inserts: [insertTradeTags(userId, tradeId, tagIds)] };
 }
 
+/** The trade that an earlier try of the same form saved. Without one, it throws `otherwise`. */
+async function savedTrade(
+	userId: string,
+	clientDraftId: string | undefined,
+	otherwise: string,
+) {
+	if (!clientDraftId) throw new Error(otherwise);
+	const [existing] = await db
+		.select({
+			id: trades.id,
+			ruleCheck: trades.ruleCheck,
+			deletedAt: trades.deletedAt,
+		})
+		.from(trades)
+		.where(
+			and(eq(trades.userId, userId), eq(trades.clientDraftId, clientDraftId)),
+		);
+	if (!existing) throw new Error(otherwise);
+	if (existing.deletedAt)
+		throw new Error(
+			"You saved this trade before and then deleted it. Restore it in Settings, Your data.",
+		);
+	return {
+		success: true,
+		id: existing.id,
+		duplicate: true,
+		ruleCheck: existing.ruleCheck,
+	};
+}
+
 export const createTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(createTradeSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const portfolio = await requireOwnedPortfolio(userId, data.portfolioId);
+		if (portfolio.archivedAt)
+			// A retry still finds the trade when only the answer of its save was lost.
+			return savedTrade(userId, data.clientDraftId, ACCOUNT_ARCHIVED);
 		await requireOwnedStrategy(userId, data.setupId);
 		const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		const execution = blankDecimalsToNull({ ...data });
@@ -184,12 +220,12 @@ export const createTrade = createServerFn({ method: "POST" })
 		});
 		let created: { id: number } | undefined;
 		try {
-			const results = await inCurrency(
+			const results = await addInCurrency(
 				{ userId, portfolioId: portfolio.id },
 				accountCurrency,
 				() =>
 					db.batch([
-						lockPortfolioInCurrency(userId, portfolio.id, accountCurrency),
+						lockAccountInUse(userId, portfolio.id, accountCurrency),
 						...(setupId
 							? [db.execute(assertActiveStrategySql(userId, setupId))]
 							: []),
@@ -209,27 +245,7 @@ export const createTrade = createServerFn({ method: "POST" })
 		}
 		if (created)
 			return { success: true, id: created.id, duplicate: false, ruleCheck };
-		if (!clientDraftId) throw new Error("Trade was not saved.");
-		const [existing] = await db
-			.select({
-				id: trades.id,
-				ruleCheck: trades.ruleCheck,
-				deletedAt: trades.deletedAt,
-			})
-			.from(trades)
-			.where(
-				and(eq(trades.userId, userId), eq(trades.clientDraftId, clientDraftId)),
-			);
-		if (existing.deletedAt)
-			throw new Error(
-				"You saved this trade before and then deleted it. Restore it in Settings, Your data.",
-			);
-		return {
-			success: true,
-			id: existing.id,
-			duplicate: true,
-			ruleCheck: existing.ruleCheck,
-		};
+		return savedTrade(userId, clientDraftId, "Trade was not saved.");
 	});
 
 const tradeIdSchema = z.object({ id: z.number().int().positive() });
@@ -275,16 +291,17 @@ function validateUpdateRevision(
 		throw new Error("Notes changed. Reload before saving.");
 }
 
-/** The removal of the sample account must not delete a real trade, and no real account gets an invented one. */
-async function refuseSampleMove(
+/** The removal of the sample account must not delete a real trade, and no real account gets an invented one. An archived account gets nothing. */
+async function refuseMove(
 	userId: string,
 	fromId: number,
-	to: { id: number; isSample: boolean },
+	to: { id: number; isSample: boolean; archivedAt: Date | null },
 ) {
 	if (fromId === to.id) return;
 	const from = await requireOwnedPortfolio(userId, fromId);
 	if (from.isSample || to.isSample)
 		throw new Error("A trade cannot move into or out of the sample account.");
+	if (to.archivedAt) throw new Error(ACCOUNT_ARCHIVED);
 }
 
 /** Only a trade that is not closed can lose its exit time. */
@@ -296,6 +313,10 @@ function exitDateForUpdate(
 	const isCleared = exitDate === "" && existing.status !== TradeStatus.Closed;
 	return isCleared ? null : undefined;
 }
+
+/** Only a trade that comes from another account is new for the account. */
+const ADD_TO_ACCOUNT = { lock: lockAccountInUse, run: addInCurrency };
+const KEEP_IN_ACCOUNT = { lock: lockPortfolioInCurrency, run: inCurrency };
 
 export const updateTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -325,7 +346,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 				userId,
 				changes.portfolioId ?? existing.portfolioId,
 			);
-			await refuseSampleMove(userId, existing.portfolioId, portfolio);
+			await refuseMove(userId, existing.portfolioId, portfolio);
 			const newSetupId =
 				changes.setupId !== existing.setupId ? changes.setupId : undefined;
 			await requireOwnedStrategy(userId, newSetupId);
@@ -370,14 +391,12 @@ export const updateTrade = createServerFn({ method: "POST" })
 					),
 				)
 				.returning({ id: trades.id });
-			const [, updated] = await inCurrency(
+			const isMove = portfolio.id !== existing.portfolioId;
+			const { lock, run } = isMove ? ADD_TO_ACCOUNT : KEEP_IN_ACCOUNT;
+			const [, updated] = await run(
 				{ userId, portfolioId: portfolio.id },
 				accountCurrency,
-				() =>
-					db.batch([
-						lockPortfolioInCurrency(userId, portfolio.id, accountCurrency),
-						update,
-					]),
+				() => db.batch([lock(userId, portfolio.id, accountCurrency), update]),
 			);
 			if (!updated.length)
 				throw new Error(

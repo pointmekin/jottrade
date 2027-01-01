@@ -4,12 +4,20 @@ import { z } from "zod";
 import { db } from "@/db";
 import { loadAccountBalances } from "@/db/account-balances";
 import { loadCurrencyUse, saveAccount } from "@/db/account-currency";
-import { ensureDefaultPortfolio } from "@/db/portfolios";
+import { ensureDefaultPortfolio, requireOwnedPortfolio } from "@/db/portfolios";
 import { removeSample } from "@/db/sample-account";
 import { portfolios, trades } from "@/db/schema";
 import { liveTrade } from "@/db/trade-filter";
 import { AccountKind } from "@/lib/account";
+import { analysisScopeSchema } from "@/lib/analysis-scope";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import {
+	checkOverallLimit,
+	FIXED_LIMIT,
+	OverallLimitKind,
+	overallLimitPatch,
+	overallLimitProblem,
+} from "@/lib/overall-limit";
 import {
 	isLimitInsideBalance,
 	LIMIT_ABOVE_BALANCE,
@@ -17,6 +25,7 @@ import {
 	propLimitsShape,
 } from "@/lib/prop-limits";
 import { type BreakevenSetting, breakevenShape } from "@/lib/trade-outcome";
+import { UTC_DAY } from "@/lib/trading-day";
 import { authMiddleware } from "./auth-middleware";
 
 export type AccountRecord = {
@@ -28,6 +37,8 @@ export type AccountRecord = {
 	isDefault: boolean;
 	/** Holds invented trades, and no total of another account counts them. */
 	isSample: boolean;
+	/** Set while the account is archived. */
+	archivedAt: string | null;
 	reviewTimezone: string | null;
 	/** The hour at which a trading day ends, in `reviewTimezone`. */
 	dayEndsAt: number;
@@ -50,6 +61,7 @@ type AccountFields = Pick<
 	| "currency"
 	| "isDefault"
 	| "isSample"
+	| "archivedAt"
 	| "reviewTimezone"
 	| "dayEndsAt"
 	| "reviewWeekStartsOn"
@@ -66,12 +78,16 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
 		isSample: row.isSample,
+		archivedAt: row.archivedAt?.toISOString() ?? null,
 		reviewTimezone: row.reviewTimezone,
 		dayEndsAt: row.dayEndsAt,
 		weekStartsOn: row.reviewWeekStartsOn,
 		startingBalance: row.startingBalance,
 		overallLossLimit: row.overallLossLimit,
 		profitTarget: row.profitTarget,
+		overallLimitKind: row.overallLimitKind,
+		overallLimitStop: row.overallLimitStop,
+		overallLimitStopBalance: row.overallLimitStopBalance,
 		breakevenWithin: row.breakevenWithin,
 		breakevenUnit: row.breakevenUnit,
 	};
@@ -88,12 +104,16 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				currency: portfolios.currency,
 				isDefault: portfolios.isDefault,
 				isSample: portfolios.isSample,
+				archivedAt: portfolios.archivedAt,
 				reviewTimezone: portfolios.reviewTimezone,
 				dayEndsAt: portfolios.dayEndsAt,
 				reviewWeekStartsOn: portfolios.reviewWeekStartsOn,
 				startingBalance: portfolios.startingBalance,
 				overallLossLimit: portfolios.overallLossLimit,
 				profitTarget: portfolios.profitTarget,
+				overallLimitKind: portfolios.overallLimitKind,
+				overallLimitStop: portfolios.overallLimitStop,
+				overallLimitStopBalance: portfolios.overallLimitStopBalance,
 				breakevenWithin: portfolios.breakevenWithin,
 				breakevenUnit: portfolios.breakevenUnit,
 				tradeCount: count(trades.id),
@@ -139,15 +159,20 @@ const accountDetailsSchema = z.object({
 	currency: z.string().trim().length(3).toUpperCase(),
 	...propLimitsShape,
 	...breakevenShape,
+	/** The zone of the device. An account whose limit moves with its days keeps it when it has none. */
+	timeZone: analysisScopeSchema.shape.timeZone,
 });
 
 export const createAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(
-		accountDetailsSchema.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE),
+		accountDetailsSchema
+			.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE)
+			.superRefine(checkOverallLimit),
 	)
 	.handler(async ({ data, context }): Promise<AccountDetails> => {
 		const { userId } = context;
+		const limit = overallLimitPatch(data) ?? FIXED_LIMIT;
 
 		const [created] = await db
 			.insert(portfolios)
@@ -160,6 +185,11 @@ export const createAccount = createServerFn({ method: "POST" })
 				startingBalance: data.startingBalance,
 				overallLossLimit: data.overallLossLimit,
 				profitTarget: data.profitTarget,
+				...limit,
+				reviewTimezone:
+					limit.overallLimitKind === OverallLimitKind.Trailing
+						? data.timeZone
+						: null,
 				breakevenWithin: data.breakevenWithin,
 				breakevenUnit: data.breakevenUnit,
 				isDefault: false,
@@ -176,7 +206,24 @@ const updateAccountSchema = accountDetailsSchema
 		/** The trader confirmed that the amounts already are in `currency`. */
 		isCurrencyRename: z.boolean().default(false),
 	})
-	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE);
+	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE)
+	.superRefine(checkOverallLimit);
+
+/** The values that will be stored must fit together, also when the client sent only some of them. */
+async function checkedLimitPatch(
+	userId: string,
+	data: z.infer<typeof updateAccountSchema>,
+) {
+	const { startingBalance, overallLossLimit } = data;
+	const limit = overallLimitPatch(data);
+	if (!limit && !startingBalance && !overallLossLimit) return null;
+	const problem = overallLimitProblem(
+		await requireOwnedPortfolio(userId, data.id),
+		{ startingBalance, overallLossLimit, ...limit },
+	);
+	if (problem) throw new Error(problem);
+	return limit;
+}
 
 export const updateAccount = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -195,6 +242,11 @@ export const updateAccount = createServerFn({ method: "POST" })
 		if (data.overallLossLimit !== undefined)
 			patch.overallLossLimit = data.overallLossLimit;
 		if (data.profitTarget !== undefined) patch.profitTarget = data.profitTarget;
+		const limit = await checkedLimitPatch(userId, data);
+		Object.assign(patch, limit);
+		// Without a zone of its own, the limit would be another one on each device.
+		if (limit?.overallLimitKind === OverallLimitKind.Trailing)
+			patch.reviewTimezone = sql`coalesce(${portfolios.reviewTimezone}, ${data.timeZone ?? UTC_DAY.timeZone})`;
 		if (data.breakevenWithin !== undefined)
 			patch.breakevenWithin = data.breakevenWithin;
 		if (data.breakevenUnit !== undefined)

@@ -21,6 +21,7 @@ const account = (id: number, name: string, extra = {}) => ({
 	currency: "USD",
 	balance: id * 100,
 	isSample: false,
+	archivedAt: null,
 	tradeCount: 1,
 	reviewTimezone: null as string | null,
 	dayEndsAt: 0,
@@ -41,6 +42,21 @@ describe("which accounts count", () => {
 		expect(groupBalance(group)).toBe(300);
 		expect(countedText(group.accounts)).toBe("Main, Prop");
 		expect(leftOutText(group.leftOut)).toBe("Practice (demo), Euro (EUR)");
+	});
+
+	it("leaves out an archived account, and names it, or only counts many", () => {
+		const old = (id: number) =>
+			account(id, `Old ${id}`, { archivedAt: "2026-09-01T00:00:00Z" });
+		const few = accountGroup([...ACCOUNTS, old(5)], "USD", true);
+		expect(few.scope.ids).toEqual([1, 2, 3]);
+		expect(leftOutText(few.leftOut)).toBe("Euro (EUR), Old 5 (archived)");
+		const many = accountGroup(
+			[MAIN, PROP, old(5), old(6), old(7), old(8)],
+			"USD",
+			true,
+		);
+		expect(leftOutText(many.leftOut)).toBe("4 archived accounts");
+		expect(groupCurrencies([MAIN, old(5)])).toEqual([]);
 	});
 
 	it("counts demo accounts when the trader asks, and marks them", () => {
@@ -65,6 +81,7 @@ describe("which accounts count", () => {
 		const sample = account(9, "Sample", {
 			kind: AccountKind.Demo,
 			isSample: true,
+			archivedAt: null,
 		});
 		const group = accountGroup([MAIN, PROP, DEMO, sample], "USD", true);
 		expect(group.scope.ids).toEqual([1, 2, 3]);

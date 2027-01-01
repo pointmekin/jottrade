@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 const ITEM_CLASS = "min-h-[30px] max-md:min-h-10 pointer-coarse:min-h-10";
 const SKELETON_KEYS = ["account-1", "account-2", "account-3"];
 
-/** Every account with its balance, then the pages that belong to the user. */
+/** Every account in use with its balance, then the pages that belong to the user. */
 export function AccountMenu({
 	trigger,
 	side = "bottom",
@@ -134,8 +134,9 @@ function AllAccounts() {
 	);
 	if (groups.length === 0) return null;
 	const hasDemo = accounts.some(
-		({ kind, isSample, currency }) =>
+		({ kind, isSample, archivedAt, currency }) =>
 			kind === AccountKind.Demo &&
+			archivedAt === null &&
 			!isSample &&
 			groups.some((item) => item.currency === currency),
 	);
@@ -196,6 +197,7 @@ function AllAccounts() {
 function AccountList() {
 	const {
 		accounts,
+		accountsInUse,
 		activeAccount,
 		setActiveAccount,
 		isLoading,
@@ -258,7 +260,7 @@ function AccountList() {
 				</p>
 			)}
 			<AllAccounts />
-			{accounts.map((account) => {
+			{accountsInUse.map((account) => {
 				const isActive = account.id === activeAccount?.id;
 				const warning = warnings.get(account.id);
 				const note = accountNote(account);

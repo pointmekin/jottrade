@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { useCommandPaletteStore } from "@/lib/command-palette-store";
 import { navItems } from "@/lib/nav-items";
+import { withUse } from "./accounts-mock";
 
 const navigate = vi.fn();
 const page = vi.hoisted(() => ({ pathname: "/home", search: {} }));
@@ -86,8 +87,7 @@ const mockAccounts = vi.hoisted(() => [
 
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
-		accounts: mockAccounts,
-		activeAccount: mockAccounts[0],
+		...withUse({ accounts: mockAccounts, activeAccount: mockAccounts[0] }),
 		setActiveAccount: state.setActiveAccount,
 		clearActiveAccount: vi.fn(),
 		isLoading: false,

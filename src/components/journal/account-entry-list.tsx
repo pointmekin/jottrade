@@ -14,7 +14,7 @@ import { DeleteEntryDialog } from "./delete-entry-dialog";
 
 const SKELETON_KEYS = ["entry-1", "entry-2", "entry-3", "entry-4"];
 
-function AccountEntriesSkeleton() {
+export function AccountEntriesSkeleton() {
 	return (
 		<ul className="divide-y divide-border">
 			{SKELETON_KEYS.map((key) => (

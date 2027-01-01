@@ -1,4 +1,5 @@
 import { and, eq, getTableColumns, isNull, type SQL, sql } from "drizzle-orm";
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
 	inCurrency,
@@ -91,7 +92,7 @@ function currencyUseSql(change: CurrencyChange) {
 	(SELECT count(*)::int FROM trades WHERE ${ofAccount(change)} AND ${isRestorable}) AS "deletedTrades",
 	${entries(sql`f.kind = ${AccountEntryKind.Deposit}`)} AS deposits,
 	${entries(sql`f.kind <> ${AccountEntryKind.Deposit}`)} AS "otherEntries",
-	(p.starting_balance IS NOT NULL OR p.overall_loss_limit IS NOT NULL OR p.profit_target IS NOT NULL) AS "hasLimits",
+	(p.starting_balance IS NOT NULL OR p.overall_loss_limit IS NOT NULL OR p.profit_target IS NOT NULL OR p.overall_limit_stop_balance IS NOT NULL) AS "hasLimits",
 	(p.breakeven_within IS NOT NULL AND p.breakeven_unit = ${BreakevenUnit.Amount}) AS "hasBreakevenAmount",
 	EXISTS (SELECT 1 FROM risk_rule_versions r WHERE r.portfolio_id = p.id AND (r.rules->'maxTradeRiskAmount' IS NOT NULL OR r.rules->'dailyLoss'->>'unit' = ${DailyLossUnit.Amount})) AS "hasRuleAmounts",
 	b.broker,
@@ -191,7 +192,7 @@ function renameTradesSql(change: CurrencyChange) {
 }
 
 type AccountPatch = Partial<
-	Omit<typeof portfolios.$inferInsert, "id" | "userId" | "currency">
+	Omit<PgUpdateSetSource<typeof portfolios>, "id" | "userId" | "currency">
 >;
 export type CurrencyRequest = { to: string; isRename: boolean };
 

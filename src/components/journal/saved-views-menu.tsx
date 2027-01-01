@@ -42,6 +42,7 @@ import {
 	SAVED_VIEW_LIMIT,
 	SAVED_VIEW_NAME_MAX_LENGTH,
 } from "@/lib/saved-view";
+import type { AccountRecord } from "@/server/portfolioActions";
 import {
 	createSavedView,
 	deleteSavedView,
@@ -151,10 +152,13 @@ function ViewNameDialog({
 	);
 }
 
-function viewDetail(view: SavedView, accounts: { id: number; name: string }[]) {
+function viewDetail(view: SavedView, accounts: AccountRecord[]) {
 	if (view.accountRemoved) return "Account removed; uses the active account";
 	const account = accounts.find((item) => item.id === view.portfolioId);
-	return account && `Opens ${account.name}`;
+	return (
+		account &&
+		`Opens ${account.name}${account.archivedAt ? ", which is archived" : ""}`
+	);
 }
 
 export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {

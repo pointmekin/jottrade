@@ -49,7 +49,7 @@ export function BrokerSyncNotice() {
 		(item) => item.portfolioId === activeAccount?.id,
 	);
 	if (group) return <GroupSyncNotice group={group} />;
-	if (!connection) return null;
+	if (!connection || connection.isArchived) return null;
 	const { name } = BROKER_INFO[connection.broker];
 	const undecided = reviewRows(connection);
 	return (

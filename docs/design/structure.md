@@ -9,7 +9,7 @@
 | Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Each month, one figure over time, streaks, time held, best and worst, after a loss, spread, every break |
 | Reviews | What did I learn? | Catch up first, while trades wait. Then sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
 | Catch up, from the sidebar, Home and Reviews | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
-| Settings | | Accounts, brokers, rules, saved symbols, trade templates, tags, reviews, appearance, data with the deleted trades, security | Recent syncs |
+| Settings | | Accounts (with the fees and payouts of a prop account), brokers, rules, saved symbols, trade templates, tags, reviews, appearance, data with the deleted trades, security | Recent syncs |
 
 Find or ask (Command K) and Log trade (N) open over any page.
 
@@ -23,7 +23,7 @@ Find or ask (Command K) and Log trade (N) open over any page.
 
 Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. There are two exceptions. The month of Calendar applies on that page only. "Each month" in Insights, Performance shows all whole months, so each month equals Calendar.
 
-"All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall."
+"All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall." When its overall limit moves up, a second sentence gives the lowest balance allowed and the day that moved it there.
 
 ## Where today's content moves
 

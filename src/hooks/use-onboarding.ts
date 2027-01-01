@@ -10,6 +10,7 @@ export function useOnboarding() {
 	const userId = session?.user?.id;
 	const { activeAccount } = useAccounts();
 	const isSample = activeAccount?.isSample ?? false;
+	const isArchived = Boolean(activeAccount?.archivedAt);
 
 	const query = useQuery({
 		queryKey: [QueryKey.Onboarding, userId],
@@ -25,9 +26,13 @@ export function useOnboarding() {
 		hasTrades: isSample || query.data?.facts.hasTrades,
 		progress,
 		isDismissed,
-		// Its steps would write to the sample account.
+		// Its steps would write to the sample account or to the archived one.
 		isChecklistVisible:
-			!isSample && !!progress && !isDismissed && !progress.isComplete,
+			!isSample &&
+			!isArchived &&
+			!!progress &&
+			!isDismissed &&
+			!progress.isComplete,
 		isLoading: query.isPending,
 	};
 }

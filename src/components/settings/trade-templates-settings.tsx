@@ -200,8 +200,8 @@ function AccountDefault({
 
 export function TradeTemplatesSettings() {
 	const { data: templates, isError, isPending, refetch } = useTradeTemplates();
-	const { accounts } = useAccounts();
-	const choices = accounts
+	const { accountsInUse } = useAccounts();
+	const choices = accountsInUse
 		.map((account) => ({
 			account,
 			templates: templatesOf(templates, account),

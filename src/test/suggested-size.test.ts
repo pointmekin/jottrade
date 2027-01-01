@@ -85,6 +85,7 @@ describe("suggested size", () => {
 			profitTarget: null,
 			result: -916,
 			missingCount: 0,
+			trail: null,
 			...patch,
 		});
 		const none = contextOf({});

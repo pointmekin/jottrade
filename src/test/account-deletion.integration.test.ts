@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { InstrumentKind, QuantityUnit } from "@/lib/instruments";
 import { ExecutionKind } from "@/lib/position";
+import { PropEntryKind } from "@/lib/prop-entry";
 import { ReviewKind } from "@/lib/review";
 import { TradeSide } from "@/lib/trade";
 
@@ -102,6 +103,14 @@ async function seedUser() {
 			kind: AccountEntryKind.Deposit,
 		})
 		.returning({ id: schema.cashFlows.id });
+	await db.insert(schema.propEntries).values({
+		userId,
+		portfolioId,
+		kind: PropEntryKind.ChallengeFee,
+		occurredOn: "2026-10-01",
+		amount: "99",
+		currency: "USD",
+	});
 	await db.insert(schema.strategies).values({ userId, name: "Breakout" });
 	const [tag] = await db
 		.insert(schema.tags)

@@ -13,7 +13,12 @@ import { loadToday } from "@/db/today";
 import { roundCents } from "@/lib/currency";
 import { todayResult } from "@/lib/group-today";
 import type { HomeToday } from "@/lib/home-today";
-import { overallRoom } from "@/lib/prop-limits";
+import {
+	lowestBalance,
+	type OverallFacts,
+	overallRoom,
+	TRAILING_NOTE,
+} from "@/lib/prop-limits";
 import { RuleOutcome, type RuleResult } from "@/lib/risk-rule-evaluation";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { leftOutText, warningsOf } from "@/lib/today-text";
@@ -31,13 +36,28 @@ function dailyLossFacts(result: RuleResult | null | undefined) {
 	return { limit, left: roundCents(limit - (actual ?? 0)) };
 }
 
+/** Nothing for a fixed limit. */
+function movingLimitFacts(overall: OverallFacts) {
+	if (!overall.trail) return {};
+	const lowest = lowestBalance(overall);
+	return {
+		movesUp: "At the end of each day, with the best day end",
+		lowestBalanceAllowed: known(lowest?.balance ?? null),
+		...(lowest?.day && { fromDayEnd: lowest.day }),
+		note: TRAILING_NOTE,
+	};
+}
+
 function overallFacts({ overall }: HomeToday) {
 	if (!overall) return NO_LIMIT;
 	const room = overallRoom(overall);
-	const limit = known(overall.lossLimit);
-	if (room.kind === "room") return { limit, left: room.room };
-	if (room.kind === "reached") return { limit, left: REACHED };
-	return { limit, left: NOT_KNOWN, reason: room.text };
+	const facts = {
+		limit: known(overall.lossLimit),
+		...movingLimitFacts(overall),
+	};
+	if (room.kind === "room") return { ...facts, left: room.room };
+	if (room.kind === "reached") return { ...facts, left: REACHED };
+	return { ...facts, left: NOT_KNOWN, reason: room.text };
 }
 
 function tradeLimitFacts({ rules }: HomeToday) {

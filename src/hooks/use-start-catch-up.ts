@@ -6,7 +6,7 @@ import { catchUpKey, useCatchUpStore } from "@/lib/catch-up-store";
 
 /** A new round, and the page that the cross goes back to. */
 export function useStartCatchUp() {
-	const { accounts, activeAccount } = useAccounts();
+	const { accountsInUse, activeAccount } = useAccounts();
 	const { data: session } = authClient.useSession();
 	const { pathname, search } = useLocation();
 	return () => {
@@ -16,7 +16,7 @@ export function useStartCatchUp() {
 			setStartedFrom({ to: pathname, search });
 		if (!session) return;
 		// With "All accounts", the page offers every account, also one that does not count.
-		for (const { id } of activeAccount ? [activeAccount] : accounts)
+		for (const { id } of activeAccount ? [activeAccount] : accountsInUse)
 			start(catchUpKey(session.user.id, id));
 	};
 }

@@ -23,6 +23,7 @@ import { searchSchema, searchTrades } from "@/ai/search-tool";
 import { getToday } from "@/ai/today-tool";
 import { getTrade } from "@/ai/trade-tool";
 import { ACCOUNT_KIND_LABELS, type AccountKind } from "@/lib/account";
+import { plural } from "@/lib/risk-rule-format";
 
 const INSTRUCTIONS = `JotTrade is the trading journal of the person who asks. These tools only read it. They cannot change a trade or place an order.
 JotTrade calculates each figure. Repeat it, and do not calculate it again from other figures.
@@ -43,7 +44,9 @@ const FAILED = "JotTrade could not read the journal. Try again.";
 const REQUEST_BYTES = 64 * 1024;
 
 async function listAccounts(connection: AiConnection) {
-	const accounts = await readChosenAccounts(connection);
+	const chosenAccounts = await readChosenAccounts(connection);
+	const accounts = chosenAccounts.filter(({ archivedAt }) => !archivedAt);
+	const archived = chosenAccounts.length - accounts.length;
 	return {
 		accounts: accounts.map((chosen) => ({
 			id: chosen.id,
@@ -53,6 +56,9 @@ async function listAccounts(connection: AiConnection) {
 			tradingDay: dayFacts(clockOfAccount(chosen, connection)),
 			lastSync: syncFacts(chosen),
 		})),
+		...(archived > 0 && {
+			archived: `The trader archived ${plural(archived, "account")} of this connection. This tool gets no data from an archived account.`,
+		}),
 		journalText: JOURNAL_TEXT,
 	};
 }

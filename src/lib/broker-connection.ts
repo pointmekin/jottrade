@@ -41,6 +41,8 @@ export type BrokerConnectionView = {
 	broker: Broker;
 	portfolioId: number;
 	portfolioName: string;
+	/** No sync runs while the account is archived. */
+	isArchived: boolean;
 	externalAccountId: string;
 	keyHint: string;
 	status: BrokerConnectionStatus;

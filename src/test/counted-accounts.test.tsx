@@ -5,6 +5,7 @@ import { AccountRequired } from "@/components/account/account-required";
 import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AccountKind } from "@/lib/account";
 import { accountGroup } from "@/lib/account-group";
+import { withUse } from "./accounts-mock";
 
 const mocks = vi.hoisted(() => ({
 	useAccounts: vi.fn(),
@@ -20,6 +21,7 @@ const account = (id: number, name: string, extra = {}) => ({
 	currency: "USD",
 	balance: 100,
 	isSample: false,
+	archivedAt: null,
 	tradeCount: 1,
 	reviewTimezone: null,
 	dayEndsAt: 0,
@@ -36,13 +38,15 @@ const ACCOUNTS = [
 ];
 
 const show = (accounts = ACCOUNTS, withDemo = false) =>
-	mocks.useAccounts.mockReturnValue({
-		accounts,
-		activeAccount: undefined,
-		group: accountGroup(accounts, "USD", withDemo),
-		setWithDemo: mocks.setWithDemo,
-		setActiveAccount: mocks.setActiveAccount,
-	});
+	mocks.useAccounts.mockReturnValue(
+		withUse({
+			accounts,
+			activeAccount: undefined,
+			group: accountGroup(accounts, "USD", withDemo),
+			setWithDemo: mocks.setWithDemo,
+			setActiveAccount: mocks.setActiveAccount,
+		}),
+	);
 
 afterEach(() => {
 	cleanup();

@@ -276,10 +276,10 @@ export function CommandPreview({
 	onSavingChange,
 }: CommandPreviewProps) {
 	const id = useId();
-	const { accounts, activeAccount } = useAccounts();
+	const { accountsInUse, targetAccount } = useAccounts();
 	// Freeze the reviewed account even if another part of the app changes the active account.
-	const [accountId, setAccountId] = useState(activeAccount?.id);
-	const account = accounts.find((item) => item.id === accountId);
+	const [accountId, setAccountId] = useState(targetAccount?.id);
+	const account = accountsInUse.find((item) => item.id === accountId);
 	const [draft, patchDraft] = useTradeDraftState(intent);
 	const [amount, setAmount] = useState(() => initialAmount(intent));
 	const isTrade = intent.type === IntentType.Trade;
@@ -343,8 +343,8 @@ export function CommandPreview({
 			<fieldset disabled={mutation.isPending} className="space-y-4">
 				<AccountSelect
 					id={`${id}-account`}
-					accounts={accounts}
-					value={accountId}
+					accounts={accountsInUse}
+					value={account?.id}
 					onChange={setAccountId}
 				/>
 				{intent.type === IntentType.Trade && (

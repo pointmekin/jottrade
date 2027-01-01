@@ -4,7 +4,7 @@ import { accountNote } from "@/lib/account";
 import { formatBalance } from "@/lib/account-menu";
 import type { AccountRecord } from "@/server/portfolioActions";
 
-/** The accounts of the trader as buttons, for a part that needs one of them. The sample account is not one. */
+/** The accounts of the trader as buttons, for a part that needs one of them. The sample account is not one, and an archived one is not either. */
 export function AccountChoices({
 	label,
 	onChoose,
@@ -14,8 +14,8 @@ export function AccountChoices({
 	onChoose: (account: AccountRecord) => void;
 	noteOf?: (account: AccountRecord) => string | undefined;
 }) {
-	const { accounts } = useAccounts();
-	const own = accounts.filter(({ isSample }) => !isSample);
+	const { accounts, accountsInUse } = useAccounts();
+	const own = accountsInUse.filter(({ isSample }) => !isSample);
 	const money = useMoney();
 	const notesOf = (account: AccountRecord) =>
 		[accountNote(account), noteOf?.(account)].filter(Boolean);

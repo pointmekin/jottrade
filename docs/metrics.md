@@ -28,7 +28,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 
 ## All accounts
 
-"All accounts" in the account menu adds accounts together (issue #146). Each page names the accounts that count, and the ones that do not.
+"All accounts" in the account menu adds accounts together (issue #146). Each page names the accounts that count, and the ones that do not. An archived account does not count.
 
 - **Which accounts count.** The accounts of one currency. JotTrade does not convert money, so it never adds two currencies. Demo accounts count only with "Include demo accounts". An account in another currency is left out and named with its currency.
 - **Sums.** Net P&L, trades, wins, losses, days, deposits, the balance, the floating result, "Today" and the bars of the strip are the sums of the counted accounts, with the same filters.
@@ -225,12 +225,21 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 
 ## Prop challenge limits
 
-The code is in `src/lib/prop-limits.ts` (issue #143). An account has them when one of its three fields is filled.
+The code is in `src/lib/prop-limits.ts` (issue #143) and `src/lib/overall-limit.ts` (issue #249). An account has them when one of its three amounts is filled.
 
-- **Overall room** = overall loss limit + the realized results of all closed trades and partial exits of the account, whatever their exit time is. So a balance without other cash flows agrees with it. Deposits, withdrawals, broker adjustments and floating results are not in it. The limit is fixed from the starting balance: it does not move up with the highest balance.
+- **Overall room** = overall loss limit + the realized results of all closed trades and partial exits of the account, whatever their exit time is, − how far the limit moved up. So a balance without other cash flows agrees with it. Deposits, withdrawals, broker adjustments and floating results are not in it. `overallRoom` is the one function for Home, "All accounts", Log trade, the suggested size and the AI tools.
+- **Fixed limit** (the default): it never moves, so the last part is zero.
+- **Limit that moves up**: the lowest balance allowed = the highest balance at the end of a trading day − the limit. It starts at the starting balance − the limit, and it never moves down. "Balance" here is the starting balance + the realized results.
+  - It stops where the trader chose: at the starting balance, at another balance, or never.
+  - A day counts when it is over. Today moves the limit tomorrow. The balance within a day does not count.
+  - The day is the trading day of the account (its time zone and the end of its day), not the day of an old version of the rules. Each exit counts on its own day, so a partial exit does too. An account without a time zone gets the one of the device when this limit is saved.
+  - Nothing is stored. Each read works the day ends out again from all trades, so a late import, a correction, a deleted trade or another end of the day gives the limit as if it had always been so.
+  - Example: a start of $50,000, a limit of $2,000, and day ends of $51,000 and $50,400. The lowest balance allowed is $49,000, and the room is $1,400. A fixed limit leaves $2,400.
+  - A firm that follows open profit during the day can be stricter. JotTrade does not have the highest open profit of each moment, and the screen says so.
+- **Only now**: the room says what is left now. An account that was at its limit on an earlier day and has room again shows that room, for both kinds of limit.
 - **Reached**: the room is zero or less. No room is shown then, not for the day either.
-- **Missing input**: without the starting balance or the overall limit, the text names the field. When a closed trade has no result, the room is unknown.
-- **After a trade** (Log trade) = the room minus the risk of the new trade minus the current risk to the stop of all open trades. For a trade logged as closed, it is the room plus its net P&L.
+- **Missing input**: without the starting balance or the overall limit, the text names the field. When a closed trade has no result, the room is unknown, and so is the lowest balance allowed.
+- **After a trade** (Log trade) = the room minus the risk of the new trade minus the current risk to the stop of all open trades. For a trade logged as closed, it is the room with that trade saved: its net P&L counts, and an exit on an earlier day can also move the limit up.
 - **Profit target**: what is left = the target minus the same realized results.
 - The room is a calculation from the journal. JotTrade cannot stop orders or guarantee prop-firm compliance, and the screen says so.
 

@@ -2,8 +2,11 @@ import {
 	type BrokerConnection,
 	claimSync,
 	finishSync,
+	isConnectionArchived,
+	releaseSync,
 } from "@/db/broker-connections";
 import { requireOwnedPortfolio } from "@/db/portfolios";
+import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { Broker } from "@/lib/broker";
 import type { BrokerSyncResult } from "@/lib/broker-connection";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -56,10 +59,19 @@ export async function syncConnection(
 	const empty = { connectionId, trades: 0, accountEntries: 0, needsReview: 0 };
 	const connection = await claimSync(connectionId);
 	if (!connection)
-		return { ...empty, error: "A sync of this account already runs." };
+		return {
+			...empty,
+			error: (await isConnectionArchived(connectionId))
+				? ACCOUNT_ARCHIVED
+				: "A sync of this account already runs.",
+		};
 	try {
 		return { ...empty, ...(await runSync(connection)), error: null };
 	} catch (error) {
+		if (await isConnectionArchived(connectionId)) {
+			await releaseSync(connectionId);
+			return { ...empty, error: ACCOUNT_ARCHIVED };
+		}
 		const isKnown = error instanceof BrokerError;
 		if (!isKnown)
 			// The cause has no query parameters, so no account data goes to the log.

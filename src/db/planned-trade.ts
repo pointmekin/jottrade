@@ -9,6 +9,7 @@ import { brokerConnections } from "@/db/schema";
 import { formatMoney } from "@/lib/currency";
 import { evaluatePlannedTrade, type PlannedTrade } from "@/lib/planned-trade";
 import { hasPropLimits, overallFacts } from "@/lib/prop-limits";
+import { accountClock, UTC_DAY } from "@/lib/trading-day";
 
 /** Null for an account without a broker. `lastSyncedAt` is null before the first sync. */
 async function loadLastSync(userId: string, portfolioId: number) {
@@ -40,7 +41,13 @@ export async function checkPlannedTrade(
 		hasPropLimits(account) ? loadRuleHistory(userId, portfolioId) : null,
 		loadLastSync(userId, portfolioId),
 	]);
-	const overall = history && overallFacts(account, history.trades);
+	// An account with a limit that moves always has a time zone: see `updateAccount`.
+	const clock = accountClock({
+		timezone: account.reviewTimezone ?? UTC_DAY.timeZone,
+		dayEndsAt: account.dayEndsAt,
+	});
+	const overall =
+		history && overallFacts(account, history.trades, { clock, now });
 	return {
 		account: { id: account.id, name: account.name },
 		...evaluatePlannedTrade(

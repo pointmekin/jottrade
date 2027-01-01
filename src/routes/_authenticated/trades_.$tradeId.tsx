@@ -111,6 +111,7 @@ function TradePage() {
 				{!isLoading && !data && (
 					<TradeUnavailable
 						isError={accounts.isError || trade.isError}
+						hasArchive={accounts.accounts.some(({ archivedAt }) => archivedAt)}
 						onBack={goBack}
 						onRetry={() =>
 							accounts.isError ? accounts.refetch() : trade.refetch()
@@ -124,10 +125,12 @@ function TradePage() {
 
 function TradeUnavailable({
 	isError,
+	hasArchive,
 	onBack,
 	onRetry,
 }: {
 	isError: boolean;
+	hasArchive: boolean;
 	onBack: () => void;
 	onRetry: () => void;
 }) {
@@ -140,6 +143,9 @@ function TradeUnavailable({
 				{isError
 					? "Check your connection, then try again."
 					: "It was deleted, or it belongs to another account."}
+				{!isError &&
+					hasArchive &&
+					" To read an archived account, open it in Settings, Accounts."}
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{isError && (

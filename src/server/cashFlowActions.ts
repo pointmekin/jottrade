@@ -3,9 +3,9 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
-	inCurrency,
-	lockPortfolioInCurrency,
-	requireOwnedPortfolio,
+	addInCurrency,
+	lockAccountInUse,
+	requireAccountInUse,
 } from "@/db/portfolios";
 import { cashFlows } from "@/db/schema";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
@@ -66,7 +66,7 @@ export const addCashFlow = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const { portfolioId } = data;
-		const account = await requireOwnedPortfolio(userId, portfolioId);
+		const account = await requireAccountInUse(userId, portfolioId);
 		const currency = account.currency ?? DEFAULT_CURRENCY;
 
 		const occurredAt = new Date(
@@ -90,14 +90,10 @@ export const addCashFlow = createServerFn({ method: "POST" })
 				note: data.note || null,
 			})
 			.returning();
-		const [, [created]] = await inCurrency(
+		const [, [created]] = await addInCurrency(
 			{ userId, portfolioId },
 			currency,
-			() =>
-				db.batch([
-					lockPortfolioInCurrency(userId, portfolioId, currency),
-					insert,
-				]),
+			() => db.batch([lockAccountInUse(userId, portfolioId, currency), insert]),
 		);
 
 		return { id: created.id };

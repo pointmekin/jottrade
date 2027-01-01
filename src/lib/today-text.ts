@@ -2,6 +2,7 @@ import type { FormatMoney } from "./currency";
 import type { HomeToday } from "./home-today";
 import { describePriceAge } from "./open-position";
 import {
+	lowestBalanceText,
 	OVERALL_REACHED,
 	type OverallRoom,
 	overallDetail,
@@ -16,6 +17,8 @@ export type TodayText = {
 	warnings: string[];
 	/** What is left before a limit. */
 	room: string | null;
+	/** Why the overall room is what it is, for a limit that moves. */
+	reason: string | null;
 	/** There is no daily loss limit to say anything about. */
 	needsRules: boolean;
 	/** A field of the account that the overall room needs. */
@@ -76,16 +79,24 @@ export function todayText(
 	const warnings = warningsOf(today, now);
 	const needsRules = !rules?.dailyLoss;
 	const missing = overall?.kind === "missing" ? overall.text : null;
+	const reason =
+		today.overall && lowestBalanceText(today.overall, currency, formatMoney);
 	// The challenge is over, so any room left today would say the opposite.
 	if (overall?.kind === "reached")
-		return { warnings, room: null, needsRules, missing };
+		return { warnings, room: null, reason, needsRules, missing };
 	const parts = roomText(dailyRoom(rules?.dailyLoss), overall, (value) =>
 		formatMoney(value, currency),
 	);
 	const left = rules?.trades ? rules.trades.limit - rules.trades.entered : 0;
 	if (needsRules && left > 0)
 		parts.unshift(`${plural(left, "trade")} left today.`);
-	return { warnings, room: parts.join(" ") || null, needsRules, missing };
+	return {
+		warnings,
+		room: parts.join(" ") || null,
+		reason,
+		needsRules,
+		missing,
+	};
 }
 
 /** True when the page shows what is left before a loss limit. */
