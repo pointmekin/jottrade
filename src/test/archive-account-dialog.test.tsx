@@ -12,12 +12,12 @@ import { ArchiveAccountDialog } from "@/components/account/archive-account-dialo
 import { ArchivedNotice } from "@/components/account/archived-notice";
 import { nextDefault, openTradesText } from "@/lib/account-archive";
 import { Broker } from "@/lib/broker";
-import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import {
 	archiveTradingAccount,
 	restoreTradingAccount,
 } from "@/server/accountArchiveActions";
+import { getBrokerConnections } from "@/server/brokerActions";
 import { getOpenPositions } from "@/server/homeActions";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { withUse } from "./accounts-mock";
@@ -39,20 +39,10 @@ const OLD = account(4, "Old", { archivedAt: "2026-09-01T00:00:00Z" });
 const state = vi.hoisted(() => ({
 	accounts: [] as AccountRecord[],
 	activeAccount: undefined as AccountRecord | undefined,
-	connections: [] as object[] | undefined,
-	isConnectionError: false,
 	leaveAccount: vi.fn(),
 }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
-vi.mock("@/hooks/use-broker", () => ({
-	useBrokerConnections: () => ({
-		data: state.connections,
-		isError: state.isConnectionError,
-		refetch: () => {
-			state.connections = [];
-		},
-	}),
-}));
+vi.mock("@/server/brokerActions", () => ({ getBrokerConnections: vi.fn() }));
 vi.mock("@/server/accountArchiveActions", () => ({
 	archiveTradingAccount: vi.fn(),
 	restoreTradingAccount: vi.fn(),
@@ -77,8 +67,7 @@ const isDisabled = () => press().hasAttribute("disabled");
 beforeEach(() => {
 	state.accounts = [MAIN, PROP, SAMPLE, OLD];
 	state.activeAccount = undefined;
-	state.connections = [];
-	state.isConnectionError = false;
+	vi.mocked(getBrokerConnections).mockResolvedValue([]);
 	openTrades([]);
 	vi.mocked(archiveTradingAccount).mockResolvedValue({ success: true });
 });
@@ -89,7 +78,9 @@ afterEach(() => {
 
 it("names the open trades, the sync that stops and the next default account", async () => {
 	openTrades([{ symbol: "XAUUSD", side: TradeSide.Long }]);
-	state.connections = [{ portfolioId: 1, broker: Broker.Exness }];
+	vi.mocked(getBrokerConnections).mockResolvedValue([
+		{ portfolioId: 1, broker: Broker.Exness },
+	] as never);
 	inClient(<ArchiveAccountDialog account={MAIN} onClose={vi.fn()} />);
 	expect(isDisabled()).toBe(true);
 	expect(
@@ -135,19 +126,29 @@ it("does not archive before it knows the open trades, and can read them again", 
 	await waitFor(() => expect(isDisabled()).toBe(false));
 });
 
-it("does not trust an older answer about the open trades", async () => {
+it("reads the open trades and the broker again each time it opens", async () => {
 	const client = newClient();
-	client.setQueryData([QueryKey.OpenPosition, PROP.id], []);
+	const dialog = (account: AccountRecord | null) => (
+		<QueryClientProvider client={client}>
+			<ArchiveAccountDialog account={account} onClose={vi.fn()} />
+		</QueryClientProvider>
+	);
+	const { rerender } = render(dialog(PROP));
+	await waitFor(() => expect(isDisabled()).toBe(false));
+	rerender(dialog(null));
 	openTrades([{ symbol: "XAUUSD", side: TradeSide.Long }]);
-	inClient(<ArchiveAccountDialog account={PROP} onClose={vi.fn()} />, client);
+	vi.mocked(getBrokerConnections).mockResolvedValue([
+		{ portfolioId: 2, broker: Broker.Exness },
+	] as never);
+	rerender(dialog(PROP));
 	expect(isDisabled()).toBe(true);
 	expect(await screen.findByText(/XAUUSD Long/)).toBeTruthy();
+	expect(screen.getByText(/^The sync with Exness stops\./)).toBeTruthy();
 	expect(isDisabled()).toBe(false);
 });
 
 it("does not archive before it knows the broker sync", async () => {
-	state.connections = undefined;
-	state.isConnectionError = true;
+	vi.mocked(getBrokerConnections).mockRejectedValueOnce(new Error("No."));
 	inClient(<ArchiveAccountDialog account={PROP} onClose={vi.fn()} />);
 	expect(await screen.findByRole("alert")).toBeTruthy();
 	expect(isDisabled()).toBe(true);
@@ -172,14 +173,24 @@ it("says on a page that the open account is archived, and uses it again", async 
 	expect(screen.queryByRole("region")).toBeNull();
 	unmount();
 	state.activeAccount = OLD;
-	inClient(<ArchivedNotice />);
+	inClient(
+		<>
+			<h1 tabIndex={-1}>Trades</h1>
+			<ArchivedNotice />
+		</>,
+	);
 	expect(
 		screen.getByRole("region", { name: "Archived account" }).textContent,
 	).toContain("It takes no new trades.");
-	fireEvent.click(screen.getByRole("button", { name: "Use again" }));
+	const again = screen.getByRole("button", { name: "Use again" });
+	again.focus();
+	fireEvent.click(again);
+	fireEvent.click(again);
 	await waitFor(() =>
-		expect(restoreTradingAccount).toHaveBeenCalledWith({ data: { id: 4 } }),
+		expect(document.activeElement).toBe(screen.getByRole("heading")),
 	);
+	expect(restoreTradingAccount).toHaveBeenCalledOnce();
+	expect(restoreTradingAccount).toHaveBeenCalledWith({ data: { id: 4 } });
 });
 
 it("gives the default to the oldest account that is not the sample", () => {

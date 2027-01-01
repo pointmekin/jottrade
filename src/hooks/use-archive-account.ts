@@ -4,6 +4,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useRef } from "react";
 import { toast } from "sonner";
 import { useAccounts } from "@/hooks/use-accounts";
 import { QueryKey } from "@/lib/query-keys";
@@ -52,6 +53,7 @@ export function useArchiveAccount() {
 /** It also refreshes the broker connections, so a connected account syncs again at once. */
 export function useRestoreAccount() {
 	const queryClient = useQueryClient();
+	const pressedRef = useRef<Element | null>(null);
 	const mutation = useMutation({
 		mutationKey: RESTORE,
 		mutationFn: ({ id }: Target) => restoreTradingAccount({ data: { id } }),
@@ -59,16 +61,17 @@ export function useRestoreAccount() {
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Accounts] });
 			void queryClient.invalidateQueries();
 			toast.success(`${name} is in use again`);
-			// The pressed button went away with the archive.
-			requestAnimationFrame(() => {
-				if (document.activeElement === document.body)
-					document.querySelector("h1")?.focus();
-			});
+			// The pressed button goes away now. A browser can also leave the focus on the body after a click.
+			const focused = document.activeElement;
+			if (focused === pressedRef.current || focused === document.body)
+				document.querySelector("h1")?.focus();
 		},
 		onError: (error) => toast.error(error.message),
 	});
 	const restore = (account: Target) => {
-		if (!isRunning(queryClient, RESTORE, account.id)) mutation.mutate(account);
+		if (isRunning(queryClient, RESTORE, account.id)) return;
+		pressedRef.current = document.activeElement;
+		mutation.mutate(account);
 	};
 	return { isPending: mutation.isPending, restore };
 }

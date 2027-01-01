@@ -13,10 +13,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useArchiveAccount } from "@/hooks/use-archive-account";
-import { useBrokerConnections } from "@/hooks/use-broker";
 import { nextDefault, openTradesText } from "@/lib/account-archive";
 import { BROKER_INFO } from "@/lib/broker";
 import { QueryKey } from "@/lib/query-keys";
+import { getBrokerConnections } from "@/server/brokerActions";
 import { getOpenPositions } from "@/server/homeActions";
 import type { AccountRecord } from "@/server/portfolioActions";
 
@@ -36,7 +36,7 @@ export function ArchiveAccountDialog({
 	if (account && account !== shown) setShown(account);
 	// The dialog has no AlertDialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
-	const effects = useArchiveEffects(account);
+	const effects = useArchiveEffects(shown, account !== null);
 	const close = () => {
 		if (mutation.isPending) return;
 		mutation.reset();
@@ -89,7 +89,9 @@ export function ArchiveAccountDialog({
 					</AlertDialogCancel>
 					{!isLast && (
 						<AlertDialogAction
-							disabled={!effects.openTrades || mutation.isPending}
+							disabled={
+								!effects.isSuccess || effects.isFetching || mutation.isPending
+							}
 							onClick={(event) => {
 								event.preventDefault();
 								if (account) mutation.archive(account, { onSuccess: onClose });
@@ -104,61 +106,56 @@ export function ArchiveAccountDialog({
 	);
 }
 
-/** The open trades and the broker connections. `openTrades` is undefined until both answers are known. */
-function useArchiveEffects(account: AccountRecord | null) {
-	const open = useQuery({
-		queryKey: [QueryKey.OpenPosition, account?.id],
-		queryFn: () =>
-			getOpenPositions({ data: { portfolioId: account?.id ?? 0 } }),
-		enabled: account !== null,
-		// Another device can open a trade, so an answer from before the dialog is not enough.
-		staleTime: 0,
-	});
-	const connections = useBrokerConnections();
-	const isReady =
-		open.isSuccess && !open.isFetching && connections.data !== undefined;
-	return {
-		openTrades: isReady ? open.data : undefined,
-		connections: connections.data,
-		hasFailed: !isReady && (open.isError || connections.isError),
-		retry: () => {
-			void open.refetch();
-			void connections.refetch();
+/** One read for each time the dialog opens: another device can open a trade or connect a broker. */
+const useArchiveEffects = (shown: AccountRecord | null, isOpen: boolean) =>
+	useQuery({
+		queryKey: [QueryKey.ArchiveEffects, shown?.id],
+		queryFn: async () => {
+			const [openTrades, connections] = await Promise.all([
+				getOpenPositions({ data: { portfolioId: shown?.id ?? 0 } }),
+				getBrokerConnections(),
+			]);
+			return {
+				openTrades,
+				connection: connections.find(
+					({ portfolioId }) => portfolioId === shown?.id,
+				),
+			};
 		},
-	};
-}
+		enabled: isOpen,
+		staleTime: 0,
+		// It would disable "Archive" under the focus of a keyboard user.
+		refetchOnWindowFocus: false,
+	});
 
 /** What changes for this account only: its open trades, its sync and the default account. */
 function ArchiveEffects({
 	account,
-	effects: { openTrades, connections, hasFailed, retry },
+	effects: { data, isError, refetch },
 }: {
 	account: AccountRecord;
 	effects: ReturnType<typeof useArchiveEffects>;
 }) {
-	const connection = connections?.find(
-		({ portfolioId }) => portfolioId === account.id,
-	);
 	const { accountsInUse } = useAccounts();
-	const broker = connection && BROKER_INFO[connection.broker];
+	const broker = data?.connection && BROKER_INFO[data.connection.broker];
 	const next = account.isDefault && nextDefault(accountsInUse, account.id);
 	return (
 		<div className="space-y-2 text-sm">
-			{hasFailed && (
+			{isError && (
 				<div role="alert" className="flex flex-wrap items-center gap-3">
 					The open trades and the broker sync did not load.
-					<Button variant="outline" size="sm" onClick={retry}>
+					<Button variant="outline" size="sm" onClick={() => refetch()}>
 						Try again
 					</Button>
 				</div>
 			)}
-			{!openTrades && !hasFailed && (
+			{!data && !isError && (
 				<output className="block text-muted-foreground">
 					Looking for open trades and a broker sync…
 				</output>
 			)}
-			{openTrades && openTrades.length > 0 && (
-				<p className="break-words">{openTradesText(openTrades)}</p>
+			{data && data.openTrades.length > 0 && (
+				<p className="break-words">{openTradesText(data.openTrades)}</p>
 			)}
 			{broker && (
 				<p>

@@ -69,7 +69,9 @@ export function CatchUpDeck({
 			{front ? (
 				<>
 					<main ref={state.stage} className={STAGE_CLASS}>
-						<h1 className="sr-only">Catch up</h1>
+						<h1 tabIndex={-1} className="sr-only">
+							Catch up
+						</h1>
 						{[front, next].map(
 							(trade) =>
 								trade && (
