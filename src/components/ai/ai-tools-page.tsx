@@ -127,7 +127,7 @@ function WhatLeaves() {
 				</li>
 				<li>
 					Your amounts, also when “Hide amounts” is on, and the names of your
-					accounts, strategies, symbols, tags and mistakes.
+					accounts, strategies, sessions, symbols, tags and mistakes.
 				</li>
 				<li>
 					Your notes stay in JotTrade, unless you select “Also let it read the
