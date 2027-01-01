@@ -22,7 +22,7 @@ const USAGE = `Usage: npm run skills:check -- <OpenCode model> [question ids]
 Start the app first: npm run proof -- up --reset
 Questions: ${QUESTIONS.map(({ id }) => id).join(", ")}.`;
 
-type Run = { answer: string; usedSkill: boolean; calls: Call[] };
+type Run = { answer: string; skills: string[]; calls: Call[] };
 
 /** A free model often refuses more questions at one time. */
 const AT_ONE_TIME = 3;
@@ -51,12 +51,18 @@ function isInOrder([first, second]: [RegExp, RegExp], answer: string) {
 }
 
 function problemsOf(question: Question, run: Run) {
-	const { calls = [], callsNot = [], says, saysNot = [], order } = question;
+	const { skill, calls = [], callsNot = [], reads } = question;
+	const { says, saysNot = [], order } = question;
 	const { answer } = run;
 	const asked = new Set(run.calls.map(({ tool }) => tool));
 	const invented = inventedNumbers(question, run);
 	return [
-		...(run.usedSkill ? [] : ["used no skill"]),
+		...(run.skills.some((input) => input.includes(skill))
+			? []
+			: [`did not use ${skill}`]),
+		...(reads && !run.calls.some(({ result }) => result.includes(reads))
+			? ["did not read the note with the order"]
+			: []),
 		...calls
 			.filter((name) => !asked.has(name))
 			.map((name) => `did not ask ${name}`),

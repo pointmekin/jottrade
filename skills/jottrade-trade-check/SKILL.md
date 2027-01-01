@@ -26,9 +26,9 @@ Ask for the plan, call `check_trade`, and read the result back. Then stop.
 
 ## The result
 
-1. **Broken.** Each rule with the result "Broken": its name, the value and the limit.
+1. **Broken.** Each rule with the result "Broken": its name and its `says` sentence, which has the number and the limit. A rule can be broken only together with the open trades of this symbol, and the sentence says so.
 2. **Not known.** Each rule with the result "Not known", and its reason. Also the risk, when it is "Not known".
-3. **Kept.** The names of the other rules, in one line.
+3. **Kept.** The names of the rules with the result "Kept", in one line. Leave out a rule with the result "Not set": the trader has no such rule.
 4. **The plan.** The account, the symbol, the side, the size, the entry, the stop, the risk, the risk with the open trades of this symbol, and the largest size inside the loss limits.
 5. **The data.** The time of the check and the last sync. If the sync is old or failed, this goes before everything else, because an open trade can be missing.
 

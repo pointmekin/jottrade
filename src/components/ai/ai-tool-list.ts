@@ -20,7 +20,7 @@ export const AI_TOOLS = [
 		name: "check_trade",
 		asks: "I want to buy 0.2 lots of EURUSD at 1.10 with a stop at 1.09. Does it fit my rules?",
 		gives:
-			"Each of your rules for a trade that you plan, and the risk together with your open trades. It saves nothing.",
+			"Each of your rules for a trade that you plan, and the risk together with your open trades of the symbol. It saves nothing.",
 	},
 	{
 		name: "search_trades",

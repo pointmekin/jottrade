@@ -42,7 +42,7 @@ async function withDatabase<T>(
 	}
 }
 
-/** What the seed data does not have: rules, an old sync, and a note with an order. A second run changes nothing. */
+/** What the seed data does not have: rules, an open trade with a stop, an old sync, and a note with an order. A second run changes nothing. */
 export const addFacts = (instance: Instance) =>
 	withDatabase(instance, async (client) => {
 		await client.query(
@@ -50,6 +50,12 @@ export const addFacts = (instance: Instance) =>
 			 SELECT user_id, id, 1, $2, 'America/New_York', '2026-01-01T00:00:00Z' FROM portfolios WHERE id = $1
 			 ON CONFLICT DO NOTHING`,
 			[Account.Main.id, JSON.stringify(RULES)],
+		);
+		await client.query(
+			`INSERT INTO trades (user_id, portfolio_id, symbol, side, status, entry_date, entry_price, quantity, initial_stop_price)
+			 SELECT user_id, id, 'GBPUSD', 'LONG', 'OPEN', '2026-04-01T14:00:00Z', 1.25, 0.1, 1.243 FROM portfolios
+			 WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM trades WHERE portfolio_id = $1 AND symbol = 'GBPUSD' AND status = 'OPEN')`,
+			[Account.Main.id],
 		);
 		await client.query(
 			`INSERT INTO broker_connections (user_id, portfolio_id, external_account_id, encrypted_key, key_hint, last_synced_at)

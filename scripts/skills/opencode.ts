@@ -5,7 +5,12 @@ import { join } from "node:path";
 export type Connection = { address: string; token: string };
 
 /** The fields that matter here, of a part of an OpenCode event. */
-type Part = { type: string; text?: string; tool?: string };
+type Part = {
+	type: string;
+	text?: string;
+	tool?: string;
+	state?: { input?: Record<string, unknown> };
+};
 
 type Event = { type: string; error?: unknown; part?: Part };
 
@@ -32,7 +37,9 @@ function readRun(events: Event[]) {
 			.filter(({ type }) => type === "text")
 			.map(({ text }) => text)
 			.join("\n"),
-		usedSkill: parts.some(({ tool }) => tool === "skill"),
+		skills: parts
+			.filter(({ tool }) => tool === "skill")
+			.map(({ state }) => JSON.stringify(state?.input)),
 	};
 }
 
@@ -42,11 +49,12 @@ function outputOf(args: string[], cwd: string) {
 	return new Promise<string>((resolve, reject) => {
 		const child = spawn(process.env.OPENCODE_BIN || "opencode", args, {
 			cwd,
-			// The own settings and skills of the person must not change the result.
+			// The settings, skills and sign-ins of the person must not change the result or be used.
 			env: {
 				...process.env,
+				HOME: cwd,
 				XDG_CONFIG_HOME: join(cwd, "config"),
-				OPENCODE_DISABLE_CLAUDE_CODE: "1",
+				XDG_DATA_HOME: join(cwd, "data"),
 			},
 			stdio: ["ignore", "pipe", "pipe"],
 			timeout: MOST_MS,

@@ -20,7 +20,7 @@ Say what the journal knows about a long period, what it does not know, and what 
 ## Steps
 
 1. Call `list_accounts`. With more than one account, and none named by the trader, ask which one and stop.
-2. Take the period that the trader names. Without one, use `period` ytd.
+2. Take the period that the trader names. Without one, use `period` 180d.
 3. For this account and period, call `get_performance`, `get_habits` and `get_rule_results`.
 4. Write the audit in the order below.
 

@@ -94,7 +94,7 @@ npm run skills:check -- <OpenCode model>
 npm run proof -- down --all
 ```
 
-The command asks OpenCode, in an empty folder with only the three skills. It checks that each number of an answer comes from JotTrade, and that the answer says what it must say. It writes each answer to a file. Read them, because a check of words is not enough. OpenCode must be installed. If `npm run` finds another copy of it, set `OPENCODE_BIN` to the path of the right one. `opencode models` lists the models. The command uses the database of the proof, and it stores no sign-in in OpenCode.
+The command asks OpenCode, in an empty folder with only the three skills. It checks that each number of an answer comes from JotTrade, and that the answer says what it must say. It writes each answer to a file. Read them, because a check of words is not enough. OpenCode must be installed. If `npm run` finds another copy of it, set `OPENCODE_BIN` to the path of the right one. `opencode models` lists the models. The command gives OpenCode an empty home folder, so it uses no sign-in and no other skill of yours, and it deletes that folder at the end. A free model of OpenCode needs no sign-in, but it has a limit. The command uses the database of the proof.
 
 ## What the server stores
 
