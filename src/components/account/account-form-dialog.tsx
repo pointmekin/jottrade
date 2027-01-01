@@ -16,9 +16,11 @@ import { Form } from "@/components/ui/form";
 import { useCanChooseCurrency } from "@/hooks/use-currency-use";
 import { AccountKind } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { OverallLimitKind, overallLimitPatch } from "@/lib/overall-limit";
 import { hasPropLimits } from "@/lib/prop-limits";
-import { invalidateTradeQueries } from "@/lib/query-keys";
+import { invalidateTradingDayQueries } from "@/lib/query-keys";
 import { BreakevenUnit } from "@/lib/trade-outcome";
+import { accountClock, deviceClock } from "@/lib/trading-day";
 import {
 	type AccountRecord,
 	createAccount,
@@ -32,7 +34,11 @@ import {
 
 const hasLimitError = (errors: FieldErrors<AccountFormValues>) =>
 	Boolean(
-		errors.startingBalance || errors.overallLossLimit || errors.profitTarget,
+		errors.startingBalance ||
+			errors.overallLossLimit ||
+			errors.profitTarget ||
+			errors.overallLimitStop ||
+			errors.overallLimitStopBalance,
 	);
 
 const formValuesOf = (
@@ -45,6 +51,9 @@ const formValuesOf = (
 	startingBalance: account?.startingBalance ?? "",
 	overallLossLimit: account?.overallLossLimit ?? "",
 	profitTarget: account?.profitTarget ?? "",
+	overallLimitKind: account?.overallLimitKind ?? OverallLimitKind.Fixed,
+	overallLimitStop: account?.overallLimitStop ?? "",
+	overallLimitStopBalance: account?.overallLimitStopBalance ?? "",
 	breakevenWithin: account?.breakevenWithin ?? "",
 	breakevenUnit: account?.breakevenUnit ?? BreakevenUnit.Amount,
 });
@@ -79,20 +88,30 @@ export function AccountFormDialog({
 	}, [open, account, form]);
 
 	const canChooseCurrency = useCanChooseCurrency(account?.id, open);
+	const clock = accountClock({
+		timezone: account?.reviewTimezone ?? deviceClock().timeZone,
+		dayEndsAt: account?.dayEndsAt,
+	});
+	const { timeZone } = clock;
 	const saveMutation = useMutation({
-		mutationFn: ({ currency, ...values }: AccountFormValues) =>
-			account
+		mutationFn: ({ currency, ...fields }: AccountFormValues) => {
+			// A field that is hidden can hold a value that the server refuses.
+			const values = { ...fields, ...overallLimitPatch(fields) };
+			return account
 				? updateAccount({
 						data: {
 							id: account.id,
 							...values,
+							timeZone,
 							...(canChooseCurrency && { currency }),
 						},
 					})
-				: createAccount({ data: { ...values, currency } }),
+				: createAccount({ data: { ...values, currency, timeZone } });
+		},
 		onSuccess: () => {
 			// The breakeven setting changes every count of wins and losses.
-			invalidateTradeQueries(queryClient);
+			// A limit that moves can also give the account its time zone.
+			invalidateTradingDayQueries(queryClient);
 			toast.success(account ? "Account updated" : "Account created");
 			onOpenChange(false);
 		},
@@ -145,6 +164,7 @@ export function AccountFormDialog({
 						<AccountFormFields
 							form={form}
 							fixedAccount={account && !canChooseCurrency ? account : undefined}
+							clock={clock}
 							isLimitsOpen={isLimitsOpen}
 							onLimitsToggle={setIsLimitsOpen}
 							isBreakevenOpen={isBreakevenOpen}

@@ -1,5 +1,10 @@
 import * as z from "zod";
 import { AccountKind } from "@/lib/account";
+import {
+	checkOverallLimit,
+	OverallLimitKind,
+	OverallLimitStop,
+} from "@/lib/overall-limit";
 import { isLimitInsideBalance, LIMIT_ABOVE_BALANCE } from "@/lib/prop-limits";
 import { BreakevenUnit, breakevenWithinSchema } from "@/lib/trade-outcome";
 import { positiveDecimal } from "@/lib/trade-risk-schema";
@@ -23,9 +28,13 @@ export const accountFormSchema = z
 		startingBalance: amount,
 		overallLossLimit: amount,
 		profitTarget: amount,
+		overallLimitKind: z.enum(OverallLimitKind),
+		overallLimitStop: z.union([z.literal(""), z.enum(OverallLimitStop)]),
+		overallLimitStopBalance: z.string().trim(),
 		breakevenWithin: breakevenWithinSchema,
 		breakevenUnit: z.enum(BreakevenUnit),
 	})
-	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE);
+	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE)
+	.superRefine(checkOverallLimit);
 
 export type AccountFormValues = z.infer<typeof accountFormSchema>;

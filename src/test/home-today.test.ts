@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { formatMoney } from "@/lib/currency";
 import { evaluateHomeToday } from "@/lib/home-today";
 import type { OpenPositionPrice } from "@/lib/open-position";
+import {
+	FIXED_LIMIT,
+	OverallLimitKind,
+	OverallLimitStop,
+} from "@/lib/overall-limit";
 import type { PropLimits } from "@/lib/prop-limits";
 import type {
 	ComplianceHistory,
@@ -63,6 +68,7 @@ const NO_LIMITS: PropLimits = {
 	startingBalance: null,
 	overallLossLimit: null,
 	profitTarget: null,
+	...FIXED_LIMIT,
 };
 const evaluate = (
 	facts: ComplianceHistory,
@@ -133,6 +139,7 @@ describe("todayText", () => {
 			warnings: [],
 			room: "$40.00 left before your daily limit.",
 			needsRules: false,
+			reason: null,
 			missing: null,
 		});
 	});
@@ -143,6 +150,7 @@ describe("todayText", () => {
 			warnings: ["Daily loss limit reached.", "Trade limit reached."],
 			room: null,
 			needsRules: false,
+			reason: null,
 			missing: null,
 		});
 	});
@@ -153,6 +161,7 @@ describe("todayText", () => {
 			warnings: [],
 			room: "Your room left today is unknown. 1 closed trade today has no P&L.",
 			needsRules: false,
+			reason: null,
 			missing: null,
 		});
 	});
@@ -176,12 +185,14 @@ describe("todayText", () => {
 			warnings: [],
 			room: null,
 			needsRules: true,
+			reason: null,
 			missing: null,
 		});
 		expect(text(evaluate(history([loss], { maxTradesPerDay: 3 })))).toEqual({
 			warnings: [],
 			room: "2 trades left today.",
 			needsRules: true,
+			reason: null,
 			missing: null,
 		});
 	});
@@ -209,6 +220,32 @@ describe("todayText of a prop account", () => {
 		expect(say([loss, old(500)]).room).toBe(
 			"$40.00 left today, $1,440.00 overall.",
 		);
+	});
+
+	it("leaves less room when the limit moves up, and says why", () => {
+		const moving = {
+			...LIMITS,
+			overallLimitKind: OverallLimitKind.Trailing,
+			overallLimitStop: OverallLimitStop.Never,
+		};
+		const facts = history([loss, old(500)], dailyLoss("100"));
+		const found = evaluate(facts, [], moving);
+		// The best day end is $10,500, so $9,500 is the lowest. The loss of today leaves $10,440.
+		expect(text(found)).toMatchObject({
+			room: "$40.00 left today, $940.00 overall.",
+			reason:
+				"The lowest balance allowed is $9,500.00, from your best day end on 3 Jan 2025.",
+		});
+		const reached = evaluate(
+			history([closed(1, JUST_NOW, -1_000), old(500)]),
+			[],
+			moving,
+		);
+		expect(text(reached)).toMatchObject({
+			warnings: ["Overall loss limit reached."],
+			room: null,
+			reason: expect.stringContaining("$9,500.00"),
+		});
 	});
 
 	it("does not count open results", () => {

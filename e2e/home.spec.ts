@@ -161,6 +161,25 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	const overall = log.getByRole("region", { name: "Overall loss limit" });
 	await expect(overall).toContainText("left overall if this trade stops out.");
 	await expect(overall).toContainText("cannot stop orders at your broker");
+	await page.keyboard.press("Escape");
+
+	// The trades of this account only lost, so the lowest balance is still where it started.
+	await open(page, "/settings/accounts");
+	await edit.click();
+	await form
+		.getByLabel("The overall limit")
+		.selectOption({ label: "Moves up at the end of each day" });
+	await save.click();
+	await expect(form).toContainText("Choose where the limit stops.");
+	await form
+		.getByLabel("Where it stops moving")
+		.selectOption({ label: "At the starting balance" });
+	await save.click();
+	await expect(form).toBeHidden();
+	await open(page, "/home");
+	await expect(today(page)).toContainText(
+		"$990.00 left overall. The lowest balance allowed is $9,000.00. It moves up after a day that ends above $10,000.00.",
+	);
 });
 
 test("Home keeps today when the period and the filters change", async ({
