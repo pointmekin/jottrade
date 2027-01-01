@@ -18,6 +18,7 @@
     "quality": "bash scripts/quality.sh",
     "verify": "tsx scripts/verify/run.ts",
     "proof": "tsx scripts/agent/proof.ts",
+    "skills:check": "tsx scripts/skills/check.ts",
     "image:check": "tsx scripts/docker/check.ts",
     "icons": "tsx scripts/brand/icons.ts",
     "share-image": "tsx scripts/brand/share-image.ts",

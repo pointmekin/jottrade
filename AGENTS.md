@@ -20,6 +20,7 @@ Install with `bun install --frozen-lockfile` (the lockfile is `bun.lock`; CI use
 - `npm run quality` runs the quality gate. See "Quality gate".
 - `npm run verify` runs the critical-flow checks: a disposable seeded database, the production build, a client bundle check, database isolation tests and the Playwright suite in `e2e/`. Run `npx playwright install chromium` once first.
 - `npm run proof` runs this checkout's own app with invented data, and takes the before and after pictures of a UI change. A pull request that changes rendered UI must show them. Read [.claude/skills/verify-jottrade/SKILL.md](.claude/skills/verify-jottrade/SKILL.md) first.
+- `npm run skills:check -- <opencode|claude> <model>` asks a real AI tool the questions with known answers, with the skills in `skills/`. Run it after a change to a skill or to a tool in `src/ai/`. See "Skills" in [docs/ai-tools.md](docs/ai-tools.md).
 - `npm run db:setup`, `db:server`, `db:dev:migrate`, `db:seed`, `db:reset`, `db:drop`, `db:check`, and `db:list` manage the isolated local database. They refuse unsafe targets. See [docs/development-database.md](docs/development-database.md).
 - `npm run db:generate`, `npm run db:migrate`, `npm run db:push`, `npm run db:pull`, and `npm run db:studio` call `drizzle-kit` directly, with no safety guard. Use them only against an isolated database.
 - `npm run image:check <image>` starts servers from a Docker image and checks what the self-hosting guide promises. It needs Docker. See "Image check" in [docs/quality-gate.md](docs/quality-gate.md).
@@ -53,7 +54,8 @@ Routes live in `src/routes/`. Underscore-prefixed directories are route groups; 
 - `_unauthenticated/` contains sign-in and sign-up routes.
 - `api/` contains API route handlers, including Better Auth endpoints.
 - `mcp.ts` is the address for AI tools, and `[.]well-known.$.ts` tells them how to sign in. Both have only server handlers. `_authenticated/connect.tsx` is the page where the trader agrees.
-- `index.tsx` is the public landing page.
+- `index.tsx` is the public landing page, and `ai-tools.tsx` is the public page for AI tools. `vite.config.ts` lists both, and the build makes them.
+- `llms[.]txt.ts`, `robots[.]txt.ts` and `sitemap[.]xml.ts` give the files for automatic tools, with the address of the server.
 
 The guard runs on the client: unauthenticated visitors to protected routes are redirected to `/sign-in`.
 
@@ -135,6 +137,10 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page. Import a section title from `section-heading.tsx`, which does not load the bar.
 
 Use the `@/*` alias for imports from `src/`.
+
+### Skills for a trader
+
+`skills/` holds the methods that a trader gives to an AI tool. They are product files, not instructions for a change to this code.
 
 ## Repository conventions
 

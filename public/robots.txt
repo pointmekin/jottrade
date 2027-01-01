@@ -1,5 +1,0 @@
-# https://www.robotstxt.org/robotstxt.html
-User-agent: *
-Disallow: /api/
-
-Sitemap: https://jottrade.vercel.app/sitemap.xml

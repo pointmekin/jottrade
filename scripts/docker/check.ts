@@ -162,11 +162,36 @@ async function updates() {
 	done("the older image works with the new tables");
 }
 
+/** The files for automatic tools name this server, never the hosted app. */
+async function publicFiles(server: JotTradeServer) {
+	const { port } = new URL(server.url);
+	const read = async (path: string) => {
+		const answer = await fetch(`http://127.0.0.1:${port}${path}`);
+		assert.equal(answer.status, 200, path);
+		return {
+			type: answer.headers.get("content-type"),
+			text: await answer.text(),
+		};
+	};
+	const own = new URL(server.url).origin;
+	for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt"]) {
+		const { text } = await read(path);
+		assert.ok(text.includes(own), `${path} names ${own}`);
+		assert.ok(!text.includes("jottrade.vercel.app"), path);
+	}
+	const { type, text } = await read("/llms.txt");
+	assert.match(type ?? "", /^text\/plain/);
+	assert.match(text, /This server has no connection for AI tools/);
+	assert.match((await read("/ai-tools")).text, /What leaves your journal/);
+	done("the files for automatic tools name this server");
+}
+
 async function interruptions() {
 	const server = await start("interruptions");
 	await server.up();
 	const results = await journal("save", server);
 	done(`a sign-up and trades on a phone page without HTTPS, at ${server.url}`);
+	await publicFiles(server);
 	await databaseRestart(server);
 	await serverStop(server);
 	assert.deepEqual(await journal("read", server), results);
