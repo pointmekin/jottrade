@@ -107,7 +107,7 @@ export function SessionFields({
 				<Field
 					label="Name"
 					isFirst={isFirst}
-					className="max-md:col-span-2 max-md:pr-12"
+					className="max-md:col-span-2 max-md:row-start-1 max-md:pr-12"
 				>
 					{(id) => (
 						<Input

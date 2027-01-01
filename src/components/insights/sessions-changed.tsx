@@ -14,7 +14,7 @@ export function SessionsChanged() {
 	return (
 		<section
 			aria-label="Your sessions changed"
-			className="max-w-3xl space-y-2 rounded-md bg-field p-4 text-sm"
+			className="max-w-3xl space-y-2 rounded-md bg-card p-4 text-sm"
 		>
 			<p className="font-medium">
 				Your sessions now follow the clock of each city
