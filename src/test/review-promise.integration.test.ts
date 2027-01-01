@@ -230,6 +230,59 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 		]);
 	});
 
+	it("counts a promise of a week once, with the answer of the later review, and apart from the days", async () => {
+		const week = (start: string) => review(start, ReviewKind.Weekly);
+		const finishWeek = async (start: string, nextAction: string) => {
+			await reviews.saveReviewPeriod({
+				data: {
+					portfolioId,
+					kind: ReviewKind.Weekly,
+					start,
+					expectedRevision: 0,
+					fields: { ...EMPTY_REVIEW_FIELDS, nextAction },
+					complete: true,
+				},
+			});
+			return (await week(start)).period?.id ?? 0;
+		};
+		const answerIn = (
+			kind: ReviewKind,
+			start: string,
+			reviewId: number,
+			kept: boolean | null,
+		) =>
+			reviews.answerReviewPromise({
+				data: {
+					portfolioId,
+					promiseReviewId: reviewId,
+					kept,
+					review: { kind, start },
+				},
+			});
+		const first = await finishWeek("2026-03-02", "Trade less.");
+		// A Monday and its week look back on the same promise.
+		await answerIn(ReviewKind.Daily, "2026-03-09", first, true);
+		await answerIn(ReviewKind.Weekly, "2026-03-09", first, false);
+		const monday = (await review("2026-03-09")).promiseHistory;
+		expect(monday.current).toMatchObject({
+			reviewId: first,
+			kind: ReviewKind.Weekly,
+			kept: false,
+		});
+		expect(monday.isOtherAnswerLater).toBe(true);
+		await answerIn(ReviewKind.Weekly, "2026-03-09", first, null);
+		expect(
+			(await review("2026-03-09")).promiseHistory.current?.kept,
+		).toBeNull();
+		expect((await week("2026-03-09")).promiseHistory.current?.kept).toBe(true);
+
+		await save("2026-03-10", { nextAction: "trade less. " }, 0, true);
+		const later = (await review("2026-03-11")).promiseHistory;
+		expect(later.current?.kind).toBe(ReviewKind.Daily);
+		expect(later.earlier).toEqual([]);
+		expect(later.promisedBefore).toEqual(["trade less."]);
+	});
+
 	it("puts the answer in the full archive", async () => {
 		const { exportArchive } = await import("@/server/exportActions");
 		const { json } = await exportArchive();

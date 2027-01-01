@@ -26,7 +26,7 @@ export const SERVER_ONLY_MARKERS: Record<string, string> = {
 
 // vite.config.ts prerenders these pages. Each one must be the same for every
 // visitor, because the CDN gives the file to all of them.
-export const PRERENDERED_PAGES = ["index.html"];
+export const PRERENDERED_PAGES = ["index.html", "ai-tools/index.html"];
 
 const CONNECTION_STRING = /postgres(?:ql)?:\/\/[^\s"'`]+@/;
 // Shorter values are too likely to match by chance.

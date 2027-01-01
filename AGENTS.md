@@ -20,6 +20,7 @@ Install with `bun install --frozen-lockfile` (the lockfile is `bun.lock`; CI use
 - `npm run quality` runs the quality gate. See "Quality gate".
 - `npm run verify` runs the critical-flow checks: a disposable seeded database, the production build, a client bundle check, database isolation tests and the Playwright suite in `e2e/`. Run `npx playwright install chromium` once first.
 - `npm run proof` runs this checkout's own app with invented data, and takes the before and after pictures of a UI change. A pull request that changes rendered UI must show them. Read [.claude/skills/verify-jottrade/SKILL.md](.claude/skills/verify-jottrade/SKILL.md) first.
+- `npm run skills:check -- <OpenCode model>` asks OpenCode the questions with known answers, with the skills in `skills/`. Run it after a change to a skill or to a tool in `src/ai/`. See "Skills" in [docs/ai-tools.md](docs/ai-tools.md).
 - `npm run db:setup`, `db:server`, `db:dev:migrate`, `db:seed`, `db:reset`, `db:drop`, `db:check`, and `db:list` manage the isolated local database. They refuse unsafe targets. See [docs/development-database.md](docs/development-database.md).
 - `npm run db:generate`, `npm run db:migrate`, `npm run db:push`, `npm run db:pull`, and `npm run db:studio` call `drizzle-kit` directly, with no safety guard. Use them only against an isolated database.
 - `npm run image:check <image>` starts servers from a Docker image and checks what the self-hosting guide promises. It needs Docker. See "Image check" in [docs/quality-gate.md](docs/quality-gate.md).
@@ -53,13 +54,14 @@ Routes live in `src/routes/`. Underscore-prefixed directories are route groups; 
 - `_unauthenticated/` contains sign-in and sign-up routes.
 - `api/` contains API route handlers, including Better Auth endpoints.
 - `mcp.ts` is the address for AI tools, and `[.]well-known.$.ts` tells them how to sign in. Both have only server handlers. `_authenticated/connect.tsx` is the page where the trader agrees.
-- `index.tsx` is the public landing page.
+- `index.tsx` is the public landing page, and `ai-tools.tsx` is the public page for AI tools. `vite.config.ts` lists both, and the build makes them.
+- `llms[.]txt.ts`, `robots[.]txt.ts` and `sitemap[.]xml.ts` give the files for automatic tools, with the address of the server.
 
 The guard runs on the client: unauthenticated visitors to protected routes are redirected to `/sign-in`.
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts`, `trading-session-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -75,7 +77,7 @@ Key server modules include:
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, `accountArchiveActions.ts` to archive one and use it again, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `propEntryActions.ts` for the fees and payouts of a prop account.
-- `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
+- `savedViewActions.ts` for saved analysis views, `tradingSessionActions.ts` for the sessions of the trader, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
 - `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
@@ -99,6 +101,7 @@ The core tables are:
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.
+- `trading_session_settings`, which store the list of trading sessions of a trader, one list for all accounts.
 - `trade_templates` and `trade_template_defaults`, which store parts of "Log trade" under a name, and the template that new trades of an account start with. A trade keeps no link to its template.
 - `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
 - `ai_connections` and `ai_connection_accounts`, which store the AI tools that can read the journal and the accounts that the trader chose. Better Auth owns `jwks` and the `oauth_*` tables. The end of a connection deletes its row, and its tokens go with it.
@@ -134,6 +137,10 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/app-sidebar.tsx` and `src/components/bottom-nav.tsx` provide primary navigation; `src/components/app-page-header.tsx` is the bar of every page. Import a section title from `section-heading.tsx`, which does not load the bar.
 
 Use the `@/*` alias for imports from `src/`.
+
+### Skills for a trader
+
+`skills/` holds the methods that a trader gives to an AI tool. They are product files, not instructions for a change to this code.
 
 ## Repository conventions
 

@@ -12,7 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as UnauthenticatedRouteRouteImport } from './routes/_unauthenticated/route'
+import { Route as AiToolsRouteImport } from './routes/ai-tools'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known.$'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedConnectRouteImport } from './routes/_authenticated/connect'
@@ -47,12 +51,14 @@ import { Route as AuthenticatedSettingsDataRouteImport } from './routes/_authent
 import { Route as AuthenticatedSettingsReviewsRouteImport } from './routes/_authenticated/settings.reviews'
 import { Route as AuthenticatedSettingsRulesRouteImport } from './routes/_authenticated/settings.rules'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings.security'
+import { Route as AuthenticatedSettingsSessionsRouteImport } from './routes/_authenticated/settings.sessions'
 import { Route as AuthenticatedSettingsSymbolsRouteImport } from './routes/_authenticated/settings.symbols'
 import { Route as AuthenticatedSettingsTagsRouteImport } from './routes/_authenticated/settings.tags'
 import { Route as AuthenticatedSettingsTemplatesRouteImport } from './routes/_authenticated/settings.templates'
 import { Route as AuthenticatedTradesTradeIdRouteImport } from './routes/_authenticated/trades_.$tradeId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronBrokerSyncRouteImport } from './routes/api/cron/broker-sync'
+import { Route as AuthenticatedSettingsAccountsChallengeRouteImport } from './routes/_authenticated/settings.accounts_.challenge'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -67,9 +73,29 @@ const UnauthenticatedRouteRoute = UnauthenticatedRouteRouteImport.update({
   id: '/_unauthenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AiToolsRoute = AiToolsRouteImport.update({
+  id: '/ai-tools',
+  path: '/ai-tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
@@ -260,6 +286,12 @@ const AuthenticatedSettingsSecurityRoute =
     path: '/security',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsSessionsRoute =
+  AuthenticatedSettingsSessionsRouteImport.update({
+    id: '/sessions',
+    path: '/sessions',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsSymbolsRoute =
   AuthenticatedSettingsSymbolsRouteImport.update({
     id: '/symbols',
@@ -294,10 +326,20 @@ const ApiCronBrokerSyncRoute = ApiCronBrokerSyncRouteImport.update({
   path: '/api/cron/broker-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSettingsAccountsChallengeRoute =
+  AuthenticatedSettingsAccountsChallengeRouteImport.update({
+    id: '/accounts_/challenge',
+    path: '/accounts/challenge',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai-tools': typeof AiToolsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/connect': typeof AuthenticatedConnectRoute
@@ -330,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -338,10 +381,15 @@ export interface FileRoutesByFullPath {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/insights/': typeof AuthenticatedInsightsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/settings/accounts/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-tools': typeof AiToolsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/connect': typeof AuthenticatedConnectRoute
@@ -372,6 +420,7 @@ export interface FileRoutesByTo {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -380,13 +429,18 @@ export interface FileRoutesByTo {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/insights': typeof AuthenticatedInsightsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/settings/accounts/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_unauthenticated': typeof UnauthenticatedRouteRouteWithChildren
+  '/ai-tools': typeof AiToolsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/connect': typeof AuthenticatedConnectRoute
@@ -419,6 +473,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/_authenticated/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/_authenticated/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/_authenticated/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/_authenticated/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/_authenticated/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -427,12 +482,17 @@ export interface FileRoutesById {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/_authenticated/insights/': typeof AuthenticatedInsightsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/settings/accounts_/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ai-tools'
+    | '/llms.txt'
     | '/mcp'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/.well-known/$'
     | '/calendar'
     | '/connect'
@@ -465,6 +525,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/sessions'
     | '/settings/symbols'
     | '/settings/tags'
     | '/settings/templates'
@@ -473,10 +534,15 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/insights/'
     | '/settings/'
+    | '/settings/accounts/challenge'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ai-tools'
+    | '/llms.txt'
     | '/mcp'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/.well-known/$'
     | '/calendar'
     | '/connect'
@@ -507,6 +573,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/sessions'
     | '/settings/symbols'
     | '/settings/tags'
     | '/settings/templates'
@@ -515,12 +582,17 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/insights'
     | '/settings'
+    | '/settings/accounts/challenge'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_unauthenticated'
+    | '/ai-tools'
+    | '/llms.txt'
     | '/mcp'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/.well-known/$'
     | '/_authenticated/calendar'
     | '/_authenticated/connect'
@@ -553,6 +625,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/reviews'
     | '/_authenticated/settings/rules'
     | '/_authenticated/settings/security'
+    | '/_authenticated/settings/sessions'
     | '/_authenticated/settings/symbols'
     | '/_authenticated/settings/tags'
     | '/_authenticated/settings/templates'
@@ -561,13 +634,18 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/_authenticated/insights/'
     | '/_authenticated/settings/'
+    | '/_authenticated/settings/accounts_/challenge'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   UnauthenticatedRouteRoute: typeof UnauthenticatedRouteRouteWithChildren
+  AiToolsRoute: typeof AiToolsRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
   ApiConnectRoute: typeof ApiConnectRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -598,11 +676,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnauthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ai-tools': {
+      id: '/ai-tools'
+      path: '/ai-tools'
+      fullPath: '/ai-tools'
+      preLoaderRoute: typeof AiToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/$': {
@@ -843,6 +949,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsSecurityRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/sessions': {
+      id: '/_authenticated/settings/sessions'
+      path: '/sessions'
+      fullPath: '/settings/sessions'
+      preLoaderRoute: typeof AuthenticatedSettingsSessionsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/settings/symbols': {
       id: '/_authenticated/settings/symbols'
       path: '/symbols'
@@ -885,6 +998,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronBrokerSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/settings/accounts_/challenge': {
+      id: '/_authenticated/settings/accounts_/challenge'
+      path: '/accounts/challenge'
+      fullPath: '/settings/accounts/challenge'
+      preLoaderRoute: typeof AuthenticatedSettingsAccountsChallengeRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
   }
 }
 
@@ -917,10 +1037,12 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsReviewsRoute: typeof AuthenticatedSettingsReviewsRoute
   AuthenticatedSettingsRulesRoute: typeof AuthenticatedSettingsRulesRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
+  AuthenticatedSettingsSessionsRoute: typeof AuthenticatedSettingsSessionsRoute
   AuthenticatedSettingsSymbolsRoute: typeof AuthenticatedSettingsSymbolsRoute
   AuthenticatedSettingsTagsRoute: typeof AuthenticatedSettingsTagsRoute
   AuthenticatedSettingsTemplatesRoute: typeof AuthenticatedSettingsTemplatesRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+  AuthenticatedSettingsAccountsChallengeRoute: typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 
 const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
@@ -931,10 +1053,13 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsReviewsRoute: AuthenticatedSettingsReviewsRoute,
   AuthenticatedSettingsRulesRoute: AuthenticatedSettingsRulesRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
+  AuthenticatedSettingsSessionsRoute: AuthenticatedSettingsSessionsRoute,
   AuthenticatedSettingsSymbolsRoute: AuthenticatedSettingsSymbolsRoute,
   AuthenticatedSettingsTagsRoute: AuthenticatedSettingsTagsRoute,
   AuthenticatedSettingsTemplatesRoute: AuthenticatedSettingsTemplatesRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  AuthenticatedSettingsAccountsChallengeRoute:
+    AuthenticatedSettingsAccountsChallengeRoute,
 }
 
 const AuthenticatedSettingsRouteWithChildren =
@@ -1002,7 +1127,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   UnauthenticatedRouteRoute: UnauthenticatedRouteRouteWithChildren,
+  AiToolsRoute: AiToolsRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   ApiConnectRoute: ApiConnectRoute,
   ApiHealthRoute: ApiHealthRoute,

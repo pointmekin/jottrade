@@ -6,6 +6,7 @@ import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { ReviewKind, type ReviewPromise } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
 import { cn } from "@/lib/utils";
+import { KeptPromises } from "./kept-promises";
 
 function sourceText({ kind, periodStart, periodEndExclusive }: ReviewPromise) {
 	if (!kind || !periodStart || !periodEndExclusive)
@@ -34,11 +35,13 @@ function Answer({ kept }: { kept: boolean }) {
 export function ReviewPromiseAnswer({
 	review,
 	promise,
+	portfolioId,
 	isComplete,
 	answer,
 }: {
 	review: Review;
 	promise: ReviewPromise;
+	portfolioId: number;
 	isComplete: boolean;
 	answer: ReviewEditorState["answer"];
 }) {
@@ -71,16 +74,30 @@ export function ReviewPromiseAnswer({
 			<TraderNote>{promise.text}</TraderNote>
 			{kept === null && !isComplete && (
 				<div className="mt-3 flex items-center gap-2">
-					<Button variant="outline" onClick={() => choose(true)}>
+					<Button
+						variant="outline"
+						disabled={answer.isPending}
+						onClick={() => choose(true)}
+					>
 						<Check aria-hidden className="text-success" />
 						Kept it
 					</Button>
-					<Button variant="outline" onClick={() => choose(false)}>
+					<Button
+						variant="outline"
+						disabled={answer.isPending}
+						onClick={() => choose(false)}
+					>
 						<X aria-hidden className="text-destructive" />
 						Did not
 					</Button>
 				</div>
 			)}
+			<KeptPromises
+				history={review.promiseHistory}
+				kept={kept}
+				isComplete={isComplete}
+				portfolioId={portfolioId}
+			/>
 			{answer.isPaused && (
 				<output className="mt-2 block text-sm text-warning">
 					You are offline. The answer is not saved yet.

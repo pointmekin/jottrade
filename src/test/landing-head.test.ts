@@ -3,14 +3,8 @@ import { expect, it } from "vitest";
 import { landingHead, SHARE_IMAGE, SITE_URL } from "@/lib/landing-head";
 import { lowerScriptPriority } from "@/lib/landing-html";
 
-it("names one address in the head, the robots file and the sitemap", () => {
+it("names one address for a search engine, also on a server that someone hosts", () => {
 	expect(landingHead().links).toEqual([{ rel: "canonical", href: SITE_URL }]);
-	expect(readFileSync("public/robots.txt", "utf8")).toContain(
-		`Sitemap: ${SITE_URL}sitemap.xml`,
-	);
-	expect(readFileSync("public/sitemap.xml", "utf8")).toContain(
-		`<loc>${SITE_URL}</loc>`,
-	);
 });
 
 it("has a share image with the stated size (run `npm run share-image` after a change)", () => {

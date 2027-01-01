@@ -6,6 +6,7 @@ import { BarTable } from "@/components/insights/bar-table";
 import { HabitAction } from "@/components/insights/habit-action";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
+import { SessionsChanged } from "@/components/insights/sessions-changed";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { groupRule } from "@/lib/habits";
@@ -83,6 +84,7 @@ function Findings({ data }: { data: Advanced }) {
 					</p>
 				</div>
 			)}
+			<SessionsChanged />
 			<SessionFindings scope={findings.scope} sessions={findings.sessions} />
 			{data.byTag.length > 0 && (
 				<InsightSection

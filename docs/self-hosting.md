@@ -94,7 +94,12 @@ Set the values in `self-host/.env`. After a change, run `docker compose up --det
 - With another value, the server does not start.
 - After a change to `off`, no connection works. A change back to `on` lets the connections that nobody ended work again.
 - For `on`, `BETTER_AUTH_URL` must start with `https://`, or be an address of the same computer, such as `http://localhost:3000`. With another address, AI connections are off. The standard for this sign-in refuses plain HTTP, because it sends a secret for the journal.
+- Each person can read `/ai-tools` on your server without an account. It says how to connect, and that your server has no connection when this is off.
 - An AI tool on the internet, such as Claude.ai or ChatGPT, must be able to open your address. A server in your home network works only with a tool on a computer in that network.
+
+### Search engines and automatic tools
+
+Your server gives `/robots.txt`, `/sitemap.xml` and `/llms.txt`. They name `BETTER_AUTH_URL` as the address, and they have no data from a journal. `/llms.txt` says what JotTrade is, and if your server has a connection for AI tools. The landing page is the same for each server: it names the public JotTrade site as its main address, so a search engine shows one page and not many copies.
 
 ### Optional
 

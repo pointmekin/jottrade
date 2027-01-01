@@ -11,6 +11,7 @@ import {
 	type OverallLimitRule,
 	OverallLimitStop,
 	riseCap,
+	roomLeft,
 	totalOf,
 } from "./overall-limit";
 import type { RuleTrade } from "./risk-rule-evaluation";
@@ -162,10 +163,9 @@ export function overallRoom(facts: OverallFacts): OverallRoom {
 			kind: "missing",
 			text: `Your overall room needs ${missing.join(" and ")} of this account.`,
 		};
-	// Rounds once, because two rounded parts can add a cent that is not there.
 	const room = facts.trail
-		? roundCents(lossLimit + totalOf(facts.trail.days) - riseOf(facts).amount)
-		: roundCents(lossLimit + result);
+		? roomLeft(lossLimit, totalOf(facts.trail.days), riseOf(facts).amount)
+		: roomLeft(lossLimit, result);
 	if (room <= 0) return { kind: "reached" };
 	if (missingCount > 0)
 		return {
@@ -228,8 +228,15 @@ export function lowestBalanceText(
 		: `${text}, from your best day end on ${day}.`;
 }
 
-function limitText(
-	{ startingBalance, lossLimit, trail }: OverallFacts,
+/** Which kind of limit it is, and where it is. Empty when a part is missing. */
+export function limitText(
+	{
+		startingBalance,
+		lossLimit,
+		trail,
+	}: Pick<OverallFacts, "startingBalance" | "lossLimit"> & {
+		trail: Pick<Trail, "cap"> | null;
+	},
 	money: (value: number) => string,
 ) {
 	if (startingBalance === null || lossLimit === null) return [];

@@ -311,6 +311,12 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 		});
 	});
 
+	it("refuses an input with an unknown name, so a stop cannot be lost", async () => {
+		const answer = await call({ ...PLAN, stopPrice: 1.09 });
+		expect(answer.isError).toBe(true);
+		expect(answer.text).toContain("stopPrice");
+	});
+
 	it("refuses a stop on the wrong side with the words of Log trade", async () => {
 		expect(await call({ stop: 1.11 })).toEqual({
 			isError: true,

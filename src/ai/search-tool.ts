@@ -17,6 +17,7 @@ import { resolveAccounts } from "@/db/account-scope";
 import { strategies, tags, trades, tradeTags } from "@/db/schema";
 import { positionRow } from "@/db/trade-filter";
 import { loadTrades } from "@/db/trades";
+import { loadSessions } from "@/db/trading-sessions";
 import { tradeFilterSchema } from "@/lib/analysis-scope";
 import { NO_STRATEGY } from "@/lib/journal-search";
 import { partlyClosedLabel } from "@/lib/position";
@@ -38,19 +39,12 @@ import {
 	TradeSortField,
 } from "@/lib/trade-sort";
 import type { DayClock } from "@/lib/trading-day";
+import { OTHER_SESSION, sessionGroups } from "@/lib/trading-session";
 
 const nameSchema = z.string().trim().min(1).max(200).optional();
 
-const {
-	status,
-	adherence,
-	ruleCheck,
-	confidence,
-	weekday,
-	entryHour,
-	session,
-	habits,
-} = tradeFilterSchema.shape;
+const { status, adherence, ruleCheck, confidence, weekday, entryHour, habits } =
+	tradeFilterSchema.shape;
 
 const filterShape = {
 	status,
@@ -66,7 +60,9 @@ const filterShape = {
 	confidence,
 	weekday: weekday.describe("0 is Sunday."),
 	entryHour,
-	session,
+	session: nameSchema.describe(
+		`The name of a session of the trader, or "${OTHER_SESSION.name}" for trades outside them. The entry decides. \`get_performance\` has the names and the times.`,
+	),
 	habits: habits.describe("A trade must be in each group."),
 };
 
@@ -141,6 +137,20 @@ async function tagId(userId: string, portfolioId: number, name: string) {
 	return found.id;
 }
 
+/** The keys too: an AI tool can still send the fixed names from before the trader had a list. */
+async function sessionKeyOf(userId: string, asked: string) {
+	const groups = sessionGroups(await loadSessions(userId));
+	const text = asked.toLowerCase();
+	const found =
+		groups.find(({ name }) => name.toLowerCase() === text) ??
+		groups.find(({ key }) => key.toLowerCase() === text);
+	if (!found)
+		throw new ToolProblem(
+			`The trader has no session with this name. The sessions are: ${groups.map(({ name }) => name).join(", ")}.`,
+		);
+	return found.key;
+}
+
 /** An answer has the label of a mistake, and the journal has the stored word. */
 const storedMistakes = (name: string) => [
 	...new Set([
@@ -195,10 +205,11 @@ async function filtersOf(
 	portfolioId: number,
 	question: SearchQuestion,
 ) {
-	const { strategy, tag, mistake } = question;
-	const [setupId, tagged] = await Promise.all([
+	const { strategy, tag, mistake, session } = question;
+	const [setupId, tagged, sessionKey] = await Promise.all([
 		strategy ? strategyId(userId, portfolioId, strategy) : undefined,
 		tag ? tagId(userId, portfolioId, tag) : undefined,
+		session ? sessionKeyOf(userId, session) : undefined,
 	]);
 	return {
 		status: question.status,
@@ -210,7 +221,7 @@ async function filtersOf(
 		confidence: question.confidence,
 		weekday: question.weekday,
 		entryHour: question.entryHour,
-		session: question.session,
+		session: sessionKey,
 		habits: question.habits,
 	};
 }

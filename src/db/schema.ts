@@ -10,3 +10,4 @@ export * from "./saved-view-schema";
 export * from "./tag-schema";
 export * from "./trade-template-schema";
 export * from "./trading-schema";
+export * from "./trading-session-schema";

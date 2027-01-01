@@ -147,6 +147,7 @@ export function ReviewEditor({
 				<ReviewPromiseAnswer
 					review={review}
 					promise={promise}
+					portfolioId={portfolioId}
 					isComplete={isComplete}
 					answer={editor.answer}
 				/>

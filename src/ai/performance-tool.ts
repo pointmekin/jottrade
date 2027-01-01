@@ -15,6 +15,7 @@ import {
 import { loadAnalytics, loadPerformanceInsights } from "@/db/performance";
 import { formatMoney } from "@/lib/currency";
 import { breakevenNote } from "@/lib/trade-outcome";
+import { OTHER_SESSION, sessionsText } from "@/lib/trading-session";
 
 export async function getPerformance(
 	connection: AiConnection,
@@ -59,6 +60,7 @@ export async function getPerformance(
 		bySide: groupFacts(insights.bySide),
 		byWeekday: groupFacts(insights.byWeekday),
 		bySession: groupFacts(insights.bySession),
+		sessionTimes: `By the time of entry: ${sessionsText(insights.sessions)}. All other times are in ${OTHER_SESSION.name}.`,
 		journalText: JOURNAL_TEXT,
 	};
 }

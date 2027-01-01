@@ -25,6 +25,7 @@ import {
 	tradeTemplates,
 } from "@/db/schema";
 import { liveTrade } from "@/db/trade-filter";
+import { loadSessions } from "@/db/trading-sessions";
 
 function withoutUserId<Row extends { userId: string }>(
 	row: Row,
@@ -55,6 +56,19 @@ async function loadTemplateTables(userId: string) {
 			withoutUserId(template),
 		),
 		tradeTemplateDefaults: defaults.map((row) => row.link),
+	};
+}
+
+async function loadSettingTables(userId: string) {
+	const [symbols, formats, tradingSessions] = await Promise.all([
+		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
+		db.select().from(importFormats).where(eq(importFormats.userId, userId)),
+		loadSessions(userId),
+	]);
+	return {
+		savedSymbols: symbols.map(withoutUserId),
+		importFormats: formats.map(withoutUserId),
+		tradingSessions,
 	};
 }
 
@@ -104,12 +118,11 @@ export async function loadArchiveTables(userId: string) {
 		tagRows,
 		tradeTagRows,
 		savedViewRows,
-		savedSymbolRows,
-		importFormatRows,
 		riskRuleVersionRows,
 		tradeExecutionRows,
 		reviewTables,
 		templateTables,
+		settingTables,
 	] = await Promise.all([
 		db
 			.select()
@@ -169,8 +182,6 @@ export async function loadArchiveTables(userId: string) {
 					inOwnAccount(savedViews.portfolioId),
 				),
 			),
-		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
-		db.select().from(importFormats).where(eq(importFormats.userId, userId)),
 		db
 			.select()
 			.from(riskRuleVersions)
@@ -193,6 +204,7 @@ export async function loadArchiveTables(userId: string) {
 			.orderBy(tradeExecutions.id),
 		loadReviewTables(userId),
 		loadTemplateTables(userId),
+		loadSettingTables(userId),
 	]);
 	return {
 		accounts: accountRows.map(({ isSample: _, ...account }) =>
@@ -208,11 +220,10 @@ export async function loadArchiveTables(userId: string) {
 		),
 		...reviewTables,
 		...templateTables,
+		...settingTables,
 		tags: tagRows.map(({ sampleAccountId: _, ...tag }) => withoutUserId(tag)),
 		tradeTags: tradeTagRows.map((row) => row.link),
 		savedViews: savedViewRows.map(withoutUserId),
-		savedSymbols: savedSymbolRows.map(withoutUserId),
-		importFormats: importFormatRows.map(withoutUserId),
 		riskRuleVersions: riskRuleVersionRows.map(withoutUserId),
 		tradeExecutions: tradeExecutionRows.map((row) => withoutUserId(row.fill)),
 	};

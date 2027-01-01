@@ -21,6 +21,7 @@ const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
 	"src/test/saved-symbols.integration.test.ts",
+	"src/test/trading-sessions.integration.test.ts",
 	"src/test/trade-templates.integration.test.ts",
 	"src/test/all-accounts.integration.test.ts",
 	"src/test/monthly-results.integration.test.ts",
@@ -56,6 +57,7 @@ const DATABASE_TESTS = [
 	"src/test/planned-trade.integration.test.ts",
 	"src/test/prop-limits.integration.test.ts",
 	"src/test/prop-entries.integration.test.ts",
+	"src/test/challenge.integration.test.ts",
 	"src/test/account-currency.integration.test.ts",
 	"src/test/account-currency-race.integration.test.ts",
 	"src/test/positions.integration.test.ts",

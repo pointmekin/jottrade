@@ -7,7 +7,7 @@ import {
 	sizingFindingText,
 	tagFindingText,
 } from "@/lib/insight-review";
-import { SESSION_WINDOWS } from "@/lib/insights";
+import { DEFAULT_SESSIONS } from "@/lib/trading-session";
 
 describe("insight review lines", () => {
 	it("writes the finding text with its sample size", () => {
@@ -30,7 +30,7 @@ describe("insight review lines", () => {
 		expect(
 			sessionFindingText(
 				{
-					...SESSION_WINDOWS[0],
+					...DEFAULT_SESSIONS[0],
 					tradeIds: [1],
 					count: 1,
 					avgPnl: 3,

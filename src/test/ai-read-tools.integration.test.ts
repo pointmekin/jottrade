@@ -184,6 +184,27 @@ describe.skipIf(!verifyUrl)("the read tools for an AI tool", () => {
 		},
 	);
 
+	it("finds the trades of a session by its name, and by the old fixed names", async () => {
+		session.userId = SAM;
+		const from = await connection(SAM, [SAM_ACCOUNT]);
+		const { bySession, sessions } = await pages.insights.getPerformanceInsights(
+			{ data: scopeOf(SAM_ACCOUNT) },
+		);
+		expect(bySession.length).toBeGreaterThan(0);
+		for (const { key, name, count } of bySession)
+			for (const asked of [name, name.toLowerCase(), key]) {
+				const answer = await searchFor(from, {
+					...ALL,
+					session: asked,
+					status: TradeStatus.Closed,
+				});
+				expect(answer.matchingTrades, asked).toBe(count);
+			}
+		await expect(searchFor(from, { ...ALL, session: "Moon" })).rejects.toThrow(
+			`The sessions are: ${sessions.map(({ name }) => name).join(", ")}, Other.`,
+		);
+	});
+
 	it("gives a large journal in pages of 50", async () => {
 		const sam = await connection(SAM, [SAM_ACCOUNT]);
 		const sizes = [];

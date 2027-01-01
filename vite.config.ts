@@ -40,7 +40,7 @@ const config = defineConfig({
       },
       // The CDN serves these pages, with no server function. List only pages
       // that show the same HTML to every visitor.
-      pages: [{ path: '/' }],
+      pages: [{ path: '/' }, { path: '/ai-tools' }],
       prerender: {
         enabled: true,
         crawlLinks: false,

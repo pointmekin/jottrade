@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
@@ -89,10 +90,15 @@ function Section() {
 		<section aria-label="AI tools" className="space-y-3 pt-4">
 			<SectionHeading title="AI tools" />
 			<p className="max-w-prose text-sm text-muted-foreground">
-				Ask an AI tool, such as Claude or ChatGPT, about your journal. Add this
-				address to the tool as an MCP server or a connector. The tool opens
-				JotTrade, and you choose which accounts it can read. It cannot change a
-				trade.
+				Ask an AI tool about your journal. Add this address to the tool as an
+				MCP server. The tool opens JotTrade, and you choose which accounts it
+				can read. It cannot change a trade.{" "}
+				<Link
+					to="/ai-tools"
+					className="text-foreground underline underline-offset-4"
+				>
+					How to connect, and what you can ask
+				</Link>
 			</p>
 			{data && <Address address={data.address} />}
 			{isPending && (

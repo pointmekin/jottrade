@@ -4,6 +4,7 @@ const PAGES = [
 	["Accounts", "accounts"],
 	["Brokers", "brokers"],
 	["Trading rules", "rules"],
+	["Trading sessions", "sessions"],
 	["Saved symbols", "symbols"],
 	["Tags and mistakes", "tags"],
 	["Reviews", "reviews"],
@@ -92,6 +93,7 @@ test("the old funding address opens the entries of the active account, and anoth
 	await views.getByText("Adjustments").click();
 	await expect(page).toHaveURL(/entries=adjustments/);
 	await expect(views, "a new view keeps the scroll position").toBeInViewport();
+	const address = page.url();
 
 	await page
 		.getByRole("navigation", { name: "Settings" })
@@ -100,5 +102,12 @@ test("the old funding address opens the entries of the active account, and anoth
 	await expect(page).toHaveURL(/\/settings\/appearance$/);
 	await page.goBack();
 	await expect(euro).toHaveAttribute("aria-expanded", "true");
+	await expect(
+		page.getByRole("listitem").filter({ has: euro }),
+		"Back returns to the open account",
+	).toBeInViewport();
+
+	await open(page, "/settings/appearance");
+	await open(page, address);
 	await expect(euro, "an open account comes into view").toBeInViewport();
 });

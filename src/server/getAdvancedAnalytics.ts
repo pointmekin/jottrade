@@ -6,6 +6,7 @@ import { resolveAccounts } from "@/db/account-scope";
 import { loadClosedAccounts } from "@/db/closed-scope";
 import { strategies } from "@/db/schema";
 import { loadTagsByTrade } from "@/db/trade-tags";
+import { loadSessions } from "@/db/trading-sessions";
 import { isAccountGroup } from "@/lib/account-scope";
 import { mergeCurves } from "@/lib/account-totals";
 import { analysisScopeSchema, toDateRange } from "@/lib/analysis-scope";
@@ -85,11 +86,12 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const resolved = await resolveAccounts(userId, data);
-		const [{ accounts, closed, currency }, userStrategies, checks] =
+		const [{ accounts, closed, currency }, userStrategies, checks, sessions] =
 			await Promise.all([
 				loadClosedAccounts(userId, data.portfolioId, resolved),
 				db.select().from(strategies).where(eq(strategies.userId, userId)),
 				loadTradeChecks(userId, resolved),
+				loadSessions(userId),
 			]);
 		const isGroup = isAccountGroup(data.portfolioId);
 
@@ -183,7 +185,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 			sizing: isGroup
 				? null
 				: sizingAfterLoss(accounts[0].history.trades, closed, currency),
-			sessions: sessionFindings(closed, scopeSummary),
+			sessions: sessionFindings(closed, scopeSummary, sessions),
 		};
 
 		return {

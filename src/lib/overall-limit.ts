@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { roundCents } from "./currency";
 import type { Realization } from "./position";
 import { positiveDecimal } from "./trade-risk-schema";
 import { type DayClock, tradingDay } from "./trading-day";
@@ -138,10 +139,14 @@ export const dayResults = (realized: Realization[], clock: DayClock) =>
 	);
 
 // A crypto result has up to 8 decimals. Without this, the rest of a float can make a day end look higher.
-const exact = (value: number) => Math.round(value * 1e8) / 1e8;
+export const exact = (value: number) => Math.round(value * 1e8) / 1e8;
 
 export const totalOf = (days: DayResult[]) =>
 	exact(days.reduce((total, { amount }) => total + amount, 0));
+
+/** What is left before the limit. Zero or less is a limit that is reached. It rounds once, because two rounded parts can add a cent that is not there. */
+export const roomLeft = (lossLimit: number, result: number, rise = 0) =>
+	roundCents(lossLimit + result - rise);
 
 /** How far the lowest balance allowed is above its start, and the day end that moved it there. */
 export type LimitRise = { amount: number; day: string | null };

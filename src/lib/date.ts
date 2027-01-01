@@ -124,6 +124,12 @@ export const WEEKDAY_NAMES = [
 export const hourLabel = (hour: number) =>
 	`${String(hour).padStart(2, "0")}:00`;
 
+/** The minute of the day on the clock, from 0 to 1439. */
+export const zonedMinute = (date: Date, timeZone: string) => {
+	const wallTime = new Date(date.getTime() + zoneOffsetMs(date, timeZone));
+	return wallTime.getUTCHours() * 60 + wallTime.getUTCMinutes();
+};
+
 /** The hour on the clock, which the end of the trading day does not move. */
 export const zonedHour = (date: Date, timeZone: string) =>
 	Number(partValue(timeParts(date, timeZone), "hour"));

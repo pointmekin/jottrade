@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type AccountScope, isAccountGroup } from "./account-scope";
 import { SymbolMatch, tradeFilterSchema } from "./analysis-scope";
-import { HabitGroup, TradingSession } from "./insights";
+import { HabitGroup } from "./insights";
 import {
 	DEFAULT_PERIOD,
 	PeriodPreset,
@@ -15,6 +15,7 @@ import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import { SortDirection, TradeSortField } from "./trade-sort";
 import { parseTagIds, TagMatch } from "./trade-tag";
 import { type DayClock, deviceClock } from "./trading-day";
+import { sessionKeySchema } from "./trading-session";
 
 export const JournalView = {
 	All: "all",
@@ -44,7 +45,7 @@ export const scopeSearchSchema = z.object({
 	tagMatch: z.enum(TagMatch).optional(),
 	weekday: tradeFilterSchema.shape.weekday.catch(undefined),
 	entryHour: tradeFilterSchema.shape.entryHour.catch(undefined),
-	session: z.enum(TradingSession).optional().catch(undefined),
+	session: sessionKeySchema.optional().catch(undefined),
 	habit: z.string().optional(),
 	period: z.enum(PeriodPreset).default(DEFAULT_PERIOD),
 	dateFrom: z.string().optional(),
@@ -232,7 +233,7 @@ function groupFilter(group: ChartGroup, key: string) {
 		case ChartGroup.EntryHour:
 			return { entryHour: Number(key) };
 		case ChartGroup.Session:
-			return { session: z.enum(TradingSession).parse(key) };
+			return { session: key };
 		case ChartGroup.Side:
 			return { side: z.enum(TradeSide).parse(key) };
 	}

@@ -84,6 +84,9 @@ export function LandingFooter() {
 					<a className={LINK} href={SELF_HOSTING_URL}>
 						Host it yourself
 					</a>
+					<Link className={LINK} to="/ai-tools">
+						AI tools
+					</Link>
 					<a className={LINK} href={LICENCE_URL}>
 						Licence (AGPL-3.0)
 					</a>

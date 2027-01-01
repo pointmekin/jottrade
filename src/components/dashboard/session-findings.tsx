@@ -2,7 +2,6 @@ import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
-import { hourLabel } from "@/lib/date";
 import { sessionFindingText } from "@/lib/insight-review";
 import {
 	FINDING_MIN_TRADES,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
+import { windowText } from "@/lib/trading-session";
 
 function SessionRow({
 	session,
@@ -21,14 +21,14 @@ function SessionRow({
 }) {
 	const { formatMoney } = useMoney();
 	const { difference } = session;
-	const search = drillDownSearch(ChartGroup.Session, session.session);
+	const search = drillDownSearch(ChartGroup.Session, session.key);
 	return (
 		<li className="py-2 text-sm">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<span>
 					<span className="font-medium">{session.name}</span>
 					<span className="text-muted-foreground">
-						{` · ${hourLabel(session.fromHour)}–${hourLabel(session.toHour)} UTC · `}
+						{` · ${session.window ? windowText(session.window) : "All other times"} · `}
 						{session.count > 0 ? (
 							<ScopeTradesLink search={search}>
 								{plural(session.count, "trade")}
@@ -78,18 +78,14 @@ export function SessionFindings({
 			<p className="text-sm font-medium">Session findings</p>
 			<p className="mt-1 text-xs text-muted-foreground">
 				{
-					"Avg net P&L per closed trade in the session (by entry time, UTC), minus the avg of all "
+					"Avg net P&L per closed trade in the session (by entry time), minus the avg of all "
 				}
 				<ScopeTradesLink>{plural(scope.count, "closed trade")}</ScopeTradesLink>
 				{` in scope (${formatMoney(scope.avgPnl, currency)}). A session needs ${FINDING_MIN_TRADES} closed trades.`}
 			</p>
 			<ul className="mt-3 divide-y divide-border">
 				{sessions.map((session) => (
-					<SessionRow
-						key={session.session}
-						session={session}
-						currency={currency}
-					/>
+					<SessionRow key={session.key} session={session} currency={currency} />
 				))}
 			</ul>
 			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
