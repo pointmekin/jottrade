@@ -1,11 +1,13 @@
 import { and, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
+import { loadPositions } from "@/db/losing-adds";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { withRealizations } from "@/db/positions";
 import { cashFlows, riskRuleVersions, trades } from "@/db/schema";
 import { positionRow } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
-import { buildRuleContext } from "@/lib/risk-rule-evaluation";
+import { needsPositions } from "@/lib/position-rules";
+import { buildRuleContext, versionInEffect } from "@/lib/risk-rule-evaluation";
 import { storedRiskRulesSchema } from "@/lib/risk-rules";
 
 export async function loadRuleContext(
@@ -42,7 +44,8 @@ export async function loadRuleContext(
 			{ versions, currency, trades: [], cashFlows: [] },
 			entryDate,
 		);
-	const [tradeRows, flowRows] = await Promise.all([
+	const rules = versionInEffect(versions, entryDate)?.rules;
+	const [tradeRows, flowRows, positions] = await Promise.all([
 		db
 			.select({
 				id: trades.id,
@@ -62,6 +65,9 @@ export async function loadRuleContext(
 			})
 			.from(cashFlows)
 			.where(owned(cashFlows)),
+		rules && needsPositions(rules)
+			? loadPositions(userId, portfolioId, entryDate)
+			: undefined,
 	]);
 	return buildRuleContext(
 		{
@@ -78,6 +84,7 @@ export async function loadRuleContext(
 				...flow,
 				amount: Number(flow.amount),
 			})),
+			positions,
 		},
 		entryDate,
 	);

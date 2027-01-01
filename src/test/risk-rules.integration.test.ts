@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RiskRuleKind, RuleOutcome } from "@/lib/risk-rule-evaluation";
 import { DailyLossUnit } from "@/lib/risk-rules";
-import { TradeSide } from "@/lib/trade";
+import { TradeSide, TradeStatus } from "@/lib/trade";
+import { calculateInitialRisk } from "@/lib/trade-risk";
+import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
@@ -197,14 +199,18 @@ describe.skipIf(!verifyUrl)("risk rules on the seeded database", () => {
 		expect(await versionsOf(account.id)).toEqual([]);
 	});
 
-	const logTrade = (portfolioId: number, entryDate: string) =>
+	const logTrade = (
+		portfolioId: number,
+		entryDate: string,
+		entryPrice = "100",
+	) =>
 		tradeActions.createTrade({
 			data: {
 				portfolioId,
 				entryDate,
 				symbol: SYMBOL,
 				side: TradeSide.Long,
-				entryPrice: "100",
+				entryPrice,
 				quantity: "1",
 			},
 		});
@@ -288,6 +294,167 @@ describe.skipIf(!verifyUrl)("risk rules on the seeded database", () => {
 		await accounts.deleteAccount({
 			data: { id: account.id, confirmName: "Same minute" },
 		});
+	});
+
+	it("knows a stop that the trader left out from a stop that an import does not name", async () => {
+		session.userId = ALICE;
+		const [account] = await db
+			.insert(schema.portfolios)
+			.values({ userId: ALICE, name: "Required stop", reviewTimezone: "UTC" })
+			.returning({ id: schema.portfolios.id });
+		const portfolioId = account.id;
+		const data = { portfolioId, rules: { requireStop: true as const } };
+		expect(await server.saveRiskRules({ data })).toEqual({ saved: true });
+		expect(await server.saveRiskRules({ data })).toEqual({ saved: false });
+		const entryDate = new Date(Date.now() + 60_000);
+		const facts = {
+			portfolioId,
+			symbol: SYMBOL,
+			side: TradeSide.Long,
+			entryPrice: "100",
+			quantity: "1",
+		};
+		const manual = { ...facts, entryDate: entryDate.toISOString() };
+		const left = await tradeActions.createTrade({ data: manual });
+		const kept = await tradeActions.createTrade({
+			data: { ...manual, initialStopPrice: "99" },
+		});
+		const synced = (importHash: string, stop?: string) => ({
+			...facts,
+			...(stop &&
+				calculateInitialRisk({
+					...manual,
+					initialStopPrice: stop,
+					accountCurrency: "USD",
+					captureSource: RiskCaptureSource.Broker,
+				})),
+			userId: ALICE,
+			entryDate,
+			importHash,
+		});
+		const [unnamed, named] = await db
+			.insert(schema.trades)
+			.values([synced("stop-unnamed"), synced("stop-named", "99")])
+			.returning({ id: schema.trades.id });
+		const outcomeNow = async (tradeId: number) => {
+			const check = await server.getTradeRuleCheckNow({
+				data: { portfolioId, tradeId },
+			});
+			return check?.outcomes.find(
+				(item) => item.kind === RiskRuleKind.RequiredStop,
+			)?.outcome;
+		};
+
+		expect(
+			left.ruleCheck?.outcomes.find(
+				(item) => item.kind === RiskRuleKind.RequiredStop,
+			)?.outcome,
+		).toBe(RuleOutcome.Violated);
+		expect(await outcomeNow(left.id)).toBe(RuleOutcome.Violated);
+		expect(await outcomeNow(kept.id)).toBe(RuleOutcome.Pass);
+		expect(await outcomeNow(unnamed.id)).toBe(RuleOutcome.Unknown);
+		expect(await outcomeNow(named.id)).toBe(RuleOutcome.Pass);
+		const insights = await server.getRuleInsights({
+			data: { portfolioId, timeZone: "UTC" },
+		});
+		expect(insights?.tallies).toEqual([
+			{
+				kind: RiskRuleKind.RequiredStop,
+				unit: "trade",
+				pass: 2,
+				violated: 1,
+				unknown: 1,
+			},
+		]);
+		expect(insights?.violations.map((item) => item.tradeId)).toEqual([left.id]);
+		await accounts.deleteAccount({
+			data: { id: portfolioId, confirmName: "Required stop" },
+		});
+	});
+
+	it("reads open positions for the save, the trade page and Insights, also from a sync", async () => {
+		session.userId = ALICE;
+		const [account, other] = await db
+			.insert(schema.portfolios)
+			.values(
+				["Open positions", "Other positions"].map((name) => ({
+					userId: ALICE,
+					name,
+					reviewTimezone: "UTC",
+				})),
+			)
+			.returning({ id: schema.portfolios.id });
+		const portfolioId = account.id;
+		const rules = { noLosingAdds: true as const, maxOpenPositions: 2 };
+		await server.saveRiskRules({ data: { portfolioId, rules } });
+		const minute = (after: number) => new Date(Date.now() + after * 60_000);
+		const row = (after: number, values = {}) => ({
+			userId: ALICE,
+			portfolioId,
+			symbol: SYMBOL,
+			side: TradeSide.Long,
+			status: TradeStatus.Open,
+			entryDate: minute(after),
+			entryPrice: "100",
+			quantity: "1",
+			...values,
+		});
+		const partial = { ...row(2), entryPrice: "101", brokerSource: "exness" };
+		await db.insert(schema.trades).values([
+			row(1, { importHash: "open-1", brokerSource: "exness" }),
+			// One position that the broker reports as two rows.
+			{
+				...partial,
+				importHash: "open-2",
+				status: TradeStatus.Closed,
+				exitDate: minute(3),
+				netPnl: "1",
+			},
+			{ ...partial, importHash: "open-3" },
+			row(1, { portfolioId: other.id }),
+			row(1, { deletedAt: new Date() }),
+			row(1, { side: TradeSide.Short }),
+		]);
+		const kinds: string[] = [
+			RiskRuleKind.LosingAdd,
+			RiskRuleKind.OpenPositions,
+		];
+
+		const entryDate = minute(5).toISOString();
+		const logged = await logTrade(portfolioId, entryDate, "95");
+		const expected = [
+			{ outcome: RuleOutcome.Violated, actual: 95 },
+			{ outcome: RuleOutcome.Violated, actual: 3, limit: 2 },
+		];
+		const of = (check: { outcomes: { kind: string }[] } | null) =>
+			check?.outcomes.filter(({ kind }) => kinds.includes(kind));
+		expect(of(logged.ruleCheck)).toMatchObject(expected);
+		expect(await storedCheck(logged.id)).toEqual(logged.ruleCheck);
+		expect(
+			of(
+				await server.getTradeRuleCheckNow({
+					data: { portfolioId, tradeId: logged.id },
+				}),
+			),
+		).toEqual(of(logged.ruleCheck));
+		const insights = await server.getRuleInsights({
+			data: { portfolioId, timeZone: "UTC" },
+		});
+		expect(insights?.tallies).toMatchObject([
+			{ kind: RiskRuleKind.LosingAdd, pass: 4, violated: 1, unknown: 0 },
+			{ kind: RiskRuleKind.OpenPositions, pass: 4, violated: 1, unknown: 0 },
+		]);
+		// A second buy of the same minute, below the average.
+		const again = await logTrade(portfolioId, entryDate, "90");
+		expect(of(again.ruleCheck)).toMatchObject([
+			{ outcome: RuleOutcome.Violated, actual: 90 },
+			{ outcome: RuleOutcome.Violated, actual: 4 },
+		]);
+		for (const [id, confirmName] of [
+			[portfolioId, "Open positions"],
+			[other.id, "Other positions"],
+		] as const)
+			await accounts.deleteAccount({ data: { id, confirmName } });
 	});
 
 	it("makes one trade with one check for a retry with the same draft id", async () => {

@@ -63,18 +63,24 @@ describe("stricterThanSaved", () => {
 describe("ruleLimitText", () => {
 	const rules = {
 		v: 1,
+		requireStop: true,
 		maxTradeRiskPercent: "1.5",
 		dailyLoss: { unit: DailyLossUnit.Amount, value: "300" },
 		maxTradesPerDay: 4,
 		cooldown: { afterLosses: 1, minutes: 30 },
+		noLosingAdds: true,
+		maxOpenPositions: 2,
 	} as const;
 
 	it.each([
+		[RiskRuleKind.RequiredStop, "On every trade"],
 		[RiskRuleKind.TradeRiskPercent, "1.5% of balance"],
 		[RiskRuleKind.TradeRiskAmount, null],
 		[RiskRuleKind.DailyLoss, "$300.00"],
 		[RiskRuleKind.DailyTradeCount, "4"],
 		[RiskRuleKind.Cooldown, "30 min after 1 loss"],
+		[RiskRuleKind.LosingAdd, "On every entry"],
+		[RiskRuleKind.OpenPositions, "2 on each side"],
 	])("says the limit of %s", (kind, text) => {
 		expect(ruleLimitText(kind, rules, "USD", formatMoney)).toBe(text);
 		expect(ruleLimitText(kind, null, "USD", formatMoney)).toBeNull();

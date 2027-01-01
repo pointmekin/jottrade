@@ -9,6 +9,8 @@ import {
 import { twoFactor } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { eq } from "drizzle-orm";
+import { aiConnectionPlugins, CLOSED_AUTH_PATHS } from "@/ai/auth-plugins";
+import { endEveryConnection } from "@/ai/connections";
 import { db } from "@/db";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
 import { reviewPeriods, user as userTable } from "@/db/schema";
@@ -26,12 +28,17 @@ const signUpClosed = () =>
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: "pg" }),
+	disabledPaths: CLOSED_AUTH_PATHS,
 	emailAndPassword: {
 		enabled: true,
 		minPasswordLength: PASSWORD_MIN_LENGTH,
 		maxPasswordLength: PASSWORD_MAX_LENGTH,
 		resetPasswordTokenExpiresIn: 60 * 60,
 		revokeSessionsOnPasswordReset: true,
+		// A person who resets the password can fear that another person was in the account.
+		onPasswordReset: async ({ user }) => {
+			await endEveryConnection(user.id);
+		},
 		// Better Auth logs a failed send and still gives the generic response,
 		// so the response does not disclose whether the account exists.
 		// Without it, Better Auth refuses the request before it looks for the account.
@@ -140,7 +147,11 @@ export const auth = betterAuth({
 		},
 	},
 	// tanstackStartCookies must stay the last plugin.
-	plugins: [twoFactor({ issuer: "JotTrade" }), tanstackStartCookies()],
+	plugins: [
+		twoFactor({ issuer: "JotTrade" }),
+		...aiConnectionPlugins,
+		tanstackStartCookies(),
+	],
 });
 
 export async function requireUserId(): Promise<string> {

@@ -6,6 +6,7 @@ import {
 import type { RuleSuggestion } from "./rule-suggestion";
 
 export type RulesForm = {
+	requireStop: boolean;
 	tradeRiskAmount: string;
 	tradeRiskPercent: string;
 	dailyLossValue: string;
@@ -13,9 +14,15 @@ export type RulesForm = {
 	tradesPerDay: string;
 	cooldownAfterLosses: string;
 	cooldownMinutes: string;
+	openPositions: string;
+	noLosingAdds: boolean;
 };
 
+/** The boxes of the form. Each other field is text. */
+export type RulesFormBox = "requireStop" | "noLosingAdds";
+
 export const EMPTY_FORM: RulesForm = {
+	requireStop: false,
 	tradeRiskAmount: "",
 	tradeRiskPercent: "",
 	dailyLossValue: "",
@@ -23,9 +30,12 @@ export const EMPTY_FORM: RulesForm = {
 	tradesPerDay: "",
 	cooldownAfterLosses: "1",
 	cooldownMinutes: "",
+	openPositions: "",
+	noLosingAdds: false,
 };
 
 export const toForm = (rules: RiskRules | undefined): RulesForm => ({
+	requireStop: rules?.requireStop ?? false,
 	tradeRiskAmount: rules?.maxTradeRiskAmount ?? "",
 	tradeRiskPercent: rules?.maxTradeRiskPercent ?? "",
 	dailyLossValue: rules?.dailyLoss?.value ?? "",
@@ -33,6 +43,8 @@ export const toForm = (rules: RiskRules | undefined): RulesForm => ({
 	tradesPerDay: rules?.maxTradesPerDay?.toString() ?? "",
 	cooldownAfterLosses: rules?.cooldown?.afterLosses.toString() ?? "1",
 	cooldownMinutes: rules?.cooldown?.minutes.toString() ?? "",
+	openPositions: rules?.maxOpenPositions?.toString() ?? "",
+	noLosingAdds: rules?.noLosingAdds ?? false,
 });
 
 export const withSuggestion = (
@@ -50,6 +62,7 @@ const filled = (value: string) => value.trim() || undefined;
 
 export function toInput(form: RulesForm) {
 	return riskRulesInputSchema.safeParse({
+		requireStop: form.requireStop || undefined,
 		maxTradeRiskAmount: filled(form.tradeRiskAmount),
 		maxTradeRiskPercent: filled(form.tradeRiskPercent),
 		dailyLoss: filled(form.dailyLossValue) && {
@@ -61,5 +74,7 @@ export function toInput(form: RulesForm) {
 			afterLosses: Number(form.cooldownAfterLosses || 1),
 			minutes: Number(form.cooldownMinutes),
 		},
+		noLosingAdds: form.noLosingAdds || undefined,
+		maxOpenPositions: filled(form.openPositions) && Number(form.openPositions),
 	});
 }

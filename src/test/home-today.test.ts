@@ -28,6 +28,7 @@ const closed = (
 	netPnl,
 	imported: false,
 	plan: {
+		initialStopPrice: null,
 		initialRiskAmount: null,
 		initialRiskPercent: null,
 		initialRiskSnapshot: null,

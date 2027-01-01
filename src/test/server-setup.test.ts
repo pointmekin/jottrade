@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readServerSetup, readSignUpMode } from "@/lib/server-setup";
+import {
+	readAiConnections,
+	readServerSetup,
+	readSignUpMode,
+} from "@/lib/server-setup";
 
 const SERVICES = [
 	{
@@ -18,6 +22,7 @@ const NOTHING = {
 	gemini: false,
 	screenshots: false,
 	email: false,
+	aiConnections: false,
 };
 const PARTS = SERVICES.filter(({ names }) => names.length > 1).flatMap(
 	({ service, names }) =>
@@ -34,6 +39,8 @@ beforeEach(() => {
 	vi.stubEnv("NODE_ENV", "production");
 	for (const name of SERVICES.flatMap(({ names }) => names))
 		vi.stubEnv(name, "");
+	vi.stubEnv("AI_CONNECTIONS", "");
+	vi.stubEnv("BETTER_AUTH_URL", "");
 });
 afterEach(() => {
 	vi.unstubAllEnvs();
@@ -88,6 +95,46 @@ describe("readSignUpMode", () => {
 	it.each(["Closed", "off", " first"])("refuses %j", (value) => {
 		expect(() => readSignUpMode(value)).toThrow(
 			`SIGN_UP_MODE must be one of open, first, closed; got "${value}".`,
+		);
+	});
+});
+
+// eslint-disable-next-line sonarjs/no-clear-text-protocols -- the test shows that this address is refused.
+const HOME_NETWORK = "http://192.168.1.20:3000";
+
+describe("readAiConnections", () => {
+	it.each([undefined, "", "off"])(
+		"is off with %j, also with HTTPS",
+		(value) => {
+			vi.stubEnv("BETTER_AUTH_URL", "https://journal.example.com");
+			vi.stubEnv("AI_CONNECTIONS", value);
+			expect(readAiConnections()).toBe(false);
+			expect(warn).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each([
+		"https://journal.example.com",
+		"http://localhost:3000",
+		"http://127.0.0.1:3000",
+	])("is on at %j when the owner turned it on", (address) => {
+		vi.stubEnv("BETTER_AUTH_URL", address);
+		expect(readAiConnections("on")).toBe(true);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it.each([HOME_NETWORK, "http://localhost.example.com", ""])(
+		"stays off at %j, and says why",
+		(address) => {
+			vi.stubEnv("BETTER_AUTH_URL", address);
+			expect(readAiConnections("on")).toBe(false);
+			expect(warn).toHaveBeenCalledOnce();
+		},
+	);
+
+	it("refuses another value", () => {
+		expect(() => readAiConnections("true")).toThrow(
+			'AI_CONNECTIONS must be one of on, off; got "true".',
 		);
 	});
 });

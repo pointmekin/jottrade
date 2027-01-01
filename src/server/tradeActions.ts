@@ -17,6 +17,7 @@ import {
 import { moveToBin } from "@/db/trade-bin";
 import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { newPosition } from "@/lib/open-positions";
 import { calculateManualPnl } from "@/lib/pnl-context";
 import {
 	evaluateEntry,
@@ -144,6 +145,7 @@ export const createTrade = createServerFn({ method: "POST" })
 			{
 				entryDate,
 				plan,
+				position: newPosition(data),
 				exit: pnl
 					? { at: exitDate ?? entryDate, netPnl: Number(pnl.netPnl) }
 					: null,
@@ -259,6 +261,18 @@ function validateUpdateRevision(
 		throw new Error("Notes changed. Reload before saving.");
 }
 
+/** The removal of the sample account must not delete a real trade, and no real account gets an invented one. */
+async function refuseSampleMove(
+	userId: string,
+	fromId: number,
+	to: { id: number; isSample: boolean },
+) {
+	if (fromId === to.id) return;
+	const from = await requireOwnedPortfolio(userId, fromId);
+	if (from.isSample || to.isSample)
+		throw new Error("A trade cannot move into or out of the sample account.");
+}
+
 /** Only a trade that is not closed can lose its exit time. */
 function exitDateForUpdate(
 	existing: ExistingTrade,
@@ -297,6 +311,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 				userId,
 				changes.portfolioId ?? existing.portfolioId,
 			);
+			await refuseSampleMove(userId, existing.portfolioId, portfolio);
 			const newSetupId =
 				changes.setupId !== existing.setupId ? changes.setupId : undefined;
 			await requireOwnedStrategy(userId, newSetupId);

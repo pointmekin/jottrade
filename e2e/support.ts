@@ -71,6 +71,8 @@ export async function openTradePage(page: Page, link: Locator) {
 	if ((page.viewportSize()?.width ?? 0) >= 1024)
 		await tradePanel(page).getByRole("link", { name: "Open trade" }).click();
 	await expect(page).toHaveURL(/\/trades\/\d+/);
+	// The address changes first. The panel has the same fields until the page is there.
+	await expect(tradePanel(page)).toHaveCount(0);
 }
 
 export async function openImport(page: Page) {

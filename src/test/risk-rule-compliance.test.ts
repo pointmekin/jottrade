@@ -11,7 +11,10 @@ import { evaluateTradeNow } from "@/lib/risk-rule-trade-check";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
 import { evaluateToday } from "@/lib/rule-today";
 import { TradeStatus } from "@/lib/trade";
-import { RiskUnavailableReason } from "@/lib/trade-risk-schema";
+import {
+	RiskCaptureSource,
+	RiskUnavailableReason,
+} from "@/lib/trade-risk-schema";
 
 const SINCE = new Date("2026-03-01T00:00:00Z");
 const ALL = { from: null, to: null };
@@ -31,10 +34,12 @@ const version = (
 
 let nextId = 1;
 const risk = (amount: string | null, percent: string | null = null) => ({
+	initialStopPrice: amount && "99",
 	initialRiskAmount: amount,
 	initialRiskPercent: percent,
 	initialRiskSnapshot: {
 		accountCurrency: "USD",
+		captureSource: RiskCaptureSource.Manual,
 		unavailableReason: amount ? null : RiskUnavailableReason.MissingStop,
 	},
 });

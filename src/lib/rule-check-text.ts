@@ -5,7 +5,12 @@ import {
 	RuleOutcome,
 	type RuleResult,
 } from "./risk-rule-evaluation";
-import { formatRuleTime, plural, RULE_LABEL } from "./risk-rule-format";
+import {
+	addPricesText,
+	formatRuleTime,
+	plural,
+	RULE_LABEL,
+} from "./risk-rule-format";
 
 /** The trader's words for one rule on one trade. */
 export const RULE_KEPT_TEXT: Record<RuleOutcome, string> = {
@@ -48,13 +53,20 @@ function detailOf(
 	if (result.reason) return lowerFirst(result.reason);
 	const { actual, limit } = result;
 	switch (result.kind) {
+		case RiskRuleKind.RequiredStop:
+			return result.outcome === RuleOutcome.Violated ? "no stop" : "stop set";
 		case RiskRuleKind.TradeRiskAmount:
 		case RiskRuleKind.DailyLoss:
 			return `${formatMoney(actual ?? 0, currency)} of ${formatMoney(limit ?? 0, currency)}`;
 		case RiskRuleKind.TradeRiskPercent:
 			return `${(actual ?? 0).toFixed(2)}% of ${limit}%`;
 		case RiskRuleKind.DailyTradeCount:
+		case RiskRuleKind.OpenPositions:
 			return `${actual} of ${limit}`;
+		case RiskRuleKind.LosingAdd:
+			return result.outcome === RuleOutcome.Violated
+				? addPricesText(result)
+				: "not an add to a loss";
 		case RiskRuleKind.Cooldown:
 			return cooldownDetail(result, timeZone);
 	}
@@ -95,6 +107,10 @@ export function ruleSentenceOf(
 		return `${RULE_LABEL[kind]} not checked: ${lowerFirst(result.reason)}`;
 	const money = (value: number | null) => formatMoney(value ?? 0, currency);
 	switch (kind) {
+		case RiskRuleKind.RequiredStop:
+			return result.outcome === RuleOutcome.Violated
+				? "This trade has no stop, and your rule needs one"
+				: "This trade has a stop, as your rule needs";
 		case RiskRuleKind.TradeRiskAmount:
 			return `${riskText(result, money)}, limit ${money(limit)}`;
 		case RiskRuleKind.TradeRiskPercent:
@@ -105,6 +121,12 @@ export function ruleSentenceOf(
 			return `This is trade ${actual} today, limit ${limit}`;
 		case RiskRuleKind.Cooldown:
 			return `Cooldown ${cooldownDetail(result, timeZone)}`;
+		case RiskRuleKind.LosingAdd:
+			return result.outcome === RuleOutcome.Violated
+				? `This adds to a losing trade: ${addPricesText(result)}`
+				: "This does not add to a losing trade";
+		case RiskRuleKind.OpenPositions:
+			return `This is open position ${actual} for this symbol and side, limit ${limit}`;
 	}
 }
 

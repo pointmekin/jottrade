@@ -7,7 +7,7 @@ import {
 	importReceipt,
 } from "@/db/import-batches";
 import { loadStatementMatches } from "@/db/import-records";
-import { requireOwnedPortfolio } from "@/db/portfolios";
+import { requireImportAccount } from "@/db/portfolios";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { statementSchema } from "@/lib/exness-statement";
 import { sha256Hex } from "@/lib/hash";
@@ -29,7 +29,7 @@ export const stageStatement = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const { portfolioId, statement } = data;
-		const portfolio = await requireOwnedPortfolio(userId, portfolioId);
+		const portfolio = await requireImportAccount(userId, portfolioId);
 		const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		if (accountCurrency !== statement.currency)
 			throw Error(

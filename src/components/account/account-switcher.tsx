@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAccountWarnings } from "@/hooks/use-account-warnings";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
-import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { accountNote } from "@/lib/account";
 import { groupBalance } from "@/lib/account-group";
 import { formatBalance } from "@/lib/account-menu";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function AccountSwitcher() {
 	const { accounts, activeAccount, group, isLoading } = useAccounts();
 	const money = useMoney();
 	const isCollapsed = useSidebar().state === "collapsed";
-	const isDemo = activeAccount?.kind === AccountKind.Demo;
+	const note = activeAccount && accountNote(activeAccount);
 	const name = group?.label ?? activeAccount?.name;
 	const shown = group
 		? { balance: groupBalance(group), currency: group.currency }
@@ -53,7 +53,7 @@ export function AccountSwitcher() {
 									{shown && (
 										<span className="block truncate text-muted-foreground">
 											{formatBalance(shown, accounts, money)}
-											{isDemo && ` ${ACCOUNT_KIND_LABELS[AccountKind.Demo]}`}
+											{note && ` ${note}`}
 										</span>
 									)}
 								</div>

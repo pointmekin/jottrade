@@ -64,7 +64,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 
 	await logTrade(page, "EURUSD", "Long", "1.1");
 	await expect(page.getByRole("region", { name: "Fills" })).toBeVisible();
-	await expectTotals(page, "1.0 lots", "+$0.00");
+	await expectTotals(page, "1.0 lots", "$0.00");
 
 	let form = await addFill(page, "Add entry", {
 		time: "2026-09-01T09:00",
@@ -72,7 +72,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		price: "1.095",
 	});
 	await expect(form).toBeHidden();
-	await expectTotals(page, "2.0 lots", "+$0.00");
+	await expectTotals(page, "2.0 lots", "$0.00");
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T10:00",
@@ -83,7 +83,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		"This exit closes more than was open. You can close up to 2.",
 	);
 	await form.getByRole("button", { name: "Cancel" }).click();
-	await expectTotals(page, "2.0 lots", "+$0.00");
+	await expectTotals(page, "2.0 lots", "$0.00");
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T10:00",
@@ -112,6 +112,31 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		"+$750.00",
 	);
 
+	// "Edit facts" shows what the fills decide as text, and goes to the fill that corrects it.
+	await page.getByRole("button", { name: "Edit facts" }).click();
+	const target = page.getByLabel("Current target price");
+	await target.fill("1.12");
+	await expect(facts).toContainText("Exit1.10125 USD");
+	await expect(page.getByLabel("Exit price")).toHaveCount(0);
+	await page.getByRole("button", { name: "Edit fills" }).click();
+	const fills = page.getByRole("region", { name: "Fills" });
+	await expect(fills).toBeFocused();
+	await fills
+		.getByRole("button", { name: /^Edit Exit/ })
+		.last()
+		.click();
+	form = page.getByRole("dialog", { name: "Edit fill" });
+	await form.getByLabel("Price").fill("1.105");
+	await form.getByRole("button", { name: "Save fill" }).click();
+	await expect(form).toBeHidden();
+	await expect(facts).toContainText("Exit1.10500 USD");
+	await expect(target).toHaveValue("1.12");
+	await page.getByRole("button", { name: "Save changes" }).click();
+	await expect(target).toBeHidden();
+	await expect(page.getByRole("region", { name: "Result" })).toContainText(
+		"+$1,500.00",
+	);
+
 	await logTrade(page, "GBPUSD", "Short", "1.3");
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T10:00",
@@ -123,7 +148,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 
 	await open(page, "/home?period=all");
 	// The partial exit of the open trade is a result, but not a closed trade.
-	expect(await expectHomeResult(page, 1)).toBeCloseTo(1000, 2);
+	expect(await expectHomeResult(page, 1)).toBeCloseTo(1750, 2);
 	await expect(
 		page.getByRole("list", { name: "Open positions" }).getByRole("listitem"),
 	).toHaveCount(1);

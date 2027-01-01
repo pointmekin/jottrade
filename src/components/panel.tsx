@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** One section of a page, with its name, an edge around it, and its actions in the top right corner. */
 export function Panel({
+	id,
 	title,
 	description,
 	actions,
@@ -11,6 +12,8 @@ export function Panel({
 	className,
 	children,
 }: {
+	/** For a section that another control goes to. It can then take the focus. */
+	id?: string;
 	title: string;
 	/** One line that says what the section is for. */
 	description?: ReactNode;
@@ -24,9 +27,16 @@ export function Panel({
 	const titleId = useId();
 	return (
 		<section
+			id={id}
+			tabIndex={id ? -1 : undefined}
 			aria-label={label}
 			aria-labelledby={label ? undefined : titleId}
-			className={cn("min-w-0 rounded-lg bg-card p-4", className)}
+			className={cn(
+				"min-w-0 rounded-lg bg-card p-4",
+				id &&
+					"scroll-mt-28 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				className,
+			)}
 		>
 			<div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
 				<div className="min-w-0 space-y-0.5">

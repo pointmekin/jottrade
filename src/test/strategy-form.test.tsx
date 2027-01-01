@@ -55,6 +55,7 @@ const strategyOf = (fields: Partial<Strategy>): Strategy => ({
 	riskGuidance: null,
 	criteriaVersion: 1,
 	archivedAt: null,
+	sampleAccountId: null,
 	...fields,
 });
 

@@ -5,6 +5,7 @@
 
 /** Source files, relative to the repository root. */
 export const SERVER_ONLY_FILES = [
+	"src/ai/**",
 	"src/broker/**",
 	"src/db/**",
 	"src/lib/auth.ts",

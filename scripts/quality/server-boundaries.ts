@@ -20,6 +20,8 @@ export const NO_INPUT_POSTS: Record<string, string> = {
 		"Acts on the signed-in user only; there is no input to validate.",
 	syncStaleBrokers:
 		"Syncs the signed-in user's own connections and takes no input.",
+	removeSampleAccount:
+		"Removes the one sample account of the signed-in user and takes no input.",
 };
 
 const NOT_CLIENT = [
@@ -27,6 +29,10 @@ const NOT_CLIENT = [
 	"src/db/",
 	"src/test/",
 	"src/routes/api/",
+	// These two have server handlers only, no page. The address of each one is fixed: `robots.txt`
+	// keeps automatic tools out of /api/, and the OAuth standard fixes /.well-known/.
+	"src/routes/mcp.ts",
+	"src/routes/[.]well-known.$.ts",
 	"src/routeTree.gen.ts",
 ];
 

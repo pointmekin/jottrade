@@ -20,6 +20,7 @@ const account = (id: number, name: string, extra = {}) => ({
 	kind: AccountKind.Real as AccountKind,
 	currency: "USD",
 	balance: id * 100,
+	isSample: false,
 	tradeCount: 1,
 	reviewTimezone: null as string | null,
 	dayEndsAt: 0,
@@ -58,6 +59,21 @@ describe("which accounts count", () => {
 						),
 					),
 				).toEqual(new Set([currency]));
+	});
+
+	it("never counts the sample account, also with demo accounts", () => {
+		const sample = account(9, "Sample", {
+			kind: AccountKind.Demo,
+			isSample: true,
+		});
+		const group = accountGroup([MAIN, PROP, DEMO, sample], "USD", true);
+		expect(group.scope.ids).toEqual([1, 2, 3]);
+		expect(leftOutText(group.leftOut)).toBe("Sample (sample trades)");
+		expect(groupCurrencies([MAIN, sample])).toEqual([]);
+		// A sample in dollars does not make a list of euro accounts mixed.
+		expect(accountGroup([EURO, sample], "EUR", false).label).toBe(
+			"All accounts",
+		);
 	});
 
 	it("is called All accounts when there is one currency", () => {

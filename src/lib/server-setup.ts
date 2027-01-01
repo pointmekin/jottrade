@@ -43,6 +43,34 @@ export function readSignUpMode(value = process.env.SIGN_UP_MODE): SignUpMode {
 /** `isSignUpOpen` (src/db/sign-up.ts) gives the answer for this moment. */
 export const signUpMode = readSignUpMode();
 
+const Switch = { On: "on", Off: "off" } as const;
+
+const isThisComputer = (hostname: string) =>
+	["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+
+/** The sign-in of an AI tool sends tokens, so its standard refuses plain HTTP except on the same computer. */
+function hasSafeAddress(address = "") {
+	if (!URL.canParse(address)) return false;
+	const { protocol, hostname } = new URL(address);
+	return protocol === "https:" || isThisComputer(hostname);
+}
+
+/** If AI tools can connect to the journal. Only AI_CONNECTIONS=on turns it on. */
+export function readAiConnections(value = process.env.AI_CONNECTIONS) {
+	const values: string[] = Object.values(Switch);
+	if (value && !values.includes(value)) {
+		throw new Error(
+			`AI_CONNECTIONS must be one of ${values.join(", ")}; got "${value}".`,
+		);
+	}
+	if (value !== Switch.On) return false;
+	if (hasSafeAddress(process.env.BETTER_AUTH_URL)) return true;
+	console.warn(
+		"AI connections are off: BETTER_AUTH_URL must start with https://, or be an address of this computer.",
+	);
+	return false;
+}
+
 export function readServerSetup() {
 	const hasEmailValues = isSetUp(SERVICES.email);
 	return {
@@ -51,6 +79,7 @@ export function readServerSetup() {
 		screenshots: isSetUp(SERVICES.screenshots),
 		// Outside production, the server log takes the place of the email.
 		email: hasEmailValues || process.env.NODE_ENV !== "production",
+		aiConnections: readAiConnections(),
 	};
 }
 

@@ -1,9 +1,12 @@
 import { type DateRange, realizedAt } from "./analytics";
 import { roundCents } from "./currency";
 import { dayStartBalances } from "./day-start-balances";
+import type { PositionTrade } from "./open-positions";
+import { checkPositions } from "./position-rules";
 import {
 	cooldown,
 	dailyLoss,
+	planRules,
 	RiskRuleKind,
 	type RuleContext,
 	type RuleEntry,
@@ -12,18 +15,15 @@ import {
 	type RuleResult,
 	type RuleTrade,
 	type RuleVersion,
-	tradeRiskAmount,
-	tradeRiskPercent,
 	versionInEffect,
 } from "./risk-rule-evaluation";
 import { DailyLossUnit } from "./risk-rules";
+import { dayGroups, inRange } from "./rule-day-groups";
 import { TradeStatus } from "./trade";
 import {
 	accountClock,
 	clockKey,
 	type DayClock,
-	isSameClock,
-	MIDNIGHT,
 	tradingDay,
 	tradingDayStart,
 } from "./trading-day";
@@ -43,6 +43,7 @@ export type ComplianceHistory = {
 	currency: string;
 	trades: ComplianceTrade[];
 	cashFlows: { occurredAt: Date; amount: number; kind?: string }[];
+	positions?: PositionTrade[];
 };
 
 export type RuleTally = {
@@ -83,15 +84,15 @@ export type RuleDay = {
 };
 
 const UNIT: Record<RiskRuleKind, ComplianceUnit> = {
+	[RiskRuleKind.RequiredStop]: ComplianceUnit.Trade,
 	[RiskRuleKind.TradeRiskAmount]: ComplianceUnit.Trade,
 	[RiskRuleKind.TradeRiskPercent]: ComplianceUnit.Trade,
 	[RiskRuleKind.DailyLoss]: ComplianceUnit.Day,
 	[RiskRuleKind.DailyTradeCount]: ComplianceUnit.Day,
 	[RiskRuleKind.Cooldown]: ComplianceUnit.Trade,
+	[RiskRuleKind.LosingAdd]: ComplianceUnit.Trade,
+	[RiskRuleKind.OpenPositions]: ComplianceUnit.Trade,
 };
-
-const inRange = (date: Date, { from, to }: DateRange) =>
-	(!from || date >= from) && (!to || date <= to);
 
 const isClosed = (trade: RuleTrade) => trade.status === TradeStatus.Closed;
 
@@ -232,95 +233,33 @@ function checkTrades(
 			imported: trade.imported,
 		};
 		for (const result of [
-			tradeRiskAmount(rules, context, entry),
-			tradeRiskPercent(rules, context, entry),
+			...planRules(rules, context, entry),
 			cooldown(rules, context, entry),
 		])
 			tally.add(result, version, fields);
 	}
 }
 
-type DayIndex = {
-	keyOf: Map<ComplianceTrade, string>;
-	days: Map<string, ComplianceTrade[]>;
-};
-
-type DayGroup = {
-	version: RuleVersion;
-	dayKey: string;
-	at: Date;
-	trades: ComplianceTrade[];
-};
-
-/** The trades must be sorted by event time, so each day lists them in order. */
-function indexByDay(
-	trades: ComplianceTrade[],
-	clock: DayClock,
-	eventAt: (trade: ComplianceTrade) => Date,
-): DayIndex {
-	const keyOf = new Map<ComplianceTrade, string>();
-	const days = new Map<string, ComplianceTrade[]>();
-	for (const trade of trades) {
-		const key = tradingDay(eventAt(trade), clock);
-		keyOf.set(trade, key);
-		const day = days.get(key) ?? [];
-		day.push(trade);
-		days.set(key, day);
-	}
-	return { keyOf, days };
-}
-
-/**
- * When the end of the day changed after a version, else Infinity. Its last day
- * stops there, so later trades do not change a check made before the change.
- */
-function dayChangeAfter(versions: RuleVersion[], version: RuleVersion) {
-	const clock = accountClock(version);
-	const changes = versions.filter((item) => {
-		const next = accountClock(item);
-		return (
-			item.version > version.version &&
-			!isSameClock(clock, next) &&
-			(clock.dayEndsAt !== MIDNIGHT || next.dayEndsAt !== MIDNIGHT)
-		);
-	});
-	return Math.min(...changes.map((item) => item.effectiveFrom.getTime()));
-}
-
-/** One group per day and per clock of the versions; the latest event of the day picks the version. */
-function dayGroups(
+/** An add counts on its own day, which can be later than the first entry. */
+function checkOpenPositions(
 	history: ComplianceHistory,
 	range: DateRange,
-	trades: ComplianceTrade[],
-	eventAt: (trade: ComplianceTrade) => Date,
-	isSet: (version: RuleVersion) => boolean,
+	tally: Tally,
 ) {
-	const indexes = new Map<string, DayIndex>();
-	const groups = new Map<string, DayGroup>();
-	for (const trade of trades) {
-		const at = eventAt(trade);
+	const tradeOf = new Map(history.trades.map((trade) => [trade.id, trade]));
+	const checks = checkPositions(history.positions ?? [], (at) =>
+		versionInEffect(history.versions, at),
+	);
+	for (const { tradeId, at, version, result } of checks) {
 		if (!inRange(at, range)) continue;
-		const version = versionInEffect(history.versions, at);
-		if (!version || !isSet(version)) continue;
-		const clock = accountClock(version);
-		const clockId = clockKey(clock);
-		const index = indexes.get(clockId) ?? indexByDay(trades, clock, eventAt);
-		indexes.set(clockId, index);
-		const dayKey = index.keyOf.get(trade) ?? "";
-		groups.set(`${clockId}|${dayKey}`, {
-			version,
-			dayKey,
-			at,
-			trades: index.days.get(dayKey) ?? [],
+		tally.add(result, version, {
+			at: at.toISOString(),
+			dayKey: tradingDay(at, accountClock(version)),
+			tradeId,
+			sourceTradeIds: [tradeId],
+			imported: tradeOf.get(tradeId)?.imported ?? false,
 		});
 	}
-	return [...groups.values()].map((group) => {
-		const end = dayChangeAfter(history.versions, group.version);
-		return {
-			...group,
-			trades: group.trades.filter((trade) => eventAt(trade).getTime() < end),
-		};
-	});
 }
 
 const entryAt = (trade: ComplianceTrade) => trade.entryDate;
@@ -427,6 +366,7 @@ export function checkRules(
 			.sort((a, b) => realizedAt(a).getTime() - realizedAt(b).getTime()),
 	};
 	checkTrades(history, range, tally, sorted);
+	checkOpenPositions(history, range, tally);
 	checkDailyLoss(history, range, tally, exitEvents(history.trades));
 	checkTradeCount(history, range, tally, sorted.entered);
 	return tally;

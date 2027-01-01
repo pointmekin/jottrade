@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { saveAccount } from "@/db/account-currency";
 import { ensureDefaultPortfolio } from "@/db/portfolios";
+import { inOwnAccount } from "@/db/sample-rows";
 import {
 	cashFlows,
 	portfolios,
@@ -22,6 +23,7 @@ export type OnboardingState = {
 	isDismissed: boolean;
 };
 
+/** The own work of the trader. The sample account does not count. */
 export const getOnboarding = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.handler(async ({ context }): Promise<OnboardingState> => {
@@ -34,6 +36,7 @@ export const getOnboarding = createServerFn({ method: "GET" })
 				.where(
 					and(
 						eq(portfolios.userId, userId),
+						eq(portfolios.isSample, false),
 						isNotNull(portfolios.reviewTimezone),
 					),
 				)
@@ -45,13 +48,20 @@ export const getOnboarding = createServerFn({ method: "GET" })
 					and(
 						eq(cashFlows.userId, userId),
 						eq(cashFlows.kind, AccountEntryKind.Deposit),
+						inOwnAccount(cashFlows.portfolioId),
 					),
 				)
 				.limit(1),
 			db
 				.select({ id: trades.id })
 				.from(trades)
-				.where(and(liveTrade, eq(trades.userId, userId)))
+				.where(
+					and(
+						liveTrade,
+						eq(trades.userId, userId),
+						inOwnAccount(trades.portfolioId),
+					),
+				)
 				.limit(1),
 			db
 				.select({ id: reviewPeriods.id })
@@ -61,6 +71,7 @@ export const getOnboarding = createServerFn({ method: "GET" })
 						eq(reviewPeriods.userId, userId),
 						eq(reviewPeriods.kind, ReviewKind.Daily),
 						eq(reviewPeriods.status, ReviewStatus.Complete),
+						inOwnAccount(reviewPeriods.portfolioId),
 					),
 				)
 				.limit(1),
@@ -105,7 +116,7 @@ async function findPrimaryPortfolio(userId: string) {
 	const [primary] = await db
 		.select({ id: portfolios.id })
 		.from(portfolios)
-		.where(eq(portfolios.userId, userId))
+		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id))
 		.limit(1);
 	return primary;

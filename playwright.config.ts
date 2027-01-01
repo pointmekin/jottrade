@@ -57,7 +57,7 @@ export default defineConfig({
 	],
 	webServer: [
 		server(baseURL),
-		// e2e/server-setup.spec.ts: the same build with no optional service, and half of Google.
+		// e2e/server-setup.spec.ts and e2e/ai-connection.spec.ts: the same build with no optional service, and half of Google.
 		server(bareURL, {
 			PORT: new URL(bareURL).port,
 			BETTER_AUTH_URL: bareURL,
@@ -65,12 +65,14 @@ export default defineConfig({
 			GEMINI_API_KEY: "",
 			RESEND_API_KEY: "",
 			EMAIL_FROM: "",
+			AI_CONNECTIONS: "",
 		}),
-		// e2e/sign-up-mode.spec.ts: the same build and database, closed after the build.
+		// e2e/sign-up-mode.spec.ts and e2e/ai-connection.spec.ts: the same build and database, closed after the build.
 		server(closedURL, {
 			PORT: new URL(closedURL).port,
 			BETTER_AUTH_URL: closedURL,
 			SIGN_UP_MODE: "closed",
+			AI_CONNECTIONS: "off",
 		}),
 	],
 });

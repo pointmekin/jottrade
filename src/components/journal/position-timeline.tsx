@@ -7,6 +7,8 @@ import type { ExecutionFill } from "@/db/positions";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
+import { FILLS_SECTION_ID } from "@/lib/fills-section";
+import { dataSourceOf } from "@/lib/import-record";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import {
@@ -31,7 +33,8 @@ export function PositionTimeline({
 }) {
 	const currency = useCurrency();
 	const [draft, setDraft] = useState<FillDraft | null>(null);
-	const isImported = Boolean(trade.importHash || trade.brokerSource);
+	const source = dataSourceOf(trade);
+	const isImported = source !== undefined;
 	const unit = unitOfTrade(trade);
 	const query = usePositionExecutions(trade.id);
 	const replay = query.data?.replay;
@@ -50,11 +53,10 @@ export function PositionTimeline({
 
 	return (
 		<Panel
+			id={FILLS_SECTION_ID}
 			title="Fills"
 			description={
-				isImported
-					? "Your broker recorded these, so you cannot edit them."
-					: undefined
+				source && `These come from ${source}, so you cannot edit them.`
 			}
 			className="space-y-4"
 			actions={

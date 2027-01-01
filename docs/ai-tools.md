@@ -1,0 +1,71 @@
+# AI tools
+
+An AI tool, such as Claude or Codex, can read your journal and answer a question about it. JotTrade calculates each figure, so the tool gives the same numbers as the pages.
+
+## Connect a tool
+
+This is off by default. The owner of the server turns it on with `AI_CONNECTIONS=on`. See [Self-hosting](self-hosting.md#ai-tools) for your own server.
+
+1. In JotTrade, open Settings, Your data, AI tools. Copy the address. It ends with `/mcp`.
+2. Add the address to your AI tool as an MCP server or a connector.
+3. The tool opens JotTrade in the browser. Sign in, choose the accounts, and select **Allow reading**.
+4. Ask a question, for example "How did my gold trades do last month?".
+
+| Tool | How to add the address |
+| --- | --- |
+| Claude Code | `claude mcp add --transport http jottrade <address>`, then `/mcp` in a session |
+| Codex | `codex mcp add jottrade --url <address>`, then `codex mcp login jottrade` |
+| OpenCode | Add it to `mcp` in `opencode.json` with `"type": "remote"`, then `opencode mcp auth jottrade` |
+| Claude.ai, Claude Desktop | Settings, Connectors, Add custom connector |
+| ChatGPT | Add it as an app with an MCP server. Your plan must permit this. |
+
+## What we tested
+
+| Tool | Result |
+| --- | --- |
+| OpenCode 2.6.7 | Connect, a question for each tool, the notes off and on, and end the connection work. |
+| Codex 0.180.0 | Connect and end work. A question to its model is not tested. |
+| Claude Code 2.1.358 | Connect worked with a test server that uses the same packages. It is not tested with JotTrade. |
+| Claude.ai, Claude Desktop, ChatGPT | Not tested. Their documentation describes the registration that JotTrade uses. |
+
+JotTrade accepts a tool that publishes a Client ID Metadata Document. It does not accept an open registration, so a tool that has only that cannot connect. It also does not accept a request that asks for a new sign-in (`prompt=login`). It serves the MCP versions 2026-07-28 and 2025-06-18.
+
+## What a tool can read
+
+| Tool | What it gives |
+| --- | --- |
+| `list_accounts` | The accounts that you chose, with the currency and the last broker sync |
+| `get_today` | The result of the trading day, and what is left before each limit |
+| `get_open_risk` | Each open trade with its stop, its risk and its last price, and the risk of all of them |
+| `search_trades` | The trades that match the filters of the Trades page, 50 in a page, with the count and the result of all of them |
+| `get_trade` | One trade with its plan, its fills, its result and its rule check. The notes are off until you turn them on. |
+| `check_trade` | The check of "Log trade" for a trade that you think about: each rule, the risk with your open trades of the symbol, and the largest size inside your loss limits. It saves nothing. |
+| `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session |
+| `get_habits` | The habits of a period, and which ones stand out |
+| `get_rule_results` | Your rules, how often each was kept, broken or "Not known", and the newest breaks |
+
+Examples of a question:
+
+- "How much do I lose if each stop is hit?"
+- "Show my losing gold trades of last month, and look at the largest one."
+- "Which habit costs me the most?"
+- "Which rule do I break most often?"
+- "I want to buy 0.2 lots of EURUSD at 1.10 with a stop at 1.09. Does it fit my rules?"
+
+- A tool reads only the accounts that you chose. To change them, end the connection and connect again.
+- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols, and your tags and mistakes.
+- Your notes stay in JotTrade, except when you select "Also let it read the notes of my trades" for a connection. The notes are then in the answer of `get_trade` only. To turn them off, end the connection and connect again.
+- Your screenshots and broker keys always stay in JotTrade.
+- An answer says "Few trades" under 20 trades, and "Not known" for a fact that the journal does not have.
+- A tool cannot change a trade or place an order.
+- `check_trade` reads the facts of this moment, so an old broker sync can miss an open trade. A missing stop or exchange rate makes the risk "Not known". A missing balance makes only the risk in percent "Not known". For a symbol that JotTrade does not know and you did not save, the tool needs the whole contract: for a stock in shares the currency of the price, and for another contract also its unit and the money of a point. The check is not an opinion on the trade, and JotTrade cannot stop an order.
+- One connection can ask 120 times in a minute.
+
+## What the server stores
+
+- An access token is not stored, or is stored only as a hash. A refresh token is stored as a hash.
+- For 30 seconds after a renewal, the server keeps its answer, encrypted with `BETTER_AUTH_SECRET`. So a tool that lost the answer can ask again.
+
+## End a connection
+
+Settings, Your data, AI tools, **End**. The next request of the tool fails. A new password from "Forgot password?" also ends each connection. A tool that you do not use for 30 days must connect again.

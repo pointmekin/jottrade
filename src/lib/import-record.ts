@@ -1,7 +1,7 @@
 import { AccountEntryKind } from "./account-entry";
 import type { ImportedAdjustment } from "./adjustment-import";
-import { Broker } from "./broker";
-import { FilePlatform } from "./csv-format";
+import { BROKER_INFO, Broker } from "./broker";
+import { FilePlatform, PLATFORM_NAME } from "./csv-format";
 import { priceReturnPercent } from "./finance";
 import { sha256Hex } from "./hash";
 import {
@@ -11,7 +11,8 @@ import {
 	ImportKind,
 } from "./import-batch";
 import { type CsvRow, sumImportMoney } from "./import-values";
-import { TradeSide, TradeStatus } from "./trade";
+import { ExecutionKind } from "./position";
+import { type Trade, TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
 /** A trade from an Exness file. */
@@ -27,6 +28,11 @@ export const fileSourceName = (columnsHash: string) =>
 export const platformSourceName = (platform: FilePlatform) =>
 	`${FILE_SOURCE_PREFIX}${platform}`;
 export const MT5_SOURCE = platformSourceName(FilePlatform.MetaTrader5);
+/** A file of a platform numbers each position, and gives the result of each exit. */
+export const PLATFORM_SOURCES =
+	Object.values(FilePlatform).map(platformSourceName);
+export const isPlatformSource = (source: string | null) =>
+	source !== null && PLATFORM_SOURCES.includes(source);
 /** True for a trade from a file with matched columns. */
 export const isFileSource = (source: string | null) =>
 	source?.startsWith(FILE_SOURCE_PREFIX) === true;
@@ -35,6 +41,20 @@ export const recordingBroker = (source: string | null) =>
 	source === EXNESS_CSV_SOURCE
 		? Broker.Exness
 		: Object.values(Broker).find((one) => BROKER_SYNC_SOURCES[one] === source);
+/** The name of what reported an imported trade, for a sentence. Undefined for a trade logged by hand. */
+export function dataSourceOf({
+	importHash,
+	brokerSource = null,
+}: Pick<Trade, "importHash" | "brokerSource">) {
+	if (!importHash && !brokerSource) return undefined;
+	const broker = recordingBroker(brokerSource);
+	if (broker) return BROKER_INFO[broker].name;
+	const platform = Object.values(FilePlatform).find(
+		(one) => platformSourceName(one) === brokerSource,
+	);
+	if (platform) return PLATFORM_NAME[platform];
+	return isFileSource(brokerSource) ? "your file" : "your broker";
+}
 /** True for a record that a sync made, not a CSV file or the user. */
 export const isSyncSource = (source: string | null) =>
 	source !== null && Object.values(BROKER_SYNC_SOURCES).includes(source);
@@ -124,7 +144,9 @@ export function recordAccountNet(record: BrokerRecord | null): string {
 	)
 		// The part of an open position that is closed has a result now.
 		return sumImportMoney(
-			(record.fills ?? []).map(({ realizedPnl }) => realizedPnl ?? "0"),
+			(record.fills ?? []).flatMap(({ kind, realizedPnl }) =>
+				kind === ExecutionKind.Exit ? [realizedPnl ?? "0"] : [],
+			),
 		);
 	return recordNet(record);
 }

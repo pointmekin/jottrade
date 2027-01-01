@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { formatWholeResult } from "@/components/calendar/calendar-money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -66,10 +67,7 @@ function RowLink({
 			)}
 			{row.netPnl !== null && (
 				<span className={cn("ml-auto", METRIC_TONE_CLASS[toneOf(row.netPnl)])}>
-					{formatMoney(row.netPnl, currency, {
-						signed: true,
-						maximumFractionDigits: 0,
-					})}
+					{formatWholeResult(row.netPnl, currency, formatMoney)}
 				</span>
 			)}
 		</Link>

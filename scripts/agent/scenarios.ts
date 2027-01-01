@@ -42,7 +42,7 @@ const LOSING_ADD_CSV = `ticket,opening_time_utc,closing_time_utc,type,lots,origi
 910003,2026-09-08T09:00:00,2026-09-08T12:00:00,buy,0.02,0.02,EURUSDm,1.14000,1.14500,,,,,10.00,,,user
 `;
 
-async function importLosingAdd(page: Page) {
+async function importCsv(page: Page, csv: string) {
 	await page.goto("/trades?period=all");
 	await page.getByRole("button", { name: "Import", exact: true }).click();
 	await page.getByRole("button", { name: "Other ways to import" }).click();
@@ -51,10 +51,121 @@ async function importLosingAdd(page: Page) {
 	await dialog.locator('input[type="file"]').setInputFiles({
 		name: "losing-add.csv",
 		mimeType: "text/csv",
-		buffer: Buffer.from(LOSING_ADD_CSV),
+		buffer: Buffer.from(csv),
 	});
 	await dialog.getByRole("button", { name: "Apply import" }).click();
 	await expect(dialog).toBeHidden();
+}
+
+type LoggedTrade = {
+	symbol: string;
+	stop: string;
+	entry?: string;
+	openedAt?: Date;
+};
+
+/** Without `openedAt`, the trade opens now. */
+async function logTrade(
+	page: Page,
+	{ symbol, stop, entry = "100", openedAt }: LoggedTrade,
+) {
+	await page.goto("/trades");
+	await page.getByRole("button", { name: "Log trade" }).click();
+	const form = page.getByRole("dialog", { name: "Log trade" });
+	await form.getByRole("textbox", { name: "Symbol" }).fill(symbol);
+	if (openedAt) {
+		await form.getByRole("button", { name: "Choose another day" }).click();
+		await form
+			.getByLabel("Opened", { exact: true })
+			.fill(openedAt.toISOString().slice(0, 16));
+	}
+	await form.getByLabel("Entry", { exact: true }).fill(entry);
+	await form.getByLabel(/^Size,/).fill("10");
+	await form.getByLabel("Stop", { exact: true }).fill(stop);
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
+	await expect(form).toBeHidden();
+}
+
+/** The rules start now, so the invented file has a trade of this minute. */
+async function importTradeNow(page: Page) {
+	const at = (seconds: number) =>
+		new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19);
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+920001,${at(0)},${at(1)},buy,0.02,0.02,EURUSDm,1.14600,1.14700,,,,,2.00,,,user
+`,
+	);
+}
+
+/** Starts the rules now. A base commit can be older than a rule, so each new one is optional. */
+async function startRules(page: Page, chooseNew: () => Promise<void>) {
+	await page.goto("/settings/reviews");
+	await page.getByLabel("IANA timezone").fill("UTC");
+	await page.getByRole("button", { name: "Save review preferences" }).click();
+	await expect(page.getByText("Review preferences saved")).toBeVisible();
+	await page.goto("/settings/rules");
+	await page.getByLabel("Max trades per day").fill("5");
+	await chooseNew();
+	await page.getByRole("button", { name: "Save rules" }).click();
+	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+}
+
+async function setRules(page: Page) {
+	await startRules(page, async () => {
+		const stop = page.getByRole("checkbox", {
+			name: "Every trade needs a stop",
+		});
+		if (await stop.count()) await stop.check();
+	});
+	await logTrade(page, { symbol: "AAPL", stop: "98" });
+	await logTrade(page, { symbol: "TSLA", stop: "" });
+	await importTradeNow(page);
+}
+
+/** TSLA gets two exits by hand, and the two rows of AUDUSD become one position. */
+async function makePositions(page: Page) {
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+930001,2026-09-07T08:00:00,2026-09-07T10:00:00,buy,0.01,0.02,AUDUSDm,0.66000,0.66400,,,-0.05,,4.00,,,user
+930002,2026-09-07T08:00:00,2026-09-07T12:00:00,buy,0.01,0.02,AUDUSDm,0.66000,0.66500,,,-0.05,,5.00,,,user
+`,
+	);
+	await page.reload();
+	await page.getByRole("button", { name: "Review groups" }).click();
+	const groups = page.getByRole("dialog", { name: "Possible partial closes" });
+	await groups.getByRole("button", { name: "Group", exact: true }).click();
+	await expect(groups).toBeHidden();
+	await logTrade(page, { symbol: "TSLA", stop: "98" });
+	await page.getByRole("link", { name: /TSLA/ }).first().click();
+	await page.getByRole("link", { name: "Open trade" }).click();
+	for (const [quantity, price] of [
+		["4", "101"],
+		["6", "102"],
+	]) {
+		await page.getByRole("button", { name: "Close part" }).click();
+		const form = page.getByRole("dialog", { name: "Close part" });
+		await form.getByLabel(/^Quantity/).fill(quantity);
+		await form.getByLabel("Price").fill(price);
+		await form.getByLabel(/^Fee/).fill("3");
+		await form.getByRole("button", { name: "Save fill" }).click();
+		await expect(form).toBeHidden();
+	}
+}
+
+async function addToLosingTrade(page: Page) {
+	await startRules(page, async () => {
+		const limit = page.getByLabel("Max open positions for one symbol and side");
+		if (!(await limit.count())) return;
+		await limit.fill("1");
+		await page
+			.getByRole("checkbox", { name: "No adds to a losing trade" })
+			.check();
+	});
+	const openedAt = new Date(Date.now() - 2 * 60 * 60_000);
+	await logTrade(page, { symbol: "AAPL", stop: "90", openedAt });
+	await logTrade(page, { symbol: "AAPL", stop: "90", entry: "95" });
 }
 
 export const SCENARIOS: Record<string, Scenario> = {
@@ -73,7 +184,25 @@ export const SCENARIOS: Record<string, Scenario> = {
 		about:
 			"A user with three closed trades. The second one added to the first.",
 		user: "losing-add",
-		prepare: importLosingAdd,
+		prepare: (page) => importCsv(page, LOSING_ADD_CSV),
+	},
+	rules: {
+		about:
+			"A user with a required stop and 5 trades a day: a trade with a stop, one without, and an imported one.",
+		user: "rules",
+		prepare: setRules,
+	},
+	positions: {
+		about:
+			"A user with a closed position of three fills (TSLA) and a grouped Exness position (AUDUSD).",
+		user: "positions",
+		prepare: makePositions,
+	},
+	"open-positions": {
+		about:
+			"A user with 1 open position for each symbol and no adds to a losing trade: two open longs, and the second one breaks both rules.",
+		user: "open-positions",
+		prepare: addToLosingTrade,
 	},
 };
 

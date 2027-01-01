@@ -17,12 +17,13 @@ drops the database.
 
   --no-build   Reuse the existing .output/ build.`;
 
-const DEFAULT_PORT = 3101;
 const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
 	"src/test/saved-symbols.integration.test.ts",
 	"src/test/all-accounts.integration.test.ts",
+	"src/test/sample-account.integration.test.ts",
+	"src/test/sample-ai-tools.integration.test.ts",
 	"src/test/trade-neighbours.integration.test.ts",
 	"src/test/trade-list.integration.test.ts",
 	"src/test/trade-reads.integration.test.ts",
@@ -34,6 +35,11 @@ const DATABASE_TESTS = [
 	"src/test/two-factor.integration.test.ts",
 	"src/test/session-revocation.integration.test.ts",
 	"src/test/account-deletion.integration.test.ts",
+	"src/test/ai-connection.integration.test.ts",
+	"src/test/ai-answers.integration.test.ts",
+	"src/test/ai-read-tools.integration.test.ts",
+	"src/test/ai-trade-tool.integration.test.ts",
+	"src/test/ai-check-trade.integration.test.ts",
 	"src/test/trade-images.integration.test.ts",
 	"src/test/trade-create-idempotency.integration.test.ts",
 	"src/test/trade-close.integration.test.ts",
@@ -45,6 +51,7 @@ const DATABASE_TESTS = [
 	"src/test/rule-compliance.integration.test.ts",
 	"src/test/home.integration.test.ts",
 	"src/test/today-rule-reads.integration.test.ts",
+	"src/test/planned-trade.integration.test.ts",
 	"src/test/prop-limits.integration.test.ts",
 	"src/test/account-currency.integration.test.ts",
 	"src/test/account-currency-race.integration.test.ts",
@@ -55,6 +62,7 @@ const DATABASE_TESTS = [
 	"src/test/csv-import.integration.test.ts",
 	"src/test/import-undo-zero.integration.test.ts",
 	"src/test/mt5-import.integration.test.ts",
+	"src/test/ibkr-import.integration.test.ts",
 	"src/test/daily-results.integration.test.ts",
 	"src/test/trading-day-screens.integration.test.ts",
 	"src/test/trading-day-change.integration.test.ts",
@@ -116,20 +124,6 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	});
 }
 
-function canListen(port: number, host?: string): Promise<boolean> {
-	return new Promise((resolve) => {
-		const server = createServer()
-			.once("error", () => resolve(false))
-			.once("listening", () => server.close(() => resolve(true)))
-			.listen(port, host);
-	});
-}
-
-// The app listens on all interfaces, and the suite calls 127.0.0.1.
-async function portIsFree(port: number) {
-	return (await canListen(port)) && (await canListen(port, "127.0.0.1"));
-}
-
 function anyFreePort(): Promise<number> {
 	return new Promise((resolve, reject) => {
 		const server = createServer()
@@ -183,9 +177,8 @@ async function main(argv: string[]) {
 	const shouldBuild = !argv.includes("--no-build");
 	const playwrightArgs = argv.filter((arg) => arg !== "--no-build");
 
-	const port = (await portIsFree(DEFAULT_PORT))
-		? DEFAULT_PORT
-		: await anyFreePort();
+	// Not a fixed port: the server starts minutes later, so two runs could both see it as free.
+	const port = await anyFreePort();
 	const bareUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const closedUrl = `http://127.0.0.1:${await anyFreePort()}`;
 	const baseUrl = `http://127.0.0.1:${port}`;
@@ -207,6 +200,7 @@ async function main(argv: string[]) {
 		EXNESS_API_URL: exness.url,
 		BINANCE_API_URL: binance.url,
 		RESEND_API_URL: resend.url,
+		AI_CONNECTIONS: "on",
 		PORT: String(port),
 		VERIFY_BASE_URL: baseUrl,
 		VERIFY_BARE_URL: bareUrl,

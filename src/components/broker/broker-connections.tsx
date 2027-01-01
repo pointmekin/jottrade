@@ -1,7 +1,9 @@
 import { Link2 } from "lucide-react";
+import { NoImportInSample } from "@/components/sample/sample-notice";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccounts } from "@/hooks/use-accounts";
 import { useBrokerConnections } from "@/hooks/use-broker";
 import { BROKER_INFO, Broker } from "@/lib/broker";
 import { cn } from "@/lib/utils";
@@ -10,6 +12,7 @@ import { ConnectBrokerDialog } from "./connect-broker-dialog";
 
 export function BrokerConnections() {
 	const connections = useBrokerConnections();
+	const { activeAccount } = useAccounts();
 	return (
 		<SettingsSection
 			title="Brokers"
@@ -63,20 +66,24 @@ export function BrokerConnections() {
 					</ul>
 				</div>
 			)}
-			<div className="flex flex-wrap gap-2">
-				{Object.values(Broker).map((broker) => (
-					<ConnectBrokerDialog
-						key={broker}
-						broker={broker}
-						trigger={
-							<Button variant="outline">
-								<Link2 />
-								Connect {BROKER_INFO[broker].name}
-							</Button>
-						}
-					/>
-				))}
-			</div>
+			{activeAccount?.isSample ? (
+				<NoImportInSample />
+			) : (
+				<div className="flex flex-wrap gap-2">
+					{Object.values(Broker).map((broker) => (
+						<ConnectBrokerDialog
+							key={broker}
+							broker={broker}
+							trigger={
+								<Button variant="outline">
+									<Link2 />
+									Connect {BROKER_INFO[broker].name}
+								</Button>
+							}
+						/>
+					))}
+				</div>
+			)}
 		</SettingsSection>
 	);
 }

@@ -1,5 +1,6 @@
 import type { ImportedAdjustment } from "./adjustment-import";
 import type { BatchFormat } from "./csv-format";
+import type { OpeningQuestion } from "./fill-positions";
 import type { CsvRow, ImportRowIssue } from "./import-values";
 import type { PnlCalculationSnapshot } from "./pnl-context";
 import type { ExecutionKind } from "./position";
@@ -30,7 +31,7 @@ export const ImportAction = {
 	Reimport: "reimport",
 } as const;
 export type ImportAction = (typeof ImportAction)[keyof typeof ImportAction];
-/** One entry or exit of a position that is partly closed. */
+/** One entry or exit of a position. */
 export type BrokerFill = {
 	kind: ExecutionKind;
 	executedAt: string;
@@ -96,6 +97,10 @@ export const LeftOut = {
 	OtherAccount: "other-account",
 	Side: "side",
 	Total: "total",
+	Option: "option",
+	Conversion: "conversion",
+	OtherCurrency: "other-currency",
+	UnknownAsset: "unknown-asset",
 } as const;
 export type LeftOut = (typeof LeftOut)[keyof typeof LeftOut];
 /** What only a row of a file with matched columns has. */
@@ -105,6 +110,8 @@ export type FileRowFacts = {
 	/** Something that the trader must know, for example a time that came twice. */
 	hints?: string[];
 	leftOut?: LeftOut;
+	/** What only the trader knows about the start of a position that JotTrade made from fills. */
+	question?: OpeningQuestion;
 	/** Null when the file has no stop and no target. */
 	levels?: ImportLevels | null;
 };

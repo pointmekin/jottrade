@@ -1,5 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, not } from "drizzle-orm";
 import { db } from "@/db";
+import {
+	inOwnAccount,
+	isOnlySampleStrategy,
+	isOnlySampleTag,
+} from "@/db/sample-rows";
 import {
 	cashFlows,
 	importFormats,
@@ -26,37 +31,13 @@ function withoutUserId<Row extends { userId: string }>(
 	return copy as Omit<Row, "userId">;
 }
 
-/**
- * Reads only rows the user owns; credentials and sessions live in other tables and are never read.
- * A trade in the bin is left out, with its fills and its tags.
- */
-export async function loadArchiveTables(userId: string) {
-	const [
-		accountRows,
-		tradeRows,
-		cashFlowRows,
-		strategyRows,
-		reviewRows,
-		sourceTradeRows,
-		sourceCashFlowRows,
-		tagRows,
-		tradeTagRows,
-		savedViewRows,
-		savedSymbolRows,
-		importFormatRows,
-		riskRuleVersionRows,
-		tradeExecutionRows,
-	] = await Promise.all([
-		db.select().from(portfolios).where(eq(portfolios.userId, userId)),
-		db
-			.select()
-			.from(trades)
-			.where(and(liveTrade, eq(trades.userId, userId)))
-			// PostgreSQL can move a row after an update, so a restore would change the order.
-			.orderBy(trades.id),
-		db.select().from(cashFlows).where(eq(cashFlows.userId, userId)),
-		db.select().from(strategies).where(eq(strategies.userId, userId)),
-		db.select().from(reviewPeriods).where(eq(reviewPeriods.userId, userId)),
+async function loadReviewTables(userId: string) {
+	const ownReview = and(
+		eq(reviewPeriods.userId, userId),
+		inOwnAccount(reviewPeriods.portfolioId),
+	);
+	const [reviews, sourceTrades, sourceCashFlows] = await Promise.all([
+		db.select().from(reviewPeriods).where(ownReview),
 		db
 			.select({ link: reviewSourceTrades })
 			.from(reviewSourceTrades)
@@ -64,7 +45,7 @@ export async function loadArchiveTables(userId: string) {
 				reviewPeriods,
 				eq(reviewSourceTrades.reviewId, reviewPeriods.id),
 			)
-			.where(eq(reviewPeriods.userId, userId)),
+			.where(ownReview),
 		db
 			.select({ link: reviewSourceCashFlows })
 			.from(reviewSourceCashFlows)
@@ -72,40 +53,120 @@ export async function loadArchiveTables(userId: string) {
 				reviewPeriods,
 				eq(reviewSourceCashFlows.reviewId, reviewPeriods.id),
 			)
-			.where(eq(reviewPeriods.userId, userId)),
-		db.select().from(tags).where(eq(tags.userId, userId)),
+			.where(ownReview),
+	]);
+	return {
+		reviews: reviews.map(withoutUserId),
+		reviewSourceTrades: sourceTrades.map((row) => row.link),
+		reviewSourceCashFlows: sourceCashFlows.map((row) => row.link),
+	};
+}
+
+/**
+ * Reads only rows the user owns; credentials and sessions live in other tables and are never read.
+ * A trade in the bin is left out, with its fills and its tags. So is the sample account, with
+ * each strategy and tag of the sample that no trade of another account uses.
+ */
+export async function loadArchiveTables(userId: string) {
+	const [
+		accountRows,
+		tradeRows,
+		cashFlowRows,
+		strategyRows,
+		tagRows,
+		tradeTagRows,
+		savedViewRows,
+		savedSymbolRows,
+		importFormatRows,
+		riskRuleVersionRows,
+		tradeExecutionRows,
+		reviewTables,
+	] = await Promise.all([
+		db
+			.select()
+			.from(portfolios)
+			.where(
+				and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)),
+			),
+		db
+			.select()
+			.from(trades)
+			.where(
+				and(
+					liveTrade,
+					eq(trades.userId, userId),
+					inOwnAccount(trades.portfolioId),
+				),
+			)
+			// PostgreSQL can move a row after an update, so a restore would change the order.
+			.orderBy(trades.id),
+		db
+			.select()
+			.from(cashFlows)
+			.where(
+				and(eq(cashFlows.userId, userId), inOwnAccount(cashFlows.portfolioId)),
+			),
+		db
+			.select()
+			.from(strategies)
+			.where(and(eq(strategies.userId, userId), not(isOnlySampleStrategy))),
+		db
+			.select()
+			.from(tags)
+			.where(and(eq(tags.userId, userId), not(isOnlySampleTag))),
 		db
 			.select({ link: tradeTags })
 			.from(tradeTags)
 			.innerJoin(tags, eq(tradeTags.tagId, tags.id))
 			.innerJoin(trades, and(liveTrade, eq(tradeTags.tradeId, trades.id)))
-			.where(eq(tags.userId, userId))
+			.where(and(eq(tags.userId, userId), inOwnAccount(trades.portfolioId)))
 			.orderBy(tradeTags.tradeId, tradeTags.tagId),
-		db.select().from(savedViews).where(eq(savedViews.userId, userId)),
+		db
+			.select()
+			.from(savedViews)
+			.where(
+				and(
+					eq(savedViews.userId, userId),
+					inOwnAccount(savedViews.portfolioId),
+				),
+			),
 		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
 		db.select().from(importFormats).where(eq(importFormats.userId, userId)),
 		db
 			.select()
 			.from(riskRuleVersions)
-			.where(eq(riskRuleVersions.userId, userId)),
+			.where(
+				and(
+					eq(riskRuleVersions.userId, userId),
+					inOwnAccount(riskRuleVersions.portfolioId),
+				),
+			),
 		db
 			.select({ fill: tradeExecutions })
 			.from(tradeExecutions)
 			.innerJoin(trades, and(liveTrade, eq(tradeExecutions.tradeId, trades.id)))
-			.where(eq(tradeExecutions.userId, userId))
+			.where(
+				and(
+					eq(tradeExecutions.userId, userId),
+					inOwnAccount(tradeExecutions.portfolioId),
+				),
+			)
 			.orderBy(tradeExecutions.id),
+		loadReviewTables(userId),
 	]);
 	return {
-		accounts: accountRows.map(withoutUserId),
+		accounts: accountRows.map(({ isSample: _, ...account }) =>
+			withoutUserId(account),
+		),
 		trades: tradeRows.map(({ clientDraftId: _, deletedAt: __, ...trade }) =>
 			withoutUserId(trade),
 		),
 		cashFlows: cashFlowRows.map(withoutUserId),
-		strategies: strategyRows.map(withoutUserId),
-		reviews: reviewRows.map(withoutUserId),
-		reviewSourceTrades: sourceTradeRows.map((row) => row.link),
-		reviewSourceCashFlows: sourceCashFlowRows.map((row) => row.link),
-		tags: tagRows.map(withoutUserId),
+		strategies: strategyRows.map(({ sampleAccountId: _, ...strategy }) =>
+			withoutUserId(strategy),
+		),
+		...reviewTables,
+		tags: tagRows.map(({ sampleAccountId: _, ...tag }) => withoutUserId(tag)),
 		tradeTags: tradeTagRows.map((row) => row.link),
 		savedViews: savedViewRows.map(withoutUserId),
 		savedSymbols: savedSymbolRows.map(withoutUserId),

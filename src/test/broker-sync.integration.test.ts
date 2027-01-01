@@ -36,6 +36,7 @@ vi.mock("@/lib/auth", () => ({
 	},
 }));
 vi.mock("@tanstack/react-start", () => import("./server-fn-mock"));
+vi.mock("@/broker/broker-error", () => import("./broker-error-mock"));
 
 const KEY = { apiKey: FAKE_API_KEY, privateKey: FAKE_PRIVATE_KEY };
 const HOUR_MS = 60 * 60 * 1000;

@@ -54,6 +54,8 @@ export const QueryKey = {
 	AuthAccounts: "auth-accounts",
 	AuthSessions: "auth-sessions",
 	ServerSetup: "server-setup",
+	AiConnections: "ai-connections",
+	ConnectRequest: "connect-request",
 } as const;
 
 export type QueryKey = (typeof QueryKey)[keyof typeof QueryKey];

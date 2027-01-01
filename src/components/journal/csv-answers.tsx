@@ -61,7 +61,7 @@ function dayText(example: string, order: DateOrder) {
 	return at ? DAY.format(new Date(at)) : "not a date";
 }
 
-function ClockAnswers({ format, facts, onChange }: AnswerProps) {
+export function ClockAnswers({ format, facts, onChange }: AnswerProps) {
 	const { dateOrder } = facts;
 	const example = dateOrder.example ?? dateOrder.proofs.at(0)?.proof.text ?? "";
 	const isProven = dateOrder.proofs.length > 0;
@@ -192,6 +192,20 @@ function NumberAnswers({ format, facts, onChange }: AnswerProps) {
 	);
 }
 
+/** One file can have the trades of several accounts. */
+export function AccountAnswer({ format, facts, onChange }: AnswerProps) {
+	if (facts.accounts.length < 2 && format.account === null) return null;
+	return (
+		<CsvChoice
+			label="Account in the file"
+			detail="The rows of the other accounts are left out"
+			options={facts.accounts.map((name) => [name, name] as const)}
+			value={format.account}
+			onChange={(account) => onChange({ account })}
+		/>
+	);
+}
+
 function RowAnswers({ format, facts, onChange }: AnswerProps) {
 	const answerSide = (word: string, side: SideWord | null) => {
 		const others = Object.entries(format.sideWords).filter(
@@ -212,15 +226,7 @@ function RowAnswers({ format, facts, onChange }: AnswerProps) {
 					onChange={(rowKind) => onChange({ rowKind })}
 				/>
 			)}
-			{(facts.accounts.length > 1 || format.account !== null) && (
-				<CsvChoice
-					label="Account in the file"
-					detail="The rows of the other accounts are left out"
-					options={facts.accounts.map((name) => [name, name] as const)}
-					value={format.account}
-					onChange={(account) => onChange({ account })}
-				/>
-			)}
+			<AccountAnswer format={format} facts={facts} onChange={onChange} />
 			{unknownSides(facts.sideWords)
 				.slice(0, 12)
 				.map((word) => (

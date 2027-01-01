@@ -6,13 +6,20 @@ import {
 	summarizeTrades,
 } from "./analytics";
 import { roundCents } from "./currency";
-import { calculateManualPnl } from "./pnl-context";
+import { type PositionTrade, positionsAt } from "./open-positions";
 import type { Realization } from "./position";
+import { positionRules } from "./position-rules";
 import type { RiskRules } from "./risk-rules";
 import { DailyLossUnit } from "./risk-rules";
+import {
+	compare,
+	RiskRuleKind,
+	RuleOutcome,
+	type RuleResult,
+	result,
+	ruleResultSchema,
+} from "./rule-result";
 import { TradeStatus } from "./trade";
-import type { TradeCaptureValues } from "./trade-capture";
-import { calculateInitialRisk } from "./trade-risk";
 import {
 	type InitialRiskSnapshot,
 	RiskCaptureSource,
@@ -21,22 +28,7 @@ import {
 } from "./trade-risk-schema";
 import { accountClock, tradingDay, tradingDayStart } from "./trading-day";
 
-export const RiskRuleKind = {
-	TradeRiskAmount: "trade_risk_amount",
-	TradeRiskPercent: "trade_risk_percent",
-	DailyLoss: "daily_loss",
-	DailyTradeCount: "daily_trade_count",
-	Cooldown: "cooldown",
-} as const;
-export type RiskRuleKind = (typeof RiskRuleKind)[keyof typeof RiskRuleKind];
-
-export const RuleOutcome = {
-	Pass: "pass",
-	Violated: "violated",
-	Unknown: "unknown",
-	NotSet: "not_set",
-} as const;
-export type RuleOutcome = (typeof RuleOutcome)[keyof typeof RuleOutcome];
+export { RiskRuleKind, RuleOutcome, type RuleResult };
 
 export type RuleVersion = {
 	version: number;
@@ -59,6 +51,8 @@ export type RuleHistory = {
 	currency: string;
 	trades: RuleTrade[];
 	cashFlows: CashFlow[];
+	/** Read only when a rule needs them: see `needsPositions`. */
+	positions?: PositionTrade[];
 };
 
 /** The facts of one account day that the entry check reads. */
@@ -71,16 +65,18 @@ export type RuleContext = {
 	enteredCount: number;
 	dayStartBalance: number | null;
 	recentClosed: { exitDate: string | null; netPnl: number | null }[];
+	/** What was open at the entry, in every symbol. Missing when no rule needs it. */
+	positions?: PositionTrade[];
 };
 
 /** The stored plan columns are enough, so a saved trade is checked like a new one. */
 export type RulePlan = Pick<
 	RiskPlan,
-	"initialRiskAmount" | "initialRiskPercent"
+	"initialStopPrice" | "initialRiskAmount" | "initialRiskPercent"
 > & {
 	initialRiskSnapshot: Pick<
 		InitialRiskSnapshot,
-		"accountCurrency" | "unavailableReason"
+		"accountCurrency" | "captureSource" | "unavailableReason"
 	> | null;
 };
 
@@ -88,17 +84,11 @@ export type RuleEntry = {
 	entryDate: Date;
 	plan: RulePlan | null;
 	exit: { at: Date; netPnl: number | null } | null;
+	/** The form has no price or no size yet, so an empty stop is not a choice. */
+	isIncomplete?: boolean;
+	/** The new trade as a position. Without it, the position rules are not known. */
+	position?: PositionTrade;
 };
-
-const ruleResultSchema = z.object({
-	kind: z.enum(RiskRuleKind),
-	outcome: z.enum(RuleOutcome),
-	limit: z.number().nullable(),
-	actual: z.number().nullable(),
-	reason: z.string().nullable(),
-	until: z.string().nullable(),
-});
-export type RuleResult = z.infer<typeof ruleResultSchema>;
 
 const ruleCheckShape = {
 	version: z.number().int().positive().nullable(),
@@ -131,6 +121,14 @@ export const hasViolation = (check: Pick<RuleCheck, "outcomes">) =>
 	brokenRulesOf(check.outcomes).length > 0;
 
 const NO_BALANCE = "Day-start balance unavailable";
+const NO_STOP_RECORD = "No record of a stop at entry";
+
+/** JotTrade asked for the stop here. A broker or an import only leaves it out. */
+const ASKED_FOR_STOP: RiskCaptureSource[] = [
+	RiskCaptureSource.Manual,
+	RiskCaptureSource.Calculator,
+	RiskCaptureSource.Command,
+];
 
 const isClosed = (trade: RuleTrade) => trade.status === TradeStatus.Closed;
 const before = (date: Date, limit: Date) => date.getTime() < limit.getTime();
@@ -216,62 +214,9 @@ export function buildRuleContext(
 				exitDate: trade.exitDate?.toISOString() ?? null,
 				netPnl: trade.netPnl,
 			})),
+		positions: history.positions && positionsAt(history.positions, entryDate),
 	};
 }
-
-/** Builds the entry from form values with ISO dates, with the same plan and P&L as `createTrade`. */
-export function ruleEntryOf(
-	values: TradeCaptureValues,
-	accountCurrency: string,
-): RuleEntry {
-	let plan: RiskPlan | null = null;
-	try {
-		plan = calculateInitialRisk({ ...values, accountCurrency });
-	} catch {
-		plan = null;
-	}
-	const entryDate = new Date(values.entryDate);
-	if (!values.exitPrice) return { entryDate, plan, exit: null };
-	let netPnl: number | null = null;
-	try {
-		netPnl = Number(
-			calculateManualPnl({
-				...values,
-				exitPrice: values.exitPrice,
-				accountCurrency,
-			}).netPnl,
-		);
-	} catch {
-		netPnl = null;
-	}
-	const at = values.exitDate ? new Date(values.exitDate) : entryDate;
-	return { entryDate, plan, exit: { at, netPnl } };
-}
-
-const result = (
-	kind: RiskRuleKind,
-	outcome: RuleOutcome,
-	fields: Partial<RuleResult> = {},
-): RuleResult => ({
-	kind,
-	outcome,
-	limit: null,
-	actual: null,
-	reason: null,
-	until: null,
-	...fields,
-});
-
-const compare = (
-	kind: RiskRuleKind,
-	limit: number,
-	actual: number,
-	isViolated: boolean,
-) =>
-	result(kind, isViolated ? RuleOutcome.Violated : RuleOutcome.Pass, {
-		limit,
-		actual,
-	});
 
 function riskReason(plan: RulePlan | null, currency: string) {
 	if (!plan) return RiskUnavailableReason.InvalidInput;
@@ -285,7 +230,22 @@ function riskReason(plan: RulePlan | null, currency: string) {
 	return null;
 }
 
-export function tradeRiskAmount(
+function requiredStop(rules: RiskRules, entry: RuleEntry) {
+	const kind = RiskRuleKind.RequiredStop;
+	if (!rules.requireStop) return result(kind, RuleOutcome.NotSet);
+	const { plan } = entry;
+	if (!plan || entry.isIncomplete)
+		return result(kind, RuleOutcome.Unknown, {
+			reason: RiskUnavailableReason.InvalidInput,
+		});
+	if (plan.initialStopPrice) return result(kind, RuleOutcome.Pass);
+	const source = plan.initialRiskSnapshot?.captureSource;
+	return source && ASKED_FOR_STOP.includes(source)
+		? result(kind, RuleOutcome.Violated)
+		: result(kind, RuleOutcome.Unknown, { reason: NO_STOP_RECORD });
+}
+
+function tradeRiskAmount(
 	rules: RiskRules,
 	context: RuleContext,
 	entry: RuleEntry,
@@ -300,7 +260,7 @@ export function tradeRiskAmount(
 	return compare(kind, limit, actual, actual > limit);
 }
 
-export function tradeRiskPercent(
+function tradeRiskPercent(
 	rules: RiskRules,
 	context: RuleContext,
 	entry: RuleEntry,
@@ -316,6 +276,17 @@ export function tradeRiskPercent(
 	const actual = roundCents(Number(entry.plan.initialRiskPercent));
 	return compare(kind, limit, actual, actual > limit);
 }
+
+/** The rules that read only the plan of the trade. */
+export const planRules = (
+	rules: RiskRules,
+	context: RuleContext,
+	entry: RuleEntry,
+) => [
+	requiredStop(rules, entry),
+	tradeRiskAmount(rules, context, entry),
+	tradeRiskPercent(rules, context, entry),
+];
 
 export function dailyLossLimit(rules: RiskRules, balance: number | null) {
 	if (!rules.dailyLoss) return null;
@@ -424,11 +395,11 @@ export function evaluateEntry(
 		dayEndsAt: version.dayEndsAt,
 		dayKey: context.dayKey,
 		outcomes: [
-			tradeRiskAmount(rules, context, entry),
-			tradeRiskPercent(rules, context, entry),
+			...planRules(rules, context, entry),
 			dailyLoss(rules, context, entry),
 			dailyTradeCount(rules, context),
 			cooldown(rules, context, entry),
+			...positionRules(rules, context.positions, entry.position),
 		],
 	};
 }

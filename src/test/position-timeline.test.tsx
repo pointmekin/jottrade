@@ -206,7 +206,7 @@ describe("PositionTimeline", () => {
 
 		expect(
 			await screen.findByText(
-				/Your broker recorded these, so you cannot edit them/,
+				/These come from your broker, so you cannot edit them/,
 			),
 		).toBeTruthy();
 		await screen.findAllByRole("listitem");

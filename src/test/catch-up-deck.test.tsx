@@ -46,6 +46,10 @@ vi.mock("@/server/tradeReviewActions", () => ({
 	saveTradeMistake: vi.fn(),
 	saveTradeReviewAnnotation: vi.fn(),
 }));
+vi.mock("@/server/sampleAccountActions", () => ({
+	openSampleAccount: vi.fn(),
+	removeSampleAccount: vi.fn(),
+}));
 vi.mock("@/server/candleActions", () => ({ getTradeCandles: vi.fn() }));
 vi.mock("@/components/journal/trade-chart", () => ({ TradeChart: () => null }));
 vi.mock("@tanstack/react-router", () => import("./router-mock"));
@@ -214,6 +218,32 @@ describe("Catch up", () => {
 				expectedRevision: 4,
 				notes: "Kept",
 			}),
+		);
+	});
+
+	it("marks a trade as reviewed again while its Undo is still on its way", async () => {
+		await setup();
+		fireEvent.click(button(/^Reviewed/));
+		await waitFor(() => expect(reviews()).toHaveLength(1));
+		await isFront("SECOND");
+		let sendStored = () => {};
+		vi.mocked(getTradeReviewAnnotation).mockReturnValueOnce(
+			new Promise((resolve) => {
+				sendStored = () => resolve(saved(1));
+			}) as never,
+		);
+		fireEvent.click(button("Undo"));
+		await isFront("FIRST");
+		fireEvent.click(button(/^Reviewed/));
+		await isFront("SECOND");
+		expect(reviews()).toHaveLength(1);
+		sendStored();
+		await waitFor(() =>
+			expect(reviews()).toMatchObject([
+				{ id: 1, review: "COMPLETE", expectedRevision: 0 },
+				{ id: 1, review: "REOPEN", expectedRevision: 1 },
+				{ id: 1, review: "COMPLETE", expectedRevision: 2 },
+			]),
 		);
 	});
 

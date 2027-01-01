@@ -133,6 +133,14 @@ test("a partial close groups into one position only after the user confirms", as
 	await open(page, "/trades?period=all&symbol=AUDUSD");
 	await openTradePage(page, audusd);
 	await expect(page.getByText("Grouped from 2 broker rows")).toBeVisible();
+	await page.getByRole("button", { name: "Edit facts" }).click();
+	await expect(
+		page.getByText(
+			"These facts come from Exness. You can ungroup the position in its fills.",
+		),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Go to fills" }).click();
+	await expect(page.getByRole("region", { name: "Fills" })).toBeFocused();
 	await page.getByRole("button", { name: "Ungroup" }).click();
 	await page
 		.getByRole("alertdialog")

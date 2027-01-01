@@ -7,6 +7,7 @@ type GroupAccount = {
 	name: string;
 	kind: AccountKind;
 	currency: string;
+	isSample: boolean;
 	balance: number;
 	tradeCount: number;
 	reviewTimezone: string | null;
@@ -18,6 +19,8 @@ export const LeftOutReason = {
 	/** JotTrade does not convert money, so it never adds two currencies. */
 	Currency: "currency",
 	Demo: "demo",
+	/** Invented trades, so no choice of the trader can add them. */
+	Sample: "sample",
 } as const;
 export type LeftOutReason = (typeof LeftOutReason)[keyof typeof LeftOutReason];
 
@@ -39,19 +42,22 @@ export type AccountGroup<T = GroupAccount> = {
 const MIN_ACCOUNTS = 2;
 
 /** The currencies with two accounts or more. Fewer accounts have nothing to add. */
-export function groupCurrencies(accounts: { currency: string }[]) {
+export function groupCurrencies(
+	accounts: Pick<GroupAccount, "currency" | "isSample">[],
+) {
 	const counts = new Map<string, number>();
-	for (const { currency } of accounts)
-		counts.set(currency, (counts.get(currency) ?? 0) + 1);
+	for (const { currency, isSample } of accounts)
+		if (!isSample) counts.set(currency, (counts.get(currency) ?? 0) + 1);
 	return [...counts].flatMap(([currency, count]) =>
 		count >= MIN_ACCOUNTS ? [currency] : [],
 	);
 }
 
 function leftOutReason(
-	{ currency, kind }: GroupAccount,
+	{ currency, kind, isSample }: GroupAccount,
 	group: { currency: string; withDemo: boolean },
 ) {
+	if (isSample) return LeftOutReason.Sample;
 	if (currency !== group.currency) return LeftOutReason.Currency;
 	if (kind === AccountKind.Demo && !group.withDemo) return LeftOutReason.Demo;
 	return null;
@@ -69,7 +75,9 @@ export function accountGroup<T extends GroupAccount>(
 		if (reason) leftOut.push({ account, reason });
 		else counted.push(account);
 	}
-	const isOneCurrency = accounts.every((item) => item.currency === currency);
+	const isOneCurrency = accounts.every(
+		(item) => item.isSample || item.currency === currency,
+	);
 	return {
 		// With another currency in the list, "All accounts" would promise too much.
 		label: isOneCurrency ? "All accounts" : `All ${currency} accounts`,
@@ -146,12 +154,13 @@ export function countedText(
 	return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ");
 }
 
-/** "Euro (EUR), Practice (demo)". */
+function leftOutName({ account, reason }: LeftOutAccount) {
+	if (reason === LeftOutReason.Sample) return `${account.name} (sample trades)`;
+	if (reason === LeftOutReason.Currency)
+		return `${account.name} (${account.currency})`;
+	return nameOf(account);
+}
+
+/** "Euro (EUR), Practice (demo), Sample (sample trades)". */
 export const leftOutText = (leftOut: LeftOutAccount[]) =>
-	leftOut
-		.map(({ account, reason }) =>
-			reason === LeftOutReason.Currency
-				? `${account.name} (${account.currency})`
-				: nameOf(account),
-		)
-		.join(", ");
+	leftOut.map(leftOutName).join(", ");

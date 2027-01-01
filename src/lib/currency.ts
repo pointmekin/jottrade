@@ -43,7 +43,7 @@ export function formatMoney(
 		currencyDisplay: "narrowSymbol",
 		minimumFractionDigits: Math.min(2, maximumFractionDigits),
 		maximumFractionDigits,
-		signDisplay: signed ? "always" : "auto",
+		signDisplay: signed ? "exceptZero" : "auto",
 	}).format(value);
 }
 

@@ -200,7 +200,7 @@ function TargetSelect({
 			<SelectContent>
 				<SelectItem value={NEW_ACCOUNT}>A new JotTrade account</SelectItem>
 				{accounts
-					.filter((account) => !connected.has(account.id))
+					.filter((account) => !account.isSample && !connected.has(account.id))
 					.map((account) => (
 						<SelectItem key={account.id} value={String(account.id)}>
 							{account.name} · {account.currency}

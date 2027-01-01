@@ -9,6 +9,8 @@ import {
 	lte,
 	ne,
 	or,
+	type SQL,
+	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
 import { loadBinanceFills } from "@/db/broker-deals";
@@ -25,6 +27,7 @@ import {
 	savedFills,
 	toAddFill,
 } from "@/lib/losing-add";
+import type { PositionTrade } from "@/lib/open-positions";
 import type { PositionFill } from "@/lib/position";
 import { type Trade, TradeStatus } from "@/lib/trade";
 
@@ -53,7 +56,19 @@ const openDuring = ({ symbol, side, status, entryDate, exitDate }: Target) =>
 			: undefined,
 	);
 
-const readTrades = (userId: string, portfolioIds: number[], target?: Target) =>
+/** Only these trades can be open at a moment. */
+const openAt = (moment: Date) =>
+	and(
+		lte(trades.entryDate, moment),
+		or(
+			ne(trades.status, TradeStatus.Closed),
+			isNull(trades.exitDate),
+			gte(trades.exitDate, moment),
+			lt(trades.exitDate, trades.entryDate),
+		),
+	);
+
+const readTrades = (userId: string, portfolioIds: number[], only?: SQL) =>
 	db
 		.select({
 			id: trades.id,
@@ -68,6 +83,7 @@ const readTrades = (userId: string, portfolioIds: number[], target?: Target) =>
 			executionCount: trades.executionCount,
 			brokerSource: trades.brokerSource,
 			brokerTicket: trades.brokerTicket,
+			imported: sql<boolean>`(${trades.importHash} is not null or ${trades.brokerSource} is not null)`,
 		})
 		.from(trades)
 		.where(
@@ -75,7 +91,7 @@ const readTrades = (userId: string, portfolioIds: number[], target?: Target) =>
 				positionRow,
 				eq(trades.userId, userId),
 				inArray(trades.portfolioId, portfolioIds),
-				target && openDuring(target),
+				only,
 			),
 		)
 		.orderBy(asc(trades.id));
@@ -92,6 +108,7 @@ async function readExecutions(userId: string, rows: TradeRow[]) {
 					executedAt: tradeExecutions.executedAt,
 					price: tradeExecutions.price,
 					quantity: tradeExecutions.quantity,
+					sourceTradeId: tradeExecutions.sourceTradeId,
 				})
 				.from(tradeExecutions)
 				.where(
@@ -115,14 +132,14 @@ const ticketKey = (portfolioId: number, ticket: string | null) =>
 async function readBinanceFills(
 	userId: string,
 	rows: TradeRow[],
-	target?: Target,
+	symbol?: string,
 ) {
 	const accounts = new Set(
 		rows.filter(isBinance).map(({ portfolioId }) => portfolioId),
 	);
 	const byTicket = new Map<string, PositionFill[]>();
 	if (accounts.size === 0) return byTicket;
-	const ledger = await loadBinanceFills(userId, [...accounts], target?.symbol);
+	const ledger = await loadBinanceFills(userId, [...accounts], symbol);
 	const symbols = groupBy(ledger, ({ portfolioId, deal }) =>
 		ticketKey(portfolioId, deal.symbol),
 	);
@@ -134,39 +151,64 @@ async function readBinanceFills(
 	return byTicket;
 }
 
-async function loadChecks(
+/** The trades with every entry and exit that the journal knows. */
+async function loadAddTrades(
 	userId: string,
 	portfolioIds: number[],
-	target?: Target,
-): Promise<{ rows: TradeRow[]; checks: Map<number, AddCheck> }> {
-	if (portfolioIds.length === 0) return { rows: [], checks: new Map() };
-	const rows = await readTrades(userId, portfolioIds, target);
+	{ only, symbol }: { only?: SQL; symbol?: string } = {},
+) {
+	if (portfolioIds.length === 0) return [];
+	const rows = await readTrades(userId, portfolioIds, only);
 	const [executions, binance] = await Promise.all([
 		readExecutions(userId, rows),
-		readBinanceFills(userId, rows, target),
+		readBinanceFills(userId, rows, symbol),
 	]);
-	const checks = losingAdds(
-		rows.map((row) => {
-			const fills =
-				executions.get(row.id) ??
-				binance.get(ticketKey(row.portfolioId, row.brokerTicket));
-			return {
-				...row,
-				fills: fills?.map(toAddFill) ?? savedFills(row),
-				isAverage: !fills && isBinance(row),
-			};
-		}),
-	);
-	return { rows, checks };
+	return rows.map((row) => {
+		const saved = executions.get(row.id);
+		const fills =
+			saved ?? binance.get(ticketKey(row.portfolioId, row.brokerTicket));
+		return {
+			...row,
+			fills: fills?.map(toAddFill) ?? savedFills(row),
+			isAverage: !fills && isBinance(row),
+			// A grouped position has the rows of its broker.
+			isTyped: !row.imported && !saved?.some((fill) => fill.sourceTradeId),
+		};
+	});
+}
+
+/** The positions of an account for its rules: all of them, or only what was open at a moment. */
+export async function loadPositions(
+	userId: string,
+	portfolioId: number,
+	moment?: Date,
+): Promise<PositionTrade[]> {
+	const rows = await loadAddTrades(userId, [portfolioId], {
+		only: moment && openAt(moment),
+	});
+	return rows.map((row) => ({
+		id: row.id,
+		portfolioId,
+		symbol: row.symbol,
+		side: row.side,
+		status: row.status,
+		fills: row.fills,
+		isAverage: row.isAverage,
+		isTyped: row.isTyped,
+		imported: row.imported,
+		brokerSource: row.brokerSource,
+		brokerTicket: row.brokerTicket,
+	}));
 }
 
 /** The check of each trade of some accounts, from their whole history. */
 export const loadLosingAdds = async (userId: string, portfolioIds: number[]) =>
-	(await loadChecks(userId, portfolioIds)).checks;
+	losingAdds(await loadAddTrades(userId, portfolioIds));
 
 /** The trades that added to a losing trade, by account. */
 export async function loadLosingAddIds(userId: string, portfolioIds: number[]) {
-	const { rows, checks } = await loadChecks(userId, portfolioIds);
+	const rows = await loadAddTrades(userId, portfolioIds);
+	const checks = losingAdds(rows);
 	const added = rows.filter(
 		({ id }) => checks.get(id)?.outcome === AddOutcome.Added,
 	);
@@ -183,6 +225,9 @@ export async function loadLosingAdd(
 	userId: string,
 	{ id, portfolioId, ...target }: Target & { id: number; portfolioId: number },
 ): Promise<AddCheck | null> {
-	const { checks } = await loadChecks(userId, [portfolioId], target);
-	return checks.get(id) ?? null;
+	const rows = await loadAddTrades(userId, [portfolioId], {
+		only: openDuring(target),
+		symbol: target.symbol,
+	});
+	return losingAdds(rows).get(id) ?? null;
 }

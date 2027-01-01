@@ -1,10 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { loadPositions } from "@/db/losing-adds";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { withRealizations } from "@/db/positions";
 import { cashFlows, riskRuleVersions, trades } from "@/db/schema";
 import { positionRow } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { needsPositions } from "@/lib/position-rules";
 import type { ComplianceHistory } from "@/lib/risk-rule-compliance";
 import { storedRiskRulesSchema } from "@/lib/risk-rules";
 import type { InitialRiskSnapshot } from "@/lib/trade-risk-schema";
@@ -49,11 +51,15 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 				entryDate: trades.entryDate,
 				exitDate: trades.exitDate,
 				netPnl: trades.netPnl,
+				initialStopPrice: trades.initialStopPrice,
 				initialRiskAmount: trades.initialRiskAmount,
 				initialRiskPercent: trades.initialRiskPercent,
 				riskCurrency: sql<
 					string | null
 				>`${trades.initialRiskSnapshot}->>'accountCurrency'`,
+				riskSource: sql<
+					InitialRiskSnapshot["captureSource"]
+				>`${trades.initialRiskSnapshot}->>'captureSource'`,
 				riskReason: sql<
 					InitialRiskSnapshot["unavailableReason"]
 				>`${trades.initialRiskSnapshot}->>'unavailableReason'`,
@@ -76,7 +82,9 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 			tradeRows.map(
 				({
 					riskCurrency,
+					riskSource,
 					riskReason,
+					initialStopPrice,
 					initialRiskAmount,
 					initialRiskPercent,
 					...trade
@@ -84,10 +92,15 @@ async function loadRuleTrades(userId: string, portfolioId: number) {
 					...trade,
 					netPnl: toNumber(trade.netPnl),
 					plan: {
+						initialStopPrice,
 						initialRiskAmount,
 						initialRiskPercent,
 						initialRiskSnapshot: riskCurrency
-							? { accountCurrency: riskCurrency, unavailableReason: riskReason }
+							? {
+									accountCurrency: riskCurrency,
+									captureSource: riskSource,
+									unavailableReason: riskReason,
+								}
 							: null,
 					},
 				}),
@@ -108,14 +121,21 @@ export async function loadComplianceHistory(
 	const account = await requireOwnedPortfolio(userId, portfolioId);
 	const versions = await loadRuleVersions(userId, portfolioId);
 	if (versions.length === 0) return null;
+	const [facts, positions] = await Promise.all([
+		loadRuleTrades(userId, portfolioId),
+		versions.some(({ rules }) => needsPositions(rules))
+			? loadPositions(userId, portfolioId)
+			: undefined,
+	]);
 	return {
 		currency: account.currency ?? DEFAULT_CURRENCY,
 		versions,
-		...(await loadRuleTrades(userId, portfolioId)),
+		...facts,
+		positions,
 	};
 }
 
-/** The same facts for an account with or without rules. */
+/** The same facts for an account with or without rules, without the positions: no reader checks those rules. */
 export async function loadRuleHistory(
 	userId: string,
 	portfolioId: number,
