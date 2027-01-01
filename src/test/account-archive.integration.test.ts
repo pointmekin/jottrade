@@ -5,6 +5,7 @@ import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { Broker } from "@/lib/broker";
 import { ImportKind } from "@/lib/import-batch";
+import { PropEntryKind } from "@/lib/prop-entry";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { askServer, PLAN } from "./ai-request";
 import { type BinFixture, openBinFixture } from "./trade-bin-fixture";
@@ -75,6 +76,14 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)("an archived account", () => {
 			rules: {},
 			timezone: "UTC",
 		} as never);
+		await db.insert(schema.propEntries).values({
+			userId: session.userId,
+			portfolioId: id,
+			kind: PropEntryKind.ChallengeFee,
+			occurredOn: "2026-08-03",
+			amount: "300.00",
+			currency: "USD",
+		});
 		const before = await rowsOfUser();
 		const figures = await read(id);
 		await put(id);
@@ -303,6 +312,31 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)("an archived account", () => {
 				data: { ...data, clientDraftId: randomUUID() },
 			} as never),
 		).rejects.toThrow(ACCOUNT_ARCHIVED);
+	});
+
+	it("takes a payout of a prop challenge that is over", async () => {
+		const { id } = await twoAccounts();
+		const { db, schema, orm } = fixture;
+		await db
+			.update(schema.portfolios)
+			.set({ startingBalance: "50000" })
+			.where(orm.eq(schema.portfolios.id, id));
+		await put(id);
+		const figures = await read(id);
+		const prop = await import("@/server/propEntryActions");
+		await prop.addPropEntry({
+			data: {
+				portfolioId: id,
+				kind: PropEntryKind.Payout,
+				occurredOn: "2026-09-02",
+				amount: 500,
+				currency: "USD",
+			},
+		} as never);
+		expect(await prop.getPropEntries()).toMatchObject([
+			{ portfolioId: id, amount: 500 },
+		]);
+		expect(await read(id)).toEqual(figures);
 	});
 
 	it("is in the full archive with its date, and not on the page for an AI tool", async () => {

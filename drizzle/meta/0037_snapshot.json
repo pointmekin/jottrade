@@ -1,5 +1,5 @@
 {
-  "id": "23a2670e-7612-441c-8677-c143cf7cc939",
+  "id": "0064abd8-afa8-478c-9fc6-02ce546efe6d",
   "prevId": "41e869e3-ad5d-4edb-94c3-4aa42ea7c678",
   "version": "7",
   "dialect": "postgresql",
@@ -2647,6 +2647,148 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.prop_entries": {
+      "name": "prop_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "portfolio_id": {
+          "name": "portfolio_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "prop_entries_user_idx": {
+          "name": "prop_entries_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prop_entries_portfolio_idx": {
+          "name": "prop_entries_portfolio_idx",
+          "columns": [
+            {
+              "expression": "portfolio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prop_entries_user_id_user_id_fk": {
+          "name": "prop_entries_user_id_user_id_fk",
+          "tableFrom": "prop_entries",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "prop_entries_portfolio_id_portfolios_id_fk": {
+          "name": "prop_entries_portfolio_id_portfolios_id_fk",
+          "tableFrom": "prop_entries",
+          "tableTo": "portfolios",
+          "columnsFrom": [
+            "portfolio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "prop_entries_amount": {
+          "name": "prop_entries_amount",
+          "value": "\"prop_entries\".\"amount\" > 0"
+        },
+        "prop_entries_kind": {
+          "name": "prop_entries_kind",
+          "value": "\"prop_entries\".\"kind\" in ('CHALLENGE_FEE', 'RESET', 'OTHER_FEE', 'REFUND', 'PAYOUT')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.review_periods": {
       "name": "review_periods",
       "schema": "",
@@ -4283,12 +4425,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

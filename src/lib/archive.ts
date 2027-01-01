@@ -6,6 +6,7 @@ type ArchiveTables<Trade extends WithTradeId> = {
 	accounts: unknown[];
 	trades: Trade[];
 	cashFlows: unknown[];
+	propEntries: unknown[];
 	strategies: unknown[];
 	reviews: unknown[];
 	reviewSourceTrades: unknown[];
@@ -38,7 +39,7 @@ export function buildArchive<Trade extends WithTradeId>(
 			decimals:
 				"Prices, amounts and P&L are decimal strings as stored. Do not parse them as floats.",
 			currency:
-				"Money fields are in the currency of the owning account (accounts[].currency).",
+				"Money fields are in the currency of the owning account (accounts[].currency). Each of propEntries has its own currency.",
 			attachments:
 				"Screenshots are referenced by URL and are not bundled. Download them separately to keep them.",
 			sample:
@@ -48,6 +49,7 @@ export function buildArchive<Trade extends WithTradeId>(
 			accounts: tables.accounts.length,
 			trades: tables.trades.length,
 			cashFlows: tables.cashFlows.length,
+			propEntries: tables.propEntries.length,
 			strategies: tables.strategies.length,
 			reviews: tables.reviews.length,
 			tags: tables.tags.length,
@@ -62,6 +64,7 @@ export function buildArchive<Trade extends WithTradeId>(
 		accounts: tables.accounts,
 		trades: tables.trades,
 		cashFlows: tables.cashFlows,
+		propEntries: tables.propEntries,
 		strategies: tables.strategies,
 		reviews: tables.reviews,
 		reviewSourceTrades: tables.reviewSourceTrades,

@@ -19,6 +19,7 @@ export const QueryKey = {
 	ReviewPreferences: "review-preferences",
 	DayChangePreview: "day-change-preview",
 	AccountEntries: "cash-flows",
+	PropEntries: "prop-entries",
 	Trades: "trades",
 	TradeCounts: "trade-counts",
 	DeletedTrades: "deleted-trades",

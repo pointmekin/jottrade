@@ -242,6 +242,54 @@ async function setTrailingLimit(page: Page) {
 	await expect(form).toBeHidden();
 }
 
+/** Two prop accounts with fees and payouts. A base commit from before #217 has only the accounts. */
+async function addPropEntries(page: Page) {
+	const firms = [
+		{
+			name: "Challenge 50K",
+			entries: [
+				["Challenge fee", "300", "2026-09-01", "Phase 1"],
+				["Reset", "99.50", "2026-09-20", "Second try"],
+				["Refund", "300", "2026-11-02", "Fee back with the first payout"],
+				["Payout", "1450", "2026-11-02", ""],
+			],
+		},
+		{
+			name: "Challenge 100K",
+			entries: [["Challenge fee", "540", "2026-10-05", "Phase 1"]],
+		},
+	];
+	await page.goto("/settings/accounts");
+	for (const { name, entries } of firms) {
+		await page.getByRole("button", { name: "Add account" }).click();
+		const form = page.getByRole("dialog", { name: "New account" });
+		await form.getByPlaceholder("Exness Standard").fill(name);
+		await form.getByText("Prop challenge limits").click();
+		await form.getByLabel("Starting balance").fill("50000");
+		await form.getByLabel("Overall loss limit").fill("5000");
+		await form.getByRole("button", { name: "Create account" }).click();
+		await expect(form).toBeHidden();
+		const line = page.getByRole("button", {
+			name: `Fees and payouts of ${name}`,
+		});
+		const account = page
+			.getByRole("listitem")
+			.filter({ has: page.getByRole("heading", { name }) });
+		await expect(account).toBeVisible();
+		if (!(await line.count())) continue;
+		await line.click();
+		for (const [kind, amount, day, note] of entries) {
+			await account.getByRole("combobox", { name: "Type" }).click();
+			await page.getByRole("option", { name: kind }).click();
+			await account.getByLabel("Amount").fill(amount);
+			await account.getByLabel("Date").fill(day);
+			await account.getByLabel("Note").fill(note);
+			await account.getByRole("button", { name: "Add", exact: true }).click();
+			await expect(account.getByLabel("Amount")).toHaveValue("");
+		}
+	}
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
@@ -300,6 +348,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 			"A prop account: a start of $50,000, a limit of $2,000 that moves up, and day ends of $51,000 and $50,400.",
 		user: "trailing-limit",
 		prepare: setTrailingLimit,
+	},
+	"prop-entries": {
+		about:
+			"Two prop accounts: one paid $399.50 and got $1,750.00, the other paid $540.00.",
+		user: "prop-entries",
+		prepare: addPropEntries,
 	},
 };
 

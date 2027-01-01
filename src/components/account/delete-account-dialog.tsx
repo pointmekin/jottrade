@@ -15,12 +15,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
+import { usePropEntries } from "@/hooks/use-prop-entries";
 import { authClient } from "@/lib/auth-client";
 import {
 	invalidateAccountEntryQueries,
 	invalidateTradeQueries,
+	QueryKey,
 } from "@/lib/query-keys";
 import { clearAccountReviewDrafts } from "@/lib/review-draft";
+import { plural } from "@/lib/risk-rule-format";
 import { clearAccountTradeDraft } from "@/lib/trade-draft";
 import { type AccountRecord, deleteAccount } from "@/server/portfolioActions";
 
@@ -45,6 +48,15 @@ export function DeleteAccountDialog({
 	const openerRef = useRef<HTMLElement | null>(null);
 	const confirmRef = useRef<HTMLInputElement>(null);
 
+	const propEntries = usePropEntries();
+	const propCount = propEntries.data?.filter(
+		({ portfolioId }) => portfolioId === account?.id,
+	).length;
+	const propText =
+		propCount === undefined
+			? "its entries"
+			: `its ${plural(propCount, "entry", "entries")}`;
+
 	const open = account !== null;
 	const canDelete = account !== null && confirmText.trim() === account.name;
 
@@ -65,6 +77,7 @@ export function DeleteAccountDialog({
 			if (account && activeAccount?.id === account.id) clearActiveAccount();
 			invalidateTradeQueries(queryClient);
 			invalidateAccountEntryQueries(queryClient);
+			queryClient.invalidateQueries({ queryKey: [QueryKey.PropEntries] });
 			toast.success(`Deleted ${account?.name}`);
 			setConfirmText("");
 			onOpenChange(false);
@@ -107,7 +120,9 @@ export function DeleteAccountDialog({
 							? "1 trade"
 							: `${account?.tradeCount ?? 0} trades`}
 						, all of its reviews, deposits, withdrawals, and adjustments. Its
-						trades in “Deleted trades” go too. This cannot be undone.
+						trades in “Deleted trades”
+						{propCount !== 0 && ` and ${propText} in “Fees and payouts”`} go
+						too. This cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 

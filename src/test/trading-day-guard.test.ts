@@ -22,6 +22,8 @@ const ALLOWED: Record<string, string> = {
 		"the date on the calendar next to a time",
 	"src/components/journal/risk-figures.tsx":
 		"the time of a price, in the form that uses the clock of the device",
+	"src/server/propEntryActions.ts":
+		"the date of a payment to a prop firm, which has no time",
 	"src/components/calendar/day-panel.tsx": "the name of a day key",
 	"src/components/calendar/month-day.tsx": "the name of a day key",
 	"src/components/calendar/month-header.tsx": "the name of a month",

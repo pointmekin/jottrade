@@ -264,8 +264,15 @@
     {
       "idx": 37,
       "version": "7",
-      "when": 1798837001539,
-      "tag": "0037_account_archive",
+      "when": 1798836964695,
+      "tag": "0037_prop_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798838157314,
+      "tag": "0038_account_archive",
       "breakpoints": true
     }
   ]
