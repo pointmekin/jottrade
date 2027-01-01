@@ -31,6 +31,8 @@ test("an own session on a phone is in Insights, opens the same trades, and a rem
 	await open(page, "/settings/sessions");
 	const name = page.getByLabel("Name");
 	await expect(name).toHaveCount(3);
+	const startBox = await page.getByLabel("Starts").first().boundingBox();
+	expect(startBox?.width, "the time is readable").toBeGreaterThan(120);
 
 	await page.getByLabel("Ends").nth(1).fill("13:00");
 	await page.getByRole("button", { name: "Save sessions" }).click();

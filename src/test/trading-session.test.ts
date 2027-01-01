@@ -130,6 +130,25 @@ describe("a list of sessions", () => {
 		expect(problemOf(sessions)).toBe(message);
 	});
 
+	it("gives one clear message for a session that is not ready, and compares only the others", () => {
+		const issuesOf = (sessions: SessionWindow[]) =>
+			sessionListSchema
+				.safeParse(sessions)
+				.error?.issues.map(({ path, message }) => [path.join("."), message]);
+		expect(
+			issuesOf([london, { ...newYork, startsAt: "", endsAt: "" }]),
+		).toEqual([
+			["1.startsAt", "Enter a start and an end."],
+			["1.endsAt", "Enter a start and an end."],
+		]);
+		expect(issuesOf([london, { ...newYork, endsAt: "08:00" }])).toEqual([
+			["1.endsAt", "The end must be another time than the start."],
+		]);
+		expect(issuesOf([london, { ...newYork, name: "london" }])).toEqual([
+			["1.name", "Another session has the name london."],
+		]);
+	});
+
 	it("keeps the name and the key of Other for the other trades", () => {
 		expect(problemOf([{ ...london, name: "other" }])).toMatch(/^“Other” is/);
 		expect(problemOf([{ ...london, key: OTHER_SESSION.key }])).toBeDefined();

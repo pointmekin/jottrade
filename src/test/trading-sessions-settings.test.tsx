@@ -24,11 +24,13 @@ const show = (isChangeUnseen: boolean, page: "settings" | "notice") => {
 		sessions: DEFAULT_SESSIONS,
 		isChangeUnseen,
 	});
-	return render(
-		<QueryClientProvider client={new QueryClient()}>
+	const client = new QueryClient();
+	const view = render(
+		<QueryClientProvider client={client}>
 			{page === "settings" ? <TradingSessionsSettings /> : <SessionsChanged />}
 		</QueryClientProvider>,
 	);
+	return { ...view, client };
 };
 const save = () =>
 	fireEvent.click(screen.getByRole("button", { name: /^Sav/ }));
@@ -98,6 +100,25 @@ describe("Trading sessions in Settings", () => {
 		expect(screen.queryByRole("alert")).toBeNull();
 		save();
 		await waitFor(() => expect(saveTradingSessions).toHaveBeenCalled());
+	});
+
+	it("follows a list from another device until the trader changes the form", async () => {
+		const { client } = show(false, "settings");
+		await screen.findByDisplayValue("Asia");
+		const fromPhone = (name: string) =>
+			vi.mocked(getTradingSessions).mockResolvedValue({
+				sessions: [{ ...DEFAULT_SESSIONS[0], name }],
+				isChangeUnseen: false,
+			});
+		fromPhone("Tokyo day");
+		await client.refetchQueries();
+		await screen.findByDisplayValue("Tokyo day");
+		expect(screen.getAllByLabelText("Name")).toHaveLength(1);
+
+		type("Name", 0, "My day");
+		fromPhone("Third");
+		await client.refetchQueries();
+		expect(screen.getByDisplayValue("My day")).toBeTruthy();
 	});
 
 	it("keeps one session, and fills in the JotTrade sessions again", async () => {

@@ -232,16 +232,21 @@ const sessionWindowSchema = z
 		endsAt: timeSchema,
 		timeZone: z.string().refine(isNamedTimeZone, "Choose a time zone."),
 	})
-	.refine(({ startsAt, endsAt }) => startsAt !== endsAt, {
+	.refine(({ startsAt, endsAt }) => !startsAt || startsAt !== endsAt, {
 		path: ["endsAt"],
 		message: "The end must be another time than the start.",
 	});
 
 function pairProblem(a: SessionWindow, b: SessionWindow, year: Year) {
-	if (a.key === b.key) return "Two sessions have the same key.";
+	if (a.key === b.key)
+		return { field: "key", message: "Two sessions have the same key." };
 	if (a.name.toLowerCase() === b.name.toLowerCase())
-		return `Another session has the name ${b.name}.`;
-	return overlapText(a, b, year);
+		return {
+			field: "name",
+			message: `Another session has the name ${b.name}.`,
+		};
+	const message = overlapText(a, b, year);
+	return message && { message };
 }
 
 /** The whole list, because a session can be right only next to the others. */
@@ -251,12 +256,19 @@ export const sessionListSchema = z
 	.max(SESSION_LIMIT, `You can have up to ${SESSION_LIMIT} sessions.`)
 	.superRefine((sessions, context) => {
 		const year = nextYear(new Date());
+		// Zod comes here also when a session has its own problem. That one is not ready to compare.
+		const ready = sessions.map(
+			(session) => sessionWindowSchema.safeParse(session).success,
+		);
 		sessions.forEach((session, index) => {
-			for (const earlier of sessions.slice(0, index)) {
-				const message = pairProblem(earlier, session, year);
-				if (!message) continue;
-				context.addIssue({ code: "custom", path: [index], message });
-				return;
-			}
+			if (!ready[index]) return;
+			const problem = sessions
+				.filter((_, other) => other < index && ready[other])
+				.map((earlier) => pairProblem(earlier, session, year))
+				.find(Boolean);
+			if (!problem) return;
+			const { field, message } = problem;
+			const path = field ? [index, field] : [index];
+			context.addIssue({ code: "custom", path, message });
 		});
 	});

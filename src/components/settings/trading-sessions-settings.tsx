@@ -19,9 +19,12 @@ import { SessionFields } from "./session-fields";
 import { SettingsSection } from "./settings-section";
 
 function SessionsForm({ saved }: { saved: SessionWindow[] }) {
-	const [sessions, setSessions] = useState(saved);
+	/** Empty until the first change, so an untouched form follows a list that another device saved. */
+	const [draft, setDraft] = useState<SessionWindow[]>();
+	const sessions = draft ?? saved;
 	const [isChecked, setIsChecked] = useState(false);
 	const form = useRef<HTMLFormElement>(null);
+	const addButton = useRef<HTMLButtonElement>(null);
 	const save = useSaveSessions();
 	const issues = isChecked
 		? (sessionListSchema.safeParse(sessions).error?.issues ?? [])
@@ -29,14 +32,19 @@ function SessionsForm({ saved }: { saved: SessionWindow[] }) {
 
 	const change = (next: SessionWindow[]) => {
 		save.reset();
-		setSessions(next);
+		setDraft(next);
 	};
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const { data } = sessionListSchema.safeParse(sessions);
 		setIsChecked(true);
 		if (data) {
-			save.mutate(data, { onSuccess: () => toast.success("Sessions saved") });
+			save.mutate(data, {
+				onSuccess: () => {
+					setDraft((current) => (current === draft ? undefined : current));
+					toast.success("Sessions saved");
+				},
+			});
 			return;
 		}
 		requestAnimationFrame(() =>
@@ -74,14 +82,19 @@ function SessionsForm({ saved }: { saved: SessionWindow[] }) {
 								),
 							)
 						}
-						onRemove={() =>
-							change(sessions.filter(({ key }) => key !== session.key))
-						}
+						onRemove={() => {
+							change(sessions.filter(({ key }) => key !== session.key));
+							// The pressed button is gone, so a keyboard needs a place to go on from.
+							requestAnimationFrame(() =>
+								addButton.current?.focus({ preventScroll: true }),
+							);
+						}}
 					/>
 				))}
 			</ul>
 			<div className="flex flex-wrap gap-2">
 				<Button
+					ref={addButton}
 					type="button"
 					variant="outline"
 					disabled={sessions.length >= SESSION_LIMIT}
@@ -104,7 +117,7 @@ function SessionsForm({ saved }: { saved: SessionWindow[] }) {
 				</Button>
 				{save.error && (
 					<p role="alert" className="text-sm text-warning">
-						{save.error.message}
+						The sessions were not saved. {save.error.message}
 					</p>
 				)}
 			</div>
