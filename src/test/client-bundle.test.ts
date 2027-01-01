@@ -3,6 +3,7 @@ import {
 	findClientLeaks,
 	findPrerenderProblems,
 	missingServerMarkers,
+	PRERENDERED_PAGES,
 	SERVER_ONLY_MARKERS,
 } from "../../scripts/verify/client-bundle";
 
@@ -49,14 +50,14 @@ describe("client bundle check", () => {
 	});
 
 	it("accepts only the listed prerendered pages", () => {
-		const landing = { path: "index.html", content: "<h1>" };
+		const pages = PRERENDERED_PAGES.map((path) => ({ path, content: "<h1>" }));
 		const home = { path: "home/index.html", content: "<h1>" };
 
-		expect(findPrerenderProblems([clean, landing])).toEqual([]);
-		expect(findPrerenderProblems([clean])).toEqual([
+		expect(findPrerenderProblems([clean, ...pages])).toEqual([]);
+		expect(findPrerenderProblems([clean, ...pages.slice(1)])).toEqual([
 			"index.html: the build did not prerender this page",
 		]);
-		expect(findPrerenderProblems([landing, home])).toEqual([
+		expect(findPrerenderProblems([...pages, home])).toEqual([
 			"home/index.html: not in PRERENDERED_PAGES",
 		]);
 	});

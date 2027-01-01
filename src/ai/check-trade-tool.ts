@@ -27,7 +27,8 @@ import { MARKETS } from "@/lib/trade-risk-schema";
 
 const amount = z.number().positive();
 
-export const checkTradeSchema = z.object({
+/** Strict: without an error, a stop under a wrong name would look like a trade without a stop. */
+export const checkTradeSchema = z.strictObject({
 	...accountShape,
 	symbol: z.string().trim().min(1).max(40).describe("For example XAUUSD."),
 	side: z.enum(TradeSide),

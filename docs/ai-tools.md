@@ -1,6 +1,8 @@
 # AI tools
 
-An AI tool, such as Claude or Codex, can read your journal and answer a question about it. JotTrade calculates each figure, so the tool gives the same numbers as the pages.
+An AI tool can read your journal and answer a question about it. JotTrade calculates each figure, so the tool gives the same numbers as the pages.
+
+Each server has a short form of this guide for a trader, at `/ai-tools`. Its text is in `src/components/ai/ai-tools-page.tsx`. Change both when a tool or a test result changes.
 
 ## Connect a tool
 
@@ -61,6 +63,38 @@ Examples of a question:
 - A tool cannot change a trade or place an order.
 - `check_trade` reads the facts of this moment, so an old broker sync can miss an open trade. A missing stop or exchange rate makes the risk "Not known". A missing balance makes only the risk in percent "Not known". For a symbol that JotTrade does not know and you did not save, the tool needs the whole contract: for a stock in shares the currency of the price, and for another contract also its unit and the money of a point. The check is not an opinion on the trade, and JotTrade cannot stop an order.
 - One connection can ask 120 times in a minute.
+
+## Skills
+
+A skill is a text file that tells an AI tool how to do one task. JotTrade has three, in [`skills/`](../skills):
+
+| Skill | What it does |
+| --- | --- |
+| `jottrade-weekly-review` | The week in numbers, the last promise, the broken rules, at most three trades to look at, and one question for the next week |
+| `jottrade-trade-check` | Asks for the entry, the stop and the size, checks the trade against your rules, and reads the result back |
+| `jottrade-full-audit` | A long period by strategy, symbol, session, habit and rule: what is known, what is not known, and what has too few trades |
+
+A skill holds only the method. The numbers come from the tools above, so connect the AI tool first. No tool gives your promises, so the weekly review asks you for the last one.
+
+To add a skill, copy its folder to the skills folder of your AI tool, then start the tool again:
+
+| Tool | Folder |
+| --- | --- |
+| OpenCode | `~/.config/opencode/skills/` |
+
+Then ask, for example: "Do my weekly review", "Check this trade before I place it", or "Do a full audit of this year".
+
+### Check the skills
+
+`scripts/skills/questions.ts` has questions with known answers on the seeded data. Run them again when a tool or a skill changes:
+
+```sh
+npm run proof -- up --reset
+npm run skills:check -- <OpenCode model>
+npm run proof -- down --all
+```
+
+The command asks OpenCode, in an empty folder with only the three skills. It checks that each number of an answer comes from JotTrade, and that the answer says what it must say. It writes each answer to a file. Read them, because a check of words is not enough. OpenCode must be installed. If `npm run` finds another copy of it, set `OPENCODE_BIN` to the path of the right one. `opencode models` lists the models. The command gives OpenCode an empty home folder, so it uses no sign-in and no other skill of yours, and it deletes that folder at the end. A free model of OpenCode needs no sign-in, but it has a limit. The command uses the database of the proof.
 
 ## What the server stores
 

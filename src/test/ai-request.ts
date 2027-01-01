@@ -36,3 +36,7 @@ export async function askServer(
 	);
 	return (await readMcp(response)).result;
 }
+
+/** What a tool needs more than the account. `check_trade` refuses an input that it does not know. */
+export const needsOf = (name: string, trade: number) =>
+	name === "check_trade" ? PLAN : { trade };
