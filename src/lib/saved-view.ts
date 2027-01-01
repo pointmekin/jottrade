@@ -37,6 +37,12 @@ export const storedViewScopeSchema = savedViewScopeSchema.extend({
 	pinnedAccount: z.boolean(),
 });
 
+export type KnownIds = {
+	strategyIds: Set<number>;
+	tagIds: Set<number>;
+	sessionKeys: Set<string>;
+};
+
 const SCOPE_KEYS = savedViewScopeSchema.keyof().options;
 
 export function pickViewScope(search: Partial<ScopeSearch>) {
@@ -50,19 +56,21 @@ export const isSameScope = (
 	saved: SavedViewScope,
 ) => SCOPE_KEYS.every((key) => current[key] === saved[key]);
 
-/** A deleted strategy or tag leaves its id in the view; the id drops out so the view does not match nothing. */
-export function dropUnknownIds(
-	scope: SavedViewScope,
-	known: { strategyIds: Set<number>; tagIds: Set<number> },
-) {
+/** A deleted strategy, tag or session leaves its id in the view; the id drops out so the view does not match nothing. */
+export function dropUnknownIds(scope: SavedViewScope, known: KnownIds) {
 	const isUnknownStrategy =
 		scope.setupId !== undefined &&
 		scope.setupId !== NO_STRATEGY &&
 		!known.strategyIds.has(Number(scope.setupId));
 	const tagIds = parseTagIds(scope.tags) ?? [];
 	const keptTags = tagIds.filter((id) => known.tagIds.has(id));
+	const isUnknownSession =
+		scope.session !== undefined && !known.sessionKeys.has(scope.session);
 	const droppedFilters =
-		Number(isUnknownStrategy) + tagIds.length - keptTags.length;
+		Number(isUnknownStrategy) +
+		Number(isUnknownSession) +
+		tagIds.length -
+		keptTags.length;
 	if (!droppedFilters) return { scope, droppedFilters };
 	return {
 		scope: {
@@ -70,6 +78,7 @@ export function dropUnknownIds(
 			setupId: isUnknownStrategy ? undefined : scope.setupId,
 			tags: keptTags.length ? keptTags.join(",") : undefined,
 			tagMatch: keptTags.length ? scope.tagMatch : undefined,
+			session: isUnknownSession ? undefined : scope.session,
 		},
 		droppedFilters,
 	};

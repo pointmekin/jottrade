@@ -7,6 +7,7 @@ import { MoreLine } from "@/components/insights/more-line";
 import { NoClosedTrades } from "@/components/insights/no-closed-trades";
 import { PerformanceMore } from "@/components/insights/performance-more";
 import { SessionHeatmap } from "@/components/insights/session-heatmap";
+import { SessionsChanged } from "@/components/insights/sessions-changed";
 import { SpreadChart } from "@/components/insights/spread-chart";
 import { usePerformanceInsights } from "@/hooks/use-insights";
 import { pageTitle } from "@/lib/page-title";
@@ -41,9 +42,11 @@ function PerformancePage() {
 				) : (
 					<>
 						<Breakdown data={data} />
+						<SessionsChanged />
 						<div className="grid gap-x-14 gap-y-8 lg:grid-cols-[1.3fr_1fr]">
 							<SessionHeatmap
 								cells={data.cells}
+								sessions={data.sessions}
 								withR={data.withR}
 								closedTrades={data.closedTrades}
 							/>

@@ -42,6 +42,7 @@ export const QueryKey = {
 	Tags: "tags",
 	SavedViews: "saved-views",
 	SavedSymbols: "saved-symbols",
+	TradingSessions: "trading-sessions",
 	TradeTemplates: "trade-templates",
 	ImportFormats: "import-formats",
 	RiskRules: "risk-rules",

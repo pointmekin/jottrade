@@ -37,6 +37,7 @@ import { useAppliedView, useSavedViews } from "@/hooks/use-saved-views";
 import { useTradeCounts } from "@/hooks/use-trade-counts";
 import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import { QueryKey } from "@/lib/query-keys";
+import { plural } from "@/lib/risk-rule-format";
 import {
 	pickViewScope,
 	SAVED_VIEW_LIMIT,
@@ -224,7 +225,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 		});
 		if (view.droppedFilters)
 			toast.info(
-				`${view.droppedFilters} filters in “${view.name}” no longer exist and were removed.`,
+				`No longer available in “${view.name}”: ${plural(view.droppedFilters, "filter")}.`,
 			);
 	};
 

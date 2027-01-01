@@ -59,7 +59,7 @@ The guard runs on the client: unauthenticated visitors to protected routes are r
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts`, `trading-session-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -75,7 +75,7 @@ Key server modules include:
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, `accountArchiveActions.ts` to archive one and use it again, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `propEntryActions.ts` for the fees and payouts of a prop account.
-- `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
+- `savedViewActions.ts` for saved analysis views, `tradingSessionActions.ts` for the sessions of the trader, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
 - `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
@@ -99,6 +99,7 @@ The core tables are:
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.
+- `trading_session_settings`, which store the list of trading sessions of a trader, one list for all accounts.
 - `trade_templates` and `trade_template_defaults`, which store parts of "Log trade" under a name, and the template that new trades of an account start with. A trade keeps no link to its template.
 - `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
 - `ai_connections` and `ai_connection_accounts`, which store the AI tools that can read the journal and the accounts that the trader chose. Better Auth owns `jwks` and the `oauth_*` tables. The end of a connection deletes its row, and its tokens go with it.

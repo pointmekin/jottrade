@@ -8,7 +8,11 @@ import {
 	spreadOfR,
 	worstTrades,
 } from "@/lib/insight-groups";
-import { TradingSession } from "@/lib/insights";
+import {
+	DEFAULT_SESSIONS,
+	DefaultSession,
+	sessionOf,
+} from "@/lib/trading-session";
 import { insightTrade as trade } from "./insight-trade-fixture";
 
 describe("insightGroups", () => {
@@ -43,19 +47,20 @@ describe("insightGroups", () => {
 });
 
 describe("sessionWeekdayCells", () => {
-	it("takes the session from the entry in UTC and the weekday from the close in the timezone", () => {
+	it("takes the session from the entry on the clock of its city and the weekday from the close in the timezone", () => {
 		const cells = sessionWeekdayCells(
 			[
-				trade(1, "2026-03-02T07:59:00Z", 10, { r: 1 }),
+				trade(1, "2026-03-02T06:59:00Z", 10, { r: 1 }),
 				trade(2, "2026-03-02T17:00:00Z", 10, { r: 3 }),
 			].map((row) => ({
 				...row,
 				clock: { timeZone: "Asia/Bangkok", dayEndsAt: 0 },
 			})),
+			({ entryDate }) => sessionOf(DEFAULT_SESSIONS, entryDate),
 		);
 		expect(cells).toEqual([
-			{ session: TradingSession.Asia, weekday: 1, count: 1, avgR: 1 },
-			{ session: TradingSession.NewYork, weekday: 2, count: 1, avgR: 3 },
+			{ session: DefaultSession.Asia, weekday: 1, count: 1, avgR: 1 },
+			{ session: DefaultSession.NewYork, weekday: 2, count: 1, avgR: 3 },
 		]);
 	});
 });

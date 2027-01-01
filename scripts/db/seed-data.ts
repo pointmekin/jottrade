@@ -7,6 +7,7 @@ import type {
 	tags,
 	trades,
 	tradeTags,
+	tradingSessionSettings,
 	user,
 } from "@/db/schema";
 import { AccountEntryKind } from "@/lib/account-entry";
@@ -16,6 +17,7 @@ import {
 	OWNER,
 	PEOPLE,
 	PORTFOLIOS,
+	SeedUser,
 	STRATEGIES,
 	TAGS,
 	TRADE_TAGS,
@@ -43,6 +45,7 @@ export type SeedData = {
 	cashFlows: CashFlowRow[];
 	tags: (typeof tags.$inferInsert)[];
 	tradeTags: (typeof tradeTags.$inferInsert)[];
+	tradingSessions: (typeof tradingSessionSettings.$inferInsert)[];
 };
 
 // Better Auth's scrypt format (salt:key, N=16384, r=16, p=1, 64 bytes) with a
@@ -125,5 +128,7 @@ export function buildSeedData(): SeedData {
 		cashFlows: CASH_FLOWS,
 		tags: TAGS,
 		tradeTags: TRADE_TAGS,
+		// As the migration does for a trader from before the change of the session windows.
+		tradingSessions: [{ userId: SeedUser.Sam, isChangeUnseen: true }],
 	};
 }

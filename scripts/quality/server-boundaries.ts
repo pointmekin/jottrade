@@ -22,6 +22,8 @@ export const NO_INPUT_POSTS: Record<string, string> = {
 		"Syncs the signed-in user's own connections and takes no input.",
 	removeSampleAccount:
 		"Removes the one sample account of the signed-in user and takes no input.",
+	dismissSessionChange:
+		"Hides one message of the signed-in user and takes no input.",
 };
 
 const NOT_CLIENT = [

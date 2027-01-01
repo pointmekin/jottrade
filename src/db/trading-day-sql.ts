@@ -65,6 +65,10 @@ export function nearTradingDays(
 export const zonedWeekday = (column: SQLWrapper, clock: DayClock) =>
 	sql`extract(dow from ${dayTime(column, clock)})`;
 
+/** The time on the clock, as a PostgreSQL `time`. */
+export const zonedTime = (column: SQLWrapper, timeZone: string) =>
+	sql`(${wallTime(column, timeZone)})::time`;
+
 /** The hour on the clock, which the end of the trading day does not move. */
 export const zonedHour = (column: SQLWrapper, { timeZone }: DayClock) =>
 	sql`extract(hour from ${wallTime(column, timeZone)})`;

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { loadLosingAddIds } from "@/db/losing-adds";
 import { accountInUse } from "@/db/portfolios";
 import { portfolios } from "@/db/schema";
+import { loadSessions } from "@/db/trading-sessions";
 import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
 import type { AccountFilter, TradeFilter } from "@/lib/analysis-scope";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -18,7 +19,8 @@ import {
 type AccountRef = { portfolioId: AccountScope };
 type OneAccount<T> = Omit<T, "portfolioId"> & { portfolioId: number };
 type LosingAddIds = Pick<AccountFilter, "losingAddIds">;
-type Resolved<T> = OneAccount<T> & LosingAddIds;
+type Sessions = Pick<AccountFilter, "sessions">;
+type Resolved<T> = OneAccount<T> & LosingAddIds & Sessions;
 type Request = AccountRef & Partial<DayClock>;
 
 const readGroupAccounts = (userId: string, ids: number[]) =>
@@ -92,7 +94,7 @@ export async function resolveEach<T extends Request>(
 				}),
 			);
 	});
-	return withLosingAdds(userId, resolved);
+	return withSessions(userId, await withLosingAdds(userId, resolved));
 }
 
 const asksLosingAdds = (request: object) =>
@@ -116,6 +118,21 @@ async function withLosingAdds<T extends { portfolioId: number }>(
 				? { ...account, losingAddIds: ids.get(account.portfolioId) ?? [] }
 				: account,
 		),
+	);
+}
+
+/** One list for the trader, so each account of the scope uses the same one. */
+async function withSessions<T extends object>(
+	userId: string,
+	requests: T[][],
+): Promise<(T & Sessions)[][]> {
+	const isAsked = requests
+		.flat()
+		.some((request) => (request as Pick<TradeFilter, "session">).session);
+	if (!isAsked) return requests;
+	const sessions = await loadSessions(userId);
+	return requests.map((accounts) =>
+		accounts.map((account) => ({ ...account, sessions })),
 	);
 }
 

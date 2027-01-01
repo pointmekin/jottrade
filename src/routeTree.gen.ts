@@ -47,6 +47,7 @@ import { Route as AuthenticatedSettingsDataRouteImport } from './routes/_authent
 import { Route as AuthenticatedSettingsReviewsRouteImport } from './routes/_authenticated/settings.reviews'
 import { Route as AuthenticatedSettingsRulesRouteImport } from './routes/_authenticated/settings.rules'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings.security'
+import { Route as AuthenticatedSettingsSessionsRouteImport } from './routes/_authenticated/settings.sessions'
 import { Route as AuthenticatedSettingsSymbolsRouteImport } from './routes/_authenticated/settings.symbols'
 import { Route as AuthenticatedSettingsTagsRouteImport } from './routes/_authenticated/settings.tags'
 import { Route as AuthenticatedSettingsTemplatesRouteImport } from './routes/_authenticated/settings.templates'
@@ -261,6 +262,12 @@ const AuthenticatedSettingsSecurityRoute =
     path: '/security',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsSessionsRoute =
+  AuthenticatedSettingsSessionsRouteImport.update({
+    id: '/sessions',
+    path: '/sessions',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsSymbolsRoute =
   AuthenticatedSettingsSymbolsRouteImport.update({
     id: '/symbols',
@@ -337,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -380,6 +388,7 @@ export interface FileRoutesByTo {
   '/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -428,6 +437,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/reviews': typeof AuthenticatedSettingsReviewsRoute
   '/_authenticated/settings/rules': typeof AuthenticatedSettingsRulesRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
+  '/_authenticated/settings/sessions': typeof AuthenticatedSettingsSessionsRoute
   '/_authenticated/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/_authenticated/settings/tags': typeof AuthenticatedSettingsTagsRoute
   '/_authenticated/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
@@ -475,6 +485,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/sessions'
     | '/settings/symbols'
     | '/settings/tags'
     | '/settings/templates'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/settings/reviews'
     | '/settings/rules'
     | '/settings/security'
+    | '/settings/sessions'
     | '/settings/symbols'
     | '/settings/tags'
     | '/settings/templates'
@@ -565,6 +577,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/reviews'
     | '/_authenticated/settings/rules'
     | '/_authenticated/settings/security'
+    | '/_authenticated/settings/sessions'
     | '/_authenticated/settings/symbols'
     | '/_authenticated/settings/tags'
     | '/_authenticated/settings/templates'
@@ -856,6 +869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsSecurityRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/sessions': {
+      id: '/_authenticated/settings/sessions'
+      path: '/sessions'
+      fullPath: '/settings/sessions'
+      preLoaderRoute: typeof AuthenticatedSettingsSessionsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/settings/symbols': {
       id: '/_authenticated/settings/symbols'
       path: '/symbols'
@@ -937,6 +957,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsReviewsRoute: typeof AuthenticatedSettingsReviewsRoute
   AuthenticatedSettingsRulesRoute: typeof AuthenticatedSettingsRulesRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
+  AuthenticatedSettingsSessionsRoute: typeof AuthenticatedSettingsSessionsRoute
   AuthenticatedSettingsSymbolsRoute: typeof AuthenticatedSettingsSymbolsRoute
   AuthenticatedSettingsTagsRoute: typeof AuthenticatedSettingsTagsRoute
   AuthenticatedSettingsTemplatesRoute: typeof AuthenticatedSettingsTemplatesRoute
@@ -952,6 +973,7 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsReviewsRoute: AuthenticatedSettingsReviewsRoute,
   AuthenticatedSettingsRulesRoute: AuthenticatedSettingsRulesRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
+  AuthenticatedSettingsSessionsRoute: AuthenticatedSettingsSessionsRoute,
   AuthenticatedSettingsSymbolsRoute: AuthenticatedSettingsSymbolsRoute,
   AuthenticatedSettingsTagsRoute: AuthenticatedSettingsTagsRoute,
   AuthenticatedSettingsTemplatesRoute: AuthenticatedSettingsTemplatesRoute,

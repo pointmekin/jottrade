@@ -20,7 +20,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 - **From 12:00 to 23:00**, the day ends on its own date. With 17:00, a trade at 18:00 on Tuesday counts on Wednesday, as forex days in New York do.
 - **Which time zone.** With midnight, each page keeps the zone that it had before the setting: the period strip, Calendar, Trades and Insights use the time zone of the browser; Reviews, the rules and "Today" on Home use the time zone of the account. With another hour, every page uses the time zone of the account and that hour. The setting says so when the two zones differ.
 - **Weeks and months** are made of trading days. "This month" starts with the first trading day of the month.
-- **Weekday** is the weekday of the trading day. **Hour** is the hour on the clock, so a trade at 01:00 is in the group 01:00 of the day before. The trading sessions stay fixed in UTC.
+- **Weekday** is the weekday of the trading day. **Hour** is the hour on the clock, so a trade at 01:00 is in the group 01:00 of the day before. A trading session has its own clock: see "Trading sessions".
 - **Partial exits** count on the trading day of each exit in Calendar and in the strip.
 - **Dates next to a time** ("Mar 11, 01:00") are the date on the calendar. They use the time zone of the page. Forms read a date and a time on the clock of the device, and a hint says so when the page shows another zone. "Edit facts" of a trade is the exception: its fields are in UTC and say so. A date alone, as in a heading, is the trading day.
 - **Daylight saving time.** A trading day can have 23 or 25 hours. When the clock skips the end hour, the day ends at the moment of the skip. When the hour comes twice, the day ends at the first one. No day is dropped or repeated.
@@ -211,7 +211,37 @@ Each of these 3 insight charts shows its annotated share: the closed trades in s
 
 "Sizing after a loss" (`sizingAfterLoss` in `src/lib/insights.ts`) splits the closed trades in scope in 2 groups. "After a loss" holds each trade that is the first entry in the account (all positions of the user, not pending, any filter) after the exit of a closed trade with a negative net P&L. "Other" holds all other closed trades in scope. For each group, it shows how many trades have an initial risk amount above 0 in the account currency (the currency in the risk snapshot, as for realized R) and the median of these amounts, rounded to cents. A trade without an initial risk is unknown: it stays in the group count but not in the median. When each group has at least 20 trades with an initial risk, it shows the change: the "After a loss" median divided by the "Other" median, minus 1, as a whole percent. Else it shows "Not enough trades with initial risk (N of 20)", where N is the smaller group. The next entry can be on a later day. The "After a loss" trades open with the `habit=after-loss` filter; the "Other" group has no filter of its own, but the 2 groups add up to the closed trades in scope, which is a link.
 
-"Session findings" (`sessionFindings` in `src/lib/insights.ts`) puts each closed trade in scope in 1 session by its entry time in UTC: Asia 00:00–08:00, London 08:00–13:00, New York 13:00–21:00, Other 21:00–24:00. A window includes its start and excludes its end, so an entry at 07:59 UTC is Asia and an entry at 08:00 UTC is London. The windows are fixed and do not move with daylight saving time, the time zone or the end of the trading day. For each session, the difference is its average net P&L per closed trade minus the average of all closed trades in scope, rounded to cents, as for "Tag findings". A session with fewer than 20 closed trades shows "Not enough trades (N of 20)". The `session` filter uses the same windows, so each session opens its trades; the 4 sessions add up to the closed trades in scope, which is a link.
+"Session findings" (`sessionFindings` in `src/lib/insights.ts`) puts each closed trade in scope in 1 session by its entry time. See "Trading sessions" below. For each session, the difference is its average net P&L per closed trade minus the average of all closed trades in scope, rounded to cents, as for "Tag findings". A session with fewer than 20 closed trades shows "Not enough trades (N of 20)". The sessions and "Other" add up to the closed trades in scope, which is a link.
+
+### Trading sessions
+
+The trader has one list of sessions (Settings, Trading sessions, issue #218). Each account and "All accounts" use this list. The session table, the heatmap, the findings, the `session` filter and the AI tools read it.
+
+- **A session** has a name, a start, an end and a time zone. It includes its start and excludes its end. Its times are on the clock of its zone, so it moves with daylight saving time there. A trade at 08:30 in London is in the London session in January and in July. The time zone of the page and the end of the trading day do not change it.
+- **Midnight.** An end before the start is on the next day.
+- **Which time.** The entry decides, also for a trade that is still open. Each trade has an entry time. A CSV file with a date and no time gives 00:00 in the time zone of the import.
+- **Other** holds each trade outside the sessions. So each trade is in one group, and the groups add up.
+- **Overlap.** The app refuses two sessions that share a minute on any of the next 366 days. It reads the clocks at 12:00 UTC of each day, so it accepts two sessions that share time only in the night of a clock change. Two cities can change their clocks in different weeks, so "London until 13:00" and "New York from 08:00" share one hour in some weeks. The message gives the first day and the minutes. Then, and if a country changes its clock rule later, the first session in the list gets the shared minutes.
+- **The same rule two times.** `sessionOf` in `src/lib/trading-session.ts` and `sessionCondition` in `src/db/trade-habit.ts` read the same list. `trading-sessions.integration.test.ts` compares them on each clock change of 2026.
+
+The sessions that JotTrade starts with:
+
+| Session | Before #218, in UTC on each day | Now | Now in UTC, in winter | Now in UTC, in summer |
+| --- | --- | --- | --- | --- |
+| Asia | 00:00 to 08:00 | 09:00 to 16:00 in Tokyo | 00:00 to 07:00 | 00:00 to 07:00 |
+| London | 08:00 to 13:00 | 08:00 to 12:00 in London | 08:00 to 12:00 | 07:00 to 11:00 |
+| New York | 13:00 to 21:00 | 08:00 to 17:00 in New York | 13:00 to 22:00 | 12:00 to 21:00 |
+| Other | 21:00 to 24:00 | All other times | 07:00 to 08:00, 12:00 to 13:00, 22:00 to 24:00 | 11:00 to 12:00, 21:00 to 24:00 |
+
+So these entries are in another group than before:
+
+- In winter: 07:00 to 08:00 UTC goes from Asia to Other, 12:00 to 13:00 from London to Other, and 21:00 to 22:00 from Other to New York.
+- In summer: 07:00 to 08:00 UTC goes from Asia to London, 11:00 to 12:00 from London to Other, and 12:00 to 13:00 from London to New York.
+- In the weeks when only New York has summer time, London is 08:00 to 12:00 UTC and New York starts at 12:00 UTC.
+
+London ends at 12:00 because New York starts at that moment in those weeks. Asia ends at 16:00 in Tokyo because London starts at that moment in summer. A trader who had trades before the change sees one message about it in Insights, until they press "Got it" or save a list.
+
+A session keeps its key when the trader renames it, and the three sessions have the keys of the old groups. So an old address and an old saved view still open the session. A session that the trader removed has no trades: the filter says "Session: no longer in your list". A saved view opens without it and says so.
 
 `scripts/reconcile-metrics.ts` runs the same check on a real database. It reads every account in one read-only transaction and compares the headline and the strategy chart with SQL totals. It also counts the closed trades whose stored `return_percent` is not the price return.
 

@@ -3,8 +3,6 @@ import {
 	dayOrderGroups,
 	HabitGroup,
 	sequenceGroups,
-	sessionOf,
-	TradingSession,
 	waitGroups,
 } from "@/lib/insights";
 import { habitGroupSearch, toHabitGroups } from "@/lib/journal-search";
@@ -192,20 +190,6 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 		expect(single).toEqual(rows.map(({ id }) => [id, all.get(id) ?? null]));
 	});
 
-	it("gives the same trades as each session", async () => {
-		const { closed } = await scopes.loadClosedScope(ALICE, {
-			portfolioId,
-			...UTC_DAY,
-		});
-		for (const each of Object.values(TradingSession)) {
-			const expected = closed
-				.filter(({ entryDate }) => sessionOf(entryDate) === each)
-				.map(({ id }) => id)
-				.sort(byId);
-			expect(await idsFor({ session: each }), each).toEqual(expected);
-		}
-	});
-
 	it("opens as many trades as the row says, also inside another habit", async () => {
 		const scope = { habit: HabitGroup.AfterLoss };
 		const data = await insights.getHabitInsights({
@@ -294,7 +278,7 @@ describe.skipIf(!verifyUrl)("Insights on generated trades", () => {
 			[performance.byEntryHour, home.byHour],
 		])
 			expect(summaries(shown)).toEqual(summaries(known));
-		for (const { session: key, count, avgPnl } of home.findings.sessions)
+		for (const { key, count, avgPnl } of home.findings.sessions)
 			expect(
 				performance.bySession.find((row) => row.key === key),
 				key,

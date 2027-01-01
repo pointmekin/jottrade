@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { TradingSession } from "@/lib/insights";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { DefaultSession } from "@/lib/trading-session";
 import { checkTarget } from "../../scripts/db/target";
 
 // Runs in `npm run verify` on the seeded database, as tag-insights.integration.test.ts.
@@ -53,7 +53,7 @@ describe.skipIf(!verifyUrl)("session findings on the seeded database", () => {
 		const { findings } = await analytics.getAdvancedAnalytics({
 			data: { portfolioId, timeZone: "UTC" },
 		});
-		return new Map(findings.sessions.map((s) => [s.session, s]));
+		return new Map(findings.sessions.map((s) => [s.key, s]));
 	};
 
 	beforeAll(async () => {
@@ -77,7 +77,7 @@ describe.skipIf(!verifyUrl)("session findings on the seeded database", () => {
 			.returning({ id: schema.portfolios.id });
 		portfolioId = account.id;
 
-		ids.asia = await addTrade(ALICE, 7, 59, "-20");
+		ids.asia = await addTrade(ALICE, 6, 59, "-20");
 		ids.london = await addTrade(ALICE, 8, 0, "40");
 		// Another user's rows in this account must not change the sessions.
 		await addTrade(BOB, 7, 0, "999");
@@ -93,16 +93,16 @@ describe.skipIf(!verifyUrl)("session findings on the seeded database", () => {
 
 	it("counts only the user's trades in the account", async () => {
 		const sessions = await sessionsFor(ALICE);
-		expect(sessions.get(TradingSession.Asia)).toMatchObject({
+		expect(sessions.get(DefaultSession.Asia)).toMatchObject({
 			tradeIds: [ids.asia],
 			avgPnl: -20,
 			difference: null,
 		});
-		expect(sessions.get(TradingSession.London)).toMatchObject({
+		expect(sessions.get(DefaultSession.London)).toMatchObject({
 			tradeIds: [ids.london],
 			avgPnl: 40,
 		});
-		expect(sessions.get(TradingSession.NewYork)?.count).toBe(0);
+		expect(sessions.get(DefaultSession.NewYork)?.count).toBe(0);
 	});
 
 	it("gives another user none of the user's trades", async () => {

@@ -3,13 +3,16 @@ import { summarizeGroup } from "@/lib/group-summary";
 import {
 	FINDING_MIN_TRADES,
 	sessionFindings,
-	sessionOf,
 	sizingAfterLoss,
-	TradingSession,
 	tagFindings,
 	tradesAfterLoss,
 } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
+import {
+	DEFAULT_SESSIONS,
+	DefaultSession,
+	OTHER_SESSION,
+} from "@/lib/trading-session";
 import { counted } from "./trade-fixtures";
 
 const group = (key: string, pnls: number[]) => ({
@@ -145,6 +148,8 @@ describe("sizingAfterLoss", () => {
 });
 
 describe("sessionFindings", () => {
+	const findingsOf = (closed: ReturnType<typeof at>[]) =>
+		sessionFindings(closed, summarizeGroup(closed), DEFAULT_SESSIONS);
 	const at = (id: number, hour: number, minute: number, netPnl: number) => ({
 		id,
 		...counted(netPnl),
@@ -153,21 +158,14 @@ describe("sessionFindings", () => {
 	const many = (from: number, hour: number, pnl: number, count: number) =>
 		Array.from({ length: count }, (_, i) => at(from + i, hour, 0, pnl));
 
-	it("puts an entry at 07:59 UTC in Asia and at 08:00 UTC in London", () => {
-		expect(sessionOf(at(1, 7, 59, 0).entryDate)).toBe(TradingSession.Asia);
-		expect(sessionOf(at(1, 8, 0, 0).entryDate)).toBe(TradingSession.London);
-		expect(sessionOf(at(1, 20, 59, 0).entryDate)).toBe(TradingSession.NewYork);
-		expect(sessionOf(at(1, 21, 0, 0).entryDate)).toBe(TradingSession.Other);
-	});
-
 	it("returns the difference from the scope average for each session", () => {
 		const closed = [...many(0, 3, -10, 20), ...many(100, 14, 30, 20)];
-		const findings = sessionFindings(closed, summarizeGroup(closed));
-		expect(findings.map((f) => f.session)).toEqual([
-			TradingSession.Asia,
-			TradingSession.London,
-			TradingSession.NewYork,
-			TradingSession.Other,
+		const findings = findingsOf(closed);
+		expect(findings.map((f) => f.key)).toEqual([
+			DefaultSession.Asia,
+			DefaultSession.London,
+			DefaultSession.NewYork,
+			OTHER_SESSION.key,
 		]);
 		expect(findings[0]).toMatchObject({
 			count: 20,
@@ -185,13 +183,13 @@ describe("sessionFindings", () => {
 
 	it("returns no difference for data with no pattern", () => {
 		const closed = [...many(0, 3, 25, 20), ...many(100, 3, -25, 20)];
-		const [asia] = sessionFindings(closed, summarizeGroup(closed));
+		const [asia] = findingsOf(closed);
 		expect(asia.difference).toBe(0);
 	});
 
 	it("returns no finding below the minimum sample", () => {
 		const closed = [...many(0, 9, 50, 19), ...many(100, 3, -10, 30)];
-		const london = sessionFindings(closed, summarizeGroup(closed))[1];
+		const london = findingsOf(closed)[1];
 		expect(london.count).toBe(FINDING_MIN_TRADES - 1);
 		expect(london.difference).toBeNull();
 	});

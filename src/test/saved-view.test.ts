@@ -13,7 +13,11 @@ import {
 import { TradeStatus } from "@/lib/trade";
 import { TagMatch } from "@/lib/trade-tag";
 
-const known = { strategyIds: new Set([1]), tagIds: new Set([2, 3]) };
+const known = {
+	strategyIds: new Set([1]),
+	tagIds: new Set([2, 3]),
+	sessionKeys: new Set(["LONDON", "OTHER"]),
+};
 
 describe("saved view scope", () => {
 	it("round-trips the URL scope through the stored document", () => {
@@ -78,6 +82,20 @@ describe("saved view scope", () => {
 			scope: { ...scope, setupId: undefined, tags: "2" },
 			droppedFilters: 3,
 		});
+	});
+
+	it("drops a session that the trader removed, and keeps the others", () => {
+		const viewOf = (session: string) =>
+			dropUnknownIds(savedViewScopeSchema.parse({ session }), known);
+		expect(viewOf("ASIA")).toMatchObject({
+			scope: { session: undefined },
+			droppedFilters: 1,
+		});
+		for (const session of ["LONDON", "OTHER"])
+			expect(viewOf(session)).toMatchObject({
+				scope: { session },
+				droppedFilters: 0,
+			});
 	});
 
 	it("drops the tag match with the last tag", () => {
