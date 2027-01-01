@@ -53,6 +53,7 @@ import { Route as AuthenticatedSettingsTemplatesRouteImport } from './routes/_au
 import { Route as AuthenticatedTradesTradeIdRouteImport } from './routes/_authenticated/trades_.$tradeId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronBrokerSyncRouteImport } from './routes/api/cron/broker-sync'
+import { Route as AuthenticatedSettingsAccountsChallengeRouteImport } from './routes/_authenticated/settings.accounts_.challenge'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -294,6 +295,12 @@ const ApiCronBrokerSyncRoute = ApiCronBrokerSyncRouteImport.update({
   path: '/api/cron/broker-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSettingsAccountsChallengeRoute =
+  AuthenticatedSettingsAccountsChallengeRouteImport.update({
+    id: '/accounts_/challenge',
+    path: '/accounts/challenge',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -338,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/insights/': typeof AuthenticatedInsightsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/settings/accounts/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -380,6 +388,7 @@ export interface FileRoutesByTo {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/insights': typeof AuthenticatedInsightsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/settings/accounts/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -427,6 +436,7 @@ export interface FileRoutesById {
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
   '/_authenticated/insights/': typeof AuthenticatedInsightsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/settings/accounts_/challenge': typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/insights/'
     | '/settings/'
+    | '/settings/accounts/challenge'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/insights'
     | '/settings'
+    | '/settings/accounts/challenge'
   id:
     | '__root__'
     | '/'
@@ -561,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/cron/broker-sync'
     | '/_authenticated/insights/'
     | '/_authenticated/settings/'
+    | '/_authenticated/settings/accounts_/challenge'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -885,6 +898,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronBrokerSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/settings/accounts_/challenge': {
+      id: '/_authenticated/settings/accounts_/challenge'
+      path: '/accounts/challenge'
+      fullPath: '/settings/accounts/challenge'
+      preLoaderRoute: typeof AuthenticatedSettingsAccountsChallengeRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
   }
 }
 
@@ -921,6 +941,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsTagsRoute: typeof AuthenticatedSettingsTagsRoute
   AuthenticatedSettingsTemplatesRoute: typeof AuthenticatedSettingsTemplatesRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+  AuthenticatedSettingsAccountsChallengeRoute: typeof AuthenticatedSettingsAccountsChallengeRoute
 }
 
 const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
@@ -935,6 +956,8 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsTagsRoute: AuthenticatedSettingsTagsRoute,
   AuthenticatedSettingsTemplatesRoute: AuthenticatedSettingsTemplatesRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  AuthenticatedSettingsAccountsChallengeRoute:
+    AuthenticatedSettingsAccountsChallengeRoute,
 }
 
 const AuthenticatedSettingsRouteWithChildren =

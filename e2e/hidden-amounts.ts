@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
 import { FAKE_API_KEY, FAKE_PRIVATE_KEY } from "../scripts/verify/fake-exness";
+import { EMPTY_CHALLENGE } from "../src/lib/challenge-form";
 import { expect, open, SEED_PASSWORD } from "./support";
 
 export const PHONE = { width: 390, height: 844 };
@@ -107,6 +108,20 @@ export const PAGES: SignedInPage[] = [
 		files: ["settings.accounts"],
 		path: ({ account }) =>
 			`/settings/accounts?entries=adjustments&account=${account}`,
+		hasAmounts: true,
+	},
+	{
+		files: ["settings.accounts_.challenge"],
+		path: ({ account }) =>
+			`/settings/accounts/challenge?account=${account}&limits=${encodeURIComponent(
+				JSON.stringify({
+					...EMPTY_CHALLENGE,
+					startingBalance: "10000",
+					dailyLoss: "500",
+					overallLossLimit: "1000",
+					profitTarget: "800",
+				}),
+			)}`,
 		hasAmounts: true,
 	},
 	{ files: ["settings.brokers"], path: () => "/settings/brokers" },

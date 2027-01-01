@@ -5,6 +5,7 @@ import { AccountKindBadge } from "@/components/account/account-kind-badge";
 import { AccountsPending } from "@/components/account/account-required";
 import { ArchiveAccountDialog } from "@/components/account/archive-account-dialog";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
+import { ChallengeOffer } from "@/components/challenge/challenge-offer";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
 import { AllPropTotals, PropEntries } from "@/components/prop/prop-entries";
 import { OpenSampleButton } from "@/components/sample/open-sample-button";
@@ -136,6 +137,7 @@ export function TradingAccounts({
 						</section>
 					)}
 					<AllPropTotals />
+					<ChallengeOffer />
 					{!activeAccount?.isSample && <SampleOffer />}
 				</>
 			)}

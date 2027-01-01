@@ -110,6 +110,8 @@ describe("DeleteTradeButton", () => {
 				["open-risk"],
 				["home-today"],
 				["home-trades"],
+				["challenge"],
+				["challenge-start"],
 				["rule-compliance"],
 				["rule-insights"],
 				["accounts"],
