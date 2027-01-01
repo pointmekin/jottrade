@@ -80,12 +80,8 @@ function DayBlock({ day, account }: { day: Day; account: AccountRecord }) {
 				</p>
 			</div>
 			<ul>
-				{day.exits.map((exit, index) => (
-					<ExitRow
-						key={`${exit.tradeId} ${index}`}
-						exit={exit}
-						account={account}
-					/>
+				{day.exits.map((exit) => (
+					<ExitRow key={exit.id} exit={exit} account={account} />
 				))}
 			</ul>
 		</li>

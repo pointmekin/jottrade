@@ -98,7 +98,7 @@ function OutcomeGroup({
 	const openIndex = starts.findIndex(({ day }) => day === openStart);
 	const [isOpen, setIsOpen] = useState(openIndex >= 0);
 	const [returnDay, setReturnDay] = useState(isOpen ? openStart : undefined);
-	const [shown, setShown] = useState(Math.max(PAGE, openIndex + 1));
+	const [shown, setShown] = useState(() => Math.max(PAGE, openIndex + 1));
 	return (
 		<li>
 			<button

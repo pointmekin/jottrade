@@ -18,12 +18,13 @@ import type { ComplianceHistory } from "@/lib/risk-rule-compliance";
 import { TradeStatus } from "@/lib/trade";
 import { accountClock } from "@/lib/trading-day";
 
-type Exit = ChallengeExit & { tradeId: number };
+type Exit = ChallengeExit & { id: string; tradeId: number };
 
 /** The same results as the room on Home, and a null for a closed trade that has none. */
 const exitsOf = (trade: ComplianceHistory["trades"][number]): Exit[] =>
 	cashRealizations({ ...trade, netPnl: trade.netPnl ?? 0 }).map(
-		({ at, amount }) => ({
+		({ at, amount }, index) => ({
+			id: `${trade.id}-${index}`,
 			at,
 			amount:
 				trade.status === TradeStatus.Closed &&
