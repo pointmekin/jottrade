@@ -57,7 +57,7 @@ const accountRow = (page: Page, name: string) =>
 const switcher = (page: Page, name: string | RegExp) =>
 	page.getByRole("button", { name });
 const notice = (page: Page) =>
-	page.getByRole("region", { name: "Archived account" });
+	page.getByRole("region", { name: "Archived account", exact: true });
 
 async function chooseArchive(page: Page, name: string) {
 	await page.getByRole("button", { name: `More actions for ${name}` }).click();
