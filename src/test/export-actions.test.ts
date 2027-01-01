@@ -118,6 +118,7 @@ describe("buildArchive", () => {
 					{ id: 6, screenshots: null },
 				],
 				cashFlows: [],
+				propEntries: [{ id: 8, kind: "PAYOUT" }],
 				strategies: [],
 				reviews: [],
 				reviewSourceTrades: [],
@@ -140,6 +141,7 @@ describe("buildArchive", () => {
 			accounts: 1,
 			trades: 2,
 			tags: 1,
+			propEntries: 1,
 			savedViews: 1,
 			savedSymbols: 1,
 			tradeTemplates: 1,
@@ -148,6 +150,7 @@ describe("buildArchive", () => {
 			tradeExecutions: 1,
 			attachments: 2,
 		});
+		expect(archive.propEntries).toEqual([{ id: 8, kind: "PAYOUT" }]);
 		expect(archive.savedSymbols).toEqual([{ id: 4, symbol: "AAPL" }]);
 		expect(archive.tradeTemplates).toEqual([{ id: 7, name: "Gold open" }]);
 		expect(archive.tradeTemplateDefaults).toEqual([

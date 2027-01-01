@@ -29,7 +29,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 		"Your account was not deleted. Sign out, sign in again, then try again.",
 };
 const SCOPE = [
-	"Your trading accounts, trades and funding entries",
+	"Your trading accounts, trades, funding entries, and prop fees and payouts",
 	"Your strategies, tags and saved views",
 	"Your daily and weekly reviews",
 	"Your trade screenshots",

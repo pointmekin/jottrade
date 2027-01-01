@@ -23,6 +23,11 @@ vi.mock("@/server/portfolioActions", () => ({
 	deleteAccount: vi.fn(),
 }));
 
+const propEntries = vi.hoisted(() => ({ current: [] as object[] }));
+vi.mock("@/server/propEntryActions", () => ({
+	getPropEntries: async () => propEntries.current,
+}));
+
 // The real client asks a server for the session, and its answer comes after the test ends.
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: null }) },
@@ -105,6 +110,7 @@ afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 	state.activeAccountId = 1;
+	propEntries.current = [];
 });
 
 describe("DeleteAccountDialog", () => {
@@ -121,6 +127,21 @@ describe("DeleteAccountDialog", () => {
 
 		typeConfirmation("Exness Demo");
 		expect(confirm.hasAttribute("disabled")).toBe(false);
+	});
+
+	it("names the fees and payouts that go with the account", async () => {
+		propEntries.current = [
+			{ id: 1, portfolioId: 7 },
+			{ id: 2, portfolioId: 7 },
+			{ id: 3, portfolioId: 8 },
+		];
+		renderDialog();
+
+		await waitFor(() =>
+			expect(screen.getByRole("alertdialog").textContent).toContain(
+				"Its trades in “Deleted trades” and its 2 entries in “Fees and payouts” go too.",
+			),
+		);
 	});
 
 	it("sends the typed confirmation on delete", async () => {

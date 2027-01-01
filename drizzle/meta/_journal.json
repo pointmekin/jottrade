@@ -260,6 +260,13 @@
       "when": 1798835631050,
       "tag": "0036_trailing_loss_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798836964695,
+      "tag": "0037_prop_entries",
+      "breakpoints": true
     }
   ]
 }
