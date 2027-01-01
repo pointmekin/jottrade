@@ -348,7 +348,7 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 		for (const contract of [{}, { market: "CFD", sizeUnit: "LOTS" }])
 			expect(await call({ ...silver, ...contract })).toEqual({
 				isError: true,
-				text: expect.stringContaining("give it as `pointValue`"),
+				text: expect.stringContaining("Give the whole contract"),
 			});
 		const answer = await ask({ ...silver, market: "CFD", pointValue: 5000 });
 		expect(answer.plan).toMatchObject({
@@ -380,6 +380,24 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 		expect((await ask(same)).plan.risk).toBe(200);
 	});
 
+	it("does not mix a stock with the future of the same name", async () => {
+		const plan = { symbol: "CL", entryPrice: 100, stop: 99, size: 10 };
+		expect((await ask(plan)).plan).toMatchObject({
+			contract: "Future, 1,000 USD a point, in contracts",
+			risk: 10_000,
+		});
+		const stock = { ...plan, market: "STOCK", quoteCurrency: "USD" };
+		expect((await ask(stock)).plan).toMatchObject({
+			contract: "Stock or fund, 1 USD a point, in shares",
+			risk: 10,
+		});
+		for (const patch of [{ sizeUnit: "LOTS" }, { quoteCurrency: undefined }])
+			expect(await call({ ...stock, ...patch })).toEqual({
+				isError: true,
+				text: expect.stringContaining("Give the whole contract"),
+			});
+	});
+
 	it("uses the contract that the trader saved", async () => {
 		const symbol = "CHECKTEST";
 		await db.insert(schema.savedSymbols).values({
@@ -397,6 +415,8 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 				contract: "Future, 50 USD a point, in contracts",
 				risk: 100,
 			});
+			const other = { ...plan, sizeUnit: "LOTS", quoteCurrency: "USD" };
+			expect((await call(other)).text).toContain("Give the whole contract");
 		} finally {
 			await db
 				.delete(schema.savedSymbols)

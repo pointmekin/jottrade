@@ -13,7 +13,7 @@ import {
 import type { AiConnection } from "@/ai/connections";
 import { accountShape } from "@/ai/question";
 import { checkPlannedTrade, type PlannedTradeCheck } from "@/db/planned-trade";
-import { describeContract } from "@/lib/contract";
+import { describeContract, isKnownSymbol } from "@/lib/contract";
 import {
 	InstrumentKind,
 	QuantityUnit,
@@ -23,7 +23,7 @@ import { PlannedTradeError, plannedTradeSchema } from "@/lib/planned-trade";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { TRADE_SIDE_LABEL, TradeSide } from "@/lib/trade";
-import { MARKETS } from "@/lib/trade-risk-schema";
+import { MARKETS, SIZE_UNIT_OF } from "@/lib/trade-risk-schema";
 
 const amount = z.number().positive();
 
@@ -67,7 +67,7 @@ export const checkTradeSchema = z.object({
 	pointValue: amount
 		.optional()
 		.describe(
-			"The money of a price move of 1.00, for a size of 1. Needed for a symbol that JotTrade does not know and the trader did not save, except a stock. Ask the trader, and do not guess.",
+			"The money of a price move of 1.00, for a size of 1. Needed for a symbol that JotTrade does not know, except a stock in shares. Leave it out when the trader saved the symbol. Ask the trader, and do not guess.",
 		),
 });
 export type CheckTradeQuestion = z.infer<typeof checkTradeSchema>;
@@ -75,6 +75,61 @@ export type CheckTradeQuestion = z.infer<typeof checkTradeSchema>;
 /** The forms hold decimals as text. `String` writes a small number as 1e-7, which they refuse. */
 const decimalText = (value: number | undefined) =>
 	value === undefined ? "" : new Decimal(value).toFixed();
+
+function knownContractText(symbol: string) {
+	const { contractSize, quoteCurrency, quantityUnit } =
+		resolveInstrumentSpec(symbol);
+	return `${contractSize.toLocaleString("en-US")} ${quoteCurrency} a point, in ${quantityUnit.toLowerCase()}`;
+}
+
+/** The check uses its own contract for a symbol that it knows, so another one must not pass in silence. */
+function requireSameContract(question: CheckTradeQuestion) {
+	const { symbol, quoteCurrency, quantityUnit, contractSize } =
+		resolveInstrumentSpec(question.symbol);
+	const { sizeUnit, pointValue, quoteCurrency: currency } = question;
+	const isSame =
+		(sizeUnit ?? quantityUnit) === quantityUnit &&
+		(pointValue ?? contractSize) === contractSize &&
+		(currency?.toUpperCase() ?? quoteCurrency) === quoteCurrency;
+	if (isSame) return;
+	throw new ToolProblem(
+		`JotTrade knows ${symbol}: ${knownContractText(symbol)}. Give the size in ${quantityUnit.toLowerCase()}, without \`sizeUnit\`, \`pointValue\` and \`quoteCurrency\`.`,
+	);
+}
+
+const CONTRACT_FIELDS = [
+	"quoteCurrency",
+	"market",
+	"sizeUnit",
+	"pointValue",
+] as const;
+
+/**
+ * The whole contract of the question, or nothing, and then the check uses the saved or built-in one.
+ * "Log trade" shows a mix of both to the trader, who can correct it. Here nobody would see it.
+ */
+function contractOf(question: CheckTradeQuestion) {
+	if (isKnownSymbol(question.symbol)) {
+		requireSameContract(question);
+		return {};
+	}
+	if (CONTRACT_FIELDS.every((name) => question[name] === undefined)) return {};
+	const market = question.market ?? InstrumentKind.Unit;
+	const sizeUnit = question.sizeUnit ?? SIZE_UNIT_OF[market];
+	const isShare =
+		market === InstrumentKind.Stock && sizeUnit === QuantityUnit.Shares;
+	const pointValue = question.pointValue ?? (isShare ? 1 : undefined);
+	if (!question.quoteCurrency || !pointValue)
+		throw new ToolProblem(
+			"Give the whole contract of this symbol, or nothing of it when the trader saved it in JotTrade or it is a well-known future. A stock in shares needs `market` STOCK and `quoteCurrency`. Another contract needs `quoteCurrency`, `market`, `sizeUnit` and `pointValue`, the money of a price move of 1.00 for a size of 1. Ask the trader, and do not guess.",
+		);
+	return {
+		market,
+		sizeUnit,
+		pointValue: decimalText(pointValue),
+		confirmedUnitQuoteCurrency: question.quoteCurrency,
+	};
+}
 
 const planOfQuestion = (question: CheckTradeQuestion) =>
 	plannedTradeSchema.parse({
@@ -86,52 +141,15 @@ const planOfQuestion = (question: CheckTradeQuestion) =>
 		targetPrice: decimalText(question.target),
 		balanceAccount: decimalText(question.balance),
 		entryQuoteToAccountRate: decimalText(question.rateToAccountCurrency),
-		confirmedUnitQuoteCurrency: question.quoteCurrency,
-		market: question.market,
-		sizeUnit: question.sizeUnit,
-		pointValue: decimalText(question.pointValue),
+		...contractOf(question),
 	});
-
-const contractText = (size: number, currency: string, unit: QuantityUnit) =>
-	`${size.toLocaleString("en-US")} ${currency} a point, in ${unit.toLowerCase()}`;
-
-/** The check uses its own contract for a symbol that it knows, so another one must not pass in silence. */
-function requireSameContract(question: CheckTradeQuestion) {
-	const { symbol, quoteCurrency, quantityUnit, contractSize } =
-		resolveInstrumentSpec(question.symbol);
-	if (!quoteCurrency) return;
-	const { sizeUnit, pointValue, quoteCurrency: currency } = question;
-	const isSame =
-		(sizeUnit ?? quantityUnit) === quantityUnit &&
-		(pointValue ?? contractSize) === contractSize &&
-		(currency?.toUpperCase() ?? quoteCurrency) === quoteCurrency;
-	if (isSame) return;
-	throw new ToolProblem(
-		`JotTrade knows ${symbol}: ${contractText(contractSize, quoteCurrency, quantityUnit)}. Give the size in ${quantityUnit.toLowerCase()}, without \`sizeUnit\`, \`pointValue\` and \`quoteCurrency\`.`,
-	);
-}
-
-/** "Log trade" shows that it counts 1 a point, and the trader can correct it. Here nobody would see it. */
-function requirePointValue({ contract }: PlannedTradeCheck) {
-	if (
-		!contract?.confirmedUnitQuoteCurrency ||
-		contract.pointValue ||
-		contract.market === InstrumentKind.Stock
-	)
-		return;
-	throw new ToolProblem(
-		"JotTrade does not know the contract of this symbol. Ask the trader for the money of a price move of 1.00 for a size of 1, and give it as `pointValue` with the `sizeUnit`. For a stock, give `market` STOCK.",
-	);
-}
 
 function contractFacts(symbol: string, { contract }: PlannedTradeCheck) {
 	if (contract)
 		return contract.confirmedUnitQuoteCurrency
 			? describeContract(contract)
 			: "Not known. Give the `quoteCurrency`.";
-	const { contractSize, quoteCurrency, quantityUnit } =
-		resolveInstrumentSpec(symbol);
-	return contractText(contractSize, quoteCurrency ?? "", quantityUnit);
+	return knownContractText(symbol);
 }
 
 type Rule = NonNullable<PlannedTradeCheck["rules"]>[number];
@@ -236,9 +254,7 @@ export async function checkTrade(
 	question: CheckTradeQuestion,
 ) {
 	const account = await chooseAccount(connection, question.account);
-	requireSameContract(question);
 	const answer = await check(connection.userId, account.id, question);
-	requirePointValue(answer);
 	return {
 		...accountFacts(account),
 		checkedAt: answer.checkedAt,
