@@ -1,4 +1,4 @@
-// Asks a real AI tool the questions in `questions.ts`, with the skills in `skills/` and the seeded
+// Asks OpenCode the questions in `questions.ts`, with the skills in `skills/` and the seeded
 // journal, and compares each answer with the known one.
 import {
 	mkdirSync,
@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { instanceOf } from "../agent/instance";
 import { isAnswering } from "../agent/lifecycle";
-import { AI_TOOLS, ask, type Run } from "./ai-tools";
 import { addFacts, connect } from "./fixture";
+import { ask, type Run } from "./opencode";
 import { QUESTIONS, type Question } from "./questions";
 
-const USAGE = `Usage: npm run skills:check -- <${Object.keys(AI_TOOLS).join("|")}> <model> [question ids]
+const USAGE = `Usage: npm run skills:check -- <OpenCode model> [question ids]
 
 Start the app first: npm run proof -- up --reset
 Questions: ${QUESTIONS.map(({ id }) => id).join(", ")}.`;
@@ -75,12 +75,11 @@ function problemsOf(question: Question, run: Run) {
 	];
 }
 
-async function main([toolName, model, ...ids]: string[]) {
-	const tool = AI_TOOLS[toolName];
+async function main([model, ...ids]: string[]) {
 	const questions = QUESTIONS.filter(
 		({ id }) => ids.length === 0 || ids.includes(id),
 	);
-	if (!tool || !model || questions.length === 0) throw new Error(USAGE);
+	if (!model || questions.length === 0) throw new Error(USAGE);
 	const instance = instanceOf(
 		process.cwd(),
 		Number(process.env.JOTTRADE_PROOF_PORT),
@@ -89,7 +88,7 @@ async function main([toolName, model, ...ids]: string[]) {
 	await addFacts(instance);
 
 	const folder = mkdtempSync(join(tmpdir(), "jottrade-skills-"));
-	const reports = join(instance.evidenceDir, "skills", toolName, model);
+	const reports = join(instance.evidenceDir, "skills", model);
 	mkdirSync(reports, { recursive: true });
 	const waiting = [...questions];
 
@@ -101,7 +100,7 @@ async function main([toolName, model, ...ids]: string[]) {
 					address: `${instance.url}/mcp`,
 					token: await connect(instance, accounts, readsNotes),
 				};
-				const run = await ask(tool, model, join(folder, id), asks, connection);
+				const run = await ask(model, join(folder, id), asks, connection);
 				writeFileSync(
 					join(reports, `${id}.md`),
 					`> ${asks}\n\nAsked: ${run.calls.join(", ")}\n\n${run.answer}\n`,
