@@ -5,7 +5,11 @@ import { useOpenRisk } from "@/hooks/use-open-risk";
 import { useOverall } from "@/hooks/use-overall";
 import { plannedRiskOf } from "@/lib/log-trade";
 import { sumRisk } from "@/lib/open-risk";
-import { overallAfterTrade, overallRoom } from "@/lib/prop-limits";
+import {
+	overallAfterTrade,
+	overallRoom,
+	TRAILING_NOTE,
+} from "@/lib/prop-limits";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { ruleEntryOf } from "@/lib/rule-entry";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
@@ -35,7 +39,7 @@ export function OverallAfterTrade({
 		);
 	if (!facts || openRisk.isPending) return null;
 	const { exit } = ruleEntryOf(values, currency);
-	const { text, isWarning } = overallAfterTrade(
+	const { text, isWarning, reason } = overallAfterTrade(
 		facts,
 		{ risk: plannedRiskOf(values, currency), exit },
 		{
@@ -54,6 +58,7 @@ export function OverallAfterTrade({
 			<p aria-live="polite" className={cn(isWarning && "text-warning")}>
 				{text}
 			</p>
+			{reason && <p>{reason}</p>}
 			{isMissing && (
 				<Link
 					to="/settings/accounts"
@@ -63,7 +68,10 @@ export function OverallAfterTrade({
 				</Link>
 			)}
 			<p role="note" className="text-xs">
-				It counts closed trades only, not open results. {RULES_DISCLAIMER}
+				{facts.trail
+					? TRAILING_NOTE
+					: "It counts closed trades only, not open results."}{" "}
+				{RULES_DISCLAIMER}
 			</p>
 		</section>
 	);

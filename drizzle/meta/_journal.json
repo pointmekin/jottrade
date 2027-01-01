@@ -257,8 +257,15 @@
     {
       "idx": 36,
       "version": "7",
-      "when": 1798836186452,
-      "tag": "0036_account_archive",
+      "when": 1798835631050,
+      "tag": "0036_trailing_loss_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798837001539,
+      "tag": "0037_account_archive",
       "breakpoints": true
     }
   ]

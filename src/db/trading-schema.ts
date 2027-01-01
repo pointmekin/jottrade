@@ -18,6 +18,7 @@ import { AccountKind } from "@/lib/account";
 import { AccountEntryKind } from "@/lib/account-entry";
 import type { ImportedAdjustment } from "@/lib/adjustment-import";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { OverallLimitKind, type OverallLimitStop } from "@/lib/overall-limit";
 import type { PlaybookCriterion } from "@/lib/playbook";
 import type { PlaybookCheck } from "@/lib/playbook-check";
 import type { PnlCalculationSnapshot } from "@/lib/pnl-context";
@@ -148,6 +149,13 @@ export const portfolios = pgTable(
 		startingBalance: numeric("starting_balance"),
 		overallLossLimit: numeric("overall_loss_limit"),
 		profitTarget: numeric("profit_target"),
+		overallLimitKind: text("overall_limit_kind")
+			.$type<OverallLimitKind>()
+			.default(OverallLimitKind.Fixed)
+			.notNull(),
+		/** Where a limit that moves stops. `overallLimitStopBalance` is only for another balance. */
+		overallLimitStop: text("overall_limit_stop").$type<OverallLimitStop>(),
+		overallLimitStopBalance: numeric("overall_limit_stop_balance"),
 		/** A closed trade whose result before fees is this close to zero counts as breakeven. Null is off. */
 		breakevenWithin: numeric("breakeven_within"),
 		breakevenUnit: text("breakeven_unit")
@@ -167,6 +175,18 @@ export const portfolios = pgTable(
 			sql`${table.reviewWeekStartsOn} in (0, 1)`,
 		),
 		check("portfolios_day_ends_at", sql`${table.dayEndsAt} between 0 and 23`),
+		check(
+			"portfolios_overall_limit_kind",
+			sql`${table.overallLimitKind} in ('FIXED', 'TRAILING')`,
+		),
+		check(
+			"portfolios_overall_limit_stop",
+			sql`${table.overallLimitStop} in ('START', 'BALANCE', 'NEVER')`,
+		),
+		check(
+			"portfolios_overall_limit_trailing",
+			sql`${table.overallLimitKind} = 'FIXED' or (${table.overallLimitStop} is not null and (${table.overallLimitStop} <> 'BALANCE' or ${table.overallLimitStopBalance} is not null))`,
+		),
 		check("portfolios_breakeven_within", sql`${table.breakevenWithin} >= 0`),
 		check(
 			"portfolios_breakeven_unit",

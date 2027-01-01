@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
+import { FIXED_LIMIT } from "@/lib/overall-limit";
 import { deleteAccount } from "@/server/portfolioActions";
 
 const state = vi.hoisted(() => ({
@@ -46,6 +47,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 			startingBalance: null,
 			overallLossLimit: null,
 			profitTarget: null,
+			...FIXED_LIMIT,
 			breakevenWithin: null,
 			breakevenUnit: "AMOUNT" as const,
 		},
@@ -74,6 +76,7 @@ const account = {
 	startingBalance: null,
 	overallLossLimit: null,
 	profitTarget: null,
+	...FIXED_LIMIT,
 	breakevenWithin: null,
 	breakevenUnit: "AMOUNT" as const,
 };

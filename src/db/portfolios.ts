@@ -22,6 +22,9 @@ export async function requireOwnedPortfolio(
 			startingBalance: portfolios.startingBalance,
 			overallLossLimit: portfolios.overallLossLimit,
 			profitTarget: portfolios.profitTarget,
+			overallLimitKind: portfolios.overallLimitKind,
+			overallLimitStop: portfolios.overallLimitStop,
+			overallLimitStopBalance: portfolios.overallLimitStopBalance,
 			isSample: portfolios.isSample,
 			archivedAt: portfolios.archivedAt,
 		})

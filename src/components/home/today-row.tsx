@@ -34,7 +34,7 @@ function TodayDetail({ today, now }: { today: HomeToday; now: number }) {
 function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
-	const { warnings, room, needsRules, missing } = todayText(
+	const { warnings, room, reason, needsRules, missing } = todayText(
 		today,
 		currency,
 		now,
@@ -47,7 +47,7 @@ function RoomLine({ today, now }: { today: HomeToday; now: number }) {
 					{warning}{" "}
 				</span>
 			))}
-			{room}{" "}
+			{room} {reason}{" "}
 			{missing && (
 				<>
 					{missing}{" "}

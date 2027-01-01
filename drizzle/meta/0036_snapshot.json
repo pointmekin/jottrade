@@ -1,5 +1,5 @@
 {
-  "id": "0214bba4-86a3-4adf-9c7e-8507dbac34bb",
+  "id": "41e869e3-ad5d-4edb-94c3-4aa42ea7c678",
   "prevId": "6557e0b3-9360-46e9-a852-c4379d17e28f",
   "version": "7",
   "dialect": "postgresql",
@@ -4238,6 +4238,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "overall_limit_kind": {
+          "name": "overall_limit_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'FIXED'"
+        },
+        "overall_limit_stop": {
+          "name": "overall_limit_stop",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overall_limit_stop_balance": {
+          "name": "overall_limit_stop_balance",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "breakeven_within": {
           "name": "breakeven_within",
           "type": "numeric",
@@ -4264,12 +4283,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4339,6 +4352,18 @@
         "portfolios_day_ends_at": {
           "name": "portfolios_day_ends_at",
           "value": "\"portfolios\".\"day_ends_at\" between 0 and 23"
+        },
+        "portfolios_overall_limit_kind": {
+          "name": "portfolios_overall_limit_kind",
+          "value": "\"portfolios\".\"overall_limit_kind\" in ('FIXED', 'TRAILING')"
+        },
+        "portfolios_overall_limit_stop": {
+          "name": "portfolios_overall_limit_stop",
+          "value": "\"portfolios\".\"overall_limit_stop\" in ('START', 'BALANCE', 'NEVER')"
+        },
+        "portfolios_overall_limit_trailing": {
+          "name": "portfolios_overall_limit_trailing",
+          "value": "\"portfolios\".\"overall_limit_kind\" = 'FIXED' or (\"portfolios\".\"overall_limit_stop\" is not null and (\"portfolios\".\"overall_limit_stop\" <> 'BALANCE' or \"portfolios\".\"overall_limit_stop_balance\" is not null))"
         },
         "portfolios_breakeven_within": {
           "name": "portfolios_breakeven_within",

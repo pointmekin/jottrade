@@ -14,6 +14,11 @@ import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKind } from "@/lib/account";
 import type { CurrencyUse } from "@/lib/account-currency";
 import { Broker } from "@/lib/broker";
+import {
+	FIXED_LIMIT,
+	OverallLimitKind,
+	OverallLimitStop,
+} from "@/lib/overall-limit";
 import { type BreakevenSetting, BreakevenUnit } from "@/lib/trade-outcome";
 import { getCurrencyUse, updateAccount } from "@/server/portfolioActions";
 
@@ -93,6 +98,7 @@ describe("prop challenge limits", () => {
 		startingBalance: null,
 		overallLossLimit: null,
 		profitTarget: null,
+		...FIXED_LIMIT,
 		breakevenWithin: null,
 		breakevenUnit: BreakevenUnit.Amount,
 	};
@@ -145,6 +151,91 @@ describe("prop challenge limits", () => {
 	});
 });
 
+describe("an overall limit that moves", () => {
+	const account = {
+		id: 3,
+		name: "Funded",
+		description: null,
+		kind: AccountKind.Real,
+		currency: "USD",
+		isDefault: false,
+		isSample: false,
+		archivedAt: null,
+		reviewTimezone: "Asia/Bangkok",
+		dayEndsAt: 5,
+		weekStartsOn: 1,
+		tradeCount: 0,
+		balance: 0,
+		startingBalance: "50000",
+		overallLossLimit: "",
+		profitTarget: null,
+		...FIXED_LIMIT,
+		breakevenWithin: null,
+		breakevenUnit: BreakevenUnit.Amount,
+	};
+	const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+	const write = (name: string, value: string) =>
+		fireEvent.change(field(name), { target: { value } });
+	const save = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+	it("asks where it stops, and saves only then", async () => {
+		vi.mocked(updateAccount).mockClear();
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<AccountFormDialog open onOpenChange={() => {}} account={account} />
+			</QueryClientProvider>,
+		);
+		expect(screen.queryByLabelText("The overall limit")).toBeNull();
+		write("Overall loss limit", "2000");
+		expect(field("The overall limit").value).toBe(OverallLimitKind.Fixed);
+		expect(screen.queryByLabelText("Where it stops moving")).toBeNull();
+		write("The overall limit", OverallLimitKind.Trailing);
+		expect(screen.getByText(/at 05:00 Asia\/Bangkok/).textContent).toContain(
+			"A firm that follows open profit can be stricter.",
+		);
+		save();
+		await screen.findByText("Choose where the limit stops.");
+		write("Where it stops moving", OverallLimitStop.Balance);
+		write("Balance where it stops", "48000");
+		save();
+		await screen.findByText(/above the starting balance minus the limit/);
+		expect(updateAccount).not.toHaveBeenCalled();
+		write("Balance where it stops", "50100");
+		save();
+		await waitFor(() =>
+			expect(vi.mocked(updateAccount).mock.lastCall?.[0].data).toMatchObject({
+				overallLimitKind: OverallLimitKind.Trailing,
+				overallLimitStop: OverallLimitStop.Balance,
+				overallLimitStopBalance: "50100",
+				timeZone: "Asia/Bangkok",
+			}),
+		);
+	});
+
+	it("does not send a stop balance that is no longer on the screen", async () => {
+		vi.mocked(updateAccount).mockClear();
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<AccountFormDialog open onOpenChange={() => {}} account={account} />
+			</QueryClientProvider>,
+		);
+		write("Overall loss limit", "2000");
+		write("The overall limit", OverallLimitKind.Trailing);
+		write("Where it stops moving", OverallLimitStop.Balance);
+		write("Balance where it stops", "50,100");
+		write("Where it stops moving", OverallLimitStop.Never);
+		save();
+		await waitFor(() =>
+			expect(vi.mocked(updateAccount).mock.lastCall?.[0].data).toMatchObject({
+				overallLimitKind: OverallLimitKind.Trailing,
+				overallLimitStop: OverallLimitStop.Never,
+				overallLimitStopBalance: null,
+			}),
+		);
+	});
+});
+
 describe("breakeven trades", () => {
 	const SENTENCE = "Count as breakeven when the result before fees is within";
 	const account = {
@@ -164,6 +255,7 @@ describe("breakeven trades", () => {
 		startingBalance: null,
 		overallLossLimit: null,
 		profitTarget: null,
+		...FIXED_LIMIT,
 		breakevenWithin: null,
 		breakevenUnit: BreakevenUnit.Amount,
 	};
@@ -240,6 +332,7 @@ describe("account currency", () => {
 		startingBalance: null,
 		overallLossLimit: null,
 		profitTarget: null,
+		...FIXED_LIMIT,
 		breakevenWithin: null,
 		breakevenUnit: BreakevenUnit.Amount,
 	};

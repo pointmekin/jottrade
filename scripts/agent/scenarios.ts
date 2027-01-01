@@ -213,6 +213,35 @@ async function setBreakevenRange(page: Page) {
 	await expect(form).toBeHidden();
 }
 
+/**
+ * A start of $50,000 and a limit of $2,000, with day ends of $51,000 and $50,400.
+ * A base commit from before #249 has only a fixed limit.
+ */
+async function setTrailingLimit(page: Page) {
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+950001,2026-12-10T08:00:00,2026-12-10T11:00:00,buy,1,1,EURUSDm,1.14600,1.15600,,,,,1000.00,,,user
+950002,2026-12-11T08:00:00,2026-12-11T09:00:00,buy,1,1,EURUSDm,1.14600,1.14000,,,,,-600.00,,,user
+`,
+	);
+	await page.goto("/settings/accounts");
+	await page.getByRole("button", { name: /^Edit/ }).first().click();
+	const form = page.getByRole("dialog");
+	await form.getByText("Prop challenge limits").click();
+	await form.getByLabel("Starting balance").fill("50000");
+	await form.getByLabel("Overall loss limit").fill("2000");
+	const kind = form.getByLabel("The overall limit");
+	if (await kind.count()) {
+		await kind.selectOption({ label: "Moves up at the end of each day" });
+		await form
+			.getByLabel("Where it stops moving")
+			.selectOption({ label: "At the starting balance" });
+	}
+	await form.getByRole("button", { name: "Save changes" }).click();
+	await expect(form).toBeHidden();
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
@@ -265,6 +294,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 		about: "The trades of `scratches`, with a breakeven range of $5.",
 		user: "breakeven",
 		prepare: setBreakevenRange,
+	},
+	"trailing-limit": {
+		about:
+			"A prop account: a start of $50,000, a limit of $2,000 that moves up, and day ends of $51,000 and $50,400.",
+		user: "trailing-limit",
+		prepare: setTrailingLimit,
 	},
 };
 

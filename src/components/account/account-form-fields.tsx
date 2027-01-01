@@ -13,11 +13,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { BreakevenUnit } from "@/lib/trade-outcome";
+import type { DayClock } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
 import type { AccountFormValues } from "./account-form-schema";
 import { CurrencySelect } from "./currency-select";
 import { FixedCurrency } from "./fixed-currency";
+import { PropLimitFields } from "./prop-limit-fields";
 
 type AccountControl = Control<AccountFormValues>;
 
@@ -121,44 +123,6 @@ function CurrencyField({ control }: { control: AccountControl }) {
 	);
 }
 
-const PROP_FIELDS = [
-	["startingBalance", "Starting balance", "10000"],
-	["overallLossLimit", "Overall loss limit", "1000"],
-	["profitTarget", "Profit target", "800"],
-] as const;
-
-function PropLimitFields({ control }: { control: AccountControl }) {
-	return (
-		<>
-			{PROP_FIELDS.map(([name, label, example]) => (
-				<FormField
-					key={name}
-					control={control}
-					name={name}
-					render={({ field }) => (
-						<FormItem className="space-y-1.5">
-							<FormLabel>{label}</FormLabel>
-							<FormControl>
-								<Input
-									inputMode="decimal"
-									placeholder={`e.g. ${example}`}
-									{...field}
-								/>
-							</FormControl>
-							<FormMessage role="alert" className="text-xs text-warning" />
-						</FormItem>
-					)}
-				/>
-			))}
-			<p className="text-xs text-muted-foreground">
-				Home and Log trade then show what is left. The overall limit counts down
-				from the starting balance and does not move up with your profit. Set the
-				daily limit in Trading rules.
-			</p>
-		</>
-	);
-}
-
 function BreakevenFields({ control }: { control: AccountControl }) {
 	const [currency, unit] = useWatch({
 		control,
@@ -208,6 +172,7 @@ function BreakevenFields({ control }: { control: AccountControl }) {
 export function AccountFormFields({
 	form,
 	fixedAccount,
+	clock,
 	isLimitsOpen,
 	onLimitsToggle,
 	isBreakevenOpen,
@@ -216,6 +181,8 @@ export function AccountFormFields({
 	form: UseFormReturn<AccountFormValues>;
 	/** The account whose currency cannot change in this form. */
 	fixedAccount?: AccountRecord;
+	/** When a day of the account ends. */
+	clock: DayClock;
 	isLimitsOpen: boolean;
 	onLimitsToggle: (isOpen: boolean) => void;
 	isBreakevenOpen: boolean;
@@ -238,7 +205,7 @@ export function AccountFormFields({
 				isOpen={isLimitsOpen}
 				onToggle={onLimitsToggle}
 			>
-				<PropLimitFields control={control} />
+				<PropLimitFields control={control} clock={clock} />
 			</FoldedFields>
 			<FoldedFields
 				title="Breakeven trades"

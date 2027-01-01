@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accountFormSchema } from "@/components/account/account-form-schema";
 import { AccountKind } from "@/lib/account";
 import { formatMoney } from "@/lib/currency";
+import { FIXED_LIMIT, OverallLimitKind } from "@/lib/overall-limit";
 import {
 	isLimitInsideBalance,
 	type OverallFacts,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/prop-limits";
 import { TradeStatus } from "@/lib/trade";
 import { BreakevenUnit } from "@/lib/trade-outcome";
+import { UTC_DAY } from "@/lib/trading-day";
 
 const facts = (patch: Partial<OverallFacts> = {}): OverallFacts => ({
 	startingBalance: 10_000,
@@ -19,8 +21,11 @@ const facts = (patch: Partial<OverallFacts> = {}): OverallFacts => ({
 	profitTarget: 800,
 	result: -250.5,
 	missingCount: 0,
+	trail: null,
 	...patch,
 });
+const NOW = new Date("2026-03-03T12:00:00Z");
+const DAY = { clock: UTC_DAY, now: NOW };
 const NOTHING_OPEN = { count: 0, risk: 0 };
 
 describe("overallFacts", () => {
@@ -28,6 +33,7 @@ describe("overallFacts", () => {
 		startingBalance: "10000",
 		overallLossLimit: "1000",
 		profitTarget: null,
+		...FIXED_LIMIT,
 	};
 	const trade = (
 		status: string,
@@ -46,28 +52,37 @@ describe("overallFacts", () => {
 			realizations: [{ at: new Date("2026-03-02T12:00:00Z"), amount: 40.1 }],
 		};
 		expect(
-			overallFacts(LIMITS, [
-				trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", -100.2),
-				trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", null),
-				trade(TradeStatus.Open, null, null),
-				partly,
-			]),
+			overallFacts(
+				LIMITS,
+				[
+					trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", -100.2),
+					trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", null),
+					trade(TradeStatus.Open, null, null),
+					partly,
+				],
+				DAY,
+			),
 		).toEqual({
 			startingBalance: 10_000,
 			lossLimit: 1_000,
 			profitTarget: null,
 			result: -60.1,
 			missingCount: 1,
+			trail: null,
 		});
 	});
 
 	it("agrees with the balance, also with a loss in the future", () => {
 		const results = [250, -100.25, -500];
-		const found = overallFacts(LIMITS, [
-			trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", 250),
-			trade(TradeStatus.Closed, "2026-03-02T13:00:00Z", -100.25),
-			trade(TradeStatus.Closed, "2999-01-01T12:00:00Z", -500),
-		]);
+		const found = overallFacts(
+			LIMITS,
+			[
+				trade(TradeStatus.Closed, "2026-03-02T12:00:00Z", 250),
+				trade(TradeStatus.Closed, "2026-03-02T13:00:00Z", -100.25),
+				trade(TradeStatus.Closed, "2999-01-01T12:00:00Z", -500),
+			],
+			DAY,
+		);
 		const balance = results.reduce((total, value) => total + value, 10_000);
 		expect(found && overallRoom(found)).toEqual({
 			kind: "room",
@@ -80,8 +95,9 @@ describe("overallFacts", () => {
 			startingBalance: null,
 			overallLossLimit: null,
 			profitTarget: null,
+			...FIXED_LIMIT,
 		};
-		expect(overallFacts(none, [])).toBeNull();
+		expect(overallFacts(none, [], DAY)).toBeNull();
 	});
 });
 
@@ -140,10 +156,12 @@ describe("overallAfterTrade", () => {
 		expect(roomAfter(planned(749.5))).toEqual({
 			text: "You reach your overall loss limit if this trade stops out.",
 			isWarning: true,
+			reason: null,
 		});
 		expect(roomAfter(planned(700), { count: 2, risk: 60 })).toEqual({
 			text: "You reach your overall loss limit if this trade and your open trades stop out.",
 			isWarning: true,
+			reason: null,
 		});
 	});
 	it("names an open trade with an unknown risk", () => {
@@ -154,16 +172,24 @@ describe("overallAfterTrade", () => {
 	it("shows only the room before the trade when its risk is unknown", () => {
 		const text = "$749.50 left overall before this trade.";
 		expect(roomAfter(planned(null)).text).toBe(text);
-		expect(roomAfter({ risk: 100, exit: { netPnl: null } }).text).toBe(text);
+		expect(roomAfter({ risk: 100, exit: { at: NOW, netPnl: null } }).text).toBe(
+			text,
+		);
 	});
 	it("uses the result of a closed trade, not its stop", () => {
 		expect(
-			roomAfter({ risk: 100, exit: { netPnl: 30 } }, { count: 1, risk: 50 })
-				.text,
+			roomAfter(
+				{ risk: 100, exit: { at: NOW, netPnl: 30 } },
+				{ count: 1, risk: 50 },
+			).text,
 		).toBe("$779.50 left overall after this trade.");
-		expect(roomAfter({ risk: 100, exit: { netPnl: -800 } }).isWarning).toBe(
-			true,
-		);
+		expect(
+			roomAfter({ risk: 100, exit: { at: NOW, netPnl: -800 } }).isWarning,
+		).toBe(true);
+	});
+	it("needs no date for a fixed limit", () => {
+		const exit = { at: new Date(""), netPnl: -800 };
+		expect(roomAfter({ risk: 100, exit }).isWarning).toBe(true);
 	});
 	it("says that the limit is reached, or what is missing", () => {
 		expect(roomAfter(planned(1), NOTHING_OPEN, { result: -1_000 }).text).toBe(
@@ -185,6 +211,9 @@ describe("the account form", () => {
 			startingBalance: "",
 			overallLossLimit: "",
 			profitTarget: "",
+			overallLimitKind: OverallLimitKind.Fixed,
+			overallLimitStop: "",
+			overallLimitStopBalance: "",
 			breakevenWithin: "",
 			breakevenUnit: BreakevenUnit.Amount,
 			...limits,
