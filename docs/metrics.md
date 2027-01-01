@@ -219,7 +219,7 @@ The trader has one list of sessions (Settings, Trading sessions, issue #218). Ea
 
 - **A session** has a name, a start, an end and a time zone. It includes its start and excludes its end. Its times are on the clock of its zone, so it moves with daylight saving time there. A trade at 08:30 in London is in the London session in January and in July. The time zone of the page and the end of the trading day do not change it.
 - **Midnight.** An end before the start is on the next day.
-- **Which time.** The entry decides, also for a trade that is still open. Each trade has an entry time. A broker file with a date and no time gives 00:00 UTC.
+- **Which time.** The entry decides, also for a trade that is still open. Each trade has an entry time. A CSV file with a date and no time gives 00:00 in the time zone of the import.
 - **Other** holds each trade outside the sessions. So each trade is in one group, and the groups add up.
 - **Overlap.** The app refuses two sessions that share a minute on any of the next 366 days. Two cities can change their clocks in different weeks, so "London until 13:00" and "New York from 08:00" share one hour in some weeks. The message gives the first day and the minutes. If a country changes its clock rule later, the first session in the list gets the shared minutes.
 - **The same rule two times.** `sessionOf` in `src/lib/trading-session.ts` and `sessionCondition` in `src/db/trade-habit.ts` read the same list. `trading-sessions.integration.test.ts` compares them on each clock change of 2026.
