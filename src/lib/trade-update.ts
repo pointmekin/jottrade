@@ -221,6 +221,11 @@ export function assertCloseIsValid(
 	if (issue) throw new Error(issue.message);
 }
 
+/** True when the prices, times, size and fees come from fills, or from a row of a grouped position. */
+export const hasFillFacts = (
+	trade: Pick<Trade, "executionCount" | "groupedIntoId">,
+) => Boolean(trade.executionCount || trade.groupedIntoId);
+
 export function assertFillFieldsKept(
 	existing: StoredTrade & {
 		executionCount: number;
@@ -228,7 +233,7 @@ export function assertFillFieldsKept(
 	},
 	changes: TradeUpdateFields,
 ) {
-	if (!existing.executionCount && !existing.groupedIntoId) return;
+	if (!hasFillFacts(existing)) return;
 	const isChanged =
 		hasPnlChanges(existing, {
 			...changes,

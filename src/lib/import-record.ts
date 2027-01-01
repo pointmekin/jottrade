@@ -1,7 +1,7 @@
 import { AccountEntryKind } from "./account-entry";
 import type { ImportedAdjustment } from "./adjustment-import";
-import { Broker } from "./broker";
-import { FilePlatform } from "./csv-format";
+import { BROKER_INFO, Broker } from "./broker";
+import { FilePlatform, PLATFORM_NAME } from "./csv-format";
 import { priceReturnPercent } from "./finance";
 import { sha256Hex } from "./hash";
 import {
@@ -12,7 +12,7 @@ import {
 } from "./import-batch";
 import { type CsvRow, sumImportMoney } from "./import-values";
 import { ExecutionKind } from "./position";
-import { TradeSide, TradeStatus } from "./trade";
+import { type Trade, TradeSide, TradeStatus } from "./trade";
 import type { ImportedTrade } from "./trade-import";
 
 /** A trade from an Exness file. */
@@ -41,6 +41,20 @@ export const recordingBroker = (source: string | null) =>
 	source === EXNESS_CSV_SOURCE
 		? Broker.Exness
 		: Object.values(Broker).find((one) => BROKER_SYNC_SOURCES[one] === source);
+/** The name of what reported an imported trade, for a sentence. Undefined for a trade logged by hand. */
+export function dataSourceOf({
+	importHash,
+	brokerSource = null,
+}: Pick<Trade, "importHash" | "brokerSource">) {
+	if (!importHash && !brokerSource) return undefined;
+	const broker = recordingBroker(brokerSource);
+	if (broker) return BROKER_INFO[broker].name;
+	const platform = Object.values(FilePlatform).find(
+		(one) => platformSourceName(one) === brokerSource,
+	);
+	if (platform) return PLATFORM_NAME[platform];
+	return isFileSource(brokerSource) ? "your file" : "your broker";
+}
 /** True for a record that a sync made, not a CSV file or the user. */
 export const isSyncSource = (source: string | null) =>
 	source !== null && Object.values(BROKER_SYNC_SOURCES).includes(source);

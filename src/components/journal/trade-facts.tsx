@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { MetricLabel } from "@/components/metric-label";
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { usePositionExecutions } from "@/hooks/use-position-executions";
+import { goToFills } from "@/lib/fills-section";
+import { dataSourceOf } from "@/lib/import-record";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import type { AddCheck } from "@/lib/losing-add";
@@ -20,7 +23,7 @@ import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import { TRADE_CONFIDENCE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
 import { heldText, knownPrices } from "@/lib/trade-story";
-import { unitOfTrade } from "@/lib/trade-update";
+import { hasFillFacts, unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeButton } from "./delete-trade-button";
 import { LosingAdd } from "./losing-add";
@@ -145,21 +148,18 @@ function RiskLabel({ trade, currency }: { trade: Trade; currency: string }) {
 	);
 }
 
-/** The page of a trade shows these in its own way, as a path from the entry to the exit. */
+/** The page of a trade shows these as a path from the entry to the exit, until the trader edits the facts. */
 function PriceFacts({ trade }: { trade: Trade }) {
-	const isClosed = trade.status === TradeStatus.Closed;
-	const held = isClosed ? heldText(trade.entryDate, trade.exitDate) : null;
 	return (
 		<>
 			<Fact label="Entry">
 				{formatInstrumentPrice(trade.entryPrice, trade.symbol)}
 			</Fact>
-			{isClosed && (
+			{trade.status === TradeStatus.Closed && (
 				<Fact label="Exit">
 					{formatInstrumentPrice(trade.exitPrice, trade.symbol)}
 				</Fact>
 			)}
-			{held && <Fact label="Held">{held}</Fact>}
 		</>
 	);
 }
@@ -189,6 +189,10 @@ function SizeFacts({ trade, currency }: { trade: Trade; currency: string }) {
 export function TradeFactList({ trade }: { trade: Trade }) {
 	const currency = useCurrency();
 	const strategy = useStrategyName(trade.setupId);
+	const held =
+		trade.status === TradeStatus.Closed
+			? heldText(trade.entryDate, trade.exitDate)
+			: null;
 	return (
 		<dl
 			aria-label="Trade facts"
@@ -197,9 +201,23 @@ export function TradeFactList({ trade }: { trade: Trade }) {
 			<Fact label="Strategy">{strategy}</Fact>
 			<SizeFacts trade={trade} currency={currency} />
 			<PriceFacts trade={trade} />
+			{held && <Fact label="Held">{held}</Fact>}
 			<Fact label={<RiskLabel trade={trade} currency={currency} />}>
 				<RiskFact trade={trade} currency={currency} />
 			</Fact>
+		</dl>
+	);
+}
+
+/** The cells of the trade page. */
+function FactCells({ children }: { children: ReactNode }) {
+	return (
+		<dl
+			aria-label="Trade facts"
+			data-cells=""
+			className="group/facts grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
+		>
+			{children}
 		</dl>
 	);
 }
@@ -216,11 +234,7 @@ function TradePageFacts({
 	const { formatMoney } = useMoney();
 	const fees = toNumber(trade.fees);
 	return (
-		<dl
-			aria-label="Trade facts"
-			data-cells=""
-			className="group/facts grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
-		>
+		<FactCells>
 			{trade.confidence && (
 				<Fact label="Confidence">
 					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
@@ -238,7 +252,68 @@ function TradePageFacts({
 					currency={currency}
 				/>
 			)}
-		</dl>
+		</FactCells>
+	);
+}
+
+/** Where the facts come from, and the way to the place that can change them. */
+function FillSource({ trade }: { trade: Trade }) {
+	const { data } = usePositionExecutions(trade.id, !trade.groupedIntoId);
+	const source = dataSourceOf(trade);
+	if (!source)
+		return (
+			<>
+				<p>These facts come from the fills.</p>
+				<Button variant="outline" onClick={goToFills}>
+					Edit fills
+				</Button>
+			</>
+		);
+	if (trade.groupedIntoId)
+		return (
+			<p>
+				{/* A row with its own fills stays read-only also after an ungroup. */}
+				{trade.executionCount
+					? `These facts come from ${source}, so you cannot edit them.`
+					: `These facts come from ${source}. Ungroup the position to edit this row.`}{" "}
+				<Link
+					to="/trades/$tradeId"
+					params={{ tradeId: String(trade.groupedIntoId) }}
+					className="text-foreground underline"
+				>
+					Go to the position
+				</Link>
+			</p>
+		);
+	if (!data?.legs.length)
+		return <p>{`These facts come from ${source}, so you cannot edit them.`}</p>;
+	return (
+		<>
+			<p>{`These facts come from ${source}. You can ungroup the position in its fills.`}</p>
+			<Button variant="outline" onClick={goToFills}>
+				Go to fills
+			</Button>
+		</>
+	);
+}
+
+/** The facts that the form cannot change, above the ones that it can. */
+function FillFacts({ trade }: { trade: Trade }) {
+	const currency = useCurrency();
+	const { formatMoney } = useMoney();
+	return (
+		<div className="mb-5 space-y-3">
+			<FactCells>
+				<PriceFacts trade={trade} />
+				<SizeFacts trade={trade} currency={currency} />
+				<Fact label="Fees">
+					{formatMoney(toNumber(trade.fees) ?? 0, currency)}
+				</Fact>
+			</FactCells>
+			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground">
+				<FillSource trade={trade} />
+			</div>
+		</div>
 	);
 }
 
@@ -258,6 +333,7 @@ export function TradeFacts({
 	if (isEditing)
 		return (
 			<Panel title="Edit facts">
+				{hasFillFacts(trade) && <FillFacts trade={trade} />}
 				<TradeOverviewForm trade={trade} onClose={() => setIsEditing(false)} />
 			</Panel>
 		);
