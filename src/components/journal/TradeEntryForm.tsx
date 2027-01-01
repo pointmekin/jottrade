@@ -12,6 +12,7 @@ import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
 import { hasStoredTradeDraft } from "@/hooks/use-trade-draft";
 import { useTradeForm } from "@/hooks/use-trade-form";
+import { isInUse } from "@/lib/account";
 import { authClient } from "@/lib/auth-client";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
@@ -48,7 +49,7 @@ type TradeEntryFormProps = LogTradePanelParts & {
 
 export function TradeEntryForm(props: TradeEntryFormProps) {
 	const { data: session } = authClient.useSession();
-	const { activeAccount, group } = useAccounts();
+	const { activeAccount, targetAccount, group } = useAccounts();
 	// The form keeps its account when the active account of the app changes.
 	const [{ start, startCount }, setState] = useState<{
 		start?: StartDraft;
@@ -64,11 +65,11 @@ export function TradeEntryForm(props: TradeEntryFormProps) {
 		[],
 	);
 	if (!start) {
-		if (activeAccount) setStart({ portfolioId: activeAccount.id });
+		if (targetAccount) setStart({ portfolioId: targetAccount.id });
 		return (
 			<>
 				<LogTradeHeader title={props.title} close={props.close} />
-				{group ? (
+				{group || activeAccount ? (
 					<div className="min-h-0 overflow-y-auto px-5 pb-5">
 						<p className="mb-2 text-sm">Which account is this trade in?</p>
 						<AccountChoices
@@ -155,6 +156,10 @@ function TradeEntryCapture({
 	const { data: session } = authClient.useSession();
 	const userId = session?.user.id;
 	const account = accounts.find((item) => item.id === initialDraft.portfolioId);
+	// The account can be archived while the form is open. Its name stays, and the save says why it cannot go there.
+	const choices = accounts.filter(
+		(item) => isInUse(item) || item.id === account?.id,
+	);
 	const currency = account?.currency ?? "USD";
 	const { draft, form, patch, values, templates, templateId, canKeep, ...act } =
 		useTradeForm({ initialDraft, account, userId, onStart });
@@ -246,7 +251,7 @@ function TradeEntryCapture({
 							<LogTradeCore
 								form={form}
 								values={values}
-								accounts={accounts}
+								accounts={choices}
 								account={account}
 								onAccountChange={act.changeAccount}
 								stopErrorId={stopErrorId}

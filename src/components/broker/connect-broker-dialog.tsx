@@ -180,7 +180,7 @@ function TargetSelect({
 	value: number | null;
 	onChange: (value: number | null) => void;
 }) {
-	const { accounts } = useAccounts();
+	const { accountsInUse } = useAccounts();
 	const connections = useBrokerConnections();
 	const connected = new Set(
 		connections.data?.map((connection) => connection.portfolioId),
@@ -199,7 +199,7 @@ function TargetSelect({
 			</FormControl>
 			<SelectContent>
 				<SelectItem value={NEW_ACCOUNT}>A new JotTrade account</SelectItem>
-				{accounts
+				{accountsInUse
 					.filter((account) => !account.isSample && !connected.has(account.id))
 					.map((account) => (
 						<SelectItem key={account.id} value={String(account.id)}>

@@ -28,7 +28,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 
 ## All accounts
 
-"All accounts" in the account menu adds accounts together (issue #146). Each page names the accounts that count, and the ones that do not.
+"All accounts" in the account menu adds accounts together (issue #146). Each page names the accounts that count, and the ones that do not. An archived account does not count.
 
 - **Which accounts count.** The accounts of one currency. JotTrade does not convert money, so it never adds two currencies. Demo accounts count only with "Include demo accounts". An account in another currency is left out and named with its currency.
 - **Sums.** Net P&L, trades, wins, losses, days, deposits, the balance, the floating result, "Today" and the bars of the strip are the sums of the counted accounts, with the same filters.

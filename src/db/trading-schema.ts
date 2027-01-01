@@ -157,6 +157,8 @@ export const portfolios = pgTable(
 		isDefault: boolean("is_default").default(false),
 		/** Holds invented trades. The trader can rename it, so the name says nothing. */
 		isSample: boolean("is_sample").default(false).notNull(),
+		/** The trader no longer uses the account. Its records stay, and `accountInUse` leaves it out of the rest. */
+		archivedAt: timestamp("archived_at", { withTimezone: true }),
 		createdAt: timestamp("created_at").defaultNow(),
 	},
 	(table) => [

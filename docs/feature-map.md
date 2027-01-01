@@ -143,6 +143,20 @@ Each page sets the title of the browser tab with `pageTitle` (`src/lib/page-titl
 - **Data**: reads `portfolios`, `cash_flows`, `trades`, `review_periods`. Writes `user_onboarding` (only the dismissal time) and, in `setupFirstAccount`, `portfolios`.
 - **Verification**: Unit `onboarding.test.ts` (step derivation and input schema), `onboarding-checklist.test.tsx`. E2E `onboarding.spec.ts` (Nora sets up the account from the checklist and sees 1 of 4 steps done, also after a reload). DB (optional) `onboarding-actions.test.ts` with `ONBOARDING_TEST_DATABASE_URL` set to any local database; it uses temporary tables and leaves real tables unchanged. Unsupported import data gets specific guidance: see "Imports with reconciled batches and undo".
 
+### Archived accounts (issue #244)
+
+- **Entry**: Settings → Accounts → "More actions" of an account → "Archive" (`src/components/settings/account-actions.tsx`, `archive-account-dialog.tsx`). "Delete" offers "Archive instead" first. The list "Archived" on the same page has "Open", "Use again" and Delete.
+- **Before**: the dialog names the open trades, the broker sync that stops and the account that becomes the default. The last account in use cannot be archived; the sample account does not count, and has Remove.
+- **One condition**: `portfolios.archived_at`. The server uses `accountInUse` (`src/db/portfolios.ts`), and the client uses `isInUse` through `accountsInUse` and `targetAccount` of `useAccounts()`. An archive changes no trade, result, review or rule. A query that reads one account does not ask if it is archived.
+- **Leaves it out**: the account menu, "All accounts" (the page names it as archived, and the server removes it from an old group), Log trade, the import, connect a broker, the choices of a page that needs one account, new deposits, the setup guide.
+- **Refused on the server** (`requireAccountInUse`): a new trade, a trade that moves in, an account entry, an import, a statement, a broker connection. An import or a sync that already runs stops at its next write (`import-write-sql.ts`).
+- **Still works**: open, edit, close, review and delete its trades, undo an import, restore a deleted trade. Each page of it shows "This account is archived." with "Use again" (`archived-notice.tsx`), also when a second tab, an address or a saved view opens it. Its draft and its default template stay on hold.
+- **Broker sync**: no sync from a page or the daily job (`claimSync`, `staleConnectionIds`). The connection and its key stay. After "Use again" the next sync continues from the last complete one.
+- **AI tools**: a connection keeps the account, but each tool refuses it with a sentence. `list_accounts` leaves it out and says how many are archived. The consent page does not list it.
+- **Full archive**: has the account with `archivedAt`.
+- **Server**: `src/server/accountArchiveActions.ts` (`archiveTradingAccount`, `restoreTradingAccount`), `src/db/account-archive.ts`. A lock of every account of the user makes two archives wait for each other. "Use again" does not take the default back.
+- **Verification**: Unit `archive-account-dialog.test.tsx`, `delete-account-dialog.test.tsx`, `account-group.test.ts`. DB (verify) `account-archive.integration.test.ts` (every row of the user before and after, the default, two archives at one moment, another user, All accounts, each refusal, the full archive, each AI tool), `account-archive-sync.integration.test.ts` (the daily job, a sync that runs during the archive, the sync after "Use again"). E2E `account-archive.spec.ts`.
+
 ### Sample account (issue #247)
 
 - **Entry**: "Look around with a sample account" beside the first step of the checklist on `/home`, and in Settings → Accounts for each trader (`src/components/sample/open-sample-button.tsx`).

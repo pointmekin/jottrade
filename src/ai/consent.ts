@@ -4,6 +4,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { agreeFor } from "@/ai/auth-plugins";
 import { createConnection, endConnection } from "@/ai/connections";
 import { db } from "@/db";
+import { accountInUse } from "@/db/portfolios";
 import { oauthClient, portfolios } from "@/db/schema";
 import {
 	type ConnectChoice,
@@ -58,7 +59,13 @@ export async function readConnectRequest(
 		})
 		.from(portfolios)
 		// An AI tool must not read invented trades as real ones.
-		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
+		.where(
+			and(
+				eq(portfolios.userId, userId),
+				eq(portfolios.isSample, false),
+				accountInUse,
+			),
+		)
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id));
 	return {
 		name: tool.name,

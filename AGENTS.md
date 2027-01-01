@@ -73,7 +73,7 @@ Key server modules include:
 - `reviewActions.ts`, `reviewPreferenceActions.ts`, `reviewQueueActions.ts`, and `tradeReviewActions.ts` for daily and weekly reviews.
 - `calendarActions.ts`, `imageActions.ts`, and `commandIntentActions.ts` for the calendar, trade screenshots, and the command palette fallback.
 - `strategyActions.ts` for strategy queries and mutations.
-- `portfolioActions.ts` for trading accounts, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
+- `portfolioActions.ts` for trading accounts, `accountArchiveActions.ts` to archive one and use it again, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
 - `candleActions.ts` for the price candles around one trade.

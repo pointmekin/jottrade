@@ -29,6 +29,9 @@ export const JOURNAL_TEXT =
 /** A problem that the AI tool can tell the trader. Another error stays on the server. */
 export class ToolProblem extends Error {}
 
+const ARCHIVED =
+	"The trader archived this account, so this tool gets no data from it. They can use it again in JotTrade, in Settings, Accounts.";
+
 /** The one account of a question. An account that the trader did not choose looks like one that does not exist. */
 export async function chooseAccount(
 	connection: AiConnection,
@@ -39,18 +42,21 @@ export async function chooseAccount(
 		throw new ToolProblem(
 			"This connection has no account any more. The trader must connect this tool again.",
 		);
-	if (accountId === undefined && accounts.length > 1)
+	const inUse = accounts.filter(({ archivedAt }) => !archivedAt);
+	if (inUse.length === 0) throw new ToolProblem(ARCHIVED);
+	if (accountId === undefined && inUse.length > 1)
 		throw new ToolProblem(
 			"This connection can read more than one account. Give the id of one. `list_accounts` lists them.",
 		);
 	const account =
 		accountId === undefined
-			? accounts[0]
+			? inUse[0]
 			: accounts.find(({ id }) => id === accountId);
 	if (!account)
 		throw new ToolProblem(
 			"This connection cannot read this account. `list_accounts` lists the accounts that it can read.",
 		);
+	if (account.archivedAt) throw new ToolProblem(ARCHIVED);
 	return account;
 }
 

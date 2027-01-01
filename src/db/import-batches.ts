@@ -1,6 +1,7 @@
 import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { requireAccountInUse } from "@/db/portfolios";
 import { importBatches } from "@/db/schema";
 import {
 	ImportBatchKind,
@@ -129,10 +130,12 @@ export async function applyImportPlan(
 	]);
 	if (!results[3].rows.length) {
 		const latest = await requireImportHead(userId, batch.id);
-		if (latest.state === "staged")
+		if (latest.state === "staged") {
+			await requireAccountInUse(userId, portfolioId);
 			throw Error(
 				"The import preview changed or expired. Refresh it before applying.",
 			);
+		}
 	}
 }
 export async function previewImportUndo(userId: string, batchId: string) {

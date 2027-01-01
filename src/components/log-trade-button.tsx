@@ -15,8 +15,8 @@ export function LogTradeButton({
 	onClose?: () => void;
 }) {
 	const { data: session } = authClient.useSession();
-	const { activeAccount } = useAccounts();
-	const hasDraft = useHasTradeDraft(session?.user.id, activeAccount?.id);
+	const { targetAccount } = useAccounts();
+	const hasDraft = useHasTradeDraft(session?.user.id, targetAccount?.id);
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	useLogTradeShortcut(
 		useCallback(() => wrapperRef.current?.querySelector("button")?.click(), []),

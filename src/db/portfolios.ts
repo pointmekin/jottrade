@@ -1,8 +1,12 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { portfolios } from "@/db/schema";
 import { isDivisionByZero } from "@/db/unique-violation";
+import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+
+/** The one condition for "not archived". A read that offers or adds up accounts uses it. */
+export const accountInUse = isNull(portfolios.archivedAt);
 
 export async function requireOwnedPortfolio(
 	userId: string,
@@ -19,10 +23,18 @@ export async function requireOwnedPortfolio(
 			overallLossLimit: portfolios.overallLossLimit,
 			profitTarget: portfolios.profitTarget,
 			isSample: portfolios.isSample,
+			archivedAt: portfolios.archivedAt,
 		})
 		.from(portfolios)
 		.where(and(eq(portfolios.id, portfolioId), eq(portfolios.userId, userId)));
 	if (!portfolio) throw new Error("Account not found.");
+	return portfolio;
+}
+
+/** For a write that adds a record. An archived account takes nothing new, also from a page that still shows it. */
+export async function requireAccountInUse(userId: string, portfolioId: number) {
+	const portfolio = await requireOwnedPortfolio(userId, portfolioId);
+	if (portfolio.archivedAt) throw new Error(ACCOUNT_ARCHIVED);
 	return portfolio;
 }
 
@@ -31,7 +43,7 @@ export async function requireImportAccount(
 	userId: string,
 	portfolioId: number,
 ) {
-	const portfolio = await requireOwnedPortfolio(userId, portfolioId);
+	const portfolio = await requireAccountInUse(userId, portfolioId);
 	if (portfolio.isSample)
 		throw new Error(
 			"The sample account holds only invented trades. Choose an account of your own.",
@@ -108,13 +120,19 @@ export const lockPortfolios = (userId: string, portfolioIds: number[]) =>
  * signed up before that hook. It is idempotent and safe under concurrent calls:
  * the partial unique index on (user_id) WHERE is_default turns a second insert
  * into a no-op, and a repair marks the same oldest account in every caller.
- * The sample account is never the default one.
+ * The sample account and an archived one are never the default one.
  */
 export async function ensureDefaultPortfolio(userId: string) {
 	const [first] = await db
 		.select({ id: portfolios.id, isDefault: portfolios.isDefault })
 		.from(portfolios)
-		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
+		.where(
+			and(
+				eq(portfolios.userId, userId),
+				eq(portfolios.isSample, false),
+				accountInUse,
+			),
+		)
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id))
 		.limit(1);
 	if (first?.isDefault) return;
@@ -136,6 +154,7 @@ export async function ensureDefaultPortfolio(userId: string) {
 		.where(
 			and(
 				eq(portfolios.id, first.id),
+				accountInUse,
 				sql`NOT EXISTS (SELECT 1 FROM ${portfolios} WHERE ${portfolios.userId} = ${userId} AND ${portfolios.isDefault})`,
 			),
 		);

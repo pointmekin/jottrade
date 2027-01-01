@@ -46,9 +46,9 @@ export function FirstAccountDialog({
 	onOpenChange,
 }: FirstAccountDialogProps) {
 	const queryClient = useQueryClient();
-	const { accounts, activeAccount, group, setActiveAccount } = useAccounts();
+	const { accounts, targetAccount, group, setActiveAccount } = useAccounts();
 	// With "All accounts" the form names the default account, which it sets up.
-	const account = activeAccount ?? accounts.find((item) => item.isDefault);
+	const account = targetAccount ?? accounts.find((item) => item.isDefault);
 	// The dialog has no DialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
 	const form = useForm<FirstAccountInput>({

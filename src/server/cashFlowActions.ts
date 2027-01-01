@@ -5,7 +5,7 @@ import { db } from "@/db";
 import {
 	inCurrency,
 	lockPortfolioInCurrency,
-	requireOwnedPortfolio,
+	requireAccountInUse,
 } from "@/db/portfolios";
 import { cashFlows } from "@/db/schema";
 import { AccountEntryKind, type AccountEntryRecord } from "@/lib/account-entry";
@@ -66,7 +66,7 @@ export const addCashFlow = createServerFn({ method: "POST" })
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
 		const { portfolioId } = data;
-		const account = await requireOwnedPortfolio(userId, portfolioId);
+		const account = await requireAccountInUse(userId, portfolioId);
 		const currency = account.currency ?? DEFAULT_CURRENCY;
 
 		const occurredAt = new Date(

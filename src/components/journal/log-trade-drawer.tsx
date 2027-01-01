@@ -73,8 +73,8 @@ export function LogTradeDrawer({
 	const isDesktop = !useIsMobile();
 	const close = () => handleOpenChange(false);
 	const { data: session } = authClient.useSession();
-	const { activeAccount } = useAccounts();
-	const hasDraft = useHasTradeDraft(session?.user.id, activeAccount?.id);
+	const { targetAccount } = useAccounts();
+	const hasDraft = useHasTradeDraft(session?.user.id, targetAccount?.id);
 
 	return (
 		<Drawer

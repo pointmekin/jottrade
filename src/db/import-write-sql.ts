@@ -13,7 +13,7 @@ function commitGate(
 	revision: number,
 	currency: string,
 ) {
-	return sql`gate AS MATERIALIZED (SELECT EXISTS(SELECT 1 FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} AND COALESCE(currency,${DEFAULT_CURRENCY})=${currency})
+	return sql`gate AS MATERIALIZED (SELECT EXISTS(SELECT 1 FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} AND archived_at IS NULL AND COALESCE(currency,${DEFAULT_CURRENCY})=${currency})
  AND EXISTS(SELECT 1 FROM import_batches WHERE id=${batchId} AND user_id=${userId} AND portfolio_id=${portfolioId} AND state='staged' AND revision=${revision} AND expires_at > NOW())
  AND NOT EXISTS(SELECT 1 FROM input p WHERE p->>'action' IN ('correct','adopt') AND NOT EXISTS(
  SELECT 1 FROM trades t WHERE p->'after'->>'kind'='trades' AND t.id=(p->>'recordId')::int AND t.user_id=${userId} AND t.portfolio_id=${portfolioId} AND t.edit_revision=(p->>'expectedRevision')::int AND t.deleted_at IS NULL AND (t.grouped_into_id IS NULL OR p->>'action'='adopt') AND t.import_hash IS NOT DISTINCT FROM p->>'expectedImportHash'

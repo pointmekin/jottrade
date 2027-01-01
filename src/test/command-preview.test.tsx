@@ -20,6 +20,7 @@ import {
 import { RiskCaptureSource } from "@/lib/trade-risk-schema";
 import { addCashFlow } from "@/server/cashFlowActions";
 import { createTrade } from "@/server/tradeActions";
+import { withUse } from "./accounts-mock";
 
 const state = vi.hoisted(() => ({
 	accounts: [{ id: 7, name: "Main account", currency: "USD" }],
@@ -30,7 +31,7 @@ vi.mock("@/server/savedSymbolActions", () => ({
 }));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => state,
+	useAccounts: () => withUse(state),
 }));
 vi.mock("@/hooks/use-account-entries", () => ({}));
 vi.mock("@/server/tradeActions", () => ({ createTrade: vi.fn() }));

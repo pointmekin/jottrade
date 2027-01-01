@@ -1,7 +1,19 @@
 import Decimal from "decimal.js";
-import { and, asc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	lt,
+	not,
+	or,
+	sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { lockPortfolioInCurrency } from "@/db/portfolios";
+import { accountInUse, lockPortfolioInCurrency } from "@/db/portfolios";
 import {
 	brokerConnections,
 	cashFlows,
@@ -145,7 +157,28 @@ export async function removeConnection(userId: string, connectionId: number) {
 	if (!results[1].length) throw new Error("Connection not found.");
 }
 
-/** Takes the sync lease. Undefined when another sync of this account runs. */
+const ofAccountInUse = () =>
+	inArray(
+		brokerConnections.portfolioId,
+		db.select({ id: portfolios.id }).from(portfolios).where(accountInUse),
+	);
+
+export async function isConnectionArchived(connectionId: number) {
+	const rows = await db
+		.select({ id: brokerConnections.id })
+		.from(brokerConnections)
+		.where(and(eq(brokerConnections.id, connectionId), not(ofAccountInUse())));
+	return rows.length > 0;
+}
+
+/** Ends the lease of a sync that the archive of its account stopped. It is no failure, so the connection keeps its state. */
+export const releaseSync = (connectionId: number) =>
+	db
+		.update(brokerConnections)
+		.set({ syncStartedAt: null })
+		.where(eq(brokerConnections.id, connectionId));
+
+/** Takes the sync lease. Undefined when another sync of this account runs, or when the account is archived. */
 export async function claimSync(
 	connectionId: number,
 ): Promise<BrokerConnection | undefined> {
@@ -155,6 +188,7 @@ export async function claimSync(
 		.where(
 			and(
 				eq(brokerConnections.id, connectionId),
+				ofAccountInUse(),
 				or(
 					isNull(brokerConnections.syncStartedAt),
 					lt(brokerConnections.syncStartedAt, LEASE),
@@ -192,7 +226,7 @@ export async function finishSync(
 		.where(eq(brokerConnections.id, connectionId));
 }
 
-/** Active connections whose last sync is old, oldest first. All users without `userId`. */
+/** Active connections of accounts in use whose last sync is old, oldest first. All users without `userId`. */
 export async function staleConnectionIds(userId?: string) {
 	const rows = await db
 		.select({ id: brokerConnections.id })
@@ -201,6 +235,7 @@ export async function staleConnectionIds(userId?: string) {
 			and(
 				userId ? eq(brokerConnections.userId, userId) : undefined,
 				eq(brokerConnections.status, BrokerConnectionStatus.Active),
+				ofAccountInUse(),
 				or(
 					isNull(brokerConnections.lastSyncedAt),
 					lt(
@@ -241,6 +276,7 @@ export async function readConnections(
 				broker: brokerConnections.broker,
 				portfolioId: brokerConnections.portfolioId,
 				portfolioName: portfolios.name,
+				isArchived: sql<boolean>`${portfolios.archivedAt} is not null`,
 				externalAccountId: brokerConnections.externalAccountId,
 				keyHint: brokerConnections.keyHint,
 				status: brokerConnections.status,

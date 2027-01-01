@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Undo2, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { ArchivedNotice } from "@/components/account/archived-notice";
 import { ShowAmountsButton } from "@/components/hidden-amounts";
 import { SampleNotice } from "@/components/sample/sample-notice";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function CatchUpBar({
 				)}
 			</header>
 			<SampleNotice className="w-full max-w-[552px] shrink-0 self-center md:px-4" />
+			<ArchivedNotice className="w-full max-w-[552px] shrink-0 self-center md:px-4" />
 		</>
 	);
 }

@@ -55,7 +55,7 @@ export function AccountEntriesPanel({
 
 function AccountEntries({
 	mode,
-	account: { id: accountId, currency },
+	account: { id: accountId, currency, archivedAt },
 }: {
 	mode: AccountEntriesView;
 	account: AccountRecord;
@@ -88,14 +88,16 @@ function AccountEntries({
 					? "Adjustments change account balance and net P&L without changing trade statistics. Use a negative amount for a charge and a positive amount for a credit."
 					: "Funding changes account balance without being counted as trading profit or loss."}
 			</p>
-			<AccountEntryForm
-				key={editing?.id ?? `new-${formKey}`}
-				accountId={accountId}
-				currency={currency}
-				isAdjustment={isAdjustment}
-				editing={editing}
-				onDone={finishEditing}
-			/>
+			{(editing || !archivedAt) && (
+				<AccountEntryForm
+					key={editing?.id ?? `new-${formKey}`}
+					accountId={accountId}
+					currency={currency}
+					isAdjustment={isAdjustment}
+					editing={editing}
+					onDone={finishEditing}
+				/>
+			)}
 			{deleteError && (
 				<p role="alert" className="text-sm text-warning">
 					{deleteError}

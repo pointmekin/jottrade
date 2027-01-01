@@ -17,6 +17,7 @@ import { type Trade, TradeSide, TradeStatus } from "@/lib/trade";
 import { CloseError } from "@/lib/trade-close";
 import { createTrade, updateTrade } from "@/server/tradeActions";
 import { correctTradeInitialRisk } from "@/server/tradeRiskActions";
+import { withUse } from "./accounts-mock";
 
 const state = vi.hoisted(() => {
 	const account = { id: 7, name: "USD account", currency: "USD" };
@@ -30,7 +31,7 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
-vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
 vi.mock("@/hooks/use-day-clock", () => ({
 	useDayClock: () => ({ timeZone: "Asia/Bangkok" }),
 }));

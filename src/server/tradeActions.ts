@@ -6,6 +6,7 @@ import { newIds } from "@/db/new-ids";
 import {
 	inCurrency,
 	lockPortfolioInCurrency,
+	requireAccountInUse,
 	requireOwnedPortfolio,
 } from "@/db/portfolios";
 import { loadRuleContext } from "@/db/risk-rule-context";
@@ -18,6 +19,7 @@ import {
 import { moveToBin } from "@/db/trade-bin";
 import { ownedTrade } from "@/db/trade-filter";
 import { insertTradeTags } from "@/db/trade-tags";
+import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { newPosition } from "@/lib/open-positions";
 import { calculateManualPnl } from "@/lib/pnl-context";
@@ -125,7 +127,7 @@ export const createTrade = createServerFn({ method: "POST" })
 	.validator(createTradeSchema)
 	.handler(async ({ data, context }) => {
 		const { userId } = context;
-		const portfolio = await requireOwnedPortfolio(userId, data.portfolioId);
+		const portfolio = await requireAccountInUse(userId, data.portfolioId);
 		await requireOwnedStrategy(userId, data.setupId);
 		const accountCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		const execution = blankDecimalsToNull({ ...data });
@@ -275,16 +277,17 @@ function validateUpdateRevision(
 		throw new Error("Notes changed. Reload before saving.");
 }
 
-/** The removal of the sample account must not delete a real trade, and no real account gets an invented one. */
-async function refuseSampleMove(
+/** The removal of the sample account must not delete a real trade, and no real account gets an invented one. An archived account gets nothing. */
+async function refuseMove(
 	userId: string,
 	fromId: number,
-	to: { id: number; isSample: boolean },
+	to: { id: number; isSample: boolean; archivedAt: Date | null },
 ) {
 	if (fromId === to.id) return;
 	const from = await requireOwnedPortfolio(userId, fromId);
 	if (from.isSample || to.isSample)
 		throw new Error("A trade cannot move into or out of the sample account.");
+	if (to.archivedAt) throw new Error(ACCOUNT_ARCHIVED);
 }
 
 /** Only a trade that is not closed can lose its exit time. */
@@ -325,7 +328,7 @@ export const updateTrade = createServerFn({ method: "POST" })
 				userId,
 				changes.portfolioId ?? existing.portfolioId,
 			);
-			await refuseSampleMove(userId, existing.portfolioId, portfolio);
+			await refuseMove(userId, existing.portfolioId, portfolio);
 			const newSetupId =
 				changes.setupId !== existing.setupId ? changes.setupId : undefined;
 			await requireOwnedStrategy(userId, newSetupId);

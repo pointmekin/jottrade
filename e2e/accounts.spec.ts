@@ -68,7 +68,10 @@ test("the currency is fixed after a deposit, and a wrong choice can be corrected
 	await expect(account).toContainText("£500.00");
 	await expect(account).not.toContainText("€");
 
-	await account.getByRole("button", { name: "Delete Wrong currency" }).click();
+	await account
+		.getByRole("button", { name: "More actions for Wrong currency" })
+		.click();
+	await page.getByRole("menuitem", { name: "Delete" }).click();
 	const remove = page.getByRole("alertdialog");
 	await remove.getByRole("textbox").fill("Wrong currency");
 	await remove.getByRole("button", { name: "Delete permanently" }).click();

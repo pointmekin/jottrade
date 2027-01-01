@@ -11,6 +11,7 @@ import {
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AccountKind } from "@/lib/account";
 import { BrokerConnectionStatus } from "@/lib/broker-connection";
+import { withUse } from "./accounts-mock";
 
 const account = (id: number, name: string, balance: number) => ({
 	id,
@@ -24,7 +25,7 @@ const account = (id: number, name: string, balance: number) => ({
 });
 
 const state = vi.hoisted(() => ({
-	accounts: [] as unknown[],
+	accounts: [] as { id: number }[],
 	connections: [] as unknown[],
 	isError: false,
 	isLoading: false,
@@ -58,7 +59,7 @@ vi.mock("@/server/portfolioActions", () => ({
 	updateAccount: vi.fn(),
 }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ ...state, activeAccount: state.accounts[0] }),
+	useAccounts: () => withUse({ ...state, activeAccount: state.accounts[0] }),
 }));
 
 const renderIn = (node: React.ReactNode) =>

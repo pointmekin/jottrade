@@ -1,6 +1,7 @@
 import { Copy } from "lucide-react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
+import { useAccounts } from "@/hooks/use-accounts";
 import { openLogTrade } from "@/lib/log-trade-store";
 import type { Trade } from "@/lib/trade";
 import { duplicateOf } from "@/lib/trade-template";
@@ -12,7 +13,9 @@ export function DuplicateTradeButton({
 	...props
 }: { trade: Trade } & ComponentProps<typeof Button>) {
 	const { portfolioId } = trade;
-	if (portfolioId === undefined) return null;
+	const { accounts } = useAccounts();
+	const account = accounts.find(({ id }) => id === portfolioId);
+	if (portfolioId === undefined || account?.archivedAt) return null;
 	return (
 		<Button
 			type="button"
