@@ -13,14 +13,12 @@ import {
 	isOnlyPartial,
 	monthBounds,
 	monthText,
+	ReturnUnit,
 	returnText,
 } from "@/lib/month-text";
 import type { MonthResult } from "@/lib/monthly-results";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
-
-export const ReturnUnit = { Percent: "percent", Amount: "amount" } as const;
-export type ReturnUnit = (typeof ReturnUnit)[keyof typeof ReturnUnit];
 
 /** The largest month in each unit, which has the full tint. Null while amounts are hidden. */
 export type Largest = Record<ReturnUnit, number | null>;

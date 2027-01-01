@@ -14,6 +14,9 @@ export const MONTH_NAMES = Array.from({ length: 12 }, (_, index) =>
 	MONTH.format(new Date(Date.UTC(2026, index, 1))),
 );
 
+export const ReturnUnit = { Percent: "percent", Amount: "amount" } as const;
+export type ReturnUnit = (typeof ReturnUnit)[keyof typeof ReturnUnit];
+
 /** "Mar 2026", for a month in `YYYY-MM`. */
 export const monthText = (month: string) =>
 	`${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
@@ -34,13 +37,12 @@ export function returnText(percent: number) {
 }
 
 const NAMED_MONTHS = 3;
+const LIST = new Intl.ListFormat("en-US");
 
 /** "Jan 2026 and Mar 2026", or "14 months". */
 function monthsText(months: MonthResult[]) {
 	if (months.length > NAMED_MONTHS) return `${months.length} months`;
-	return new Intl.ListFormat("en-US").format(
-		months.map(({ month }) => monthText(month)),
-	);
+	return LIST.format(months.map(({ month }) => monthText(month)));
 }
 
 const REASON_TEXT: Record<NoPercentReason, string> = {

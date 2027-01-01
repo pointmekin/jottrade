@@ -4,11 +4,7 @@ import {
 	formatResult,
 } from "@/components/calendar/calendar-money";
 import { InsightSection } from "@/components/insights/insight-section";
-import {
-	type Largest,
-	MonthCell,
-	ReturnUnit,
-} from "@/components/insights/month-cell";
+import { type Largest, MonthCell } from "@/components/insights/month-cell";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCurrency } from "@/hooks/use-currency";
 import { useInsightScope } from "@/hooks/use-insights";
@@ -19,6 +15,7 @@ import {
 	MONTH_NAMES,
 	monthNotes,
 	noPercentNotes,
+	ReturnUnit,
 	returnText,
 } from "@/lib/month-text";
 import {

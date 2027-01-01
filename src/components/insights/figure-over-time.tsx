@@ -24,6 +24,7 @@ import {
 	averageRText,
 	FEW_TRADES,
 	isFew,
+	PLAIN_ACTION_CLASS,
 	winRateText,
 } from "@/lib/insight-text";
 import { FINDING_MIN_TRADES } from "@/lib/insights";
@@ -208,7 +209,12 @@ function FigureLine({
 						rows.some((row) => row.isFew) &&
 						`${FEW_TRADES}: a hollow point has fewer than ${FINDING_MIN_TRADES}.`}
 				</p>
-				<Button variant="ghost" size="sm" onClick={() => setIsTable(!isTable)}>
+				<Button
+					variant="ghost"
+					size="sm"
+					className={PLAIN_ACTION_CLASS}
+					onClick={() => setIsTable(!isTable)}
+				>
 					{isTable ? "Show as a line" : "Show as a table"}
 				</Button>
 			</div>
