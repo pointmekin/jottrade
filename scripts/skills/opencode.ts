@@ -26,7 +26,6 @@ type Event = { type: string; error?: unknown; part?: Part };
 const TOOL_PREFIX = "jottrade_";
 
 const settingsFor = (connection?: Connection) => ({
-	permission: { "*": "deny", skill: "allow", [`${TOOL_PREFIX}*`]: "allow" },
 	mcp: connection
 		? {
 				jottrade: {
@@ -64,8 +63,7 @@ const MOST_MS = 5 * 60_000;
 
 function outputOf(args: string[], cwd: string) {
 	return new Promise<string>((resolve, reject) => {
-		// eslint-disable-next-line sonarjs/no-os-command-from-path -- developer tooling: opencode comes from the developer's own PATH, as git does in instance.ts.
-		const child = spawn("opencode", args, {
+		const child = spawn(process.env.OPENCODE_BIN || "opencode", args, {
 			cwd,
 			// The own settings and skills of the person must not change the result.
 			env: {
@@ -85,10 +83,14 @@ function outputOf(args: string[], cwd: string) {
 			errors += data;
 		});
 		child.once("error", reject);
-		child.once("close", () =>
+		child.once("close", (code, signal) =>
 			out
 				? resolve(out)
-				: reject(new Error(errors.slice(-500) || "No output.")),
+				: reject(
+						new Error(
+							errors.slice(-500) || `No output, exit ${code ?? signal}.`,
+						),
+					),
 		);
 	});
 }

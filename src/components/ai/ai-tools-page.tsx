@@ -186,7 +186,7 @@ export function AiToolsPage() {
 				</Button>
 			</header>
 			<main className="pt-16">
-				<h1 className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-medium tracking-[-0.04em]">
+				<h1 className="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-medium tracking-[-0.04em] text-balance">
 					Ask an AI tool about your trades
 				</h1>
 				<p className="mt-8 text-lg/6 text-muted-foreground sm:text-[1.125rem] sm:leading-7">
