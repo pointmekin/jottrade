@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useShownAccount } from "@/hooks/use-shown-account";
+import { isInUse } from "@/lib/account";
 import { chosenGroup } from "@/lib/account-group";
 import { useAccountStore } from "@/lib/account-store";
 import { authClient } from "@/lib/auth-client";
@@ -27,6 +28,10 @@ const NO_ACCOUNTS: AccountRecord[] = [];
  * One account is active, or a group of accounts ("All accounts"). With a group
  * there is no `activeAccount`, so a part that needs one account must ask for it.
  * `scopeId` is what the reads that add accounts take.
+ *
+ * `accounts` has the archived ones too, to find the account of a record. A part that
+ * offers accounts uses `accountsInUse`. `targetAccount` is the active account when it
+ * can take a new record: an archived one that is open to read cannot.
  */
 export function useAccounts() {
 	const { data: session } = authClient.useSession();
@@ -51,6 +56,7 @@ export function useAccounts() {
 	);
 
 	const accounts = query.data ?? NO_ACCOUNTS;
+	const accountsInUse = useMemo(() => accounts.filter(isInUse), [accounts]);
 	const shownAccount = useShownAccount();
 	const chosen = useMemo(
 		() => chosenGroup(accounts, allCurrency, withDemo),
@@ -79,12 +85,21 @@ export function useAccounts() {
 		if (userId) useAccountStore.getState().clearActiveAccount(userId);
 	};
 
+	/** Also while "All accounts" is open, because the account waits behind it. */
+	const leaveAccount = (accountId: number) => {
+		if (userId && useAccountStore.getState().activeByUser[userId] === accountId)
+			clearActiveAccount();
+	};
+
 	// A refetch without data resets the query to pending. The error stays until the accounts load, so Retry keeps its place and focus.
 	const isRetrying = query.isPending && query.errorUpdateCount > 0;
 
 	return {
 		accounts,
+		accountsInUse,
 		activeAccount,
+		targetAccount:
+			activeAccount && isInUse(activeAccount) ? activeAccount : undefined,
 		group,
 		scopeId: group?.scope ?? activeAccount?.id,
 		withDemo,
@@ -92,6 +107,7 @@ export function useAccounts() {
 		showAllAccounts,
 		setWithDemo,
 		clearActiveAccount,
+		leaveAccount,
 		isLoading: query.isPending && !isRetrying,
 		isError: query.isError || isRetrying,
 		isFetching: query.isFetching,

@@ -2,6 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { PhoneAccountSwitcher } from "@/components/account/account-switcher";
+import { ArchivedNotice } from "@/components/account/archived-notice";
 import { ShowAmountsButton } from "@/components/hidden-amounts";
 import { LogTradeButton } from "@/components/log-trade-button";
 import { SampleNotice } from "@/components/sample/sample-notice";
@@ -76,6 +77,7 @@ export function AppPageHeader({
 				</div>
 			</header>
 			<SampleNotice />
+			<ArchivedNotice />
 		</>
 	);
 }

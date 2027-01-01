@@ -20,6 +20,7 @@ import {
 	tradeDraftKey,
 } from "@/lib/trade-draft";
 import { createTrade } from "@/server/tradeActions";
+import { withUse } from "./accounts-mock";
 
 const account = vi.hoisted(() => ({ id: 7, name: "Main", currency: "USD" }));
 vi.mock("@/server/tradeTemplateActions", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/server/tradeTemplateActions", () => ({
 }));
 vi.mock("@/server/tagActions", () => ({ getTags: async () => [] }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ accounts: [account], activeAccount: account }),
+	useAccounts: () => withUse({ accounts: [account], activeAccount: account }),
 }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },

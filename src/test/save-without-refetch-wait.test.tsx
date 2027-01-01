@@ -26,6 +26,7 @@ import { BulkTradeAction } from "@/lib/trade-tag";
 import { ungroupPosition } from "@/server/positionActions";
 import { bulkEditTrades } from "@/server/tagActions";
 import { createTrade } from "@/server/tradeActions";
+import { withUse } from "./accounts-mock";
 
 const account = { id: 7, name: "Main", currency: "USD" };
 vi.mock("@/server/tradeTemplateActions", () => ({
@@ -35,11 +36,12 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({
-		accounts: [account],
-		activeAccount: account,
-		scopeId: account.id,
-	}),
+	useAccounts: () =>
+		withUse({
+			accounts: [account],
+			activeAccount: account,
+			scopeId: account.id,
+		}),
 }));
 vi.mock("@/hooks/use-position-executions", () => ({
 	usePositionExecutions: () => ({ data: { legs: [{ id: 1 }, { id: 2 }] } }),

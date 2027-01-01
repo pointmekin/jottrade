@@ -20,7 +20,8 @@ async function addAccount(page: Page, name: string, isProp: boolean) {
 }
 
 async function removeAccount(page: Page, name: string, text: string) {
-	await page.getByRole("button", { name: `Delete ${name}` }).click();
+	await page.getByRole("button", { name: `More actions for ${name}` }).click();
+	await page.getByRole("menuitem", { name: "Delete" }).click();
 	const dialog = page.getByRole("alertdialog");
 	await expect(dialog).toContainText(text);
 	await dialog.getByRole("textbox").fill(name);

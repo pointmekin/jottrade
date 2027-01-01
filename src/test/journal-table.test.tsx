@@ -14,6 +14,9 @@ import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 import { UTC_DAY } from "@/lib/trading-day";
 
 const followed = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({ accounts: [] }),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({
 		children,

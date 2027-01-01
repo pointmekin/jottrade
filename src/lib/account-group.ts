@@ -1,5 +1,6 @@
-import { AccountKind } from "./account";
+import { AccountKind, isInUse } from "./account";
 import type { AccountGroupScope } from "./account-scope";
+import { plural } from "./risk-rule-format";
 import { type DayClock, screenClock, tradingDay } from "./trading-day";
 
 type GroupAccount = {
@@ -8,6 +9,7 @@ type GroupAccount = {
 	kind: AccountKind;
 	currency: string;
 	isSample: boolean;
+	archivedAt: string | null;
 	balance: number;
 	tradeCount: number;
 	reviewTimezone: string | null;
@@ -21,6 +23,8 @@ export const LeftOutReason = {
 	Demo: "demo",
 	/** Invented trades, so no choice of the trader can add them. */
 	Sample: "sample",
+	/** The trader no longer uses it. */
+	Archived: "archived",
 } as const;
 export type LeftOutReason = (typeof LeftOutReason)[keyof typeof LeftOutReason];
 
@@ -43,21 +47,23 @@ const MIN_ACCOUNTS = 2;
 
 /** The currencies with two accounts or more. Fewer accounts have nothing to add. */
 export function groupCurrencies(
-	accounts: Pick<GroupAccount, "currency" | "isSample">[],
+	accounts: Pick<GroupAccount, "currency" | "isSample" | "archivedAt">[],
 ) {
 	const counts = new Map<string, number>();
-	for (const { currency, isSample } of accounts)
-		if (!isSample) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+	for (const { currency, isSample, archivedAt } of accounts)
+		if (!isSample && isInUse({ archivedAt }))
+			counts.set(currency, (counts.get(currency) ?? 0) + 1);
 	return [...counts].flatMap(([currency, count]) =>
 		count >= MIN_ACCOUNTS ? [currency] : [],
 	);
 }
 
 function leftOutReason(
-	{ currency, kind, isSample }: GroupAccount,
+	{ currency, kind, isSample, archivedAt }: GroupAccount,
 	group: { currency: string; withDemo: boolean },
 ) {
 	if (isSample) return LeftOutReason.Sample;
+	if (!isInUse({ archivedAt })) return LeftOutReason.Archived;
 	if (currency !== group.currency) return LeftOutReason.Currency;
 	if (kind === AccountKind.Demo && !group.withDemo) return LeftOutReason.Demo;
 	return null;
@@ -76,7 +82,7 @@ export function accountGroup<T extends GroupAccount>(
 		else counted.push(account);
 	}
 	const isOneCurrency = accounts.every(
-		(item) => item.isSample || item.currency === currency,
+		(item) => item.isSample || !isInUse(item) || item.currency === currency,
 	);
 	return {
 		// With another currency in the list, "All accounts" would promise too much.
@@ -89,7 +95,7 @@ export function accountGroup<T extends GroupAccount>(
 	};
 }
 
-/** The chosen group, or the first one when its accounts were deleted or changed their currency. */
+/** The chosen group, or the first one when its accounts were archived, deleted or changed their currency. */
 export function chosenGroup<T extends GroupAccount>(
 	accounts: T[],
 	currency: string | undefined,
@@ -161,6 +167,17 @@ function leftOutName({ account, reason }: LeftOutAccount) {
 	return nameOf(account);
 }
 
-/** "Euro (EUR), Practice (demo), Sample (sample trades)". */
-export const leftOutText = (leftOut: LeftOutAccount[]) =>
-	leftOut.map(leftOutName).join(", ");
+const MAX_ARCHIVED_NAMES = 3;
+
+/** "Euro (EUR), Practice (demo), Sample (sample trades), Old prop (archived)". Many archived accounts are only counted. */
+export function leftOutText(leftOut: LeftOutAccount[]) {
+	const isArchived = ({ reason }: LeftOutAccount) =>
+		reason === LeftOutReason.Archived;
+	const archived = leftOut.filter(isArchived);
+	return [
+		...leftOut.filter((item) => !isArchived(item)).map(leftOutName),
+		...(archived.length > MAX_ARCHIVED_NAMES
+			? [plural(archived.length, "archived account")]
+			: archived.map(({ account }) => `${account.name} (archived)`)),
+	].join(", ");
+}

@@ -8,8 +8,12 @@ import { DEFAULT_CURRENCY, type Money } from "./currency";
 
 /** A few words on what a connection needs from the trader. Null when it needs nothing. */
 export function connectionWarning(
-	connection: Pick<BrokerConnectionView, "status" | "lastError" | "reviews">,
+	connection: Pick<
+		BrokerConnectionView,
+		"status" | "lastError" | "reviews" | "isArchived"
+	>,
 ): string | null {
+	if (connection.isArchived) return null;
 	if (connection.status === BrokerConnectionStatus.KeyRejected)
 		return "Broker key rejected";
 	if (connection.lastError) return "Last sync failed";

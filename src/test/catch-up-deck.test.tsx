@@ -28,10 +28,12 @@ import {
 	saveTradeMistake,
 	saveTradeReviewAnnotation,
 } from "@/server/tradeReviewActions";
+import { withUse } from "./accounts-mock";
 
 const account = { id: 7, name: "Main", currency: "USD" };
+vi.mock("@/server/accountArchiveActions", () => ({}));
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ accounts: [account], activeAccount: account }),
+	useAccounts: () => withUse({ accounts: [account], activeAccount: account }),
 }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "user-1" } } }) },

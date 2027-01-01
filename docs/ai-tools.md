@@ -34,7 +34,7 @@ JotTrade accepts a tool that publishes a Client ID Metadata Document. It does no
 
 | Tool | What it gives |
 | --- | --- |
-| `list_accounts` | The accounts that you chose, with the currency and the last broker sync |
+| `list_accounts` | The accounts that you chose, with the currency and the last broker sync. It leaves out archived accounts and says how many there are |
 | `get_today` | The result of the trading day, and what is left before each limit |
 | `get_open_risk` | Each open trade with its stop, its risk and its last price, and the risk of all of them |
 | `search_trades` | The trades that match the filters of the Trades page, 50 in a page, with the count and the result of all of them |
@@ -53,6 +53,7 @@ Examples of a question:
 - "I want to buy 0.2 lots of EURUSD at 1.10 with a stop at 1.09. Does it fit my rules?"
 
 - A tool reads only the accounts that you chose. To change them, end the connection and connect again.
+- A tool cannot read an archived account. It can read the account again after you press "Use again" in Settings, Accounts.
 - The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols, and your tags and mistakes.
 - Your notes stay in JotTrade, except when you select "Also let it read the notes of my trades" for a connection. The notes are then in the answer of `get_trade` only. To turn them off, end the connection and connect again.
 - Your screenshots and broker keys always stay in JotTrade.

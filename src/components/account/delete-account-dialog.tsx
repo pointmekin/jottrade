@@ -11,6 +11,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -29,11 +30,14 @@ import { type AccountRecord, deleteAccount } from "@/server/portfolioActions";
 interface DeleteAccountDialogProps {
 	account: AccountRecord | null;
 	onOpenChange: (open: boolean) => void;
+	/** Opens the dialog to archive the account. Without it, the account cannot go to the archive. */
+	onArchiveInstead?: () => void;
 }
 
 export function DeleteAccountDialog({
 	account,
 	onOpenChange,
+	onArchiveInstead,
 }: DeleteAccountDialogProps) {
 	const queryClient = useQueryClient();
 	const { data: session } = authClient.useSession();
@@ -121,6 +125,26 @@ export function DeleteAccountDialog({
 						too. This cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
+
+				{onArchiveInstead && (
+					<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-card px-3 py-2.5 text-sm">
+						<p className="min-w-0 flex-1 basis-56">
+							{
+								"You can archive it instead. It leaves your menu and totals, and keeps its trades and reviews."
+							}
+						</p>
+						<Button
+							variant="outline"
+							disabled={deleteMutation.isPending}
+							onClick={() => {
+								handleOpenChange(false);
+								onArchiveInstead();
+							}}
+						>
+							Archive instead
+						</Button>
+					</div>
+				)}
 
 				<div className="space-y-1.5">
 					<Label htmlFor={confirmId} className="text-xs text-muted-foreground">

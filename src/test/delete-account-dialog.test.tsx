@@ -43,6 +43,7 @@ vi.mock("@/hooks/use-accounts", () => ({
 			currency: "USD",
 			isDefault: true,
 			isSample: false,
+			archivedAt: null,
 			reviewTimezone: null,
 			dayEndsAt: 0,
 			weekStartsOn: 1,
@@ -71,6 +72,7 @@ const account = {
 	currency: "USD",
 	isDefault: false,
 	isSample: false,
+	archivedAt: null,
 	reviewTimezone: null,
 	dayEndsAt: 0,
 	weekStartsOn: 1,
@@ -127,6 +129,29 @@ describe("DeleteAccountDialog", () => {
 
 		typeConfirmation("Exness Demo");
 		expect(confirm.hasAttribute("disabled")).toBe(false);
+	});
+
+	it("offers the archive first, and deletes nothing", () => {
+		const onArchiveInstead = vi.fn();
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<DeleteAccountDialog
+					account={account}
+					onOpenChange={vi.fn()}
+					onArchiveInstead={onArchiveInstead}
+				/>
+			</QueryClientProvider>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Archive instead" }));
+		expect(onArchiveInstead).toHaveBeenCalledOnce();
+		expect(deleteAccount).not.toHaveBeenCalled();
+	});
+
+	it("does not offer the archive when the account cannot go there", () => {
+		renderDialog();
+		expect(
+			screen.queryByRole("button", { name: "Archive instead" }),
+		).toBeNull();
 	});
 
 	it("names the fees and payouts that go with the account", async () => {

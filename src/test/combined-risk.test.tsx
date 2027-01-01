@@ -17,6 +17,7 @@ import type { RuleContext } from "@/lib/risk-rule-evaluation";
 import type { RiskRules } from "@/lib/risk-rules";
 import { getRuleContext } from "@/server/riskRuleActions";
 import { getOpenRisk } from "@/server/tradeRiskActions";
+import { withUse } from "./accounts-mock";
 
 const state = vi.hoisted(() => ({
 	accounts: [{ id: 7, name: "Main account", currency: "USD" }],
@@ -30,7 +31,7 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
-vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
 vi.mock("@/hooks/use-account-entries", () => ({}));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },

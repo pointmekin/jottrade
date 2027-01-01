@@ -51,7 +51,9 @@ function CatchUpOfAccount({ scope }: { scope: CatchUpScope }) {
 				role="alert"
 				className="w-full max-w-[552px] space-y-3 self-center px-4 text-sm"
 			>
-				<h1 className="text-2xl font-medium">Catch up</h1>
+				<h1 tabIndex={-1} className="text-2xl font-medium outline-none">
+					Catch up
+				</h1>
 				<p>Your trades did not load. Check your connection, then try again.</p>
 				<Button variant="outline" onClick={() => query.refetch()}>
 					Try again

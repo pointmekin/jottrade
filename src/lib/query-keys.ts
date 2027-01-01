@@ -7,6 +7,7 @@ export const QueryKey = {
 	BrokerConnections: "broker-connections",
 	BrokerAutoSync: "broker-auto-sync",
 	OpenPosition: "open-position",
+	ArchiveEffects: "archive-effects",
 	Accounts: "accounts",
 	CurrencyUse: "currency-use",
 	Onboarding: "onboarding",

@@ -1,25 +1,27 @@
-import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
 import { AccountsPending } from "@/components/account/account-required";
+import { ArchiveAccountDialog } from "@/components/account/archive-account-dialog";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
 import { AllPropTotals, PropEntries } from "@/components/prop/prop-entries";
 import { OpenSampleButton } from "@/components/sample/open-sample-button";
-import { RemoveSampleDialog } from "@/components/sample/remove-sample-dialog";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
+import { nextDefault } from "@/lib/account-archive";
 import { AccountEntriesView } from "@/lib/account-entry";
 import { formatBalance } from "@/lib/account-menu";
 import { isPropAccount, PROP_ENTRIES_VIEW } from "@/lib/prop-entry";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
+import { AccountActions, ArchivedAccountActions } from "./account-actions";
 import { OnboardingGuide } from "./onboarding-guide";
 import { SettingsSection } from "./settings-section";
 
@@ -40,12 +42,26 @@ export function TradingAccounts({
 	openEntries?: OpenEntries;
 	onOpenEntriesChange: (next?: OpenEntries) => void;
 }) {
-	const { accounts, activeAccount } = useAccounts();
+	const { accounts, accountsInUse, activeAccount } = useAccounts();
 	const money = useMoney();
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<AccountRecord | null>(null);
 	const [deleting, setDeleting] = useState<AccountRecord | null>(null);
+	const [archiving, setArchiving] = useState<AccountRecord | null>(null);
+	const archived = accounts.filter(({ archivedAt }) => archivedAt);
 	const openId = openEntries && (openEntries.accountId ?? activeAccount?.id);
+
+	const itemOf = (account: AccountRecord) => ({
+		account,
+		balance: formatBalance(account, accounts, money),
+		view: account.id === openId ? openEntries?.view : undefined,
+		onViewChange: (view?: OpenView) =>
+			onOpenEntriesChange(view && { accountId: account.id, view }),
+	});
+	const canArchiveInstead =
+		deleting !== null &&
+		deleting.archivedAt === null &&
+		nextDefault(accountsInUse, deleting.id) !== undefined;
 
 	return (
 		<SettingsSection
@@ -75,23 +91,50 @@ export function TradingAccounts({
 						</p>
 					)}
 					<ul className="space-y-6">
-						{accounts.map((account) => (
+						{accountsInUse.map((account) => (
 							<AccountItem
 								key={account.id}
-								account={account}
-								balance={formatBalance(account, accounts, money)}
-								view={account.id === openId ? openEntries?.view : undefined}
-								onViewChange={(view) =>
-									onOpenEntriesChange(view && { accountId: account.id, view })
+								{...itemOf(account)}
+								actions={
+									<AccountActions
+										account={account}
+										onEdit={() => {
+											setEditing(account);
+											setFormOpen(true);
+										}}
+										onArchive={() => setArchiving(account)}
+										onDelete={() => setDeleting(account)}
+									/>
 								}
-								onEdit={() => {
-									setEditing(account);
-									setFormOpen(true);
-								}}
-								onDelete={() => setDeleting(account)}
 							/>
 						))}
 					</ul>
+					{archived.length > 0 && (
+						<section aria-label="Archived accounts" className="space-y-4 pt-6">
+							<div>
+								<SectionHeading title="Archived" />
+								<p className="mt-1 max-w-prose text-sm text-muted-foreground">
+									{
+										"These accounts take no new trades, and “All accounts” does not count them."
+									}
+								</p>
+							</div>
+							<ul className="space-y-6">
+								{archived.map((account) => (
+									<AccountItem
+										key={account.id}
+										{...itemOf(account)}
+										actions={
+											<ArchivedAccountActions
+												account={account}
+												onDelete={() => setDeleting(account)}
+											/>
+										}
+									/>
+								))}
+							</ul>
+						</section>
+					)}
 					<AllPropTotals />
 					{!activeAccount?.isSample && <SampleOffer />}
 				</>
@@ -101,8 +144,20 @@ export function TradingAccounts({
 				onOpenChange={setFormOpen}
 				account={editing}
 			/>
+			<ArchiveAccountDialog
+				account={archiving}
+				onClose={() => setArchiving(null)}
+			/>
 			<DeleteAccountDialog
 				account={deleting}
+				onArchiveInstead={
+					canArchiveInstead
+						? () => {
+								setDeleting(null);
+								setArchiving(deleting);
+							}
+						: undefined
+				}
 				onOpenChange={(next) => {
 					if (!next) setDeleting(null);
 				}}
@@ -173,15 +228,13 @@ function AccountItem({
 	balance,
 	view,
 	onViewChange,
-	onEdit,
-	onDelete,
+	actions,
 }: {
 	account: AccountRecord;
 	balance: string;
 	view?: OpenView;
 	onViewChange: (view?: OpenView) => void;
-	onEdit: () => void;
-	onDelete: () => void;
+	actions: ReactNode;
 }) {
 	const itemRef = useRef<HTMLLIElement>(null);
 	const isOpenAtFirst = useRef(view !== undefined);
@@ -198,8 +251,14 @@ function AccountItem({
 
 	return (
 		<li ref={itemRef} className="scroll-mt-16">
-			<div className="flex items-start justify-between gap-3">
-				<div className="min-w-0">
+			<div
+				className={cn(
+					"flex items-start justify-between gap-3",
+					// "Open" and "Use again" leave no room for the name on a phone.
+					account.archivedAt && "max-sm:flex-col max-sm:gap-2",
+				)}
+			>
+				<div className="min-w-0 max-sm:max-w-full">
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="truncate font-medium">{account.name}</h3>
 						<AccountKindBadge kind={account.kind} isSample={account.isSample} />
@@ -216,36 +275,7 @@ function AccountItem({
 				</div>
 				<div className="flex shrink-0 items-center gap-1">
 					<span className="mr-1">{balance}</span>
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label={`Edit ${account.name}`}
-						onClick={onEdit}
-					>
-						<Pencil className="size-3.5" />
-					</Button>
-					{account.isSample ? (
-						<RemoveSampleDialog
-							trigger={
-								<Button
-									variant="ghost"
-									size="icon"
-									aria-label={`Remove ${account.name}`}
-								>
-									<Trash2 className="size-3.5" />
-								</Button>
-							}
-						/>
-					) : (
-						<Button
-							variant="ghost"
-							size="icon"
-							aria-label={`Delete ${account.name}`}
-							onClick={onDelete}
-						>
-							<Trash2 className="size-3.5" />
-						</Button>
-					)}
+					{actions}
 				</div>
 			</div>
 			<EntriesLine

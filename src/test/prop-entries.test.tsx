@@ -226,7 +226,8 @@ describe("AllPropTotals", () => {
 	it("adds the prop accounts by currency, without an account that has no limits", async () => {
 		accounts.current = [
 			ACCOUNT,
-			{ ...ACCOUNT, id: 3 },
+			// The money of a challenge that is over was really paid.
+			{ ...ACCOUNT, id: 3, archivedAt: "2026-09-20T00:00:00Z" },
 			{ id: 4, isSample: false, profitTarget: null },
 		];
 		mocks.getPropEntries.mockResolvedValue([

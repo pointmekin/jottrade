@@ -11,6 +11,7 @@ import { CATCH_UP } from "@/lib/catch-up";
 import { useCatchUpDevice, useCatchUpStore } from "@/lib/catch-up-store";
 import { getCatchUpNext } from "@/server/catchUpActions";
 import { getReviewQueueCount } from "@/server/reviewQueueActions";
+import { withUse } from "./accounts-mock";
 import { setLocation } from "./router-mock";
 
 const usd = [{ id: 7 }, { id: 8 }];
@@ -18,13 +19,15 @@ const euro = { id: 9 };
 const screenOf = vi.hoisted(() => ({ isGroup: false }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () =>
-		screenOf.isGroup
-			? {
-					accounts: [...usd, euro],
-					group: { accounts: usd },
-					scopeId: { currency: "USD", ids: [7, 8] },
-				}
-			: { accounts: usd, activeAccount: usd[0], scopeId: 7 },
+		withUse(
+			screenOf.isGroup
+				? {
+						accounts: [...usd, euro],
+						group: { accounts: usd },
+						scopeId: { currency: "USD", ids: [7, 8] },
+					}
+				: { accounts: usd, activeAccount: usd[0], scopeId: 7 },
+		),
 }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "user-1" } } }) },

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { accountInUse } from "@/db/portfolios";
 import {
 	aiConnectionAccounts,
 	aiConnections,
@@ -26,7 +27,7 @@ export type NewConnection = {
 	readsNotes: boolean;
 };
 
-/** Refuses the whole choice when one account is not of this user, or is the sample account. */
+/** Refuses the whole choice when one account is not of this user, is the sample account, or is archived. */
 export async function createConnection({
 	accountIds,
 	...connection
@@ -40,6 +41,7 @@ export async function createConnection({
 				eq(portfolios.userId, connection.userId),
 				inArray(portfolios.id, chosen),
 				eq(portfolios.isSample, false),
+				accountInUse,
 			),
 		);
 	if (chosen.length === 0 || owned.length !== chosen.length)
@@ -95,13 +97,14 @@ export type AiConnection = {
 	readsNotes: boolean;
 };
 
-/** The accounts that the trader chose, as they are now. It also asks for the owner, and never gives the sample account. */
+/** The accounts that the trader chose, as they are now, with the archived ones. `chooseAccount` refuses those. It also asks for the owner, and never gives the sample account. */
 export async function readChosenAccounts({ id, userId }: AiConnection) {
 	const rows = await db
 		.select({
 			id: portfolios.id,
 			name: portfolios.name,
 			kind: portfolios.kind,
+			archivedAt: portfolios.archivedAt,
 			currency: portfolios.currency,
 			reviewTimezone: portfolios.reviewTimezone,
 			dayEndsAt: portfolios.dayEndsAt,
@@ -155,6 +158,7 @@ export async function listConnections(userId: string) {
 			.select({
 				connectionId: aiConnectionAccounts.connectionId,
 				name: portfolios.name,
+				archivedAt: portfolios.archivedAt,
 			})
 			.from(aiConnectionAccounts)
 			.innerJoin(
@@ -168,7 +172,9 @@ export async function listConnections(userId: string) {
 	return connections.map(({ clientId, ...connection }) => ({
 		...connection,
 		site: siteOf(clientId),
-		accounts: (byConnection.get(connection.id) ?? []).map(({ name }) => name),
+		accounts: (byConnection.get(connection.id) ?? []).map(
+			({ name, archivedAt }) => (archivedAt ? `${name} (archived)` : name),
+		),
 	}));
 }
 

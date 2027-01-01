@@ -40,8 +40,14 @@ export function BrokerConnectionRow({
 }: {
 	connection: BrokerConnectionView;
 }) {
-	const { account, broker, externalAccountId, lastError, portfolioName } =
-		connection;
+	const {
+		account,
+		broker,
+		externalAccountId,
+		isArchived,
+		lastError,
+		portfolioName,
+	} = connection;
 	const [isOpen, setIsOpen] = useState(false);
 	const detailsId = useId();
 	const undecided = reviewRows(connection);
@@ -62,12 +68,12 @@ export function BrokerConnectionRow({
 				<ConnectionState connection={connection} />
 				<ConnectionActions connection={connection} />
 			</div>
-			{lastError && (
+			{lastError && !isArchived && (
 				<p role="alert" className="py-1 text-sm">
 					{lastError}
 				</p>
 			)}
-			{undecided > 0 && (
+			{undecided > 0 && !isArchived && (
 				<div className="flex flex-wrap items-center gap-2 py-1 text-sm">
 					<span>{needsDecision(undecided)}.</span>
 					<BrokerReviewDialog reviews={connection.reviews} />
@@ -102,7 +108,10 @@ function stateOf(connection: BrokerConnectionView): {
 	label: string;
 	needsAttention: boolean;
 } {
-	const { status, lastError, balanceDifference, lastSyncedAt } = connection;
+	const { status, lastError, balanceDifference, lastSyncedAt, isArchived } =
+		connection;
+	if (isArchived)
+		return { label: "No sync, account archived", needsAttention: false };
 	if (status === BrokerConnectionStatus.KeyRejected)
 		return { label: "Needs a new key", needsAttention: true };
 	if (lastError) return { label: "Last sync failed", needsAttention: true };
@@ -148,11 +157,12 @@ function ConnectionActions({
 	const syncNow = () => sync.mutate(connection.id);
 	return (
 		<div className="flex shrink-0 items-center justify-end gap-1 max-md:col-start-2 max-md:row-span-3 max-md:row-start-1 max-md:self-start">
-			{isKeyRejected ? (
+			{!connection.isArchived && isKeyRejected && (
 				<Button variant="outline" onClick={() => setDialog("key")}>
 					Replace key
 				</Button>
-			) : (
+			)}
+			{!connection.isArchived && !isKeyRejected && (
 				<Button variant="outline" disabled={sync.isPending} onClick={syncNow}>
 					{sync.isPending ? "Syncing…" : "Sync now"}
 				</Button>
@@ -168,12 +178,13 @@ function ConnectionActions({
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
-					{isKeyRejected ? (
+					{!connection.isArchived && isKeyRejected && (
 						<DropdownMenuItem disabled={sync.isPending} onSelect={syncNow}>
 							<RefreshCw />
 							Sync now
 						</DropdownMenuItem>
-					) : (
+					)}
+					{!connection.isArchived && !isKeyRejected && (
 						<DropdownMenuItem onSelect={() => setDialog("key")}>
 							<KeyRound />
 							Replace key

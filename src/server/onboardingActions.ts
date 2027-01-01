@@ -3,7 +3,7 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { saveAccount } from "@/db/account-currency";
-import { ensureDefaultPortfolio } from "@/db/portfolios";
+import { accountInUse, ensureDefaultPortfolio } from "@/db/portfolios";
 import { inOwnAccount } from "@/db/sample-rows";
 import {
 	cashFlows,
@@ -116,7 +116,13 @@ async function findPrimaryPortfolio(userId: string) {
 	const [primary] = await db
 		.select({ id: portfolios.id })
 		.from(portfolios)
-		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
+		.where(
+			and(
+				eq(portfolios.userId, userId),
+				eq(portfolios.isSample, false),
+				accountInUse,
+			),
+		)
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id))
 		.limit(1);
 	return primary;

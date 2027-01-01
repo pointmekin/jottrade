@@ -23,11 +23,13 @@ export function ImportDialog({
 	onClose: () => void;
 	returnFocus: RefObject<HTMLElement | null>;
 }) {
-	const { group, accounts, activeAccount } = useAccounts();
+	const { group, activeAccount, targetAccount } = useAccounts();
 	const [account, setAccount] = useState<AccountRecord>();
-	const [isChoosing, setIsChoosing] = useState(group !== undefined);
+	const [isChoosing, setIsChoosing] = useState(
+		group !== undefined || activeAccount !== targetAccount,
+	);
 	const [hasOtherWays, setHasOtherWays] = useState(false);
-	const target = account ?? activeAccount;
+	const target = account ?? targetAccount;
 	return (
 		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<DialogContent
@@ -62,18 +64,10 @@ export function ImportDialog({
 				)}
 				{!isChoosing && (
 					<AccountProvider account={account}>
-						{accounts.filter(({ isSample }) => !isSample).length > 1 && (
-							<p className="flex flex-wrap items-center gap-2 text-sm">
-								Import into {target?.name}
-								<Button
-									variant="outline"
-									size="sm"
-									onClick={() => setIsChoosing(true)}
-								>
-									Change account
-								</Button>
-							</p>
-						)}
+						<ImportTarget
+							name={target?.name}
+							onChange={() => setIsChoosing(true)}
+						/>
 						{!hasOtherWays && (
 							<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
 								Not with Exness?
@@ -108,5 +102,25 @@ export function ImportDialog({
 				)}
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/** Only when there is another account to choose. */
+function ImportTarget({
+	name,
+	onChange,
+}: {
+	name?: string;
+	onChange: () => void;
+}) {
+	const { accountsInUse } = useAccounts();
+	if (accountsInUse.filter(({ isSample }) => !isSample).length < 2) return null;
+	return (
+		<p className="flex flex-wrap items-center gap-2 text-sm">
+			Import into {name}
+			<Button variant="outline" size="sm" onClick={onChange}>
+				Change account
+			</Button>
+		</p>
 	);
 }

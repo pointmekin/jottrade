@@ -37,6 +37,8 @@ export type AccountRecord = {
 	isDefault: boolean;
 	/** Holds invented trades, and no total of another account counts them. */
 	isSample: boolean;
+	/** Set while the account is archived. */
+	archivedAt: string | null;
 	reviewTimezone: string | null;
 	/** The hour at which a trading day ends, in `reviewTimezone`. */
 	dayEndsAt: number;
@@ -59,6 +61,7 @@ type AccountFields = Pick<
 	| "currency"
 	| "isDefault"
 	| "isSample"
+	| "archivedAt"
 	| "reviewTimezone"
 	| "dayEndsAt"
 	| "reviewWeekStartsOn"
@@ -75,6 +78,7 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		currency: row.currency ?? DEFAULT_CURRENCY,
 		isDefault: row.isDefault ?? false,
 		isSample: row.isSample,
+		archivedAt: row.archivedAt?.toISOString() ?? null,
 		reviewTimezone: row.reviewTimezone,
 		dayEndsAt: row.dayEndsAt,
 		weekStartsOn: row.reviewWeekStartsOn,
@@ -100,6 +104,7 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				currency: portfolios.currency,
 				isDefault: portfolios.isDefault,
 				isSample: portfolios.isSample,
+				archivedAt: portfolios.archivedAt,
 				reviewTimezone: portfolios.reviewTimezone,
 				dayEndsAt: portfolios.dayEndsAt,
 				reviewWeekStartsOn: portfolios.reviewWeekStartsOn,

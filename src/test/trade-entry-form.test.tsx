@@ -16,6 +16,7 @@ import { TradeConfidence } from "@/lib/trade";
 import { type TradeDraft, tradeDraftKey } from "@/lib/trade-draft";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import { createTrade } from "@/server/tradeActions";
+import { withUse } from "./accounts-mock";
 
 const state = vi.hoisted(() => ({
 	accounts: [
@@ -33,7 +34,7 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
-vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
 vi.mock("@/lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: "u1" } } }) },
 }));
@@ -70,9 +71,8 @@ function setup(child: ReactNode = <TradeEntryForm />) {
 function fill(label: string, value: string) {
 	fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
-function input(label: string) {
-	return screen.getByLabelText(label) as HTMLInputElement;
-}
+const input = (label: string) =>
+	screen.getByLabelText(label) as HTMLInputElement;
 function stored(key: string): TradeDraft {
 	return JSON.parse(localStorage.getItem(key) ?? "null");
 }

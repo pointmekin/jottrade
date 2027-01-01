@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { loadLosingAddIds } from "@/db/losing-adds";
+import { accountInUse } from "@/db/portfolios";
 import { portfolios } from "@/db/schema";
 import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
 import type { AccountFilter, TradeFilter } from "@/lib/analysis-scope";
@@ -34,6 +35,7 @@ const readGroupAccounts = (userId: string, ids: number[]) =>
 				eq(portfolios.userId, userId),
 				inArray(portfolios.id, ids),
 				eq(portfolios.isSample, false),
+				accountInUse,
 			),
 		)
 		.orderBy(desc(portfolios.isDefault), asc(portfolios.id));
@@ -56,7 +58,8 @@ function withBounds<T extends Partial<DayClock>>(request: T): T {
  * has the trading day of its account, and the bounds of the period on that day.
  *
  * A group keeps only the accounts of the user in its currency, so two currencies
- * never add up. It never has the sample account. It can be empty: then the caller must read nothing. One account
+ * never add up. It never has the sample account or
+ * an archived one. It can be empty: then the caller must read nothing. One account
  * needs no read of the account, because each query also asks for the user.
  */
 export async function resolveEach<T extends Request>(

@@ -21,6 +21,20 @@ async function connectExness(page: Page) {
 	await expect(dialog).toBeHidden();
 }
 
+/** A base commit from before #244 has no archive. */
+async function archiveExness(page: Page) {
+	await connectExness(page);
+	await page.goto("/settings/accounts");
+	await expect(page.getByRole("button", { name: /^Edit/ })).toHaveCount(2);
+	const more = page.getByRole("button", { name: /^More actions for/ });
+	if (!(await more.count())) return;
+	await more.last().click();
+	await page.getByRole("menuitem", { name: "Archive" }).click();
+	const dialog = page.getByRole("alertdialog");
+	await dialog.getByRole("button", { name: "Archive" }).click();
+	await expect(dialog).toBeHidden();
+}
+
 async function logTradeOfToday(page: Page) {
 	const today = new Date().toISOString().slice(0, 10);
 	await page.goto("/trades");
@@ -282,6 +296,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 			"A user with a synced Exness account: closed trades and an open one.",
 		user: "broker",
 		prepare: connectExness,
+	},
+	archived: {
+		about:
+			"A user with two accounts. The one with the Exness trades is archived.",
+		user: "archived",
+		prepare: archiveExness,
 	},
 	"open-today": {
 		about: "A user with one trade, opened today. The seed trades are older.",

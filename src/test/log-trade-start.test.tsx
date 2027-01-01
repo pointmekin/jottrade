@@ -23,6 +23,7 @@ import {
 import type { TradeTemplate } from "@/lib/trade-template";
 import { createTrade } from "@/server/tradeActions";
 import { createTradeTemplate } from "@/server/tradeTemplateActions";
+import { withUse } from "./accounts-mock";
 
 const MAIN = { id: 7, name: "Main", currency: "USD", isSample: false };
 const SAMPLE = { id: 8, name: "Sample", currency: "USD", isSample: true };
@@ -53,7 +54,8 @@ vi.mock("@/components/ui/dropdown-menu", () => {
 	};
 });
 vi.mock("@/hooks/use-accounts", () => ({
-	useAccounts: () => ({ accounts: [MAIN, SAMPLE, OTHER], activeAccount: MAIN }),
+	useAccounts: () =>
+		withUse({ accounts: [MAIN, SAMPLE, OTHER], activeAccount: MAIN }),
 }));
 vi.mock("@/hooks/use-account-balance", () => ({
 	useAccountBalance: () => undefined,

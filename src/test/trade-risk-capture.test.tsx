@@ -21,6 +21,7 @@ import { TradeSide, TradeStatus } from "@/lib/trade";
 import { calculateInitialRisk } from "@/lib/trade-risk";
 import { createTrade, updateTrade } from "@/server/tradeActions";
 import { correctTradeInitialRisk } from "@/server/tradeRiskActions";
+import { withUse } from "./accounts-mock";
 
 const state = vi.hoisted(() => ({
 	accounts: [
@@ -37,7 +38,7 @@ vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));
 vi.mock("@/server/homeActions", () => ({ getHomeToday: vi.fn() }));
-vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/server/tradeActions", () => ({
 	createTrade: vi.fn(),
