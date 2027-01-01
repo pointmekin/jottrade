@@ -23,7 +23,7 @@ import { PlannedTradeError, plannedTradeSchema } from "@/lib/planned-trade";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { TRADE_SIDE_LABEL, TradeSide } from "@/lib/trade";
-import { MARKETS, SIZE_UNIT_OF } from "@/lib/trade-risk-schema";
+import { MARKETS } from "@/lib/trade-risk-schema";
 
 const amount = z.number().positive();
 
@@ -54,7 +54,7 @@ export const checkTradeSchema = z.object({
 		.regex(/^[A-Za-z]{3}$/)
 		.optional()
 		.describe(
-			"The currency of the price, for example USD. Needed only for a symbol that JotTrade does not know, such as a stock.",
+			"The currency of the price, for example USD. Needed only for a symbol that JotTrade does not know, together with `market`.",
 		),
 	market: z
 		.enum(MARKETS)
@@ -97,6 +97,9 @@ function requireSameContract(question: CheckTradeQuestion) {
 	);
 }
 
+const WHOLE_CONTRACT =
+	"A stock in shares needs `market` STOCK and `quoteCurrency`. Another contract needs `quoteCurrency`, `market`, `sizeUnit` and `pointValue`, the money of a price move of 1.00 for a size of 1. Ask the trader, and do not guess.";
+
 const CONTRACT_FIELDS = [
 	"quoteCurrency",
 	"market",
@@ -114,14 +117,15 @@ function contractOf(question: CheckTradeQuestion) {
 		return {};
 	}
 	if (CONTRACT_FIELDS.every((name) => question[name] === undefined)) return {};
-	const market = question.market ?? InstrumentKind.Unit;
-	const sizeUnit = question.sizeUnit ?? SIZE_UNIT_OF[market];
-	const isShare =
-		market === InstrumentKind.Stock && sizeUnit === QuantityUnit.Shares;
+	const { market } = question;
+	const isStock = market === InstrumentKind.Stock;
+	const sizeUnit =
+		question.sizeUnit ?? (isStock ? QuantityUnit.Shares : undefined);
+	const isShare = isStock && sizeUnit === QuantityUnit.Shares;
 	const pointValue = question.pointValue ?? (isShare ? 1 : undefined);
-	if (!question.quoteCurrency || !pointValue)
+	if (!question.quoteCurrency || !market || !sizeUnit || !pointValue)
 		throw new ToolProblem(
-			"Give the whole contract of this symbol, or nothing of it when the trader saved it in JotTrade or it is a well-known future. A stock in shares needs `market` STOCK and `quoteCurrency`. Another contract needs `quoteCurrency`, `market`, `sizeUnit` and `pointValue`, the money of a price move of 1.00 for a size of 1. Ask the trader, and do not guess.",
+			`Give the whole contract of this symbol, or nothing of it when the trader saved it in JotTrade or it is a well-known future. ${WHOLE_CONTRACT}`,
 		);
 	return {
 		market,
@@ -148,7 +152,7 @@ function contractFacts(symbol: string, { contract }: PlannedTradeCheck) {
 	if (contract)
 		return contract.confirmedUnitQuoteCurrency
 			? describeContract(contract)
-			: "Not known. Give the `quoteCurrency`.";
+			: `Not known. ${WHOLE_CONTRACT}`;
 	return knownContractText(symbol);
 }
 

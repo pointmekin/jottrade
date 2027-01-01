@@ -324,9 +324,10 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 
 	it("takes a stock with its currency, and a very small price", async () => {
 		const stock = { symbol: "ABC", entryPrice: 100, stop: 99, size: 10 };
-		expect((await ask(stock)).plan.whyRiskNotKnown).toBe(
-			"Confirm units and quote currency",
-		);
+		expect((await ask(stock)).plan).toMatchObject({
+			contract: expect.stringContaining("`market` STOCK and `quoteCurrency`"),
+			whyRiskNotKnown: "Confirm units and quote currency",
+		});
 		const known = { ...stock, quoteCurrency: "usd", market: "STOCK" };
 		expect((await ask(known)).plan).toMatchObject({
 			size: "10 shares",
@@ -345,12 +346,22 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 			size: 1,
 			quoteCurrency: "USD",
 		};
-		for (const contract of [{}, { market: "CFD", sizeUnit: "LOTS" }])
+		for (const contract of [
+			{},
+			{ market: "CFD", sizeUnit: "LOTS" },
+			{ pointValue: 5000 },
+			{ market: "CFD", pointValue: 5000 },
+		])
 			expect(await call({ ...silver, ...contract })).toEqual({
 				isError: true,
 				text: expect.stringContaining("Give the whole contract"),
 			});
-		const answer = await ask({ ...silver, market: "CFD", pointValue: 5000 });
+		const answer = await ask({
+			...silver,
+			market: "CFD",
+			sizeUnit: "LOTS",
+			pointValue: 5000,
+		});
 		expect(answer.plan).toMatchObject({
 			contract: "CFD, 5,000 USD a point, in lots",
 			risk: 2500,
