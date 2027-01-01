@@ -205,7 +205,7 @@ export function AccountFormFields({
 				isOpen={isLimitsOpen}
 				onToggle={onLimitsToggle}
 			>
-				<PropLimitFields control={control} clock={clock} />
+				<PropLimitFields clock={clock} />
 			</FoldedFields>
 			<FoldedFields
 				title="Breakeven trades"

@@ -288,7 +288,13 @@ export const planRules = (
 	tradeRiskPercent(rules, context, entry),
 ];
 
-export function dailyLossLimit(rules: RiskRules, balance: number | null) {
+/** The loss of a day as a positive amount. The daily limit is reached when it is as large as the limit. */
+export const lossOfDay = (pnl: number) => roundCents(Math.max(0, -pnl));
+
+export function dailyLossLimit(
+	rules: Pick<RiskRules, "dailyLoss">,
+	balance: number | null,
+) {
 	if (!rules.dailyLoss) return null;
 	const value = Number(rules.dailyLoss.value);
 	if (rules.dailyLoss.unit === DailyLossUnit.Amount) return value;
@@ -316,7 +322,7 @@ export function dailyLoss(
 		if (entry.exit.netPnl === null) missing += 1;
 		else pnl += entry.exit.netPnl;
 	}
-	const actual = roundCents(Math.max(0, -pnl));
+	const actual = lossOfDay(pnl);
 	if (actual >= limit || !missing)
 		return compare(kind, limit, actual, actual >= limit);
 	const reason =

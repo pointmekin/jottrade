@@ -243,6 +243,23 @@ The code is in `src/lib/prop-limits.ts` (issue #143) and `src/lib/overall-limit.
 - **Profit target**: what is left = the target minus the same realized results.
 - The room is a calculation from the journal. JotTrade cannot stop orders or guarantee prop-firm compliance, and the screen says so.
 
+## Test of a prop challenge
+
+"Test a prop challenge" (issue #243) uses the limits above on past days. The code is in `src/lib/challenge-test.ts`. It calls `roomLeft`, `limitRise`, `riseCap`, `dailyLossLimit` and `lossOfDay`, which Home also uses, so the same exits reach the same limit on both pages.
+
+- **Trading day** = a day on which a trade or a part of one closed, in the time zone and with the end of the day of the account. Other days are not in the test. Today is not in it, because it is not over.
+- **Start** = one on each trading day of the choice, from the starting balance. It goes forward exit by exit, and it ends at the first of these:
+  - **Overall limit**: the room is zero or less. Each start works out its own limit that moves.
+  - **Daily limit**: the loss of the day is as large as the limit, or larger. A limit in percent uses the balance of this start before the day.
+  - **Target**: the result is as large as the target, or larger, and the start has the fewest trading days. An early target waits, and the balance must still be there on that day.
+  - **Not known**: a closed trade has no result.
+  - **Not finished**: the days stop first. It is not a target and not a limit.
+- **Both on one day**: the exit that came first counts. Exits at the same time count together. When one exit reaches a limit and the balance is still at the target, the limit counts.
+- **What counts**: results after fees. Deposits, withdrawals and adjustments do not count, as in the overall room. All amounts are in the currency of the account.
+- **Few days**: under 20 trading days there is no count. 20 is a convention, not a statistical test.
+- **Usual time** = the median number of trading days of the starts that reached the target.
+- Starts share the same days, so they are not separate tests. The page gives a count, and never a percent or a chance.
+
 ## Rule compliance
 
 The sentence under "Today" on Home and the Rules page of Insights check the trades of the active account against its risk and discipline rules (issue #19). The code is in `src/lib/risk-rule-compliance.ts` and `src/lib/rule-today.ts`. It reuses the rule functions of the entry check (`src/lib/risk-rule-evaluation.ts`).
