@@ -22,6 +22,10 @@ import {
 import { createTrade } from "@/server/tradeActions";
 
 const account = vi.hoisted(() => ({ id: 7, name: "Main", currency: "USD" }));
+vi.mock("@/server/tradeTemplateActions", () => ({
+	getTradeTemplates: async () => [],
+}));
+vi.mock("@/server/tagActions", () => ({ getTags: async () => [] }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ accounts: [account], activeAccount: account }),
 }));

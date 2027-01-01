@@ -1,20 +1,17 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type FieldErrors, useWatch } from "react-hook-form";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import type { FieldErrors } from "react-hook-form";
 import { AccountChoices } from "@/components/account/account-choices";
 import { FoldedFields } from "@/components/folded-fields";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAccountBalance } from "@/hooks/use-account-balance";
 import { useAccounts } from "@/hooks/use-accounts";
-import {
-	blankCapture,
-	type StartDraft,
-	useCaptureForm,
-} from "@/hooks/use-capture-form";
+import type { StartDraft } from "@/hooks/use-capture-form";
 import { useMoney } from "@/hooks/use-money";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { useSaveTrade } from "@/hooks/use-save-trade";
-import { hasStoredTradeDraft, useTradeDraft } from "@/hooks/use-trade-draft";
+import { hasStoredTradeDraft } from "@/hooks/use-trade-draft";
+import { useTradeForm } from "@/hooks/use-trade-form";
 import { authClient } from "@/lib/auth-client";
 import { isOnToday, moreTitle, stopSideError } from "@/lib/log-trade";
 import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
@@ -24,8 +21,6 @@ import type {
 	TradeCaptureValues,
 } from "@/lib/trade-capture";
 import { newCloseIssues } from "@/lib/trade-close";
-import { hasDraftContent } from "@/lib/trade-draft";
-import type { AccountRecord } from "@/server/portfolioActions";
 import { ContractFields } from "./contract-fields";
 import { LogTradeCore, LogTradeExit, LogTradeMore } from "./log-trade-fields";
 import {
@@ -34,6 +29,8 @@ import {
 	type LogTradePanelParts,
 	StatusControl,
 } from "./log-trade-frame";
+import { SaveTemplateButton } from "./save-template-dialog";
+import { TemplateMenu } from "./template-menu";
 import {
 	DraftStorageAlert,
 	TradeDraftChoice,
@@ -53,8 +50,18 @@ export function TradeEntryForm(props: TradeEntryFormProps) {
 	const { data: session } = authClient.useSession();
 	const { activeAccount, group } = useAccounts();
 	// The form keeps its account when the active account of the app changes.
-	const [start, setStart] = useState<StartDraft | undefined>(
-		props.initialDraft,
+	const [{ start, startCount }, setState] = useState<{
+		start?: StartDraft;
+		startCount: number;
+	}>({ start: props.initialDraft, startCount: 0 });
+	// Each start makes a new form, so no value of the form before stays in it.
+	const setStart = useCallback(
+		(next: StartDraft) =>
+			setState((state) => ({
+				start: next,
+				startCount: state.startCount + 1,
+			})),
+		[],
 	);
 	if (!start) {
 		if (activeAccount) setStart({ portfolioId: activeAccount.id });
@@ -81,9 +88,9 @@ export function TradeEntryForm(props: TradeEntryFormProps) {
 	return (
 		<TradeEntryCapture
 			{...props}
-			key={start.portfolioId}
+			key={startCount}
 			initialDraft={start}
-			onAccountChange={setStart}
+			onStart={setStart}
 		/>
 	);
 }
@@ -97,6 +104,7 @@ const MORE_FIELDS = [
 	"entryQuoteToAccountRate",
 	"balanceAccount",
 	"fees",
+	"tagIds",
 	"confidence",
 	"notes",
 ] as const satisfies (keyof TradeCaptureValues)[];
@@ -104,11 +112,16 @@ const MORE_FIELDS = [
 const hasExit = (values: Partial<TradeCaptureValues>) =>
 	EXIT_FIELDS.some((name) => values[name]);
 const hasMore = (values: Partial<TradeCaptureValues>) =>
-	MORE_FIELDS.some((name) => values[name]);
+	MORE_FIELDS.some((name) => {
+		const value = values[name];
+		return Array.isArray(value) ? value.length > 0 : Boolean(value);
+	});
 
 /** Open or closed. Going back to Open clears the exit, and Closed brings it back. */
-function useExitFields(form: CaptureForm) {
-	const [isClosed, setIsClosed] = useState(() => hasExit(form.getValues()));
+function useExitFields(form: CaptureForm, wasClosed = false) {
+	const [isClosed, setIsClosed] = useState(
+		() => wasClosed || hasExit(form.getValues()),
+	);
 	const kept = useRef<Partial<TradeCaptureValues>>({});
 	const change = (next: boolean) => {
 		if (!next) {
@@ -127,102 +140,43 @@ function useExitFields(form: CaptureForm) {
 	return { isClosed, change, sync };
 }
 
-/** The values that still hold in another account. A balance belongs to one account, and a rate to one currency. */
-function valuesForAccount(
-	values: TradeCaptureValues,
-	from: AccountRecord | undefined,
-	to: AccountRecord,
-): TradeCaptureDraft {
-	const isSameCurrency = from?.currency === to.currency;
-	return {
-		...values,
-		balanceAccount: "",
-		ruleNote: "",
-		entryQuoteToAccountRate: isSameCurrency
-			? values.entryQuoteToAccountRate
-			: "",
-		exitQuoteToAccountRate: isSameCurrency ? values.exitQuoteToAccountRate : "",
-		portfolioId: to.id,
-	};
-}
-
-/** The other account opens with its own draft, or with these values. */
-function startInAccount(
-	values: TradeCaptureValues,
-	from: AccountRecord | undefined,
-	to: AccountRecord,
-	draft: ReturnType<typeof useTradeDraft>,
-	userId: string | undefined,
-): StartDraft {
-	const hasContent = hasDraftContent(values);
-	if (hasStoredTradeDraft(userId, to.id)) {
-		if (hasContent) draft.schedule(values);
-		return { portfolioId: to.id };
-	}
-	// A chosen strategy or confidence is stored too, although it is not text.
-	draft.flush();
-	const isStored = !draft.isUnreadable && hasStoredTradeDraft(userId, from?.id);
-	draft.logged();
-	return {
-		...valuesForAccount(values, from, to),
-		isMoved: hasContent || isStored,
-	};
-}
-
 function TradeEntryCapture({
 	onSuccess,
 	onCancel,
 	initialDraft,
-	onAccountChange,
+	onStart,
 	title,
 	close,
 }: TradeEntryFormProps & {
 	initialDraft: StartDraft;
-	onAccountChange: (start: StartDraft) => void;
+	onStart: (start: StartDraft) => void;
 }) {
 	const { accounts } = useAccounts();
 	const { data: session } = authClient.useSession();
 	const userId = session?.user.id;
 	const account = accounts.find((item) => item.id === initialDraft.portfolioId);
 	const currency = account?.currency ?? "USD";
-	const draft = useTradeDraft(userId, initialDraft.portfolioId);
-	const { schedule } = draft;
-	const { isMoved = false } = initialDraft;
+	const { draft, form, patch, values, templates, templateId, canKeep, ...act } =
+		useTradeForm({ initialDraft, account, userId, onStart });
 	const [isChoosing, setIsChoosing] = useState(
 		Boolean(draft.restored) && Object.keys(initialDraft).length > 1,
 	);
-	const { form, patch, startValues } = useCaptureForm(
-		draft.restored ?? initialDraft,
-	);
-	const exit = useExitFields(form);
+	const exit = useExitFields(form, initialDraft.isClosed);
 	const [isMoreOpen, setIsMoreOpen] = useState(() => hasMore(form.getValues()));
 	const more = useRef<HTMLDetailsElement>(null);
 	const stopErrorId = useId();
-	useEffect(() => {
-		// The draft of the old account is gone, so save the moved values at once.
-		if (isMoved) schedule(form.getValues());
-		const subscription = form.watch((changed, { name }) => {
-			if (name) schedule(changed);
-		});
-		return () => subscription.unsubscribe();
-	}, [form, schedule, isMoved]);
-	const observed = useWatch({ control: form.control });
-	const values = { ...form.getValues(), ...observed };
 	const { lines, notifyStored } = useRulePreview(values, account?.id);
 	const save = useSaveTrade({ account, draft, notifyStored, onSuccess });
 	// The panel still shows for a moment after a save, and a second press must not log the trade again.
 	const isLocked = save.isPending || save.isSuccess;
 	const discard = () => {
-		draft.discard();
-		form.reset(isMoved ? blankCapture() : startValues(initialDraft));
+		act.reset();
 		exit.sync();
 		setIsMoreOpen(hasMore(form.getValues()));
 	};
-	const changeAccount = (next: AccountRecord) =>
-		onAccountChange(startInAccount(values, account, next, draft, userId));
 	// Prefilled values that the trader did not edit have no draft yet.
 	const keep = () => {
-		if (hasDraftContent(values)) schedule(values);
+		if (canKeep) draft.schedule(values);
 		onCancel?.();
 	};
 	const submit = (capture: TradeCaptureValues) => {
@@ -251,8 +205,8 @@ function TradeEntryCapture({
 						savedAt={draft.savedAt}
 						onContinue={() => setIsChoosing(false)}
 						onStartNew={() => {
-							discard();
-							setIsChoosing(false);
+							draft.discard();
+							onStart(initialDraft);
 						}}
 					/>
 				</div>
@@ -282,13 +236,19 @@ function TradeEntryCapture({
 					</LogTradeHeader>
 					<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pt-1 pb-4">
 						{isNoticeFirst && notice}
+						<TemplateMenu
+							values={values}
+							templates={templates}
+							templateId={templateId}
+							onStart={(next, id) => act.startWith(next, id, exit.isClosed)}
+						/>
 						<div className="space-y-2.5">
 							<LogTradeCore
 								form={form}
 								values={values}
 								accounts={accounts}
 								account={account}
-								onAccountChange={changeAccount}
+								onAccountChange={act.changeAccount}
 								stopErrorId={stopErrorId}
 							/>
 							{exit.isClosed && (
@@ -323,6 +283,7 @@ function TradeEntryCapture({
 								currency={currency}
 								isClosed={exit.isClosed}
 							/>
+							<SaveTemplateButton values={values} account={account} />
 						</FoldedFields>
 						{!isNoticeFirst && notice}
 					</div>
@@ -330,7 +291,7 @@ function TradeEntryCapture({
 						broken={brokenRulesOf(lines)}
 						isSaving={save.isPending}
 						isDisabled={!account}
-						canKeepDraft={hasDraftContent(values) && !hasDraftProblem}
+						canKeepDraft={canKeep && !hasDraftProblem}
 						error={save.error}
 						storageAlert={
 							<DraftStorageAlert message={draft.storageError} values={values} />

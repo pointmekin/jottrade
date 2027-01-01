@@ -6,6 +6,7 @@ import {
 	positiveDecimal,
 	riskInputSchema,
 } from "./trade-risk-schema";
+import { TAG_FILTER_LIMIT } from "./trade-tag";
 
 const optionalDate = z
 	.string()
@@ -44,6 +45,7 @@ export const tradeCaptureSchema = riskInputSchema.extend({
 	status: z.enum(TradeStatus).optional(),
 	setupId: z.number().int().positive().nullable().optional(),
 	confidence: z.enum(TradeConfidence).nullable().optional(),
+	tagIds: z.array(z.number().int().positive()).max(TAG_FILTER_LIMIT).optional(),
 });
 
 export function refineNewClose(

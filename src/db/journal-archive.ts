@@ -1,4 +1,4 @@
-import { and, eq, not } from "drizzle-orm";
+import { and, eq, isNull, not } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	inOwnAccount,
@@ -20,6 +20,8 @@ import {
 	tradeExecutions,
 	trades,
 	tradeTags,
+	tradeTemplateDefaults,
+	tradeTemplates,
 } from "@/db/schema";
 import { liveTrade } from "@/db/trade-filter";
 
@@ -29,6 +31,30 @@ function withoutUserId<Row extends { userId: string }>(
 	const copy: Partial<Row> = { ...row };
 	delete copy.userId;
 	return copy as Omit<Row, "userId">;
+}
+
+async function loadTemplateTables(userId: string) {
+	const ownTemplate = and(
+		eq(tradeTemplates.userId, userId),
+		isNull(tradeTemplates.sampleAccountId),
+	);
+	const [templates, defaults] = await Promise.all([
+		db.select().from(tradeTemplates).where(ownTemplate),
+		db
+			.select({ link: tradeTemplateDefaults })
+			.from(tradeTemplateDefaults)
+			.innerJoin(
+				tradeTemplates,
+				eq(tradeTemplateDefaults.templateId, tradeTemplates.id),
+			)
+			.where(ownTemplate),
+	]);
+	return {
+		tradeTemplates: templates.map(({ sampleAccountId: _, ...template }) =>
+			withoutUserId(template),
+		),
+		tradeTemplateDefaults: defaults.map((row) => row.link),
+	};
 }
 
 async function loadReviewTables(userId: string) {
@@ -81,6 +107,7 @@ export async function loadArchiveTables(userId: string) {
 		riskRuleVersionRows,
 		tradeExecutionRows,
 		reviewTables,
+		templateTables,
 	] = await Promise.all([
 		db
 			.select()
@@ -153,6 +180,7 @@ export async function loadArchiveTables(userId: string) {
 			)
 			.orderBy(tradeExecutions.id),
 		loadReviewTables(userId),
+		loadTemplateTables(userId),
 	]);
 	return {
 		accounts: accountRows.map(({ isSample: _, ...account }) =>
@@ -166,6 +194,7 @@ export async function loadArchiveTables(userId: string) {
 			withoutUserId(strategy),
 		),
 		...reviewTables,
+		...templateTables,
 		tags: tagRows.map(({ sampleAccountId: _, ...tag }) => withoutUserId(tag)),
 		tradeTags: tradeTagRows.map((row) => row.link),
 		savedViews: savedViewRows.map(withoutUserId),

@@ -1,5 +1,6 @@
 import { and, eq, gt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { newIds } from "@/db/new-ids";
 import { ensureDefaultPortfolio, lockEveryPortfolio } from "@/db/portfolios";
 import { buildSampleJournal } from "@/db/sample-journal";
 import { isOnlySampleStrategy, isOnlySampleTag } from "@/db/sample-rows";
@@ -24,16 +25,6 @@ async function findSample(userId: string) {
 		.from(portfolios)
 		.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, true)));
 	return sample as typeof sample | undefined;
-}
-
-type IdTable = "portfolios" | "strategies" | "trades" | "review_periods";
-
-/** Ids from the sequence. One statement of a batch cannot read the ids that another one made. */
-async function newIds(table: IdTable, count: number) {
-	const { rows } = await db.execute<{ id: number }>(
-		sql`SELECT nextval(pg_get_serial_sequence(${table}, 'id'))::int AS id FROM generate_series(1, ${count}::int)`,
-	);
-	return rows.map(({ id }) => id);
 }
 
 async function insertSample(userId: string, timeZone: string, now: Date) {

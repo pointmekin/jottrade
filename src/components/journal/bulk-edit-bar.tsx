@@ -20,13 +20,18 @@ import {
 import { useBulkEdit } from "@/hooks/use-bulk-edit";
 import { useGroupBrokerRows } from "@/hooks/use-group-positions";
 import { QueryKey } from "@/lib/query-keys";
-import { TRADE_CONFIDENCE_LABEL, TradeConfidence } from "@/lib/trade";
+import {
+	TRADE_CONFIDENCE_LABEL,
+	type Trade,
+	TradeConfidence,
+} from "@/lib/trade";
 import {
 	BULK_EDIT_LIMIT,
 	BulkTradeAction,
 	type BulkTradeChange,
 } from "@/lib/trade-tag";
 import { getStrategies } from "@/server/strategyActions";
+import { DuplicateTradeButton } from "./duplicate-trade-button";
 
 interface BulkEditBarProps {
 	selectedIds: number[];
@@ -36,6 +41,8 @@ interface BulkEditBarProps {
 	onSelectPage?: () => void;
 	onSelectAllMatching: () => void;
 	onClear: () => void;
+	/** The trade, when one is selected and it is on this page. */
+	onlyTrade?: Trade;
 }
 
 function ActionButton({
@@ -88,6 +95,7 @@ export function BulkEditBar({
 	onSelectPage,
 	onSelectAllMatching,
 	onClear,
+	onlyTrade,
 }: BulkEditBarProps) {
 	const edit = useBulkEdit();
 	const group = useGroupBrokerRows();
@@ -228,6 +236,9 @@ export function BulkEditBar({
 					>
 						<CheckCheck className="size-3.5" /> Mark reviewed
 					</ActionButton>
+					{onlyTrade && (
+						<DuplicateTradeButton trade={onlyTrade} variant="ghost" size="sm" />
+					)}
 					{count > 1 && (
 						<ActionButton
 							disabled={isBusy}

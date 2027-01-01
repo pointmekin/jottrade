@@ -112,6 +112,7 @@ export const PAGES: SignedInPage[] = [
 	{ files: ["settings.brokers"], path: () => "/settings/brokers" },
 	{ files: ["settings.rules"], path: () => "/settings/rules" },
 	{ files: ["settings.symbols"], path: () => "/settings/symbols" },
+	{ files: ["settings.templates"], path: () => "/settings/templates" },
 	{ files: ["settings.tags"], path: () => "/settings/tags" },
 	{ files: ["settings.reviews"], path: () => "/settings/reviews" },
 	{ files: ["settings.appearance"], path: () => "/settings/appearance" },

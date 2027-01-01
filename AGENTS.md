@@ -75,6 +75,7 @@ Key server modules include:
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
 - `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
+- `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
 - `candleActions.ts` for the price candles around one trade.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
 - `aiConnectionActions.ts` for the AI tools that a trader connected. The sign-in plugins, the connections and the tools live in `src/ai/`; the tools call the reads in `src/db/`, so they give the numbers of the pages.
@@ -96,6 +97,7 @@ The core tables are:
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.
+- `trade_templates` and `trade_template_defaults`, which store parts of "Log trade" under a name, and the template that new trades of an account start with. A trade keeps no link to its template.
 - `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
 - `ai_connections` and `ai_connection_accounts`, which store the AI tools that can read the journal and the accounts that the trader chose. Better Auth owns `jwks` and the `oauth_*` tables. The end of a connection deletes its row, and its tokens go with it.
 

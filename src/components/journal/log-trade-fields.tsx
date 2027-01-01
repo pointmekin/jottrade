@@ -25,6 +25,7 @@ import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { needsExternalRate } from "@/lib/trade-risk";
 import type { AccountRecord } from "@/server/portfolioActions";
 import { DeviceTimeHint } from "./device-time-hint";
+import { LogTradeTags } from "./log-trade-tags";
 import { RiskInput } from "./risk-input";
 import { CaptureField, type CaptureForm } from "./trade-entry-fields";
 
@@ -322,6 +323,7 @@ export function LogTradeMore({
 					{...DECIMAL}
 				/>
 			)}
+			<LogTradeTags form={form} />
 			<div className="grid gap-2">
 				<Label htmlFor={`${id}-confidence`}>Confidence</Label>
 				<select
