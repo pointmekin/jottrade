@@ -54,7 +54,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 An account can have a range (Settings, Accounts, "Count as breakeven when the result before fees is within", issue #240). It is off at the start. The columns are `portfolios.breakeven_within` and `portfolios.breakeven_unit`. `outcomeOf` in `src/lib/trade-outcome.ts` is the one rule. `tradeOutcome` in `src/db/trade-outcome-sql.ts` is the same rule in SQL, and a test compares the two.
 
 - **Rule.** A closed trade is breakeven when its result before fees is not further from zero than the range. Each other trade is a win or a loss by the sign of its net P&L.
-- **Edge.** A result that is equal to the range is in it. With $5, a result of $5.00 or -$5.00 before fees is breakeven, and a result of $5.01 is not. The comparison uses exact decimals.
+- **Edge.** A result that is equal to the range is in it. With $5, a result of $5.00 or -$5.00 before fees is breakeven, and a result of $5.01 is not. The comparison is exact to the cent: it permits half a cent, because the saved net P&L is rounded to cents and the saved fees are not.
 - **Zero.** A range of 0 counts only a close at the entry price as breakeven. An empty field turns the setting off.
 - **Result before fees** = net P&L + the saved fees. The saved fees of an imported or synced trade are its commission and its swap together. A manual trade has the fees that the trader typed. When the fees are not known, net P&L is the result before fees.
 - **R.** A range in R is a part of the initial risk of each trade: 0.1R of a risk of $200 is $20. A trade without a known risk in the account currency counts by its net P&L, as with the setting off. A range in money does not read the risk.

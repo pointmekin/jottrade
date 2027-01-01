@@ -102,7 +102,7 @@ describe.skipIf(!verifyUrl)("win, loss and breakeven in the database", () => {
 		const rows = Array.from({ length: 300 }, (_, index) => {
 			const entry = Date.UTC(2026, 2, 2) + index * 47 * 60_000;
 			const gross = pick([0, 0.1, 4.99, 5, 5.01, 20, 20.01, 35, 90]);
-			const fees = pick([0, 0.2, 7, 12.35]);
+			const fees = pick([0, 0.2, 7, 12.35, 0.0456, 1.235, 1.2345]);
 			const risk = pick([null, "0", "50", "200", "333.33"]);
 			const isClosed = index % 11 !== 0;
 			return {

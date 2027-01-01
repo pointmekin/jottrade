@@ -60,6 +60,18 @@ describe("win, loss or breakeven", () => {
 		);
 	});
 
+	it.each([
+		["-0.05", "0.0456", "0"],
+		["-1.24", "1.235", "0"],
+		["3.77", "1.2345", "5"],
+		["-6.24", "1.236", "5"],
+	])(
+		"keeps the edge when a net of %s is rounded and a fee of %s is not",
+		(netPnl, fees, range) => {
+			expect(outcomeOf({ netPnl, fees }, within(range))).toBe(Breakeven);
+		},
+	);
+
 	it("takes only a close at the entry price with a range of zero", () => {
 		expect(outcomeOf({ netPnl: "-7", fees: "7" }, within("0"))).toBe(Breakeven);
 		expect(outcomeOf({ netPnl: "-6.99", fees: "7" }, within("0"))).toBe(Loss);
