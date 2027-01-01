@@ -253,6 +253,13 @@
       "when": 1798834104117,
       "tag": "0035_trade_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798835631050,
+      "tag": "0036_trailing_loss_limit",
+      "breakpoints": true
     }
   ]
 }

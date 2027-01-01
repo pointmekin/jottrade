@@ -10,9 +10,10 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { OverallAfterTrade } from "@/components/journal/overall-after-trade";
 import type { HomeToday } from "@/lib/home-today";
-import type { OverallFacts } from "@/lib/prop-limits";
+import { type OverallFacts, TRAILING_NOTE } from "@/lib/prop-limits";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import { TradeSide } from "@/lib/trade";
+import { UTC_DAY } from "@/lib/trading-day";
 import { getHomeToday } from "@/server/homeActions";
 import { getOpenRisk } from "@/server/tradeRiskActions";
 
@@ -40,6 +41,7 @@ const facts: OverallFacts = {
 	profitTarget: null,
 	result: -100,
 	missingCount: 0,
+	trail: null,
 };
 const answer = (overall: OverallFacts) =>
 	vi.mocked(getHomeToday).mockResolvedValue({ overall } as HomeToday);
@@ -86,6 +88,34 @@ it("shows the room after the trade, that it counts closed trades, and the discla
 	expect(vi.mocked(getHomeToday).mock.lastCall?.[0].data).toMatchObject({
 		portfolioId: PROP,
 	});
+});
+
+it("gives the lowest balance allowed of a limit that moves, and what a firm can do", async () => {
+	answer({
+		...facts,
+		trail: {
+			cap: null,
+			days: [
+				{ day: "2026-12-01", amount: 400 },
+				{ day: "2026-12-02", amount: -500 },
+			],
+			today: "2026-12-24",
+			clock: UTC_DAY,
+		},
+	});
+	vi.mocked(getOpenRisk).mockResolvedValue([]);
+	renderFor(PROP);
+	expect(
+		await screen.findByText("$450.00 left overall if this trade stops out."),
+	).toBeTruthy();
+	expect(
+		screen.getByText(
+			"The lowest balance allowed is $9,400.00, from your best day end on 1 Dec.",
+		),
+	).toBeTruthy();
+	expect(screen.getByRole("note").textContent).toBe(
+		`${TRAILING_NOTE} ${RULES_DISCLAIMER}`,
+	);
 });
 
 it("shows nothing and asks for nothing for an account without limits", async () => {
