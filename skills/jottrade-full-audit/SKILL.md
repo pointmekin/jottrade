@@ -30,6 +30,6 @@ Say what the journal knows about a long period, what it does not know, and what 
 2. **Totals.** The result, the win rate and the win rate that is needed, the profit factor, and the balance at the start and the end.
 3. **Known.** Each strategy, symbol, session and side without `fewTrades`: its number of trades, its result and its average. Each habit with `standsOut` true: its average next to the average of the other trades. If no habit stands out, say so.
 4. **Rules.** Each rule: how often it was kept, broken and "Not known".
-5. **Not known.** What is missing: trades without a result, trades without an R, rules without a check, no strategy on a trade.
+5. **Not known.** What is missing. `closedTradesWithR` is the number of trades that have an R. `closedTradesWithoutResult` is there only when a result is missing. Also rules with "Not known", and trades without a strategy.
 6. **Too few trades.** The names and the numbers of trades of the groups with `fewTrades`, without their results.
 7. **One question.** It starts from a fact in part 3 or 4. It is a question, not advice.

@@ -5,7 +5,7 @@ description: Checks one planned trade against the trader's own rules in JotTrade
 
 # Check before a trade
 
-Ask for the plan, call `check_trade` one time, and read the result back. Then stop.
+Ask for the plan, call `check_trade`, and read the result back. Then stop.
 
 ## Rules
 
@@ -21,7 +21,8 @@ Ask for the plan, call `check_trade` one time, and read the result back. Then st
 1. You need the symbol, the side, the entry, the stop and the size. Ask for all that are missing in one message, and stop until the trader answers. If the trader says that there is no stop, leave it out of the call.
 2. Call `list_accounts`. With more than one account, and none named by the trader, ask which one and stop.
 3. Call `check_trade` with what the trader gave. Do not guess a balance, an exchange rate or a contract. If the answer asks for one, ask the trader.
-4. Write the result in the order below.
+4. Compare `plan` in the answer with what the trader gave. If a part is different or missing, your call was wrong: correct it and call again.
+5. Write the result in the order below.
 
 ## The result
 
