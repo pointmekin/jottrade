@@ -10,6 +10,7 @@ import { waitsForReview } from "@/db/review-queue";
 import { strategies, tradeExecutions, trades } from "@/db/schema";
 import { listOf, ownedTrade, tradeOrder } from "@/db/trade-filter";
 import { loadListDays, loadListTotals } from "@/db/trade-list";
+import { tradeOutcome } from "@/db/trade-outcome-sql";
 import { loadTagsByTrade, withTags } from "@/db/trade-tags";
 import { type AccountScope, isAccountGroup } from "@/lib/account-scope";
 import type { TradeFilter } from "@/lib/analysis-scope";
@@ -52,6 +53,7 @@ export async function loadTrades(
 			.select({
 				...getTableColumns(trades),
 				closedQuantity: sql<string | null>`(${closedQuantity})`,
+				outcome: tradeOutcome,
 				strategyName: strategies.name,
 				isReviewed: sql<boolean>`not ${waitsForReview}`,
 			})

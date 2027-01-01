@@ -10,6 +10,7 @@ import {
 } from "@/lib/analysis-scope";
 import { closedTradesInRange, summarizeScope } from "@/lib/analytics";
 import { TradeStatus } from "@/lib/trade";
+import { counted } from "./trade-fixtures";
 
 vi.mock("@/db", () => ({ db: {} }));
 
@@ -21,7 +22,7 @@ const EDGE_TRADE = {
 	status: TradeStatus.Closed,
 	entryDate: new Date("2026-01-31T22:00:00.000Z"),
 	exitDate: new Date("2026-02-01T02:00:00.000Z"),
-	netPnl: 40,
+	...counted(40),
 };
 
 describe("analysis scope schema", () => {
@@ -114,7 +115,7 @@ describe("scope date", () => {
 });
 
 describe("summarizeScope", () => {
-	const loss = { ...EDGE_TRADE, netPnl: -10 };
+	const loss = { ...EDGE_TRADE, ...counted(-10) };
 	const history = {
 		trades: [EDGE_TRADE, loss],
 		cashFlows: [

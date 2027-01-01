@@ -1,5 +1,6 @@
 import type { PnlCalculationSnapshot } from "./pnl-context";
 import type { StoredRuleCheck } from "./risk-rule-evaluation";
+import type { TradeOutcome } from "./trade-outcome";
 import type { InitialRiskSnapshot, RiskCorrection } from "./trade-risk-schema";
 import type { TradeTag } from "./trade-tag";
 
@@ -156,6 +157,8 @@ export type Trade = {
 	exitPrice: string | null;
 	quantity: string | null;
 	netPnl: string | null;
+	/** Only in the list. */
+	outcome?: TradeOutcome;
 	returnPercent: string | null;
 	fees?: string | null;
 	confidence?: TradeConfidence | null;

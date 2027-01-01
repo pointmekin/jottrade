@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { AccountKind } from "@/lib/account";
 import { isLimitInsideBalance, LIMIT_ABOVE_BALANCE } from "@/lib/prop-limits";
+import { BreakevenUnit, breakevenWithinSchema } from "@/lib/trade-outcome";
 import { positiveDecimal } from "@/lib/trade-risk-schema";
 
 // The server stores an empty amount as "no limit".
@@ -22,6 +23,8 @@ export const accountFormSchema = z
 		startingBalance: amount,
 		overallLossLimit: amount,
 		profitTarget: amount,
+		breakevenWithin: breakevenWithinSchema,
+		breakevenUnit: z.enum(BreakevenUnit),
 	})
 	.refine(isLimitInsideBalance, LIMIT_ABOVE_BALANCE);
 

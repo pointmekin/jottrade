@@ -1,4 +1,4 @@
-import type { Control, UseFormReturn } from "react-hook-form";
+import { type Control, type UseFormReturn, useWatch } from "react-hook-form";
 import { FoldedFields } from "@/components/folded-fields";
 import {
 	FormControl,
@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ACCOUNT_KIND_LABELS, AccountKind } from "@/lib/account";
+import { FIELD_CLASS } from "@/lib/field-class";
+import { BreakevenUnit } from "@/lib/trade-outcome";
 import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
 import type { AccountFormValues } from "./account-form-schema";
@@ -157,17 +159,67 @@ function PropLimitFields({ control }: { control: AccountControl }) {
 	);
 }
 
+function BreakevenFields({ control }: { control: AccountControl }) {
+	const [currency, unit] = useWatch({
+		control,
+		name: ["currency", "breakevenUnit"],
+	});
+	return (
+		<FormField
+			control={control}
+			name="breakevenWithin"
+			render={({ field }) => (
+				<FormItem className="space-y-1.5">
+					<FormLabel>
+						Count as breakeven when the result before fees is within
+					</FormLabel>
+					<div className="flex gap-2">
+						<FormControl>
+							<Input inputMode="decimal" placeholder="Off" {...field} />
+						</FormControl>
+						<FormField
+							control={control}
+							name="breakevenUnit"
+							render={({ field: unitField }) => (
+								<select
+									{...unitField}
+									aria-label="Unit of the breakeven range"
+									className={FIELD_CLASS}
+								>
+									<option value={BreakevenUnit.Amount}>{currency}</option>
+									<option value={BreakevenUnit.R}>R</option>
+								</select>
+							)}
+						/>
+					</div>
+					<FormMessage role="alert" className="text-xs text-warning" />
+					<p className="text-xs text-muted-foreground">
+						Net P&L, the average trade and the profit factor still count each
+						fee.
+						{unit === BreakevenUnit.R &&
+							" A trade without a known risk counts by its net P&L."}
+					</p>
+				</FormItem>
+			)}
+		/>
+	);
+}
+
 export function AccountFormFields({
 	form,
 	fixedAccount,
 	isLimitsOpen,
 	onLimitsToggle,
+	isBreakevenOpen,
+	onBreakevenToggle,
 }: {
 	form: UseFormReturn<AccountFormValues>;
 	/** The account whose currency cannot change in this form. */
 	fixedAccount?: AccountRecord;
 	isLimitsOpen: boolean;
 	onLimitsToggle: (isOpen: boolean) => void;
+	isBreakevenOpen: boolean;
+	onBreakevenToggle: (isOpen: boolean) => void;
 }) {
 	const { control } = form;
 	return (
@@ -187,6 +239,14 @@ export function AccountFormFields({
 				onToggle={onLimitsToggle}
 			>
 				<PropLimitFields control={control} />
+			</FoldedFields>
+			<FoldedFields
+				title="Breakeven trades"
+				hint="Optional"
+				isOpen={isBreakevenOpen}
+				onToggle={onBreakevenToggle}
+			>
+				<BreakevenFields control={control} />
 			</FoldedFields>
 		</>
 	);

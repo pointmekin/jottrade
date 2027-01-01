@@ -16,6 +16,7 @@ import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
 import type { HabitInsights, PerformanceInsights } from "@/server/getInsights";
 import { setSearch } from "./router-mock";
+import { counted } from "./trade-fixtures";
 
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
@@ -30,7 +31,7 @@ const row = (key: string, name: string, pnls: number[]) =>
 	summarizeInsight(
 		key,
 		name,
-		pnls.map((netPnl) => ({ netPnl, r: netPnl / 10 })),
+		pnls.map((netPnl) => ({ ...counted(netPnl), r: netPnl / 10 })),
 	);
 const many = (count: number, netPnl: number) =>
 	Array<number>(count).fill(netPnl);

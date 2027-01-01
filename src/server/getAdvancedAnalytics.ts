@@ -9,7 +9,7 @@ import { loadTagsByTrade } from "@/db/trade-tags";
 import { isAccountGroup } from "@/lib/account-scope";
 import { mergeCurves } from "@/lib/account-totals";
 import { analysisScopeSchema, toDateRange } from "@/lib/analysis-scope";
-import { realizedAt, summarizeTrades } from "@/lib/analytics";
+import { realizedAt, summarizeBalance } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
 import {
 	countChecked,
@@ -49,7 +49,7 @@ function balanceRisk(
 	isGroup: boolean,
 ) {
 	const curves = accounts.map(({ scope, history }) =>
-		summarizeTrades(
+		summarizeBalance(
 			history.trades,
 			history.cashFlows,
 			toDateRange(scope),
@@ -91,7 +91,6 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 				db.select().from(strategies).where(eq(strategies.userId, userId)),
 				loadTradeChecks(userId, resolved),
 			]);
-		const pnlOf = (trade: (typeof closed)[number]) => trade.netPnl;
 		const isGroup = isAccountGroup(data.portfolioId);
 
 		const riskMetrics = {
@@ -103,7 +102,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 
 		const strategyNames = new Map(userStrategies.map((s) => [s.id, s.name]));
 		const byStrategy = Array.from(
-			summarizeGroups(closed, (trade) => trade.setupId, pnlOf),
+			summarizeGroups(closed, (trade) => trade.setupId),
 			([setupId, summary]) => ({
 				key: setupId === null ? NO_STRATEGY : String(setupId),
 				name:
@@ -115,16 +114,14 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 		);
 
 		const bySymbol = Array.from(
-			summarizeGroups(closed, (trade) => trade.symbol, pnlOf),
+			summarizeGroups(closed, (trade) => trade.symbol),
 			([name, summary]) => ({ key: name, name, ...summary }),
 		)
 			.sort((a, b) => b.count - a.count)
 			.slice(0, TOP_GROUPS);
 
-		const dayGroups = summarizeGroups(
-			closed,
-			(trade) => tradingWeekday(realizedAt(trade), trade.clock),
-			pnlOf,
+		const dayGroups = summarizeGroups(closed, (trade) =>
+			tradingWeekday(realizedAt(trade), trade.clock),
 		);
 		const byDayOfWeek = MONDAY_FIRST.map((day) => ({
 			key: String(day),
@@ -133,10 +130,8 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 		}));
 
 		const byHour = Array.from(
-			summarizeGroups(
-				closed,
-				(trade) => zonedHour(trade.entryDate, trade.clock.timeZone),
-				pnlOf,
+			summarizeGroups(closed, (trade) =>
+				zonedHour(trade.entryDate, trade.clock.timeZone),
 			),
 		)
 			.sort(([a], [b]) => a - b)
@@ -180,7 +175,7 @@ export const getAdvancedAnalytics = createServerFn({ method: "GET" })
 			ruleChecked: countChecked(closed, checks.ruleCheck, RuleOutcome.NotSet),
 		};
 
-		const scopeSummary = summarizeGroup(closed.map(pnlOf));
+		const scopeSummary = summarizeGroup(closed);
 		const findings = {
 			scope: { count: scopeSummary.count, avgPnl: scopeSummary.avgPnl },
 			tags: tagFindings(byTag, scopeSummary),

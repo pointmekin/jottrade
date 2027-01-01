@@ -36,6 +36,16 @@ export function averageRText(value: number | null, digits = 2) {
 export const winRateText = (winRate: number | null) =>
 	winRate === null ? UNAVAILABLE : `${winRate.toFixed(0)}%`;
 
+/** One quiet line beside a win rate. It reads the wins and losses of that rate. Null without one of both. */
+export function neededWinRateText(
+	neededWinRate: number | null,
+	decidedTrades: number,
+) {
+	if (neededWinRate === null) return null;
+	const few = isFew(decidedTrades) ? ` ${FEW_TRADES}.` : "";
+	return `You need ${winRateText(neededWinRate)} at your average win and loss.${few}`;
+}
+
 /** An R needs the stop of the original plan, so a page says when only some trades have one. */
 export const rCoverage = (text: string, withR: number, closedTrades: number) =>
 	withR > 0 && withR < closedTrades

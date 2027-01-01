@@ -1,8 +1,10 @@
 import type { EquityPoint, TradeRecord } from "./analytics";
 import { roundCents } from "./currency";
 import { isWeekdayKey, nextDayKey } from "./date";
+import { splitByOutcome } from "./group-summary";
 import type { DayRange } from "./period-strip";
 import { TradeStatus } from "./trade";
+import type { Counted } from "./trade-outcome";
 
 /** Below this many eligible days a Sharpe ratio is noise. */
 export const MIN_SHARPE_DAYS = 20;
@@ -190,9 +192,10 @@ export function computeMaxDrawdown(
 	};
 }
 
-export function computePayoffRatio(trades: TradeRecord[]): PayoffRatio {
-	const wins = trades.filter((t) => t.netPnl > 0).map((t) => t.netPnl);
-	const losses = trades.filter((t) => t.netPnl < 0).map((t) => t.netPnl);
+export function computePayoffRatio(trades: Counted[]): PayoffRatio {
+	const split = splitByOutcome(trades);
+	const wins = split.wins.map((t) => t.netPnl);
+	const losses = split.losses.map((t) => t.netPnl);
 	const avgWin = wins.length ? mean(wins) : null;
 	const avgLoss = losses.length ? Math.abs(mean(losses)) : null;
 	return {

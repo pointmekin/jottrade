@@ -3,7 +3,7 @@ import {
 	type CashFlow,
 	cashRealizations,
 	realizedAt,
-	summarizeTrades,
+	summarizeBalance,
 } from "./analytics";
 import { roundCents } from "./currency";
 import { type PositionTrade, positionsAt } from "./open-positions";
@@ -156,7 +156,7 @@ export function dayStartBalance(
 		...trade,
 		netPnl: trade.netPnl ?? 0,
 	}));
-	return summarizeTrades(records, cashFlows, { from: dayStart, to: dayStart })
+	return summarizeBalance(records, cashFlows, { from: dayStart, to: dayStart })
 		.stats.openingBalance;
 }
 

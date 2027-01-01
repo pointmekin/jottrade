@@ -29,14 +29,20 @@ const HISTORY = [
 	'"entry_date"',
 	'"exit_date"',
 	'"net_pnl"',
+	"outcome",
 	'"initial_risk_amount"',
 	`"initial_risk_snapshot"->>'accountCurrency'`,
 	'"setup_id"',
 	'"mistake"',
 ];
 
-const columnsOf = (sql: string) =>
-	sql.slice("select ".length, sql.indexOf(" from ")).split(", ");
+const columnsOf = (query: string) => {
+	const sql = query.replace(
+		/case when abs\(.+? end(?=, "initial_risk_amount")/,
+		"outcome",
+	);
+	return sql.slice("select ".length, sql.indexOf(" from ")).split(", ");
+};
 const tradeReads = () => queries.filter((sql) => sql.includes('from "trades"'));
 
 describe("the trades that the statistics read", () => {

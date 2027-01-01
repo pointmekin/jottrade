@@ -21,6 +21,7 @@ import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { FILE_SOURCE_PREFIX } from "@/lib/import-record";
 import { ExecutionKind } from "@/lib/position";
 import { DailyLossUnit } from "@/lib/risk-rules";
+import { BreakevenUnit } from "@/lib/trade-outcome";
 import { ConversionSource, SpecSource } from "@/lib/trade-risk-schema";
 
 type AccountRef = { userId: string; portfolioId: number };
@@ -91,6 +92,7 @@ function currencyUseSql(change: CurrencyChange) {
 	${entries(sql`f.kind = ${AccountEntryKind.Deposit}`)} AS deposits,
 	${entries(sql`f.kind <> ${AccountEntryKind.Deposit}`)} AS "otherEntries",
 	(p.starting_balance IS NOT NULL OR p.overall_loss_limit IS NOT NULL OR p.profit_target IS NOT NULL) AS "hasLimits",
+	(p.breakeven_within IS NOT NULL AND p.breakeven_unit = ${BreakevenUnit.Amount}) AS "hasBreakevenAmount",
 	EXISTS (SELECT 1 FROM risk_rule_versions r WHERE r.portfolio_id = p.id AND (r.rules->'maxTradeRiskAmount' IS NOT NULL OR r.rules->'dailyLoss'->>'unit' = ${DailyLossUnit.Amount})) AS "hasRuleAmounts",
 	b.broker,
 	coalesce(b.account->>'currency', CASE WHEN b.broker = ${Broker.Binance} THEN ${DEFAULT_CURRENCY} END) AS "brokerCurrency",
@@ -139,7 +141,7 @@ export async function loadCurrencyUse(account: AccountRef, to?: string) {
 
 /** Division by zero rolls back the batch. The rules are the same as in `currencyProblem`. */
 function assertAllowedSql(change: CurrencyChange, isRename: boolean) {
-	const isEmpty = sql`(u.trades + u."deletedTrades" + u.deposits + u."otherEntries" = 0 AND NOT u."hasLimits" AND NOT u."hasRuleAmounts")`;
+	const isEmpty = sql`(u.trades + u."deletedTrades" + u.deposits + u."otherEntries" = 0 AND NOT u."hasLimits" AND NOT u."hasBreakevenAmount" AND NOT u."hasRuleAmounts")`;
 	return sql`SELECT 1/(CASE WHEN u.broker IS NULL THEN ${isEmpty} OR ${isRename} ELSE u."brokerCurrency" IS NOT DISTINCT FROM ${change.to} END AND u."calculatedTrades" = 0)::int FROM (${currencyUseSql(change)}) u`;
 }
 

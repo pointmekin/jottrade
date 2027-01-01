@@ -9,6 +9,7 @@ import {
 } from "@/lib/insights";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { checkTarget } from "../../scripts/db/target";
+import { counted } from "./trade-fixtures";
 
 // Runs in `npm run verify` on the seeded database, as habit-filter.integration.test.ts.
 const verifyUrl = process.env.VERIFY_DATABASE_URL;
@@ -179,7 +180,7 @@ describe.skipIf(!verifyUrl)("The habit filter on trades at equal times", () => {
 				.where(conditions.tradeConditions(ALICE, filter));
 			const history = rows.map(({ trade }) => {
 				const row = trade as typeof trades.$inferSelect;
-				return { ...row, netPnl: Number(row.netPnl ?? 0) };
+				return { ...row, ...counted(Number(row.netPnl ?? 0)) };
 			});
 			const groupings = [
 				sequenceGroups(history),

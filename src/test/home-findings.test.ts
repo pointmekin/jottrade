@@ -6,6 +6,7 @@ import { HabitGroup } from "@/lib/insights";
 import { positionTrack } from "@/lib/position-track";
 import { savedRuleText } from "@/lib/rule-suggestion";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { counted } from "./trade-fixtures";
 
 const row = (
 	key: string,
@@ -16,7 +17,7 @@ const row = (
 	...summarizeInsight(
 		key,
 		key,
-		Array.from({ length: count }, () => ({ netPnl, r: null })),
+		Array.from({ length: count }, () => ({ ...counted(netPnl), r: null })),
 	),
 	othersAvg,
 });

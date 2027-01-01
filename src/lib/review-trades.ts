@@ -2,8 +2,9 @@ import { realizedAt } from "./analytics";
 import { roundCents } from "./currency";
 import { resolveInstrumentSpec } from "./instruments";
 import { ExecutionKind } from "./position";
-import type { ReviewTradeSnapshot } from "./review";
+import { type ReviewTradeSnapshot, reviewOutcome } from "./review";
 import { TradeStatus } from "./trade";
+import { TradeOutcome } from "./trade-outcome";
 import { type DayClock, tradingDay, UTC_DAY } from "./trading-day";
 
 type SnapshotLink = {
@@ -50,9 +51,19 @@ export function resultInReview(trade: ReviewTradeSnapshot) {
 	return roundCents(results.reduce((sum, { amount }) => sum + amount, 0));
 }
 
-export const wonInReview = (trades: ReviewTradeSnapshot[]) =>
-	trades.filter((trade) => closedInReview(trade) && Number(trade.netPnl) > 0)
-		.length;
+/** How many closed trades with a known result won, lost or came out even. */
+export function countInReview(trades: ReviewTradeSnapshot[]) {
+	const outcomes = trades
+		.filter((trade) => closedInReview(trade) && trade.netPnl !== null)
+		.map(reviewOutcome);
+	const countOf = (outcome: TradeOutcome) =>
+		outcomes.filter((item) => item === outcome).length;
+	return {
+		won: countOf(TradeOutcome.Win),
+		lost: countOf(TradeOutcome.Loss),
+		breakeven: countOf(TradeOutcome.Breakeven),
+	};
+}
 
 /** The days of a week with a result, the first day first. */
 export function reviewDays(trades: ReviewTradeSnapshot[], clock: DayClock) {

@@ -44,9 +44,28 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 ## Trade outcomes
 
 - A trade is **realized** when its status is `CLOSED`. `OPEN` and `PENDING` trades are not in any P&L total.
-- **Win**: net P&L > 0. **Loss**: net P&L < 0. **Breakeven (scratch)**: net P&L = 0.
+- **Win**: net P&L > 0. **Loss**: net P&L < 0. **Breakeven (scratch)**: net P&L = 0. An account can also count a small result as breakeven. See "Breakeven range".
 - **Win rate** = wins ÷ (wins + losses). Breakeven trades are out of the numerator and the denominator, because a scratch is neither a win nor a loss. Every screen uses this rule. With no win and no loss, the win rate is unavailable (`—`).
-- **Profit factor** = gross profit ÷ gross loss. It is unavailable with no loss.
+- **Win rate that you need** = average loss ÷ (average win + average loss) × 100. With this win rate, the average win and the average loss cancel each other. An average win of $300 and an average loss of $100 need 25%. It is beside the win rate in Insights and on the page of a strategy, and in the detail of the win rate on Home. It is not a verdict. It is not shown without a win or without a loss. With fewer than 20 wins and losses, it says "Few trades".
+- **Profit factor** = gross profit ÷ gross loss, by the sign of net P&L. It is unavailable with no loss.
+
+### Breakeven range
+
+An account can have a range (Settings, Accounts, "Count as breakeven when the result before fees is within", issue #240). It is off at the start. The columns are `portfolios.breakeven_within` and `portfolios.breakeven_unit`. `outcomeOf` in `src/lib/trade-outcome.ts` is the one rule. `tradeOutcome` in `src/db/trade-outcome-sql.ts` is the same rule in SQL, and a test compares the two.
+
+- **Rule.** A closed trade is breakeven when its result before fees is not further from zero than the range. Each other trade is a win or a loss by the sign of its net P&L.
+- **Edge.** A result that is equal to the range is in it. With $5, a result of $5.00 or -$5.00 before fees is breakeven, and a result of $5.01 is not. The comparison uses exact decimals.
+- **Zero.** A range of 0 counts only a close at the entry price as breakeven. An empty field turns the setting off.
+- **Result before fees** = net P&L + the saved fees. The saved fees of an imported or synced trade are its commission and its swap together. A manual trade has the fees that the trader typed. When the fees are not known, net P&L is the result before fees.
+- **R.** A range in R is a part of the initial risk of each trade: 0.1R of a risk of $200 is $20. A trade without a known risk in the account currency counts by its net P&L, as with the setting off. A range in money does not read the risk.
+- **Partial exits.** The rule reads the whole position at its final close. A partial exit alone is not a win or a loss.
+- **Streaks.** A breakeven trade ends a streak, as a net P&L of zero always did.
+- **All accounts.** Each trade uses the range of its own account.
+- **Currency.** A range in money is in the account currency. JotTrade does not convert it, so the currency of the account is fixed while it is set.
+- **What changes**: wins, losses, breakeven trades, the win rate, the win rate that you need, the payoff ratio, the streaks, the time held by winners and losers, and the groups "after a loss", "after a win" and the wait, also as a filter and in a saved view. The tools of an AI connection read the same rule.
+- **What does not change**: net P&L, the average trade, the profit factor, R, the balance, the drawdown, Sharpe and the returns. They count each fee. The pages say so while the setting is on.
+- **Rules.** The trading rules do not read the range. The cooldown ("wait after a loss") starts after a trade with a net loss, also when this trade counts as breakeven. So saved rule checks stay true, and a looser range cannot make a rule softer.
+- **Reviews.** A review saves the outcome of each trade when it is finished, and keeps it after the setting changes. A review from before the setting counts by net P&L. A draft uses the setting of now.
 
 ## Floating result
 
@@ -84,7 +103,7 @@ Broker adjustments (swaps, dividends) are trading results, so they are in Net P&
   - A weekend day is a Saturday or a Sunday trading day with a trading P&L that is not zero. It comes from the same daily results as the returns: the same period, the closed trades and partial exits of the whole account, the broker adjustments, and the same trading day (see "Trading day"). A deposit, a withdrawal or an entry on a weekend day does not decide it. An idle weekend day stays out of the returns with both rules.
   - It is unavailable below 20 eligible days, or when every return is equal. The app shows the day count.
   - Only realized P&L counts. Open positions are not marked to market, so the value can be higher than a mark-to-market Sharpe.
-- **Payoff ratio** = average win ÷ absolute average loss. Breakeven trades are out. It is unavailable without at least one win and one loss. It is not a reward-to-risk ratio.
+- **Payoff ratio** = average win ÷ absolute average loss. Breakeven trades are out, also the ones in the breakeven range of the account. It is unavailable without at least one win and one loss. It is not a reward-to-risk ratio.
 - **Initial risk** = absolute entry-to-initial-stop distance × original quantity × saved contract size × entry-time quote-to-account FX. It excludes fees, swaps and slippage. The saved plan keeps the original inputs, currencies, conversion source and reviewed balance. Missing stop, confirmed instrument specification or required FX makes monetary risk unavailable. Missing or zero balance makes only risk percent unavailable.
 - **Initial account risk percent** = initial risk ÷ user-reviewed balance at entry × 100. "Log trade" suggests the recorded balance from all history; the user must review it, especially for a backdated entry.
 - **Suggested size** ("Log trade" and the command palette, for an open trade) = the smallest room ÷ the initial risk of one lot or unit, rounded down to a step of 0.01 (0.001 for a symbol quoted in USDT). The rooms are:
@@ -114,7 +133,7 @@ The code is in `src/lib/habits.ts`, `src/lib/habit-finding.ts` and `src/lib/insi
 - **False findings**: chance can still make a finding. `habit-finding.test.ts` makes 400 invented traders with random results and no habit, and permits a finding for at most 1 in 10 of them, with 40, 100 and 240 trades.
 - **Few trades**: a group under 20 trades. This is a convention, not a statistical test.
 - **Without these trades**: the total net P&L of the closed trades in the scope, without each trade that has one or more of the chosen habits. A trade leaves the line once. The line moves on the trading day of the last exit. It has no broker adjustments and no partial exits of open positions, so it can differ from Net P&L on Home. It is a best case, chosen after the fact: it assumes that nothing else changes.
-- **After a loss, after a win**: the first entry in the account after the exit of a losing or a winning trade. An entry at the same time as the exit does not count as after it. A trade that follows both is "After a loss". All others are "Other trades". The three groups add up to the scope.
+- **After a loss, after a win**: the first entry in the account after the exit of a losing or a winning trade. A trade in the breakeven range of the account is neither one. An entry at the same time as the exit does not count as after it. A trade that follows both is "After a loss". All others are "Other trades". The three groups add up to the scope.
 - **Order in the day**: the place of the entry among all entries of the account on that trading day, with open trades and without pending orders. Equal times order by id.
 - **Wait after a loss**: the time from the latest losing exit to the entry, for the trades in "After a loss". A window includes its start and not its end.
 - **Added to a losing trade**: a trade with an entry at a worse price than the average entry of what was still open in the same account, symbol and side. Worse is below the average for a long and above it for a short. The same price is not worse. `losingAdds` in `src/lib/losing-add.ts` finds it from the saved trades each time. Nothing stores it.
@@ -204,7 +223,7 @@ The sentence under "Today" on Home and the Rules page of Insights check the trad
   - Daily loss: the realized net loss of the closed trades that day, by exit time. Open trades and cash-flow adjustments are not included ("Realized only"). A % limit uses the day-start balance: deposits, withdrawals, adjustments and realized P&L before the start of the day, as the account balance. The day is Violated when the loss reaches the limit. The sources are the closed trades of the day.
   - Trades per day: every trade entered that day, open or closed, also trades entered before the version started. The sources are the trades after the limit. A partial close that imports as two rows counts as two trades.
 - **Unknown.** Missing data gives Unknown, never Pass: no stop, no FX rate, no balance for a %, a plan in another currency, a closed trade with no P&L, or a day-start balance that is not positive. Unknown has its own count. It is not in the pass count.
-- **Today.** "Left before your daily limit" is the limit minus the realized loss of today. Open trades do not change it. "Left today" for trades is the limit minus the trades entered today. "Resting until" is the end of the wait after the last losing trades in a row.
+- **Today.** "Left before your daily limit" is the limit minus the realized loss of today. Open trades do not change it. "Left today" for trades is the limit minus the trades entered today. "Resting until" is the end of the wait after the last losing trades in a row. A losing trade is one with a net loss here, also inside the breakeven range of the account.
 - **Filters.** Compliance reads only the account and the period. A trade attribute filter does not change it.
 - **Meaning.** Pass means "inside your rule with the data in the journal". It does not mean broker or prop-firm compliance. Do not read compliance as a profit claim.
 

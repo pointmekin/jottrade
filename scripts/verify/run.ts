@@ -74,6 +74,7 @@ const DATABASE_TESTS = [
 	"src/test/session-insights.integration.test.ts",
 	"src/test/performance-reads.integration.test.ts",
 	"src/test/habit-filter.integration.test.ts",
+	"src/test/breakeven.integration.test.ts",
 	"src/test/habit-order.integration.test.ts",
 	"src/test/habit-reads.integration.test.ts",
 	"src/test/losing-adds.integration.test.ts",
