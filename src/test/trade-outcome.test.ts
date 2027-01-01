@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { formatMoney } from "@/lib/currency";
 import { summarizeGroup } from "@/lib/group-summary";
 import { neededWinRateText } from "@/lib/insight-text";
+import { ExecutionKind, positionTotals, replayPosition } from "@/lib/position";
 import { computePayoffRatio } from "@/lib/risk-metrics";
+import { TradeSide } from "@/lib/trade";
 import {
 	BreakevenUnit,
 	breakevenNote,
@@ -69,6 +71,39 @@ describe("win, loss or breakeven", () => {
 		"keeps the edge when a net of %s is rounded and a fee of %s is not",
 		(netPnl, fees, range) => {
 			expect(outcomeOf({ netPnl, fees }, within(range))).toBe(Breakeven);
+		},
+	);
+
+	it.each([
+		{ fee: "1", exits: ["100", "100", "100"], range: "0" },
+		{ fee: "2", exits: ["100", "100", "100"], range: "0" },
+		{ fee: "1", exits: ["105", "100", "100"], range: "5" },
+	])(
+		"keeps the edge when each exit of a position is rounded: $exits, fee $fee",
+		({ fee, exits, range }) => {
+			const fill = (kind: ExecutionKind, price: string, hour: number) => ({
+				kind,
+				price,
+				executedAt: new Date(Date.UTC(2026, 2, 2, hour)),
+				quantity: kind === ExecutionKind.Entry ? "3" : "1",
+				fees: kind === ExecutionKind.Entry ? fee : "0",
+			});
+			const replay = replayPosition(
+				TradeSide.Long,
+				[
+					fill(ExecutionKind.Entry, "100", 9),
+					...exits.map((price, at) => fill(ExecutionKind.Exit, price, 10 + at)),
+				],
+				{ symbol: "AAPL", accountCurrency: "USD" },
+			);
+			if (!replay.ok) throw new Error(replay.error);
+			const totals = positionTotals(TradeSide.Long, replay.steps);
+			expect(
+				outcomeOf(
+					{ ...totals, executionCount: replay.steps.length },
+					within(range),
+				),
+			).toBe(Breakeven);
 		},
 	);
 

@@ -48,13 +48,18 @@ type OutcomeFacts = {
 	fees?: Money;
 	initialRiskAmount?: Money;
 	riskCurrency?: string | null;
+	executionCount?: number;
 };
 
 // The numeric columns of PostgreSQL are exact, so the edge of the band must be exact here too.
 const Exact = Decimal.clone({ precision: 100 });
 
-/** The saved net P&L is rounded to cents, but the fees are not, so their sum can miss the real result by this much. */
+/** Each exit rounds its net P&L to cents, but the fees are not rounded, so net P&L + fees can miss the real result by this much for each exit. */
 export const CENT_ROUNDING = "0.005";
+
+/** The first fill is an entry, so the others are at most the exits. A trade without fills has one exit. */
+const roundingOf = ({ executionCount = 0 }: OutcomeFacts) =>
+	new Exact(CENT_ROUNDING).times(Math.max(executionCount - 1, 1));
 
 /** The band in money. Null when it is off, or in R for a trade without a known risk in the account currency. */
 function bandOf(
@@ -87,7 +92,7 @@ export function outcomeOf(
 		net
 			.plus(trade.fees ?? 0)
 			.abs()
-			.lte(band.plus(CENT_ROUNDING))
+			.lte(band.plus(roundingOf(trade)))
 	)
 		return TradeOutcome.Breakeven;
 	if (net.isZero()) return TradeOutcome.Breakeven;

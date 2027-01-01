@@ -156,6 +156,13 @@ describe.skipIf(!verifyUrl)("win, loss and breakeven in the database", () => {
 			{ breakevenWithin: "0", breakevenUnit: BreakevenUnit.R },
 			{ breakevenWithin: "0.06", breakevenUnit: BreakevenUnit.R },
 		];
+		// Only the count: the other tests need trades whose fills are complete.
+		const setFills = (executionCount: unknown) =>
+			db
+				.update(schema.trades)
+				.set({ executionCount: executionCount as number })
+				.where(orm.eq(schema.trades.portfolioId, id));
+		await setFills(orm.sql`${schema.trades.id} % 6`);
 		const facts = await factsOf(id);
 		for (const setting of settings) {
 			await set(id, setting);
@@ -173,6 +180,7 @@ describe.skipIf(!verifyUrl)("win, loss and breakeven in the database", () => {
 				);
 			expect(new Set(found.values()).size).toBe(3);
 		}
+		await setFills(0);
 		await set(id, OFF);
 	});
 
