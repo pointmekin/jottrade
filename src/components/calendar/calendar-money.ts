@@ -1,4 +1,4 @@
-import { type FormatMoney, HIDDEN_MONEY } from "@/lib/currency";
+import type { FormatMoney } from "@/lib/currency";
 import { MetricTone, toneOf } from "@/lib/metric";
 
 /** The result with its sign, and no sign for zero. */
@@ -26,17 +26,17 @@ export function formatWholeResult(
 	});
 }
 
-const NARROW_LIMIT = 100_000;
+const NARROW_LENGTH = 8;
 
-/** Whole units, and "+125K" for an amount that is too wide for a column of a year. */
-export const formatNarrowResult = (
+/** Whole units, and "+125K" for a text that is too wide for a month in a row of twelve. */
+export function formatNarrowResult(
 	value: number,
 	currency: string,
 	formatMoney: FormatMoney,
-) =>
-	Math.abs(value) < NARROW_LIMIT || formatMoney === HIDDEN_MONEY.formatMoney
-		? formatWholeResult(value, currency, formatMoney)
-		: formatCompactResult(value);
+) {
+	const text = formatWholeResult(value, currency, formatMoney);
+	return text.length > NARROW_LENGTH ? formatCompactResult(value) : text;
+}
 
 const COMPACT = new Intl.NumberFormat("en-US", {
 	notation: "compact",

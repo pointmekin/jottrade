@@ -2,9 +2,11 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { formatNarrowResult } from "@/components/calendar/calendar-money";
 import { FigureOverTime } from "@/components/insights/figure-over-time";
 import { MonthReturns } from "@/components/insights/month-returns";
 import { HiddenAmountsContext } from "@/hooks/use-money";
+import { formatMoney } from "@/lib/currency";
 import { FigureStep, figurePoints } from "@/lib/figure-over-time";
 import type { MonthResult } from "@/lib/monthly-results";
 import { UTC_DAY } from "@/lib/trading-day";
@@ -124,6 +126,18 @@ it("names both years of a week that crosses them", () => {
 	expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toContain(
 		"Dec 28, 2026 to Jan 3, 2027",
 	);
+});
+
+it.each([
+	[12_345, "USD", "+$12,345"],
+	[-99_999, "USD", "-$99,999"],
+	[123_456, "USD", "+123K"],
+	[345, "CHF", "+CHF 345"],
+	[12_345, "CHF", "+12K"],
+])("fits %d %s in a column as %s", (value, currency, text) => {
+	expect(
+		formatNarrowResult(value, currency, formatMoney).replace(/\s/, " "),
+	).toBe(text);
 });
 
 it("writes a large amount short, and hides it", () => {
