@@ -1,5 +1,6 @@
 import { and, desc, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
+import type { PromiseRow } from "@/lib/promise-history";
 import { ReviewKind, type ReviewPromise, ReviewStatus } from "@/lib/review";
 import { reviewPeriods } from "./schema";
 
@@ -42,6 +43,31 @@ export async function lastPromise(
 		.limit(1);
 	return last ?? null;
 }
+
+/** The promises and the answers of an account. Each review can hold both. */
+export const loadPromiseRows = (
+	userId: string,
+	portfolioId: number,
+): Promise<PromiseRow[]> =>
+	db
+		.select({
+			id: reviewPeriods.id,
+			kind: reviewPeriods.kind,
+			status: reviewPeriods.status,
+			periodStart: reviewPeriods.periodStart,
+			periodEndExclusive: reviewPeriods.periodEndExclusive,
+			nextAction: reviewPeriods.nextAction,
+			previousReviewId: reviewPeriods.previousReviewId,
+			previousCommitmentSnapshot: reviewPeriods.previousCommitmentSnapshot,
+			commitmentKept: reviewPeriods.commitmentKept,
+		})
+		.from(reviewPeriods)
+		.where(
+			and(
+				eq(reviewPeriods.userId, userId),
+				eq(reviewPeriods.portfolioId, portfolioId),
+			),
+		);
 
 async function storedPromise(
 	userId: string,

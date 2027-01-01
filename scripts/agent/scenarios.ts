@@ -1,6 +1,7 @@
 import { chromium, expect, type Page } from "@playwright/test";
 import { FAKE_API_KEY, FAKE_PRIVATE_KEY } from "../verify/fake-exness";
 import { type Instance, sessionFile } from "./instance";
+import { keepPromises } from "./promises";
 import { hasSession, saveSession } from "./sessions";
 
 type Scenario = {
@@ -354,6 +355,15 @@ export const SCENARIOS: Record<string, Scenario> = {
 			"Two prop accounts: one paid $399.50 and got $1,750.00, the other paid $540.00.",
 		user: "prop-entries",
 		prepare: addPropEntries,
+	},
+	promises: {
+		about:
+			"Seven finished days in December 2026, each with a promise: 3 of the last 5 answers are Kept it, and one day has no answer.",
+		user: "promises",
+		prepare: async (page) => {
+			await importCsv(page, LOSING_ADD_CSV);
+			await keepPromises(page);
+		},
 	},
 };
 

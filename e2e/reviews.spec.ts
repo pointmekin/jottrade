@@ -117,6 +117,51 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 	await expect(finish).toBeVisible();
 });
 
+test("the last promises are counted, an undo counts at once, and each opens its review", async ({
+	page,
+}) => {
+	test.slow();
+	await signUpWithTrade(page);
+	await openFirstReview(page);
+	const review = column(page);
+	const promise = lastPromise(page);
+	const next = review.getByLabel("One thing to do differently tomorrow");
+	const words = ["Two trades.", "No news.", "two trades. "];
+	for (const [index, text] of words.entries()) {
+		await open(page, `/reviews?kind=DAILY&day=2026-08-0${index + 3}`);
+		if (index > 0)
+			await promise.getByRole("button", { name: "Kept it" }).click();
+		await next.fill(text);
+		await review.getByRole("button", { name: "Finish review" }).click();
+		await expect(
+			review.getByRole("button", { name: "Reopen review" }),
+		).toBeVisible();
+	}
+	await expect(review.getByText("You promised this 2 times.")).toBeVisible();
+
+	await open(page, "/reviews?kind=DAILY&day=2026-08-06");
+	const line = promise.getByText(/^You kept/);
+	await expect(promise).toContainText("two trades.");
+	await expect(line).toBeHidden();
+	await promise.getByRole("button", { name: "Did not" }).click();
+	await expect(line).toHaveText("You kept 2 of your last 3 daily promises.");
+	await promise.getByRole("button", { name: "Undo" }).click();
+	await expect(line).toBeHidden();
+	await promise.getByRole("button", { name: "Kept it" }).click();
+	await expect(line).toHaveText("You kept 3 of your last 3 daily promises.");
+
+	await line.focus();
+	await page.keyboard.press("Enter");
+	const list = promise.getByRole("list", { name: "Your last promises" });
+	await expect(list.getByRole("listitem")).toHaveCount(3);
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Enter");
+	await expect(next).toHaveValue("No news.");
+	await page.goBack();
+	await expect(line).toHaveText("You kept 3 of your last 3 daily promises.");
+});
+
 test("text typed just before another day opens is still there on the way back", async ({
 	page,
 }) => {

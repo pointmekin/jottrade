@@ -2,9 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { answerPromise } from "@/db/review-answer";
 import { loadReviewList } from "@/db/review-list";
+import { loadPromiseRows } from "@/db/review-promise";
 import { appendNextAction, reopenReview, saveReview } from "@/db/review-writes";
 import { readReview } from "@/db/reviews";
 import { dayClockSchema } from "@/lib/analysis-scope";
+import { promiseHistory } from "@/lib/promise-history";
 import { reviewFieldsSchema } from "@/lib/review";
 import { reviewDaySchema, reviewScopeSchema } from "@/lib/review-period";
 import { authMiddleware } from "./auth-middleware";
@@ -12,7 +14,20 @@ import { authMiddleware } from "./auth-middleware";
 export const getReviewPeriod = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.validator(reviewScopeSchema)
-	.handler(async ({ data, context }) => readReview(context.userId, data));
+	.handler(async ({ data, context }) => {
+		const [review, promiseRows] = await Promise.all([
+			readReview(context.userId, data),
+			loadPromiseRows(context.userId, data.portfolioId),
+		]);
+		return {
+			...review,
+			promiseHistory: promiseHistory(
+				promiseRows,
+				{ kind: data.kind, ...review.window },
+				review.promise,
+			),
+		};
+	});
 /** The days or weeks beside the review. Without `from`, they start at the first trade. */
 export const getReviewList = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])

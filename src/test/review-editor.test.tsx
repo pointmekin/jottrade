@@ -111,6 +111,7 @@ it("shows completed saved text while retaining a conflicting local draft for rec
 		liveCurrency: "USD",
 		importChanges: [],
 		promise: null,
+		promiseHistory: { current: null, earlier: [], promisedBefore: [] },
 		commitmentKept: null,
 		window: {
 			periodStart: "2026-10-02",
@@ -158,6 +159,7 @@ const openReview = (window: {
 		liveCurrency: "USD",
 		importChanges: [],
 		promise: null,
+		promiseHistory: { current: null, earlier: [], promisedBefore: [] },
 		commitmentKept: null,
 		window: {
 			...window,

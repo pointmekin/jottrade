@@ -6,6 +6,7 @@ import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { ReviewKind, type ReviewPromise } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
 import { cn } from "@/lib/utils";
+import { KeptPromises } from "./kept-promises";
 
 function sourceText({ kind, periodStart, periodEndExclusive }: ReviewPromise) {
 	if (!kind || !periodStart || !periodEndExclusive)
@@ -34,11 +35,13 @@ function Answer({ kept }: { kept: boolean }) {
 export function ReviewPromiseAnswer({
 	review,
 	promise,
+	portfolioId,
 	isComplete,
 	answer,
 }: {
 	review: Review;
 	promise: ReviewPromise;
+	portfolioId: number;
 	isComplete: boolean;
 	answer: ReviewEditorState["answer"];
 }) {
@@ -81,6 +84,11 @@ export function ReviewPromiseAnswer({
 					</Button>
 				</div>
 			)}
+			<KeptPromises
+				history={review.promiseHistory}
+				kept={kept}
+				portfolioId={portfolioId}
+			/>
 			{answer.isPaused && (
 				<output className="mt-2 block text-sm text-warning">
 					You are offline. The answer is not saved yet.
