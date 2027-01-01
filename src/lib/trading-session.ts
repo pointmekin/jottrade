@@ -255,6 +255,8 @@ export const sessionListSchema = z
 	.min(1, "Keep one session or more.")
 	.max(SESSION_LIMIT, `You can have up to ${SESSION_LIMIT} sessions.`)
 	.superRefine((sessions, context) => {
+		// Zod comes here also after `max` fails, and the pairs of a very long list take seconds.
+		if (sessions.length > SESSION_LIMIT) return;
 		const year = nextYear(new Date());
 		// Zod comes here also when a session has its own problem. That one is not ready to compare.
 		const ready = sessions.map(

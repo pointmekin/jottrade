@@ -225,7 +225,7 @@ export function SavedViewsMenu({ filters, update }: SavedViewsMenuProps) {
 		});
 		if (view.droppedFilters)
 			toast.info(
-				`Removed ${plural(view.droppedFilters, "filter")} from “${view.name}”. The choice no longer exists.`,
+				`No longer available in “${view.name}”: ${plural(view.droppedFilters, "filter")}.`,
 			);
 	};
 
