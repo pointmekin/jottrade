@@ -74,11 +74,19 @@ export function ReviewPromiseAnswer({
 			<TraderNote>{promise.text}</TraderNote>
 			{kept === null && !isComplete && (
 				<div className="mt-3 flex items-center gap-2">
-					<Button variant="outline" onClick={() => choose(true)}>
+					<Button
+						variant="outline"
+						disabled={answer.isPending}
+						onClick={() => choose(true)}
+					>
 						<Check aria-hidden className="text-success" />
 						Kept it
 					</Button>
-					<Button variant="outline" onClick={() => choose(false)}>
+					<Button
+						variant="outline"
+						disabled={answer.isPending}
+						onClick={() => choose(false)}
+					>
 						<X aria-hidden className="text-destructive" />
 						Did not
 					</Button>
@@ -87,6 +95,7 @@ export function ReviewPromiseAnswer({
 			<KeptPromises
 				history={review.promiseHistory}
 				kept={kept}
+				isComplete={isComplete}
 				portfolioId={portfolioId}
 			/>
 			{answer.isPaused && (

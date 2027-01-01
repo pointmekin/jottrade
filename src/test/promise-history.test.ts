@@ -47,10 +47,15 @@ const historyOf = (
 		text: source.nextAction,
 	});
 
-const countOf = (rows: PromiseRow[], kept: boolean | null) => {
+const draft = (kept: boolean | null) => ({ kept, isComplete: false });
+const countOf = (
+	rows: PromiseRow[],
+	kept: boolean | null,
+	isComplete = false,
+) => {
 	const last = rows[rows.length - 1];
 	const review = daily(Number(last.periodStart.slice(-2)) + 1);
-	return keptPromises(historyOf(rows, review, last), kept);
+	return keptPromises(historyOf(rows, review, last), { kept, isComplete });
 };
 const days = (...dates: number[]) => dates.map((date) => daily(date));
 
@@ -86,14 +91,20 @@ describe("keptPromises", () => {
 
 	it("counts a promise once, with the answer of the later review", () => {
 		const weeks = [weekly(1), weekly(8), weekly(15)];
-		const monday = daily(22, { previousReviewId: 115, commitmentKept: true });
+		const monday = daily(22, {
+			previousReviewId: 115,
+			previousCommitmentSnapshot: "Week 15",
+		});
 		const week = weekly(22, { commitmentKept: false });
 		const inWeek = historyOf([...weeks, monday], week, weeks[2]);
-		expect(keptPromises(inWeek, false)).toMatchObject({ kept: 2, of: 3 });
+		expect(keptPromises(inWeek, draft(false))).toMatchObject({
+			kept: 2,
+			of: 3,
+		});
 		// Undo in the week: the answer of the day counts again.
-		expect(keptPromises(inWeek, null)).toMatchObject({ kept: 3, of: 3 });
+		expect(keptPromises(inWeek, draft(null))).toMatchObject({ kept: 3, of: 3 });
 		const onMonday = historyOf([...weeks, week], monday, weeks[2]);
-		expect(keptPromises(onMonday, true)).toMatchObject({
+		expect(keptPromises(onMonday, draft(true))).toMatchObject({
 			kind: ReviewKind.Weekly,
 			kept: 2,
 			of: 3,
@@ -121,6 +132,24 @@ describe("keptPromises", () => {
 		expect(countOf(rows, null)?.promises.map(({ text }) => text)).toContain(
 			"Promise 4",
 		);
+	});
+});
+
+describe("the promise that the review looks back on", () => {
+	it("is named without an answer in a finished review, and not in a draft", () => {
+		const rows = days(1, 2, 3, 4);
+		expect(countOf(rows, null)).toMatchObject({ of: 3, withoutAnswer: 0 });
+		expect(countOf(rows, null, true)).toMatchObject({
+			of: 3,
+			withoutAnswer: 1,
+		});
+	});
+
+	it("does not take an answer to the words that it had before", () => {
+		const source = daily(3, { nextAction: "New words" });
+		const monday = daily(4, { previousCommitmentSnapshot: "Old words" });
+		const history = historyOf([source, monday], daily(5), source);
+		expect(history.current).toMatchObject({ text: "New words", kept: null });
 	});
 });
 

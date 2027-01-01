@@ -94,7 +94,10 @@ export function promiseHistory(
 		row.status === ReviewStatus.Complete && row.nextAction.trim() !== "";
 	const answers = latestAnswers(others);
 	const source = others.find((row) => row.id === promise?.reviewId);
-	const other = source && answers.get(source.id);
+	const found = source && answers.get(source.id);
+	// The trader can reopen a review and change its promise. An answer to the old words does not count for the new ones.
+	const other =
+		found?.previousCommitmentSnapshot === promise?.text ? found : undefined;
 	const earlier = others
 		.filter(
 			(row) =>
@@ -127,13 +130,17 @@ export function promiseHistory(
 
 export type PromiseHistory = ReturnType<typeof promiseHistory>;
 
-/** "You kept 3 of your last 5 promises", with `kept` as the answer of the open review. Null with too few answers. */
-export function keptPromises(history: PromiseHistory, kept: boolean | null) {
+/** "You kept 3 of your last 5 promises", with the answer that the open review shows. Null with too few answers. */
+export function keptPromises(
+	history: PromiseHistory,
+	{ kept, isComplete }: { kept: boolean | null; isComplete: boolean },
+) {
 	const { current, earlier, isOtherAnswerLater } = history;
 	if (!current) return null;
 	const answer = isOtherAnswerLater ? current.kept : (kept ?? current.kept);
-	// The open review asks about this promise, so the list does not say that the answer is missing.
-	const newest = answer === null ? [] : [{ ...current, kept: answer }];
+	// A draft asks about this promise now, so its list does not say that the answer is missing.
+	const newest =
+		answer === null && !isComplete ? [] : [{ ...current, kept: answer }];
 	const { answered, shown } = lastAnswered([...newest, ...earlier]);
 	if (answered.length < FEWEST_ANSWERS) return null;
 	return {

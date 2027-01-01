@@ -8,6 +8,9 @@ import {
 import { ReviewKind } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
 
+const dateOf = (promise: PastPromise) =>
+	reviewRowLabel(promise, new Date().toISOString());
+
 function answerText(kept: boolean | null) {
 	if (kept === null) return "No answer";
 	return kept ? "Kept it" : "Did not";
@@ -35,9 +38,7 @@ function PromiseRow({
 			>
 				<span className="min-w-0 flex-1 space-y-0.5">
 					<span className="flex justify-between gap-3">
-						<span className="text-muted-foreground">
-							{reviewRowLabel(promise, new Date().toISOString())}
-						</span>
+						<span className="text-muted-foreground">{dateOf(promise)}</span>
 						<span
 							className={
 								promise.kept === null ? "text-muted-foreground" : undefined
@@ -60,14 +61,16 @@ function PromiseRow({
 export function KeptPromises({
 	history,
 	kept,
+	isComplete,
 	portfolioId,
 }: {
 	history: PromiseHistory;
 	/** The answer that the page shows now. */
 	kept: boolean | null;
+	isComplete: boolean;
 	portfolioId: number;
 }) {
-	const record = keptPromises(history, kept);
+	const record = keptPromises(history, { kept, isComplete });
 	if (!record) return null;
 	const unit = record.kind === ReviewKind.Weekly ? "weekly" : "daily";
 	return (
