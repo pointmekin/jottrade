@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
 import { useReviewRules } from "@/hooks/use-review-rules";
+import { timesPromised } from "@/lib/promise-history";
 import { ReviewKind } from "@/lib/review";
 import { suggestPromise } from "@/lib/review-suggestion";
 import { resultInReview } from "@/lib/review-trades";
@@ -64,20 +65,28 @@ export function NextPromise({
 	onUse: (text: string) => void;
 }) {
 	const isWeek = kind === ReviewKind.Weekly;
+	const times = timesPromised(review.promiseHistory, prompt.value);
 	return (
-		<ReviewPrompt
-			label={`One thing to do differently ${isWeek ? "next week" : "tomorrow"}`}
-			placeholder="It will be waiting in your next review."
-			{...prompt}
-		>
-			{!prompt.readOnly && !prompt.value && (
-				<SuggestedPromise
-					review={review}
-					portfolioId={portfolioId}
-					unit={isWeek ? "week" : "day"}
-					onUse={onUse}
-				/>
+		<div>
+			<ReviewPrompt
+				label={`One thing to do differently ${isWeek ? "next week" : "tomorrow"}`}
+				placeholder="It will be waiting in your next review."
+				{...prompt}
+			>
+				{!prompt.readOnly && !prompt.value && (
+					<SuggestedPromise
+						review={review}
+						portfolioId={portfolioId}
+						unit={isWeek ? "week" : "day"}
+						onUse={onUse}
+					/>
+				)}
+			</ReviewPrompt>
+			{times > 1 && (
+				<p className="mt-1.5 text-sm text-muted-foreground">
+					You promised this {times} times.
+				</p>
 			)}
-		</ReviewPrompt>
+		</div>
 	);
 }
