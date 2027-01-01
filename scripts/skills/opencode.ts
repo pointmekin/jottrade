@@ -2,30 +2,15 @@ import { spawn } from "node:child_process";
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** What one run of an AI tool gave. */
-export type Run = {
-	answer: string;
-	/** The JotTrade tools and the skills that the model used. */
-	calls: string[];
-	/** The text of each JotTrade answer. */
-	results: string[];
-};
-
 export type Connection = { address: string; token: string };
 
 /** The fields that matter here, of a part of an OpenCode event. */
-type Part = {
-	type: string;
-	text?: string;
-	tool?: string;
-	state?: { input?: { name?: string }; output?: string; error?: string };
-};
+type Part = { type: string; text?: string; tool?: string };
 
 type Event = { type: string; error?: unknown; part?: Part };
 
-const TOOL_PREFIX = "jottrade_";
-
 const settingsFor = (connection?: Connection) => ({
+	permission: { bash: "deny", edit: "deny" },
 	mcp: connection
 		? {
 				jottrade: {
@@ -38,24 +23,16 @@ const settingsFor = (connection?: Connection) => ({
 		: {},
 });
 
-function readRun(events: Event[]): Run {
+function readRun(events: Event[]) {
 	const failed = events.find(({ type }) => type === "error");
 	if (failed) throw new Error(JSON.stringify(failed.error).slice(0, 300));
 	const parts = events.flatMap(({ part }) => part ?? []);
-	const used = parts.filter(({ type }) => type === "tool");
 	return {
 		answer: parts
 			.filter(({ type }) => type === "text")
 			.map(({ text }) => text)
 			.join("\n"),
-		calls: used.map(({ tool = "", state }) =>
-			tool === "skill"
-				? `skill:${state?.input?.name}`
-				: tool.replace(TOOL_PREFIX, ""),
-		),
-		results: used
-			.filter(({ tool }) => tool?.startsWith(TOOL_PREFIX))
-			.map(({ state }) => String(state?.output ?? state?.error)),
+		usedSkill: parts.some(({ tool }) => tool === "skill"),
 	};
 }
 

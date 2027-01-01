@@ -13,13 +13,16 @@ import { join } from "node:path";
 import { instanceOf } from "../agent/instance";
 import { isAnswering } from "../agent/lifecycle";
 import { addFacts, connect } from "./fixture";
-import { ask, type Run } from "./opencode";
+import { ask } from "./opencode";
 import { QUESTIONS, type Question } from "./questions";
+import { type Call, startRecorder } from "./recorder";
 
 const USAGE = `Usage: npm run skills:check -- <OpenCode model> [question ids]
 
 Start the app first: npm run proof -- up --reset
 Questions: ${QUESTIONS.map(({ id }) => id).join(", ")}.`;
+
+type Run = { answer: string; usedSkill: boolean; calls: Call[] };
 
 /** A free model often refuses more questions at one time. */
 const AT_ONE_TIME = 3;
@@ -34,7 +37,8 @@ const SKILL_TEXT = readdirSync("skills")
 	.join("\n");
 
 /** Numbers of the answer that no answer of JotTrade, no question and no skill has. */
-function inventedNumbers({ asks }: Question, { answer, results }: Run) {
+function inventedNumbers({ asks }: Question, { answer, calls }: Run) {
+	const results = calls.map(({ result }) => result);
 	const known = new Set(numbersIn([asks, SKILL_TEXT, ...results].join("\n")));
 	const text = answer.replace(/^[ #*]*\d+[.)] /gm, "");
 	return [...new Set(numbersIn(text))].filter((number) => !known.has(number));
@@ -49,16 +53,15 @@ function isInOrder([first, second]: [RegExp, RegExp], answer: string) {
 function problemsOf(question: Question, run: Run) {
 	const { calls = [], callsNot = [], says, saysNot = [], order } = question;
 	const { answer } = run;
+	const asked = new Set(run.calls.map(({ tool }) => tool));
 	const invented = inventedNumbers(question, run);
 	return [
-		...(run.calls.some((name) => name.startsWith("skill:"))
-			? []
-			: ["used no skill"]),
+		...(run.usedSkill ? [] : ["used no skill"]),
 		...calls
-			.filter((name) => !run.calls.includes(name))
+			.filter((name) => !asked.has(name))
 			.map((name) => `did not ask ${name}`),
 		...callsNot
-			.filter((name) => run.calls.includes(name))
+			.filter((name) => asked.has(name))
 			.map((name) => `asked ${name}`),
 		...says
 			.filter((text) => !text.test(answer))
@@ -92,27 +95,36 @@ async function main([model, ...ids]: string[]) {
 	mkdirSync(reports, { recursive: true });
 	const waiting = [...questions];
 
+	async function run({ id, accounts, readsNotes = false, asks }: Question) {
+		if (!accounts)
+			return { ...(await ask(model, join(folder, id), asks)), calls: [] };
+		const token = await connect(instance, accounts, readsNotes);
+		const { address, calls, stop } = await startRecorder(`${instance.url}/mcp`);
+		try {
+			const connection = { address, token };
+			return {
+				...(await ask(model, join(folder, id), asks, connection)),
+				calls,
+			};
+		} finally {
+			stop();
+		}
+	}
+
 	async function work() {
 		for (let next = waiting.shift(); next; next = waiting.shift()) {
-			const { id, accounts, readsNotes = false, asks } = next;
+			const { id, asks } = next;
 			try {
-				const connection = accounts && {
-					address: `${instance.url}/mcp`,
-					token: await connect(instance, accounts, readsNotes),
-				};
-				const run = await ask(model, join(folder, id), asks, connection);
+				const result = await run(next);
+				const names = result.calls.map(({ tool }) => tool).join(", ");
 				writeFileSync(
 					join(reports, `${id}.md`),
-					`> ${asks}\n\nAsked: ${run.calls.join(", ")}\n\n${run.answer}\n`,
+					`> ${asks}\n\nAsked JotTrade: ${names || "nothing"}\n\n${result.answer}\n`,
 				);
-				const problems = problemsOf(next, run);
+				const problems = problemsOf(next, result);
 				if (problems.length > 0) process.exitCode = 1;
-				console.log(
-					[
-						problems.length > 0 ? `FAIL  ${id}` : `ok    ${id}`,
-						...problems,
-					].join("\n      "),
-				);
+				const mark = problems.length > 0 ? "FAIL" : "ok  ";
+				console.log([`${mark}  ${id}`, ...problems].join("\n      "));
 			} catch (error) {
 				process.exitCode = 1;
 				console.log(`FAIL  ${id}\n      ${error}`);
