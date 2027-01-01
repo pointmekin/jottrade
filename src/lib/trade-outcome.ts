@@ -57,7 +57,7 @@ const Exact = Decimal.clone({ precision: 100 });
 /** Each exit rounds its net P&L to cents, but the fees are not rounded, so net P&L + fees can miss the real result by this much for each exit. */
 export const CENT_ROUNDING = "0.005";
 
-/** The first fill is an entry, so the others are at most the exits. A trade without fills has one exit. */
+/** The row has the number of fills, not of exits. The first fill is an entry, so the exits are never more than the others. An extra entry only widens the edge by half a cent. */
 const roundingOf = ({ executionCount = 0 }: OutcomeFacts) =>
 	new Exact(CENT_ROUNDING).times(Math.max(executionCount - 1, 1));
 
