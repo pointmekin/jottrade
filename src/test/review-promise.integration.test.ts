@@ -271,9 +271,9 @@ describe.skipIf(!verifyUrl)("the answer to the last promise", () => {
 		});
 		expect(monday.isOtherAnswerLater).toBe(true);
 		await answerIn(ReviewKind.Weekly, "2026-03-09", first, null);
-		expect((await review("2026-03-09")).promiseHistory.current?.kept).toBe(
-			null,
-		);
+		expect(
+			(await review("2026-03-09")).promiseHistory.current?.kept,
+		).toBeNull();
 		expect((await week("2026-03-09")).promiseHistory.current?.kept).toBe(true);
 
 		await save("2026-03-10", { nextAction: "trade less. " }, 0, true);
