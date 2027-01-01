@@ -14,6 +14,8 @@ export type AddTrade = Pick<Trade, "id" | "symbol" | "side" | "status"> & {
 	fills: AddFill[];
 	/** The trade can have more entries than `fills`, and its price is their average. */
 	isAverage?: boolean;
+	/** Typed by the trader, with minutes only. The saved order then says what came first in one minute. */
+	isTyped?: boolean;
 };
 
 export const AddOutcome = {
@@ -238,15 +240,18 @@ function checkBook(trades: AddTrade[]): Map<number, EntryCheck[]> {
 	for (const time of [...moments.keys()].sort((a, b) => a - b)) {
 		const events = moments.get(time) ?? [];
 		applyExits(events, Phase.ExitBefore);
-		const entries = events.filter(({ phase }) => phase === Phase.Entry);
-		const open = [...lots.values()];
-		for (const event of entries) {
-			const check = checkEntry(event, open);
-			checks.get(event.trade.id)?.push({ at: event.at, check });
+		const before = [...lots.values()];
+		const byTrade = groupBy(events, ({ trade }) => trade.id);
+		for (const id of [...byTrade.keys()].sort((a, b) => a - b)) {
+			const own = byTrade.get(id) ?? [];
+			for (const event of own.filter(({ phase }) => phase === Phase.Entry)) {
+				const open = event.trade.isTyped ? [...lots.values()] : before;
+				const check = checkEntry(event, open);
+				checks.get(id)?.push({ at: event.at, check });
+				lots.set(id, enter(lots.get(id), event));
+			}
+			applyExits(own, Phase.ExitAfter);
 		}
-		for (const event of entries)
-			lots.set(event.trade.id, enter(lots.get(event.trade.id), event));
-		applyExits(events, Phase.ExitAfter);
 	}
 	return checks;
 }
@@ -282,7 +287,7 @@ export function entryChecks(trades: AddTrade[]): Map<number, EntryCheck[]> {
 /**
  * Finds each trade that added to a losing trade: an entry at a worse price than
  * the average entry of what is still open in the same account, symbol and side.
- * Entries of one moment are one entry. See "Added to a losing trade" in docs/metrics.md.
+ * Entries of one moment are one entry, but the trader types them in order. See "Added to a losing trade" in docs/metrics.md.
  */
 export function losingAdds(trades: AddTrade[]): Map<number, AddCheck> {
 	return new Map(

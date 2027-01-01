@@ -59,6 +59,7 @@ function held(id: number, hour: number, values: Values = {}): PositionTrade {
 		imported: false,
 		brokerSource: null,
 		brokerTicket: null,
+		isTyped: !rest.imported,
 		...rest,
 	};
 }
@@ -156,6 +157,18 @@ describe("a new trade", () => {
 		expect(planned([held(1, 9)])).toMatchObject({
 			add: { outcome: Violated, actual: 95, limit: 100, reason: null },
 			count: { outcome: Violated, actual: 2, limit: 1 },
+		});
+	});
+
+	it("breaks both with a second entry in the same minute", () => {
+		const open = held(1, 12);
+		expect(planned([open])).toMatchObject({
+			add: { outcome: Violated, actual: 95, limit: 100 },
+			count: { outcome: Violated, actual: 2 },
+		});
+		expect(saved([open, held(2, 12, { price: "95" })])).toMatchObject({
+			add: [1, 1, 0],
+			count: [1, 1, 0],
 		});
 	});
 

@@ -40,6 +40,7 @@ export const newPosition = ({
 		entryPrice,
 		quantity,
 	}),
+	isTyped: true,
 	imported: false,
 	brokerSource: null,
 	brokerTicket: null,

@@ -108,6 +108,7 @@ async function readExecutions(userId: string, rows: TradeRow[]) {
 					executedAt: tradeExecutions.executedAt,
 					price: tradeExecutions.price,
 					quantity: tradeExecutions.quantity,
+					sourceTradeId: tradeExecutions.sourceTradeId,
 				})
 				.from(tradeExecutions)
 				.where(
@@ -163,13 +164,15 @@ async function loadAddTrades(
 		readBinanceFills(userId, rows, symbol),
 	]);
 	return rows.map((row) => {
+		const saved = executions.get(row.id);
 		const fills =
-			executions.get(row.id) ??
-			binance.get(ticketKey(row.portfolioId, row.brokerTicket));
+			saved ?? binance.get(ticketKey(row.portfolioId, row.brokerTicket));
 		return {
 			...row,
 			fills: fills?.map(toAddFill) ?? savedFills(row),
 			isAverage: !fills && isBinance(row),
+			// A grouped position has the rows of its broker.
+			isTyped: !row.imported && !saved?.some((fill) => fill.sourceTradeId),
 		};
 	});
 }
@@ -191,6 +194,7 @@ export async function loadPositions(
 		status: row.status,
 		fills: row.fills,
 		isAverage: row.isAverage,
+		isTyped: row.isTyped,
 		imported: row.imported,
 		brokerSource: row.brokerSource,
 		brokerTicket: row.brokerTicket,

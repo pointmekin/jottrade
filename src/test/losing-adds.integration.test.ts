@@ -191,6 +191,26 @@ describe.skipIf(!verifyUrl)("Adds to a losing trade in saved trades", () => {
 		).toEqual(before);
 	});
 
+	it("finds a second buy that the trader typed in the same minute, but not in the rows of a file", async () => {
+		const entryDate = ago(5);
+		const first = await newTrade(5, 2, { entryDate });
+		const second = await newTrade(5, 2, { entryDate, entryPrice: "95" });
+		expect(await outcomesOf()).toEqual([NotAdded, Added]);
+		expect(await listed()).toEqual([second]);
+		const read = await lists.getTradeById({
+			data: { portfolioId, id: second },
+		});
+		expect(read?.losingAdd).toMatchObject({
+			outcome: Added,
+			earlier: { tradeId: first },
+		});
+		await db
+			.update(schema.trades)
+			.set({ brokerSource: "exness" })
+			.where(orm.eq(schema.trades.portfolioId, portfolioId));
+		expect(await outcomesOf()).toEqual([NotAdded, NotAdded]);
+	});
+
 	it("leaves out a trade in the bin, another account and another user", async () => {
 		await newTrade(10, 2, { deletedAt: new Date() });
 		await newTrade(10, 2, { portfolioId: await newAccount() });

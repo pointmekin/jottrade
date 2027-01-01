@@ -420,7 +420,8 @@ describe.skipIf(!verifyUrl)("risk rules on the seeded database", () => {
 			RiskRuleKind.OpenPositions,
 		];
 
-		const logged = await logTrade(portfolioId, minute(5).toISOString(), "95");
+		const entryDate = minute(5).toISOString();
+		const logged = await logTrade(portfolioId, entryDate, "95");
 		const expected = [
 			{ outcome: RuleOutcome.Violated, actual: 95 },
 			{ outcome: RuleOutcome.Violated, actual: 3, limit: 2 },
@@ -442,6 +443,12 @@ describe.skipIf(!verifyUrl)("risk rules on the seeded database", () => {
 		expect(insights?.tallies).toMatchObject([
 			{ kind: RiskRuleKind.LosingAdd, pass: 4, violated: 1, unknown: 0 },
 			{ kind: RiskRuleKind.OpenPositions, pass: 4, violated: 1, unknown: 0 },
+		]);
+		// A second buy of the same minute, below the average.
+		const again = await logTrade(portfolioId, entryDate, "90");
+		expect(of(again.ruleCheck)).toMatchObject([
+			{ outcome: RuleOutcome.Violated, actual: 90 },
+			{ outcome: RuleOutcome.Violated, actual: 4 },
 		]);
 		for (const [id, confirmName] of [
 			[portfolioId, "Open positions"],

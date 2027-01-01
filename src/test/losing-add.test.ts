@@ -160,6 +160,45 @@ describe("an entry while an earlier trade is open", () => {
 	});
 });
 
+describe("trades that the trader typed in one minute", () => {
+	const typed = { isTyped: true };
+
+	it("finds the add in the saved order, also when the ids are not sorted", () => {
+		const first = trade(1, 1, typed);
+		const second = trade(2, 1, { ...typed, price: "95" });
+		for (const order of [
+			[first, second],
+			[second, first],
+		])
+			expect(outcomes(...order)).toEqual({ 1: NotAdded, 2: Added });
+		expect(
+			outcomes(trade(1, 1, { ...typed, price: "95" }), trade(2, 1, typed)),
+		).toEqual({ 1: NotAdded, 2: NotAdded });
+	});
+
+	it("does not count a trade that also closed in that minute", () => {
+		expect(
+			outcomes(
+				trade(1, 1, { ...typed, closed: 1 }),
+				trade(2, 1, { ...typed, price: "95" }),
+			)[2],
+		).toBe(NotAdded);
+	});
+
+	it("keeps the order of the fills of one position", () => {
+		expect(outcomes(position([entry(1, 100), entry(1, 95)], typed))[1]).toBe(
+			Added,
+		);
+	});
+
+	it("does not change the rows of a file", () => {
+		expect(outcomes(trade(1, 1), trade(2, 1, { price: "95" }))).toEqual({
+			1: NotAdded,
+			2: NotAdded,
+		});
+	});
+});
+
 describe("a later entry in one position", () => {
 	it("finds the add and counts the position once", () => {
 		const checks = losingAdds([
