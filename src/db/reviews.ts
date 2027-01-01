@@ -31,6 +31,7 @@ import {
 } from "@/lib/review-execution-fingerprint";
 import { reviewPeriod } from "@/lib/review-period";
 import { tradeDay } from "@/lib/trade-list";
+import type { TradeOutcome } from "@/lib/trade-outcome";
 import { tradingDay } from "@/lib/trading-day";
 import { reviewImportHistory } from "./review-import-history";
 import { promiseOf } from "./review-promise";
@@ -44,6 +45,7 @@ import {
 	trades,
 } from "./schema";
 import { liveTrade, positionRow, tradeScopeDate } from "./trade-filter";
+import { tradeOutcome } from "./trade-outcome-sql";
 import { nearTradingDays } from "./trading-day-sql";
 
 type StoredExecution = typeof tradeExecutions.$inferSelect;
@@ -113,7 +115,7 @@ type SnapshotTrade = Pick<
 	| "netPnl"
 	| "notes"
 	| "mistake"
->;
+> & { outcome?: TradeOutcome };
 /** What a review keeps of a trade. `fills` are the stored fills, if the trade has any. */
 export const reviewTradeSnapshot = async (
 	trade: SnapshotTrade,
@@ -126,6 +128,7 @@ export const reviewTradeSnapshot = async (
 	entryDate: trade.entryDate.toISOString(),
 	exitDate: trade.exitDate?.toISOString() ?? null,
 	netPnl: trade.netPnl,
+	outcome: trade.outcome,
 	notes: trade.notes,
 	mistake: trade.mistake,
 	executionFacts: reviewExecutionFacts(trade),
@@ -161,6 +164,7 @@ export async function loadReviewSources(
 		db
 			.select({
 				...getTableColumns(trades),
+				outcome: tradeOutcome,
 				lockHash: sql<string>`md5(to_jsonb(${trades})::text)`,
 			})
 			.from(trades)

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { withRealizations } from "@/db/positions";
 import { cashFlows, trades } from "@/db/schema";
 import { positionRow } from "@/db/trade-filter";
-import { summarizeTrades } from "@/lib/analytics";
+import { summarizeBalance } from "@/lib/analytics";
 
 function groupByAccount<T extends { portfolioId: number }>(rows: T[]) {
 	const groups = new Map<number, T[]>();
@@ -56,7 +56,7 @@ export async function loadAccountBalances(userId: string) {
 	return new Map(
 		[...accountIds].map((id) => [
 			id,
-			summarizeTrades(
+			summarizeBalance(
 				tradesByAccount.get(id) ?? [],
 				flowsByAccount.get(id) ?? [],
 			).stats.totalBalance,

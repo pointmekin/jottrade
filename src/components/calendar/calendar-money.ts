@@ -26,6 +26,18 @@ export function formatWholeResult(
 	});
 }
 
+const NARROW_LENGTH = 8;
+
+/** Whole units, and "+125K" for a text that is too wide for a month in a row of twelve. */
+export function formatNarrowResult(
+	value: number,
+	currency: string,
+	formatMoney: FormatMoney,
+) {
+	const text = formatWholeResult(value, currency, formatMoney);
+	return text.length > NARROW_LENGTH ? formatCompactResult(value) : text;
+}
+
 const COMPACT = new Intl.NumberFormat("en-US", {
 	notation: "compact",
 	maximumFractionDigits: 1,

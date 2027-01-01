@@ -5,6 +5,10 @@ import { InsightSection } from "@/components/insights/insight-section";
 import { MoreLine } from "@/components/insights/more-line";
 import { SpreadChart } from "@/components/insights/spread-chart";
 import { TradeRows } from "@/components/insights/trade-rows";
+import {
+	BreakevenNote,
+	WinRateCard,
+} from "@/components/insights/win-rate-card";
 import { MetricCard } from "@/components/metric-card";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
@@ -17,7 +21,6 @@ import {
 	recordText,
 } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
-import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import type { StrategyPerformanceResult } from "@/server/strategyActions";
 import { StrategyAdherence } from "./strategy-adherence";
@@ -39,17 +42,12 @@ function Figures({
 				value={all.count}
 				sub={isFew(all.count) ? `${record}. ${FEW_TRADES}` : record}
 			/>
-			<MetricCard
-				label="Win rate"
-				value={
-					all.winRate === null ? UNAVAILABLE : `${all.winRate.toFixed(1)}%`
-				}
-				sub={all.winRate === null && "No win or loss yet"}
-				definition={
-					<p>
-						Wins over wins plus losses. Breakeven trades are left out of both.
-					</p>
-				}
+			<WinRateCard
+				winRate={all.winRate}
+				neededWinRate={all.neededWinRate}
+				decidedTrades={all.wins + all.losses}
+				sub={all.winRate === null ? "No win or loss yet" : undefined}
+				definition="Wins over wins plus losses. Breakeven trades are left out of both."
 			/>
 			<MetricCard
 				label="Average trade"
@@ -101,7 +99,10 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 				return (
 					<div className="space-y-8">
 						{all.count > 0 ? (
-							<Figures all={all} avgR={data.avgR} />
+							<div className="space-y-3">
+								<Figures all={all} avgR={data.avgR} />
+								<BreakevenNote />
+							</div>
 						) : (
 							<p className="text-sm text-muted-foreground">
 								No closed trades use this strategy in these days and filters.

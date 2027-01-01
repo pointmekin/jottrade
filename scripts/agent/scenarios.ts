@@ -168,6 +168,37 @@ async function addToLosingTrade(page: Page) {
 	await logTrade(page, { symbol: "AAPL", stop: "90", entry: "95" });
 }
 
+/** 8 wins of $300, 12 losses of $100, and 5 closes at the entry price that cost $7. */
+async function importScratches(page: Page) {
+	const profits = [...Array(4).fill("WLSLWL"), "S"].join("");
+	const rows = [...profits].map((kind, index) => {
+		const day = String(index + 1).padStart(2, "0");
+		const isWin = kind === "W";
+		const profit = { W: "300.00", L: "-100.00", S: "0.00" }[kind];
+		const close = { W: "1.17600", L: "1.13600", S: "1.14600" }[kind];
+		return `${940001 + index},2026-09-${day}T08:00:00,2026-09-${day}T${isWin ? "11" : "09"}:00:00,buy,0.1,0.1,EURUSDm,1.14600,${close},,,${kind === "S" ? "-7.00" : ""},,${profit},,,user`;
+	});
+	await importCsv(
+		page,
+		[LOSING_ADD_CSV.split("\n")[0], ...rows, ""].join("\n"),
+	);
+}
+
+/** A base commit from before #240 has no such range. */
+async function setBreakevenRange(page: Page) {
+	await importScratches(page);
+	await page.goto("/settings/accounts");
+	await page.getByRole("button", { name: /^Edit/ }).first().click();
+	const form = page.getByRole("dialog");
+	await expect(form).toBeVisible();
+	const group = form.getByText("Breakeven trades");
+	if (!(await group.count())) return;
+	await group.click();
+	await form.getByLabel(/^Count as breakeven/).fill("5");
+	await form.getByRole("button", { name: "Save changes" }).click();
+	await expect(form).toBeHidden();
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
@@ -203,6 +234,17 @@ export const SCENARIOS: Record<string, Scenario> = {
 			"A user with 1 open position for each symbol and no adds to a losing trade: two open longs, and the second one breaks both rules.",
 		user: "open-positions",
 		prepare: addToLosingTrade,
+	},
+	scratches: {
+		about:
+			"A user with 25 closed trades: 8 wins of $300, 12 losses of $100 and 5 scratches that cost $7.",
+		user: "scratches",
+		prepare: importScratches,
+	},
+	breakeven: {
+		about: "The trades of `scratches`, with a breakeven range of $5.",
+		user: "breakeven",
+		prepare: setBreakevenRange,
 	},
 };
 

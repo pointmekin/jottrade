@@ -10,6 +10,7 @@
 import pg from "pg";
 import { toRealizations } from "../src/lib/position";
 import { reconcileAccount, type SqlTotals } from "../src/lib/reconciliation";
+import { outcomeOf } from "../src/lib/trade-outcome";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -106,6 +107,7 @@ try {
 					entryDate: row.entry_date,
 					exitDate: row.exit_date,
 					netPnl: Number(row.net_pnl ?? 0),
+					outcome: outcomeOf({ netPnl: row.net_pnl }),
 					setupId: row.setup_id,
 					side: row.side,
 					entryPrice: toNumber(row.entry_price),

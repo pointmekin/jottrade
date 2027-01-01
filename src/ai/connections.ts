@@ -105,6 +105,8 @@ export async function readChosenAccounts({ id, userId }: AiConnection) {
 			currency: portfolios.currency,
 			reviewTimezone: portfolios.reviewTimezone,
 			dayEndsAt: portfolios.dayEndsAt,
+			breakevenWithin: portfolios.breakevenWithin,
+			breakevenUnit: portfolios.breakevenUnit,
 			brokerConnectionId: brokerConnections.id,
 			brokerStatus: brokerConnections.status,
 			lastSyncedAt: brokerConnections.lastSyncedAt,

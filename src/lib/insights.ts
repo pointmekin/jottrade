@@ -1,8 +1,9 @@
-import { realizedAt, type TradeRecord } from "./analytics";
+import { type OutcomeRecord, realizedAt, type TradeRecord } from "./analytics";
 import { roundCents } from "./currency";
 import { groupBy } from "./group-by";
 import { type GroupSummary, summarizeGroup } from "./group-summary";
 import { TradeStatus } from "./trade";
+import { type Counted, TradeOutcome } from "./trade-outcome";
 import { type DayClock, tradingDay } from "./trading-day";
 
 export const INSIGHT_FOOTER =
@@ -35,7 +36,7 @@ export function tagFindings(
 	}));
 }
 
-type SizingTrade = TradeRecord & {
+type SizingTrade = OutcomeRecord & {
 	id: number;
 	initialRiskAmount: string | null;
 	initialRiskSnapshot: { accountCurrency: string } | null;
@@ -77,6 +78,7 @@ function riskCohort(trades: SizingTrade[], currency: string): RiskCohort {
 }
 
 type HistoryTrade = TradeRecord & { id: number };
+type CountedTrade = OutcomeRecord & { id: number };
 
 const entriesInOrder = (history: HistoryTrade[]) =>
 	history
@@ -91,12 +93,15 @@ export const medianRisk = (trades: SizingTrade[], currency: string) =>
 
 /** The first entry in the account after each matching exit, with the time of the latest such exit. */
 function firstEntriesAfter(
-	history: HistoryTrade[],
-	isMatch: (trade: HistoryTrade) => boolean,
+	history: CountedTrade[],
+	outcome: TradeOutcome,
 ): Map<number, Date> {
 	const byEntry = entriesInOrder(history);
 	const exits = history
-		.filter((trade) => trade.status === TradeStatus.Closed && isMatch(trade))
+		.filter(
+			(trade) =>
+				trade.status === TradeStatus.Closed && trade.outcome === outcome,
+		)
 		.map(realizedAt)
 		.sort((a, b) => a.getTime() - b.getTime());
 	const entries = new Map<number, Date>();
@@ -108,12 +113,9 @@ function firstEntriesAfter(
 	return entries;
 }
 
-const isLoss = (trade: HistoryTrade) => trade.netPnl < 0;
-const isWin = (trade: HistoryTrade) => trade.netPnl > 0;
-
 /** The first entry in the account after the exit of each losing trade (owner decision Q5). */
-export const tradesAfterLoss = (history: HistoryTrade[]): Set<number> =>
-	new Set(firstEntriesAfter(history, isLoss).keys());
+export const tradesAfterLoss = (history: CountedTrade[]): Set<number> =>
+	new Set(firstEntriesAfter(history, TradeOutcome.Loss).keys());
 
 /** Compares the closed trades in scope that follow a loss with all other closed trades in scope. */
 export function sizingAfterLoss(
@@ -184,14 +186,14 @@ export type SessionFinding = (typeof SESSION_WINDOWS)[number] & {
 
 /** Each session against the whole scope, as tagFindings. */
 export function sessionFindings(
-	closed: { id: number; entryDate: Date; netPnl: number }[],
+	closed: (Counted & { id: number; entryDate: Date })[],
 	scope: GroupSummary,
 ): SessionFinding[] {
 	return SESSION_WINDOWS.map((window) => {
 		const trades = closed.filter(
 			(trade) => sessionOf(trade.entryDate) === window.session,
 		);
-		const { count, avgPnl } = summarizeGroup(trades.map((t) => t.netPnl));
+		const { count, avgPnl } = summarizeGroup(trades);
 		return {
 			...window,
 			tradeIds: trades.map((trade) => trade.id),
@@ -263,10 +265,10 @@ export const SEQUENCE_GROUPS = [
 
 /** Each trade is in one group. A trade that follows both a win and a loss is "After a loss", as in sizingAfterLoss. */
 export function sequenceGroups(
-	history: HistoryTrade[],
+	history: CountedTrade[],
 ): (id: number) => HabitGroup {
-	const afterLoss = firstEntriesAfter(history, isLoss);
-	const afterWin = firstEntriesAfter(history, isWin);
+	const afterLoss = firstEntriesAfter(history, TradeOutcome.Loss);
+	const afterWin = firstEntriesAfter(history, TradeOutcome.Win);
 	return (id) => {
 		if (afterLoss.has(id)) return HabitGroup.AfterLoss;
 		return afterWin.has(id) ? HabitGroup.AfterWin : HabitGroup.AfterOther;
@@ -296,9 +298,9 @@ const MINUTE_MS = 60_000;
 
 /** The time from the latest losing exit to the entry, for the "After a loss" trades only. */
 export function waitGroups(
-	history: HistoryTrade[],
+	history: CountedTrade[],
 ): (id: number) => HabitGroup | undefined {
-	const exits = firstEntriesAfter(history, isLoss);
+	const exits = firstEntriesAfter(history, TradeOutcome.Loss);
 	const entryOf = new Map(history.map((trade) => [trade.id, trade.entryDate]));
 	return (id) => {
 		const exit = exits.get(id);

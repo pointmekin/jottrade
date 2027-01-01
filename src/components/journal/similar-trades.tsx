@@ -18,6 +18,7 @@ import { QueryKey } from "@/lib/query-keys";
 import { plural } from "@/lib/risk-rule-format";
 import { TRADE_SIDE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
 import type { TradeListSearch } from "@/lib/trade-list";
+import { TradeOutcome } from "@/lib/trade-outcome";
 import { calculateRealizedR } from "@/lib/trade-risk";
 import { rText } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
@@ -65,10 +66,10 @@ export function SimilarTrades({
 		view: JournalView.Trades,
 	};
 	const shown = others.slice(0, SHOWN);
-	const won = shown.filter((item) => (toNumber(item.netPnl) ?? 0) > 0).length;
+	const won = shown.filter((item) => item.outcome === TradeOutcome.Win).length;
 	const lead =
 		total > shown.length ? `the last ${shown.length}` : String(shown.length);
-	const summary = `${plural(total, "other closed trade")}, ${name}. ${won} of ${lead} made money.`;
+	const summary = `${plural(total, "other closed trade")}, ${name}. ${won} of ${lead} won.`;
 	const results = shown.map((item) => Math.abs(toNumber(item.netPnl) ?? 0));
 	return (
 		<div ref={ref}>

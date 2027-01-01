@@ -8,10 +8,9 @@ import {
 	dayActivityLabel,
 	daySummaryLabel,
 	hasResult,
-	tintPercent,
 } from "@/lib/calendar-days";
 import type { FormatMoney } from "@/lib/currency";
-import { MetricTone, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { UNAVAILABLE } from "@/lib/metric";
 import { TRADE_STATUS_LABEL, TradeStatus } from "@/lib/trade";
 import { cn } from "@/lib/utils";
 import {
@@ -19,18 +18,10 @@ import {
 	formatResult,
 	formatWholeResult,
 } from "./calendar-money";
+import { resultTint } from "./result-tint";
 
-const TINT_COLOR = {
-	[MetricTone.Positive]: "var(--success)",
-	[MetricTone.Negative]: "var(--destructive)",
-};
-
-function tintOf(day: CalendarDay | undefined, largest: number | null) {
-	if (!day || !hasResult(day)) return undefined;
-	const tone = toneOf(day.netPnl);
-	if (tone === MetricTone.Neutral) return undefined;
-	return `color-mix(in srgb, ${TINT_COLOR[tone]} ${tintPercent(day.netPnl, largest)}%, var(--background))`;
-}
+const tintOf = (day: CalendarDay | undefined, largest: number | null) =>
+	day && hasResult(day) ? resultTint(day.netPnl, largest) : undefined;
 
 /** For a day with trades and no result: "Open", "Pending", or a dash for a close without a P&L. */
 function stateOf(day: CalendarDay) {

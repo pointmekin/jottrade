@@ -1,14 +1,14 @@
 import {
 	type CashFlow,
 	closedTradesInRange,
+	type OutcomeRecord,
 	summarizeTrades,
-	type TradeRecord,
 } from "./analytics";
 import { priceReturnPercent } from "./finance";
 import { summarizeGroups } from "./group-summary";
 import { type TradeSide, TradeStatus } from "./trade";
 
-export type ReconcileTrade = TradeRecord & {
+export type ReconcileTrade = OutcomeRecord & {
 	setupId: number | null;
 	side: TradeSide;
 	entryPrice: number | null;
@@ -86,11 +86,7 @@ function strategyDiscrepancies(
 	closed: ReconcileTrade[],
 	sql: SqlTotals,
 ): Discrepancy[] {
-	const chart = summarizeGroups(
-		closed,
-		(t) => t.setupId,
-		(t) => t.netPnl,
-	);
+	const chart = summarizeGroups(closed, (t) => t.setupId);
 	const sqlGroups = new Map(sql.strategies.map((row) => [row.setupId, row]));
 	const setupIds = new Set([...chart.keys(), ...sqlGroups.keys()]);
 	const found: Discrepancy[] = [];

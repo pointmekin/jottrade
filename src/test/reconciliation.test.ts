@@ -4,6 +4,7 @@ import {
 	reconcileAccount,
 	type SqlTotals,
 } from "@/lib/reconciliation";
+import { counted } from "./trade-fixtures";
 
 const trade = (
 	setupId: number | null,
@@ -13,7 +14,7 @@ const trade = (
 	status: "CLOSED",
 	entryDate: new Date("2025-01-06T09:00:00Z"),
 	exitDate: new Date("2025-01-06T15:00:00Z"),
-	netPnl,
+	...counted(netPnl),
 	setupId,
 	side: "LONG",
 	entryPrice: 100,

@@ -4,6 +4,7 @@ import { previousDayKey } from "./date";
 import { summarizeGroup } from "./group-summary";
 import type { Realization } from "./position";
 import { TradeStatus } from "./trade";
+import type { Counted, TradeOutcome } from "./trade-outcome";
 import { type DayClock, tradingDay, UTC_DAY } from "./trading-day";
 
 /** A deposit is positive and a withdrawal is negative. */
@@ -28,6 +29,9 @@ export type TradeRecord = {
 	realizations?: Realization[];
 };
 
+/** A trade that can count as a win, a loss or breakeven. */
+export type OutcomeRecord = TradeRecord & { outcome: TradeOutcome };
+
 /** `balance` is cash. `performance` is trading P&L since the window opened, without deposits and withdrawals. */
 export type EquityPoint = {
 	date: string;
@@ -35,13 +39,17 @@ export type EquityPoint = {
 	performance: number;
 };
 
-export type TradeStats = {
+type BalanceStats = {
 	openingBalance: number;
 	netDeposits: number;
 	totalBalance: number;
 	totalPnL: number;
 	activeTrades: number;
+};
+
+export type TradeStats = BalanceStats & {
 	winRate: number | null;
+	neededWinRate: number | null;
 	profitFactor: number | null;
 	totalTrades: number;
 	winningTrades: number;
@@ -93,7 +101,7 @@ export function closedTradesInRange<T extends TradeRecord>(
 }
 
 /** The first trading day with a recorded deposit in the whole history, whatever the period is. */
-function firstDepositDay(cashFlows: CashFlow[], clock: DayClock) {
+export function firstDepositDay(cashFlows: CashFlow[], clock: DayClock) {
 	const times = cashFlows
 		.filter(
 			({ kind, amount }) => kind !== AccountEntryKind.Adjustment && amount > 0,
@@ -173,12 +181,15 @@ function buildEquityCurve(
 }
 
 /** The figures that come from the results alone, for one account or for several together. */
-export function countResults(pnls: number[]) {
-	const group = summarizeGroup(pnls);
+export function countResults(trades: Counted[]) {
+	const group = summarizeGroup(trades);
+	// By the sign of the result and not by the outcome: a breakeven trade still paid its fees.
+	const pnls = trades.map(({ netPnl }) => netPnl);
 	const grossProfit = sum(pnls.filter((pnl) => pnl > 0));
 	const grossLoss = -sum(pnls.filter((pnl) => pnl < 0));
 	return {
 		winRate: group.winRate,
+		neededWinRate: group.neededWinRate,
 		profitFactor: grossLoss > 0 ? grossProfit / grossLoss : null,
 		totalTrades: group.count,
 		winningTrades: group.wins,
@@ -187,23 +198,45 @@ export function countResults(pnls: number[]) {
 	};
 }
 
+const countIn = (records: OutcomeRecord[], range: DateRange) =>
+	countResults(
+		closedTradesInRange(records, range).map(({ netPnl, outcome }) => ({
+			netPnl: finite(netPnl),
+			outcome,
+		})),
+	);
+
+/** The balance and the result, and how many trades won. */
+export function summarizeTrades(
+	records: OutcomeRecord[],
+	cashFlows: CashFlow[] = [],
+	range: DateRange = UNBOUNDED,
+	clock: DayClock = UTC_DAY,
+) {
+	const { stats, ...balance } = summarizeBalance(
+		records,
+		cashFlows,
+		range,
+		clock,
+	);
+	return { stats: { ...stats, ...countIn(records, range) }, ...balance };
+}
+
 /**
  * The curve starts from the balance carried into the window, so a deposit
  * raises the balance without counting as a profit.
  */
-export function summarizeTrades(
+export function summarizeBalance(
 	records: TradeRecord[],
 	cashFlows: CashFlow[] = [],
 	range: DateRange = UNBOUNDED,
 	clock: DayClock = UTC_DAY,
 ): {
-	stats: TradeStats;
+	stats: BalanceStats;
 	equityCurve: EquityPoint[];
 	firstDepositDay: string | null;
 } {
 	const flows = bucketCashFlows(cashFlows, range, clock);
-	const inRange = closedTradesInRange(records, range);
-	const pnls = inRange.map((trade) => finite(trade.netPnl));
 	const realizations = records.flatMap(cashRealizations);
 	const carriedPnl = sum(
 		realizations
@@ -240,7 +273,6 @@ export function summarizeTrades(
 				sum(cashInRange.map((item) => finite(item.amount))) + flows.adjustments,
 			),
 			activeTrades,
-			...countResults(pnls),
 		},
 		equityCurve,
 		firstDepositDay: firstDepositDay(cashFlows, clock),
@@ -254,8 +286,8 @@ export function summarizeTrades(
  * of the result curve belongs to the trades that `totalPnL` counts.
  */
 export function summarizeScope(
-	history: { trades: TradeRecord[]; cashFlows: CashFlow[] },
-	matching: TradeRecord[] | undefined,
+	history: { trades: OutcomeRecord[]; cashFlows: CashFlow[] },
+	matching: OutcomeRecord[] | undefined,
 	range: DateRange = UNBOUNDED,
 	clock: DayClock = UTC_DAY,
 ) {

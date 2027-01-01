@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { summarizeTrades, type TradeRecord } from "@/lib/analytics";
+import { type OutcomeRecord, summarizeTrades } from "@/lib/analytics";
 import { groupTradesByDay } from "@/lib/calendar-days";
 import { toRealizations } from "@/lib/position";
 import { buildRuleContext } from "@/lib/risk-rule-evaluation";
 import { DailyLossUnit } from "@/lib/risk-rules";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { UTC_DAY } from "@/lib/trading-day";
-import { closedTrade } from "./trade-fixtures";
+import { closedTrade, counted } from "./trade-fixtures";
 
 const MONDAY = "2026-09-07T10:00:00Z";
 const WEDNESDAY = "2026-09-09T10:00:00Z";
@@ -16,19 +16,19 @@ const realizations = [
 	{ at: new Date(WEDNESDAY), amount: -20 },
 ];
 
-const closedPosition: TradeRecord = {
+const closedPosition: OutcomeRecord = {
 	status: TradeStatus.Closed,
 	entryDate: new Date("2026-09-04T09:00:00Z"),
 	exitDate: new Date(WEDNESDAY),
-	netPnl: 100,
+	...counted(100),
 	realizations,
 };
 
-const openPosition: TradeRecord = {
+const openPosition: OutcomeRecord = {
 	status: TradeStatus.Open,
 	entryDate: new Date("2026-09-04T09:00:00Z"),
 	exitDate: null,
-	netPnl: 0,
+	...counted(0),
 	realizations: [realizations[0]],
 };
 

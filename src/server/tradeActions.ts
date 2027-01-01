@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { newIds } from "@/db/new-ids";
 import {
 	inCurrency,
 	lockPortfolioInCurrency,
@@ -16,6 +17,7 @@ import {
 } from "@/db/strategies";
 import { moveToBin } from "@/db/trade-bin";
 import { ownedTrade } from "@/db/trade-filter";
+import { insertTradeTags } from "@/db/trade-tags";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { newPosition } from "@/lib/open-positions";
 import { calculateManualPnl } from "@/lib/pnl-context";
@@ -60,6 +62,7 @@ const updateTradeSchema = tradeSchema
 		tickSize: true,
 		captureSource: true,
 		ruleNote: true,
+		tagIds: true,
 	})
 	.partial()
 	.extend({
@@ -110,6 +113,13 @@ async function entryRuleCheck(
 	}
 }
 
+/** A trade with tags takes its id first, so the tags go in with the trade or not at all. */
+async function tagLinks(userId: string, tagIds: number[] = []) {
+	if (!tagIds.length) return { tradeId: undefined, inserts: [] };
+	const [tradeId] = await newIds("trades", 1);
+	return { tradeId, inserts: [insertTradeTags(userId, tradeId, tagIds)] };
+}
+
 export const createTrade = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(createTradeSchema)
@@ -128,6 +138,9 @@ export const createTrade = createServerFn({ method: "POST" })
 		delete execution.tickSize;
 		delete execution.captureSource;
 		delete execution.ruleNote;
+		const { setupId, clientDraftId, tagIds } = data;
+		delete execution.tagIds;
+		const tags = await tagLinks(userId, tagIds);
 		const plan = calculateInitialRisk({ ...data, accountCurrency });
 		const isClosing = Boolean(data.exitPrice);
 		const pnl = data.exitPrice
@@ -154,6 +167,7 @@ export const createTrade = createServerFn({ method: "POST" })
 		);
 		const insert = db.insert(trades).values({
 			...execution,
+			id: tags.tradeId,
 			userId,
 			...plan,
 			managementStopPrice: data.initialStopPrice || null,
@@ -168,7 +182,6 @@ export const createTrade = createServerFn({ method: "POST" })
 				data.status ?? (isClosing ? TradeStatus.Closed : TradeStatus.Open),
 			ruleCheck,
 		});
-		const { setupId, clientDraftId } = data;
 		let created: { id: number } | undefined;
 		try {
 			const results = await inCurrency(
@@ -186,9 +199,10 @@ export const createTrade = createServerFn({ method: "POST" })
 								where: sql`${trades.clientDraftId} IS NOT NULL`,
 							})
 							.returning({ id: trades.id }),
+						...tags.inserts,
 					]),
 			);
-			[created] = results.at(-1) as { id: number }[];
+			[created] = results[setupId ? 2 : 1] as { id: number }[];
 		} catch (error) {
 			await requireOwnedStrategy(userId, setupId);
 			throw error;

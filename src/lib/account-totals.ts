@@ -5,16 +5,16 @@ import {
 	type DateRange,
 	type EquityPoint,
 	finite,
+	type OutcomeRecord,
 	summarizeScope,
-	type TradeRecord,
 } from "./analytics";
 import { roundCents } from "./currency";
 import type { DayClock } from "./trading-day";
 
 export type AccountPart = {
-	history: { trades: TradeRecord[]; cashFlows: CashFlow[] };
+	history: { trades: OutcomeRecord[]; cashFlows: CashFlow[] };
 	/** The trades that match the filters. Undefined without a filter. */
-	matching: TradeRecord[] | undefined;
+	matching: OutcomeRecord[] | undefined;
 	range: DateRange;
 	clock: DayClock;
 };
@@ -71,9 +71,9 @@ export function summarizeAccounts(accounts: AccountPart[]): ScopeSummary {
 	);
 	if (parts.length === 1) return parts[0];
 
-	const pnls = accounts.flatMap(({ history, matching, range }) =>
-		closedTradesInRange(matching ?? history.trades, range).map((trade) =>
-			finite(trade.netPnl),
+	const closed = accounts.flatMap(({ history, matching, range }) =>
+		closedTradesInRange(matching ?? history.trades, range).map(
+			({ netPnl, outcome }) => ({ netPnl: finite(netPnl), outcome }),
 		),
 	);
 	const added = Object.fromEntries(
@@ -90,7 +90,7 @@ export function summarizeAccounts(accounts: AccountPart[]): ScopeSummary {
 			})),
 		);
 	return {
-		stats: { ...countResults(pnls), ...added },
+		stats: { ...countResults(closed), ...added },
 		equityCurve: lineOf("equityCurve"),
 		// Only the drawdown percent reads it, and several accounts have none.
 		firstDepositDay: null,

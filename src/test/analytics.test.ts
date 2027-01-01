@@ -3,7 +3,7 @@ import { AccountEntryKind } from "@/lib/account-entry";
 import { summarizeTrades } from "@/lib/analytics";
 import { computeMaxDrawdown } from "@/lib/risk-metrics";
 import { TradeStatus } from "@/lib/trade";
-import { closedTrade } from "./trade-fixtures";
+import { closedTrade, counted } from "./trade-fixtures";
 
 describe("summarizeTrades", () => {
 	const flow = (occurredISO: string, amount: number) => ({
@@ -46,13 +46,13 @@ describe("summarizeTrades", () => {
 				status: TradeStatus.Open,
 				entryDate: new Date("2025-01-02T09:00:00Z"),
 				exitDate: null,
-				netPnl: 0,
+				...counted(0),
 			},
 			{
 				status: TradeStatus.Pending,
 				entryDate: new Date("2025-01-03T09:00:00Z"),
 				exitDate: null,
-				netPnl: 0,
+				...counted(0),
 			},
 		]);
 		expect(stats.totalTrades).toBe(1);

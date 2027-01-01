@@ -11,6 +11,7 @@ import {
 	overallRoom,
 } from "@/lib/prop-limits";
 import { TradeStatus } from "@/lib/trade";
+import { BreakevenUnit } from "@/lib/trade-outcome";
 
 const facts = (patch: Partial<OverallFacts> = {}): OverallFacts => ({
 	startingBalance: 10_000,
@@ -184,6 +185,8 @@ describe("the account form", () => {
 			startingBalance: "",
 			overallLossLimit: "",
 			profitTarget: "",
+			breakevenWithin: "",
+			breakevenUnit: BreakevenUnit.Amount,
 			...limits,
 		});
 	it("needs none of the limits, and refuses a value that is not an amount", () => {

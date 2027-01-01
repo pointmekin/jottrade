@@ -29,6 +29,7 @@ import {
 import { scopeSearchSchema } from "@/lib/journal-search";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { outcomeOf } from "@/lib/trade-outcome";
 import { UTC_DAY } from "@/lib/trading-day";
 
 type MockLinkProps = Omit<ComponentProps<"a">, "href"> & {
@@ -68,6 +69,7 @@ const row = (overrides: Partial<CalendarTradeRow>): CalendarTradeRow => ({
 	symbol: "XAUUSD",
 	side: TradeSide.Long,
 	status: TradeStatus.Closed,
+	outcome: outcomeOf({ netPnl: overrides.netPnl ?? 1540 }),
 	netPnl: 1540,
 	entryDate: new Date("2026-09-10T09:00:00Z"),
 	exitDate: new Date("2026-09-10T15:00:00Z"),

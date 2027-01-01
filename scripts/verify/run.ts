@@ -21,7 +21,9 @@ const SERVER_ENTRY = ".output/server/index.mjs";
 const DATABASE_TESTS = [
 	"src/test/user-isolation.integration.test.ts",
 	"src/test/saved-symbols.integration.test.ts",
+	"src/test/trade-templates.integration.test.ts",
 	"src/test/all-accounts.integration.test.ts",
+	"src/test/monthly-results.integration.test.ts",
 	"src/test/sample-account.integration.test.ts",
 	"src/test/sample-ai-tools.integration.test.ts",
 	"src/test/trade-neighbours.integration.test.ts",
@@ -74,6 +76,7 @@ const DATABASE_TESTS = [
 	"src/test/session-insights.integration.test.ts",
 	"src/test/performance-reads.integration.test.ts",
 	"src/test/habit-filter.integration.test.ts",
+	"src/test/breakeven.integration.test.ts",
 	"src/test/habit-order.integration.test.ts",
 	"src/test/habit-reads.integration.test.ts",
 	"src/test/losing-adds.integration.test.ts",

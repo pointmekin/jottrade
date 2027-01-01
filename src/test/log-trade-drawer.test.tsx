@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LogTradeDrawer } from "@/components/journal/log-trade-drawer";
 
+vi.mock("@/server/tradeTemplateActions", () => ({
+	getTradeTemplates: async () => [],
+}));
+vi.mock("@/server/tagActions", () => ({ getTags: async () => [] }));
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ activeAccount: { id: 7 } }),
 }));

@@ -1,12 +1,17 @@
-import { realizedAt, type TradeRecord } from "./analytics";
+import { type OutcomeRecord, realizedAt } from "./analytics";
 import { groupBy } from "./group-by";
-import { type GroupSummary, summarizeGroup } from "./group-summary";
+import {
+	type GroupSummary,
+	splitByOutcome,
+	summarizeGroup,
+} from "./group-summary";
 import { SESSION_WINDOWS, sessionOf, type TradingSession } from "./insights";
 import type { TradeSide } from "./trade";
+import { type Counted, TradeOutcome } from "./trade-outcome";
 import { tradingWeekday, type WithClock } from "./trading-day";
 
 /** `r` is the realized R, or null without an original risk in the account currency. */
-export type InsightTrade = TradeRecord & { id: number; r: number | null };
+export type InsightTrade = OutcomeRecord & { id: number; r: number | null };
 
 export type InsightGroup = GroupSummary & {
 	key: string;
@@ -24,12 +29,12 @@ export function averageR(trades: { r: number | null }[]): number | null {
 export function summarizeInsight(
 	key: string,
 	name: string,
-	trades: { netPnl: number; r: number | null }[],
+	trades: (Counted & { r: number | null })[],
 ): InsightGroup {
 	return {
 		key,
 		name,
-		...summarizeGroup(trades.map((trade) => trade.netPnl)),
+		...summarizeGroup(trades),
 		avgR: averageR(trades),
 	};
 }
@@ -103,9 +108,9 @@ export function longestStreaks(trades: InsightTrade[]) {
 	const longest = { wins: 0, losses: 0 };
 	let wins = 0;
 	let losses = 0;
-	for (const { netPnl } of inOrder) {
-		wins = netPnl > 0 ? wins + 1 : 0;
-		losses = netPnl < 0 ? losses + 1 : 0;
+	for (const { outcome } of inOrder) {
+		wins = outcome === TradeOutcome.Win ? wins + 1 : 0;
+		losses = outcome === TradeOutcome.Loss ? losses + 1 : 0;
 		longest.wins = Math.max(longest.wins, wins);
 		longest.losses = Math.max(longest.losses, losses);
 	}
@@ -114,18 +119,16 @@ export function longestStreaks(trades: InsightTrade[]) {
 
 /** The trades with the best results, best first. A losing trade is never one of them. */
 export const bestTrades = <T extends InsightTrade>(trades: T[], size: number) =>
-	trades
-		.filter((trade) => trade.netPnl > 0)
-		.sort((a, b) => b.netPnl - a.netPnl || a.id - b.id)
+	splitByOutcome(trades)
+		.wins.sort((a, b) => b.netPnl - a.netPnl || a.id - b.id)
 		.slice(0, size);
 
 export const worstTrades = <T extends InsightTrade>(
 	trades: T[],
 	size: number,
 ) =>
-	trades
-		.filter((trade) => trade.netPnl < 0)
-		.sort((a, b) => a.netPnl - b.netPnl || a.id - b.id)
+	splitByOutcome(trades)
+		.losses.sort((a, b) => a.netPnl - b.netPnl || a.id - b.id)
 		.slice(0, size);
 
 export type ListedTrade = {

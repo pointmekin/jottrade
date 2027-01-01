@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	closedTradesInRange,
+	type OutcomeRecord,
 	summarizeTrades,
-	type TradeRecord,
 } from "@/lib/analytics";
 import {
 	countChecked,
@@ -16,10 +16,11 @@ import {
 import { PLAN_ADHERENCE_LABEL, PlanAdherence } from "@/lib/playbook-check";
 import { TradeStatus } from "@/lib/trade";
 import { TagColor } from "@/lib/trade-tag";
+import { counted } from "./trade-fixtures";
 
 describe("summarizeGroup", () => {
 	it("excludes breakeven trades from the win rate, like the headline", () => {
-		expect(summarizeGroup([100, -50, 0, 0])).toEqual({
+		expect(summarizeGroup([100, -50, 0, 0].map(counted))).toEqual({
 			count: 4,
 			wins: 1,
 			losses: 1,
@@ -27,6 +28,7 @@ describe("summarizeGroup", () => {
 			totalPnl: 50,
 			avgPnl: 12.5,
 			winRate: 50,
+			neededWinRate: expect.closeTo(100 / 3),
 		});
 	});
 
@@ -39,13 +41,13 @@ describe("summarizeAdherence", () => {
 	it("splits every trade into one plan bucket, so the buckets add up to all", () => {
 		const adherence = Object.values(PlanAdherence);
 		const rows = Array.from({ length: 31 }, (_, i) => ({
-			netPnl: ((i * 13) % 9) - 4 + 0.25,
+			...counted(((i * 13) % 9) - 4 + 0.25),
 			adherence: adherence[i % adherence.length],
 		}));
 
 		const { all, followed, broken, unchecked } = summarizeAdherence(rows);
 
-		expect(all).toEqual(summarizeGroup(rows.map((row) => row.netPnl)));
+		expect(all).toEqual(summarizeGroup(rows));
 		expect(followed.count + broken.count + unchecked.count).toBe(all.count);
 		expect(followed.wins + broken.wins + unchecked.wins).toBe(all.wins);
 		expect(
@@ -56,7 +58,7 @@ describe("summarizeAdherence", () => {
 
 	it("returns empty buckets when no trade is checked", () => {
 		const { followed, broken, unchecked } = summarizeAdherence([
-			{ netPnl: 5, adherence: PlanAdherence.Unchecked },
+			{ ...counted(5), adherence: PlanAdherence.Unchecked },
 		]);
 
 		expect([followed.count, broken.count, unchecked.count]).toEqual([0, 0, 1]);
@@ -64,7 +66,7 @@ describe("summarizeAdherence", () => {
 });
 
 describe("strategy reconciliation fixture", () => {
-	type StrategyTrade = TradeRecord & { setupId: number | null };
+	type StrategyTrade = OutcomeRecord & { setupId: number | null };
 
 	const BREAKOUT = 1;
 	const PULLBACK = 2;
@@ -76,7 +78,7 @@ describe("strategy reconciliation fixture", () => {
 			status: TradeStatus.Closed,
 			entryDate: new Date(exit.getTime() - 3_600_000),
 			exitDate: exit,
-			netPnl: (((i * 37) % 11) - 5) * 10,
+			...counted((((i * 37) % 11) - 5) * 10),
 			setupId,
 		};
 	});
@@ -84,25 +86,21 @@ describe("strategy reconciliation fixture", () => {
 		status: TradeStatus.Open,
 		entryDate: new Date("2025-03-01T00:00:00Z"),
 		exitDate: null,
-		netPnl: 999,
+		...counted(999),
 		setupId: BREAKOUT,
 	});
 
 	/** The strategy page query: closed trades of one strategy, all time. */
 	const strategyPage = (id: number) =>
 		summarizeGroup(
-			fixture
-				.filter(
-					(trade) =>
-						trade.status === TradeStatus.Closed && trade.setupId === id,
-				)
-				.map((trade) => trade.netPnl),
+			fixture.filter(
+				(trade) => trade.status === TradeStatus.Closed && trade.setupId === id,
+			),
 		);
 
 	const dashboard = summarizeGroups(
 		closedTradesInRange(fixture),
 		(trade) => trade.setupId,
-		(trade) => trade.netPnl,
 	);
 
 	it("gives the strategy page every trade past the first page of 50", () => {
@@ -140,19 +138,25 @@ describe("summarizeTagGroups", () => {
 			[11, [late]],
 		]);
 		const trades = [
-			{ id: 10, netPnl: -40 },
-			{ id: 11, netPnl: 100 },
-			{ id: 12, netPnl: 500 },
+			{ id: 10, ...counted(-40) },
+			{ id: 11, ...counted(100) },
+			{ id: 12, ...counted(500) },
 		];
 
 		expect(summarizeTagGroups(trades, tagsByTrade)).toEqual([
-			{ key: "1", name: "Late entry", ...summarizeGroup([-40, 100]) },
-			{ key: "2", name: "FOMO", ...summarizeGroup([-40]) },
+			{
+				key: "1",
+				name: "Late entry",
+				...summarizeGroup([-40, 100].map(counted)),
+			},
+			{ key: "2", name: "FOMO", ...summarizeGroup([-40].map(counted)) },
 		]);
 	});
 
 	it("returns no group when no trade has a tag", () => {
-		expect(summarizeTagGroups([{ id: 1, netPnl: 5 }], new Map())).toEqual([]);
+		expect(summarizeTagGroups([{ id: 1, ...counted(5) }], new Map())).toEqual(
+			[],
+		);
 	});
 });
 
@@ -160,9 +164,9 @@ describe("summarizeCheckGroups", () => {
 	const summarize = (bucketOf: Map<number, PlanAdherence>) =>
 		summarizeCheckGroups(
 			[
-				{ id: 1, netPnl: 100 },
-				{ id: 2, netPnl: -40 },
-				{ id: 3, netPnl: 20 },
+				{ id: 1, ...counted(100) },
+				{ id: 2, ...counted(-40) },
+				{ id: 3, ...counted(20) },
 			],
 			bucketOf,
 			PLAN_ADHERENCE_LABEL,
@@ -178,8 +182,12 @@ describe("summarizeCheckGroups", () => {
 		);
 
 		expect(groups).toEqual([
-			{ key: "broken", name: "Broke", ...summarizeGroup([-40]) },
-			{ key: "unchecked", name: "Not checked", ...summarizeGroup([100, 20]) },
+			{ key: "broken", name: "Broke", ...summarizeGroup([-40].map(counted)) },
+			{
+				key: "unchecked",
+				name: "Not checked",
+				...summarizeGroup([100, 20].map(counted)),
+			},
 		]);
 	});
 

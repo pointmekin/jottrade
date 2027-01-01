@@ -10,16 +10,19 @@ import {
 	tradesAfterLoss,
 } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
+import { counted } from "./trade-fixtures";
 
 const group = (key: string, pnls: number[]) => ({
 	key,
 	name: `Tag ${key}`,
-	...summarizeGroup(pnls),
+	...summarizeGroup(pnls.map(counted)),
 });
 
 describe("tagFindings", () => {
 	const enough = Array<number>(FINDING_MIN_TRADES).fill(-10);
-	const scope = summarizeGroup([...enough, ...Array<number>(20).fill(30)]);
+	const scope = summarizeGroup(
+		[...enough, ...Array<number>(20).fill(30)].map(counted),
+	);
 
 	it("returns the difference from the scope average for a tag with enough trades", () => {
 		const [finding] = tagFindings([group("1", enough)], scope);
@@ -36,7 +39,7 @@ describe("tagFindings", () => {
 	it("returns no difference below the minimum sample", () => {
 		const [finding] = tagFindings(
 			[group("2", enough.slice(1))],
-			summarizeGroup(enough),
+			summarizeGroup(enough.map(counted)),
 		);
 		expect(finding.count).toBe(FINDING_MIN_TRADES - 1);
 		expect(finding.difference).toBeNull();
@@ -44,7 +47,10 @@ describe("tagFindings", () => {
 
 	it("returns no finding for random data with no pattern", () => {
 		const pnls = Array.from({ length: 40 }, (_, i) => (i % 2 ? 25 : -25));
-		const [finding] = tagFindings([group("3", pnls)], summarizeGroup(pnls));
+		const [finding] = tagFindings(
+			[group("3", pnls)],
+			summarizeGroup(pnls.map(counted)),
+		);
 		expect(finding.difference).toBe(0);
 	});
 });
@@ -60,7 +66,7 @@ describe("sizingAfterLoss", () => {
 	) => ({
 		id,
 		status,
-		netPnl,
+		...counted(netPnl),
 		entryDate: new Date(start + id * 2 * HOUR),
 		exitDate: new Date(start + (id * 2 + 1) * HOUR),
 		initialRiskAmount: risk === null ? null : String(risk),
@@ -141,13 +147,11 @@ describe("sizingAfterLoss", () => {
 describe("sessionFindings", () => {
 	const at = (id: number, hour: number, minute: number, netPnl: number) => ({
 		id,
-		netPnl,
+		...counted(netPnl),
 		entryDate: new Date(Date.UTC(2026, 0, 5, hour, minute)),
 	});
 	const many = (from: number, hour: number, pnl: number, count: number) =>
 		Array.from({ length: count }, (_, i) => at(from + i, hour, 0, pnl));
-	const scopeOf = (trades: { netPnl: number }[]) =>
-		summarizeGroup(trades.map((t) => t.netPnl));
 
 	it("puts an entry at 07:59 UTC in Asia and at 08:00 UTC in London", () => {
 		expect(sessionOf(at(1, 7, 59, 0).entryDate)).toBe(TradingSession.Asia);
@@ -158,7 +162,7 @@ describe("sessionFindings", () => {
 
 	it("returns the difference from the scope average for each session", () => {
 		const closed = [...many(0, 3, -10, 20), ...many(100, 14, 30, 20)];
-		const findings = sessionFindings(closed, scopeOf(closed));
+		const findings = sessionFindings(closed, summarizeGroup(closed));
 		expect(findings.map((f) => f.session)).toEqual([
 			TradingSession.Asia,
 			TradingSession.London,
@@ -181,13 +185,13 @@ describe("sessionFindings", () => {
 
 	it("returns no difference for data with no pattern", () => {
 		const closed = [...many(0, 3, 25, 20), ...many(100, 3, -25, 20)];
-		const [asia] = sessionFindings(closed, scopeOf(closed));
+		const [asia] = sessionFindings(closed, summarizeGroup(closed));
 		expect(asia.difference).toBe(0);
 	});
 
 	it("returns no finding below the minimum sample", () => {
 		const closed = [...many(0, 9, 50, 19), ...many(100, 3, -10, 30)];
-		const london = sessionFindings(closed, scopeOf(closed))[1];
+		const london = sessionFindings(closed, summarizeGroup(closed))[1];
 		expect(london.count).toBe(FINDING_MIN_TRADES - 1);
 		expect(london.difference).toBeNull();
 	});

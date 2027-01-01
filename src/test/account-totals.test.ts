@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeCurves, summarizeAccounts } from "@/lib/account-totals";
 import { TradeStatus } from "@/lib/trade";
 import { UTC_DAY } from "@/lib/trading-day";
+import { counted } from "./trade-fixtures";
 
 const NEW_YORK = { timeZone: "America/New_York", dayEndsAt: 17 };
 const ALL_TIME = { from: null, to: null };
@@ -16,7 +17,7 @@ const account = (
 			status: TradeStatus.Closed,
 			entryDate: new Date(exit),
 			exitDate: new Date(exit),
-			netPnl,
+			...counted(netPnl),
 		})),
 		cashFlows: [
 			{ occurredAt: new Date("2026-03-01T00:00:00Z"), amount: deposit },

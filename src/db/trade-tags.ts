@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tags, trades, tradeTags } from "@/db/schema";
+import { liveTrade } from "@/db/trade-filter";
 import { TagMatch, type TradeTag } from "@/lib/trade-tag";
 
 const tagColumns = { id: tags.id, name: tags.name, color: tags.color };
@@ -48,6 +49,16 @@ export async function withTags<Row extends { id: number }>(
 	);
 	return rows.map((row) => ({ ...row, tags: byTrade.get(row.id) ?? [] }));
 }
+
+/** For the batch that makes the trade. It links nothing when a retry made no trade, and leaves out a tag that is gone. */
+export const insertTradeTags = (
+	userId: string,
+	tradeId: number,
+	tagIds: number[],
+) =>
+	db.execute(
+		sql`INSERT INTO trade_tags (trade_id, tag_id) SELECT ${trades.id}, ${tags.id} FROM ${trades} JOIN ${tags} ON ${tags.userId} = ${trades.userId} WHERE ${trades.id} = ${tradeId} AND ${trades.userId} = ${userId} AND ${liveTrade} AND ${inArray(tags.id, tagIds)}`,
+	);
 
 /** "any" keeps a trade with at least one of the tags; "all" keeps a trade with every tag. */
 export function tagCondition(tagIds: number[] | undefined, match?: TagMatch) {

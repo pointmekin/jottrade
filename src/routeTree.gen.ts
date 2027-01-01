@@ -49,6 +49,7 @@ import { Route as AuthenticatedSettingsRulesRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings.security'
 import { Route as AuthenticatedSettingsSymbolsRouteImport } from './routes/_authenticated/settings.symbols'
 import { Route as AuthenticatedSettingsTagsRouteImport } from './routes/_authenticated/settings.tags'
+import { Route as AuthenticatedSettingsTemplatesRouteImport } from './routes/_authenticated/settings.templates'
 import { Route as AuthenticatedTradesTradeIdRouteImport } from './routes/_authenticated/trades_.$tradeId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronBrokerSyncRouteImport } from './routes/api/cron/broker-sync'
@@ -271,6 +272,12 @@ const AuthenticatedSettingsTagsRoute =
     path: '/tags',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsTemplatesRoute =
+  AuthenticatedSettingsTemplatesRouteImport.update({
+    id: '/templates',
+    path: '/templates',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedTradesTradeIdRoute =
   AuthenticatedTradesTradeIdRouteImport.update({
     id: '/trades_/$tradeId',
@@ -325,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
+  '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
@@ -366,6 +374,7 @@ export interface FileRoutesByTo {
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/settings/tags': typeof AuthenticatedSettingsTagsRoute
+  '/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
   '/trades/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
@@ -412,6 +421,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
   '/_authenticated/settings/symbols': typeof AuthenticatedSettingsSymbolsRoute
   '/_authenticated/settings/tags': typeof AuthenticatedSettingsTagsRoute
+  '/_authenticated/settings/templates': typeof AuthenticatedSettingsTemplatesRoute
   '/_authenticated/trades_/$tradeId': typeof AuthenticatedTradesTradeIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/broker-sync': typeof ApiCronBrokerSyncRoute
@@ -457,6 +467,7 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/symbols'
     | '/settings/tags'
+    | '/settings/templates'
     | '/trades/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
@@ -498,6 +509,7 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/symbols'
     | '/settings/tags'
+    | '/settings/templates'
     | '/trades/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
@@ -543,6 +555,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/security'
     | '/_authenticated/settings/symbols'
     | '/_authenticated/settings/tags'
+    | '/_authenticated/settings/templates'
     | '/_authenticated/trades_/$tradeId'
     | '/api/auth/$'
     | '/api/cron/broker-sync'
@@ -844,6 +857,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsTagsRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/settings/templates': {
+      id: '/_authenticated/settings/templates'
+      path: '/templates'
+      fullPath: '/settings/templates'
+      preLoaderRoute: typeof AuthenticatedSettingsTemplatesRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/trades_/$tradeId': {
       id: '/_authenticated/trades_/$tradeId'
       path: '/trades/$tradeId'
@@ -899,6 +919,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
   AuthenticatedSettingsSymbolsRoute: typeof AuthenticatedSettingsSymbolsRoute
   AuthenticatedSettingsTagsRoute: typeof AuthenticatedSettingsTagsRoute
+  AuthenticatedSettingsTemplatesRoute: typeof AuthenticatedSettingsTemplatesRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
@@ -912,6 +933,7 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
   AuthenticatedSettingsSymbolsRoute: AuthenticatedSettingsSymbolsRoute,
   AuthenticatedSettingsTagsRoute: AuthenticatedSettingsTagsRoute,
+  AuthenticatedSettingsTemplatesRoute: AuthenticatedSettingsTemplatesRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
 }
 

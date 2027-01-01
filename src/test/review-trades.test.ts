@@ -5,9 +5,9 @@ import { ReviewAutosave } from "@/lib/review-autosave";
 import {
 	changesSince,
 	closedInReview,
+	countInReview,
 	resultInReview,
 	reviewDays,
-	wonInReview,
 } from "@/lib/review-trades";
 import { TradeStatus } from "@/lib/trade";
 
@@ -47,7 +47,11 @@ describe("the trades of a review", () => {
 	it("counts only the exits inside the review of a position that is still open", () => {
 		expect(resultInReview(partial)).toBe(24.5);
 		expect(closedInReview(partial)).toBe(false);
-		expect(wonInReview([partial, trade({})])).toBe(1);
+		expect(countInReview([partial, trade({})])).toEqual({
+			won: 1,
+			lost: 0,
+			breakeven: 0,
+		});
 		expect(resultInReview(trade({ status: TradeStatus.Open }))).toBeNull();
 	});
 

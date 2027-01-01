@@ -185,6 +185,11 @@ function LoadedList({
 				{selection.isSelecting ? (
 					<BulkEditBar
 						selectedIds={[...selection.selectedIds]}
+						onlyTrade={
+							selection.selectedIds.size === 1
+								? data.trades.find(({ id }) => selection.selectedIds.has(id))
+								: undefined
+						}
 						matchingTotal={data.total}
 						isSelectingAll={selection.isSelectingAll}
 						onSelectPage={

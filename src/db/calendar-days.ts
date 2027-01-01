@@ -9,6 +9,7 @@ import {
 	tradeConditions,
 	tradeScopeDate,
 } from "@/db/trade-filter";
+import { tradeOutcome } from "@/db/trade-outcome-sql";
 import { zonedWeekday } from "@/db/trading-day-sql";
 import type { AccountAnalysisScope } from "@/lib/analysis-scope";
 import { groupTradesByDay, mergeDays } from "@/lib/calendar-days";
@@ -66,6 +67,7 @@ export async function loadCalendarDays(
 			side: trades.side,
 			status: trades.status,
 			netPnl: trades.netPnl,
+			outcome: tradeOutcome,
 			entryDate: trades.entryDate,
 			exitDate: trades.exitDate,
 			executionCount: trades.executionCount,

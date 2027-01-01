@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breakdown } from "@/components/insights/breakdown";
 import { InsightQuery } from "@/components/insights/insight-query";
+import { MonthReturns } from "@/components/insights/month-returns";
 import { MoreLine } from "@/components/insights/more-line";
 import { NoClosedTrades } from "@/components/insights/no-closed-trades";
 import { PerformanceMore } from "@/components/insights/performance-more";
@@ -22,7 +23,21 @@ function PerformancePage() {
 		<InsightQuery query={query} name="performance">
 			{(data) =>
 				data.closedTrades === 0 ? (
-					<NoClosedTrades />
+					<>
+						<NoClosedTrades />
+						{data.months.length > 0 && (
+							<MoreLine
+								label="Each month"
+								isOpen={isOpen}
+								onOpenChange={setIsOpen}
+							>
+								<MonthReturns
+									months={data.months}
+									hasAdjustments={data.hasAdjustments}
+								/>
+							</MoreLine>
+						)}
+					</>
 				) : (
 					<>
 						<Breakdown data={data} />
@@ -38,7 +53,7 @@ function PerformancePage() {
 							/>
 						</div>
 						<MoreLine
-							label="Risk figures, streaks, time held, best and worst trades"
+							label="Each month, a figure over time, risk, streaks, time held, best and worst trades"
 							isOpen={isOpen}
 							onOpenChange={setIsOpen}
 						>

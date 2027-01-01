@@ -1,9 +1,15 @@
 import { useSearch } from "@tanstack/react-router";
 import { RiskMetrics } from "@/components/dashboard/RiskMetrics";
 import { BarTable } from "@/components/insights/bar-table";
+import { FigureOverTime } from "@/components/insights/figure-over-time";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
+import { MonthReturns } from "@/components/insights/month-returns";
 import { TradeRows } from "@/components/insights/trade-rows";
+import {
+	BreakevenNote,
+	WinRateCard,
+} from "@/components/insights/win-rate-card";
 import { MetricCard } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
@@ -55,17 +61,12 @@ function ResultFigures({
 					</p>
 				}
 			/>
-			<MetricCard
-				label="Win rate"
-				value={winRate === null ? UNAVAILABLE : `${winRate.toFixed(1)}%`}
+			<WinRateCard
+				winRate={winRate}
+				neededWinRate={stats.neededWinRate}
+				decidedTrades={winningTrades + losingTrades}
 				sub={recordText(winningTrades, losingTrades, breakevenTrades)}
-				definition={
-					<p>
-						Wins over wins plus losses, without breakeven trades. The profit
-						factor is {stats.profitFactor?.toFixed(2) ?? "not known"}: gross
-						profit over gross loss.
-					</p>
-				}
+				definition={`Wins over wins plus losses, without breakeven trades. The profit factor is ${stats.profitFactor?.toFixed(2) ?? "not known"}: gross profit over gross loss.`}
 			/>
 			<MetricCard
 				label="Longest streaks"
@@ -131,10 +132,22 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 	);
 	return (
 		<>
+			{data.months.length > 0 && (
+				<MonthReturns
+					months={data.months}
+					hasAdjustments={data.hasAdjustments}
+				/>
+			)}
+			<FigureOverTime overTime={data.overTime} />
 			<InsightSection title="Risk and result">
 				<div className="space-y-5">
 					<InsightQuery query={summary} name="result figures">
-						{({ stats }) => <ResultFigures stats={stats} insights={data} />}
+						{({ stats }) => (
+							<div className="space-y-3">
+								<ResultFigures stats={stats} insights={data} />
+								<BreakevenNote />
+							</div>
+						)}
 					</InsightQuery>
 					<InsightQuery query={advanced} name="risk figures">
 						{({ riskMetrics }) => (

@@ -122,6 +122,19 @@ test("the parts that open on a page hide the amounts", async ({ page }) => {
 		.click();
 	await expect(page.getByText("Used margin").locator("..")).toContainText(DOTS);
 
+	await open(page, "/insights/performance?period=all");
+	await page.getByRole("button", { name: /^Each month,/ }).click();
+	await page
+		.getByRole("radiogroup", { name: "Figure" })
+		.getByText("Average trade")
+		.click();
+	await expect(
+		page.getByRole("slider", { name: /^Average trade by month/ }),
+	).toHaveAttribute("aria-valuetext", new RegExp(DOTS));
+	await expect(
+		page.getByRole("region", { name: "Each month" }).getByRole("table"),
+	).toContainText(DOTS);
+
 	await open(page, "/insights/rules?period=all");
 	await page
 		.getByRole("button", { name: /^Show \d+ breaks? of/ })

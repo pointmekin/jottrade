@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ComponentProps, type ReactNode, useEffect, useId } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { PlaybookSummary } from "@/components/strategies/playbook-summary";
 import {
@@ -14,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { CLOSE_RULES, unitOf } from "@/lib/log-trade";
 import { QueryKey } from "@/lib/query-keys";
+import { writeQuietly } from "@/lib/quiet-write";
 import { TradeSide } from "@/lib/trade";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { getStrategies } from "@/server/strategyActions";
@@ -131,9 +138,12 @@ export function TradeStrategyField({ form }: { form: CaptureForm }) {
 	const selected = active.find((strategy) => strategy.id === setupId);
 	const hasNone = isSuccess && !active.length;
 	const isGone = isSuccess && Boolean(setupId) && !selected;
+	const [goneId, setGoneId] = useState<number>();
+	if (isGone && setupId && setupId !== goneId) setGoneId(setupId);
 	useEffect(() => {
-		if (isGone) form.setValue("setupId", null);
+		if (isGone) writeQuietly(form, () => form.setValue("setupId", null));
 	}, [form, isGone]);
+	const archived = strategies.find((strategy) => strategy.id === goneId);
 	return (
 		<div className="space-y-2">
 			<Label htmlFor={id}>Strategy</Label>
@@ -158,6 +168,13 @@ export function TradeStrategyField({ form }: { form: CaptureForm }) {
 					</option>
 				))}
 			</select>
+			{goneId && !selected && (
+				<output className="block text-sm">
+					{archived
+						? `“${archived.name}” is archived, so this trade starts without a strategy.`
+						: "The strategy no longer exists, so this trade starts without one."}
+				</output>
+			)}
 			{hasNone && (
 				<Link to="/insights/strategies" className="text-sm underline">
 					Create a strategy

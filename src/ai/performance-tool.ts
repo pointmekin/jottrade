@@ -13,22 +13,26 @@ import {
 	type ScopeQuestion,
 } from "@/ai/question";
 import { loadAnalytics, loadPerformanceInsights } from "@/db/performance";
+import { formatMoney } from "@/lib/currency";
+import { breakevenNote } from "@/lib/trade-outcome";
 
 export async function getPerformance(
 	connection: AiConnection,
 	question: ScopeQuestion,
 ) {
 	const { userId } = connection;
-	const { scope, facts } = await resolveQuestion(connection, question);
+	const { account, scope, facts } = await resolveQuestion(connection, question);
 	const [{ stats }, insights, { withoutResult }] = await Promise.all([
 		loadAnalytics(userId, scope),
 		loadPerformanceInsights(userId, scope),
 		countClosed(userId, scope),
 	]);
 	const { symbol, side } = question;
+	const breakeven = breakevenNote([account], formatMoney);
 	return {
 		...facts,
 		filters: filterFacts({ symbol, side }),
+		...(breakeven && { breakevenRule: breakeven }),
 		...tradeCount(insights.closedTrades),
 		totals: {
 			result: stats.totalPnL,
@@ -36,6 +40,7 @@ export async function getPerformance(
 			losses: stats.losingTrades,
 			breakeven: stats.breakevenTrades,
 			winRatePercent: knownRounded(stats.winRate),
+			neededWinRatePercent: knownRounded(stats.neededWinRate),
 			profitFactor: knownRounded(stats.profitFactor),
 			closedTradesWithR: insights.withR,
 			longestWinStreak: insights.streaks.wins,

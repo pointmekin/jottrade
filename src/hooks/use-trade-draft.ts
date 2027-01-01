@@ -12,6 +12,11 @@ import {
 } from "@/lib/trade-draft";
 
 const TRADE_DRAFT_EVENT = "jottrade:trade-draft";
+const FLUSH_EVENT = "jottrade:trade-draft-flush";
+
+/** A form that closes can still hold the last change. The next form must read it, not write over it. */
+export const flushTradeDrafts = () =>
+	window.dispatchEvent(new Event(FLUSH_EVENT));
 
 type TradeDraftState = {
 	draftId: string;
@@ -132,10 +137,12 @@ export function useTradeDraft(
 		const forget = () => controller.forget();
 		// A reload or a closed tab does not unmount the form.
 		window.addEventListener("pagehide", flush);
+		window.addEventListener(FLUSH_EVENT, flush);
 		document.addEventListener("visibilitychange", flushHidden);
 		window.addEventListener(TRADE_DRAFTS_CLEARED_EVENT, forget);
 		return () => {
 			window.removeEventListener("pagehide", flush);
+			window.removeEventListener(FLUSH_EVENT, flush);
 			document.removeEventListener("visibilitychange", flushHidden);
 			window.removeEventListener(TRADE_DRAFTS_CLEARED_EVENT, forget);
 			flush();
