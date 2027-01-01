@@ -1,24 +1,40 @@
-import { and, type SQL, sql } from "drizzle-orm";
+import { and, or, type SQL, sql } from "drizzle-orm";
 import { trades } from "@/db/schema";
 import { tradeOutcome } from "@/db/trade-outcome-sql";
-import { zonedDay } from "@/db/trading-day-sql";
+import { zonedDay, zonedTime } from "@/db/trading-day-sql";
 import type { AccountFilter } from "@/lib/analysis-scope";
-import {
-	DAY_ORDER_GROUPS,
-	HabitGroup,
-	SESSION_WINDOWS,
-	type TradingSession,
-	WAIT_WINDOWS,
-} from "@/lib/insights";
+import { DAY_ORDER_GROUPS, HabitGroup, WAIT_WINDOWS } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
 import { TradeOutcome } from "@/lib/trade-outcome";
 import { clockOf } from "@/lib/trading-day";
+import { OTHER_SESSION, type SessionWindow } from "@/lib/trading-session";
 
-/** The columns are UTC timestamps, so the hour needs no timezone. */
-export function sessionCondition(session: TradingSession | undefined) {
-	const window = SESSION_WINDOWS.find((item) => item.session === session);
-	if (!window) return undefined;
-	return sql`extract(hour from ${trades.entryDate}) >= ${window.fromHour} and extract(hour from ${trades.entryDate}) < ${window.toHour}`;
+function isInWindow({ startsAt, endsAt, timeZone }: SessionWindow) {
+	const time = zonedTime(trades.entryDate, timeZone);
+	const isAfterStart = sql`${time} >= ${startsAt}::time`;
+	const isBeforeEnd = sql`${time} < ${endsAt}::time`;
+	return startsAt < endsAt
+		? sql`(${isAfterStart} and ${isBeforeEnd})`
+		: sql`(${isAfterStart} or ${isBeforeEnd})`;
+}
+
+/** The same rule as `sessionOf` in src/lib/trading-session.ts. A session that the trader removed has no trades. */
+export function sessionCondition({
+	session,
+	sessions,
+}: Pick<AccountFilter, "session" | "sessions">): SQL | undefined {
+	if (session === undefined) return undefined;
+	if (!sessions) throw new Error("Resolve the accounts before this filter.");
+	const isOther = session === OTHER_SESSION.key;
+	const index = sessions.findIndex(({ key }) => key === session);
+	if (index < 0 && !isOther) return sql`false`;
+	const earlier = or(
+		...sessions.slice(0, isOther ? undefined : index).map(isInWindow),
+	);
+	return and(
+		isOther ? undefined : isInWindow(sessions[index]),
+		earlier && sql`not ${earlier}`,
+	);
 }
 
 const exitTime = sql`coalesce(exit_date, entry_date)`;

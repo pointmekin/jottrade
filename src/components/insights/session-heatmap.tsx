@@ -5,14 +5,15 @@ import { useScopeSearch } from "@/hooks/use-scope-search";
 import { WEEKDAY_NAMES } from "@/lib/date";
 import type { HeatCell } from "@/lib/insight-groups";
 import { averageRText, FEW_TRADES, isFew, rCoverage } from "@/lib/insight-text";
-import {
-	FINDING_MIN_TRADES,
-	SESSION_WINDOWS,
-	TradingSession,
-} from "@/lib/insights";
+import { FINDING_MIN_TRADES } from "@/lib/insights";
 import { UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
+import {
+	OTHER_SESSION,
+	type SessionWindow,
+	sessionGroups,
+} from "@/lib/trading-session";
 import { cn } from "@/lib/utils";
 
 const WORKDAYS = [1, 2, 3, 4, 5];
@@ -57,10 +58,12 @@ function Cell({ cell, name }: { cell: HeatCell; name: string }) {
 /** Average R by the session of the entry and the weekday of the close. */
 export function SessionHeatmap({
 	cells,
+	sessions,
 	withR,
 	closedTrades,
 }: {
 	cells: HeatCell[];
+	sessions: SessionWindow[];
 	withR: number;
 	closedTrades: number;
 }) {
@@ -69,18 +72,25 @@ export function SessionHeatmap({
 		...WORKDAYS,
 		...WEEKEND.filter((day) => has((cell) => cell.weekday === day)),
 	];
-	const sessions = SESSION_WINDOWS.filter(
-		({ session }) =>
-			session !== TradingSession.Other ||
-			has((cell) => cell.session === session),
+	const rows = sessionGroups(sessions).filter(
+		({ key }) =>
+			key !== OTHER_SESSION.key || has((cell) => cell.session === key),
 	);
-	const cellAt = (session: TradingSession, weekday: number) =>
+	const cellAt = (session: string, weekday: number) =>
 		cells.find((cell) => cell.session === session && cell.weekday === weekday);
 
 	return (
 		<InsightSection
 			title="By session and weekday"
 			detail={rCoverage("Average R per trade", withR, closedTrades)}
+			actions={
+				<Link
+					to="/settings/sessions"
+					className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+				>
+					Change sessions
+				</Link>
+			}
 		>
 			{withR === 0 ? (
 				<NoR />
@@ -108,16 +118,16 @@ export function SessionHeatmap({
 						</tr>
 					</thead>
 					<tbody>
-						{sessions.map(({ session, name }) => (
-							<tr key={session}>
+						{rows.map(({ key, name }) => (
+							<tr key={key}>
 								<th
 									scope="row"
-									className="text-left text-xs font-normal text-muted-foreground"
+									className="text-left text-xs font-normal wrap-anywhere text-muted-foreground"
 								>
 									{name}
 								</th>
 								{days.map((day) => {
-									const cell = cellAt(session, day);
+									const cell = cellAt(key, day);
 									return (
 										<td key={day} className="p-0">
 											{cell ? (

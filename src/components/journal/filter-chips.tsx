@@ -2,12 +2,14 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useAppliedView } from "@/hooks/use-saved-views";
+import { useTradingSessions } from "@/hooks/use-trading-sessions";
 import { SymbolMatch } from "@/lib/analysis-scope";
 import { hourLabel, WEEKDAY_NAMES } from "@/lib/date";
-import { HABIT_GROUP_LABEL, sessionName } from "@/lib/insights";
+import { HABIT_GROUP_LABEL } from "@/lib/insights";
 import { toHabitGroups } from "@/lib/journal-search";
 import { PLAN_ADHERENCE_LABEL } from "@/lib/playbook-check";
 import { RULE_CHECK_GROUP_TEXT } from "@/lib/rule-check-text";
+import { sessionName } from "@/lib/trading-session";
 import type { FilterChipsProps, JournalFilters } from "./FilterBar";
 
 function FilterChip({
@@ -53,6 +55,14 @@ function SavedViewChip({
 			)}
 		</FilterChip>
 	);
+}
+
+/** An old link or view can name a session that the trader removed. It has no trades, so the chip says why. */
+function SessionFilterText({ session }: { session: string }) {
+	const { data } = useTradingSessions();
+	if (!data) return "Session";
+	const name = sessionName(data.sessions, session);
+	return name ? `Session: ${name}` : "Session: no longer in your list";
 }
 
 /** The active filters that the filter bar cannot show, most of them from a link. Each one can be cleared. */
@@ -110,7 +120,7 @@ export function FilterChips({ filters, onFiltersChange }: FilterChipsProps) {
 					clearLabel="Clear session filter"
 					onClear={() => update({ session: undefined })}
 				>
-					Session: {sessionName(filters.session)}
+					<SessionFilterText session={filters.session} />
 				</FilterChip>
 			)}
 			{filters.habit && (

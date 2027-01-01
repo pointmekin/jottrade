@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { InsightGroup } from "@/lib/insight-groups";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
+import { sessionsText } from "@/lib/trading-session";
 import type { PerformanceInsights } from "@/server/getInsights";
 
 const SHOWN = 10;
@@ -27,17 +28,19 @@ const rowsOf = (data: PerformanceInsights): Record<View, InsightGroup[]> => ({
 	[ChartGroup.Side]: data.bySide,
 });
 
-const NOTES: Partial<Record<View, string>> = {
-	[ChartGroup.Session]:
-		"By the time of entry in UTC: Asia 00:00 to 08:00, London 08:00 to 13:00, New York 13:00 to 21:00.",
-	[ChartGroup.Weekday]: "By the day a trade closed.",
-};
+function noteOf(view: View, { sessions }: PerformanceInsights) {
+	if (view === ChartGroup.Session)
+		return `By the time of entry: ${sessionsText(sessions)}. All other times are in Other.`;
+	if (view === ChartGroup.Weekday) return "By the day a trade closed.";
+	return undefined;
+}
 
 /** The result of the period by one attribute of the trades. */
 export function Breakdown({ data }: { data: PerformanceInsights }) {
 	const [view, setView] = useState<View>(ChartGroup.Strategy);
 	const [showsAll, setShowsAll] = useState(false);
 	const rows = rowsOf(data)[view];
+	const note = noteOf(view, data);
 	const shown = showsAll ? rows : rows.slice(0, SHOWN);
 	return (
 		<InsightSection
@@ -73,9 +76,7 @@ export function Breakdown({ data }: { data: PerformanceInsights }) {
 					{showsAll ? `Show ${SHOWN}` : `Show all ${rows.length}`}
 				</Button>
 			)}
-			{NOTES[view] && (
-				<p className="text-xs text-muted-foreground">{NOTES[view]}</p>
-			)}
+			{note && <p className="text-xs text-muted-foreground">{note}</p>}
 		</InsightSection>
 	);
 }

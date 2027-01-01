@@ -40,7 +40,7 @@ JotTrade accepts a tool that publishes a Client ID Metadata Document. It does no
 | `search_trades` | The trades that match the filters of the Trades page, 50 in a page, with the count and the result of all of them |
 | `get_trade` | One trade with its plan, its fills, its result and its rule check. The notes are off until you turn them on. |
 | `check_trade` | The check of "Log trade" for a trade that you think about: each rule, the risk with your open trades of the symbol, and the largest size inside your loss limits. It saves nothing. |
-| `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session |
+| `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session, with the times of your sessions |
 | `get_habits` | The habits of a period, and which ones stand out |
 | `get_rule_results` | Your rules, how often each was kept, broken or "Not known", and the newest breaks |
 
@@ -54,7 +54,7 @@ Examples of a question:
 
 - A tool reads only the accounts that you chose. To change them, end the connection and connect again.
 - A tool cannot read an archived account. It can read the account again after you press "Use again" in Settings, Accounts.
-- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies and symbols, and your tags and mistakes.
+- The answers have your amounts, also when "Hide amounts" is on. They have the names of your accounts, strategies, sessions and symbols, and your tags and mistakes.
 - Your notes stay in JotTrade, except when you select "Also let it read the notes of my trades" for a connection. The notes are then in the answer of `get_trade` only. To turn them off, end the connection and connect again.
 - Your screenshots and broker keys always stay in JotTrade.
 - An answer says "Few trades" under 20 trades, and "Not known" for a fact that the journal does not have.

@@ -29,6 +29,9 @@ export async function seedDatabase(target: Target) {
 			await db.insert(schema.cashFlows).values(data.cashFlows);
 			await db.insert(schema.tags).values(data.tags);
 			await db.insert(schema.tradeTags).values(data.tradeTags);
+			await db
+				.insert(schema.tradingSessionSettings)
+				.values(data.tradingSessions);
 			// Explicit ids leave the sequences behind; the app's inserts follow them.
 			for (const table of SERIAL_TABLES)
 				await db.execute(

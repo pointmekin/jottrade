@@ -4,14 +4,17 @@ import { z } from "zod";
 import { db } from "@/db";
 import { requireOwnedPortfolio } from "@/db/portfolios";
 import { savedViews, strategies, tags } from "@/db/schema";
+import { loadSessions } from "@/db/trading-sessions";
 import { isUniqueViolation } from "@/db/unique-violation";
 import {
 	dropUnknownIds,
+	type KnownIds,
 	SAVED_VIEW_LIMIT,
 	savedViewNameSchema,
 	savedViewScopeSchema,
 	storedViewScopeSchema,
 } from "@/lib/saved-view";
+import { sessionGroups } from "@/lib/trading-session";
 import { authMiddleware } from "./auth-middleware";
 
 const DUPLICATE_NAME = "A view with this name already exists.";
@@ -36,7 +39,7 @@ async function toStoredScope(
 
 function toView(
 	row: { id: number; name: string; portfolioId: number | null; scope: unknown },
-	known: { strategyIds: Set<number>; tagIds: Set<number> },
+	known: KnownIds,
 ) {
 	const stored = storedViewScopeSchema.parse(row.scope);
 	return {
@@ -54,7 +57,7 @@ export const getSavedViews = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
 	.handler(async ({ context }) => {
 		const { userId } = context;
-		const [rows, strategyRows, tagRows] = await Promise.all([
+		const [rows, strategyRows, tagRows, sessions] = await Promise.all([
 			db
 				.select({
 					id: savedViews.id,
@@ -70,10 +73,12 @@ export const getSavedViews = createServerFn({ method: "GET" })
 				.from(strategies)
 				.where(eq(strategies.userId, userId)),
 			db.select({ id: tags.id }).from(tags).where(eq(tags.userId, userId)),
+			loadSessions(userId),
 		]);
 		const known = {
 			strategyIds: new Set(strategyRows.map((row) => row.id)),
 			tagIds: new Set(tagRows.map((row) => row.id)),
+			sessionKeys: new Set(sessionGroups(sessions).map(({ key }) => key)),
 		};
 		return rows.map((row) => toView(row, known));
 	});

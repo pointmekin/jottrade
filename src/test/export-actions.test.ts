@@ -127,6 +127,7 @@ describe("buildArchive", () => {
 				tradeTags: [{ tradeId: 5, tagId: 3 }],
 				savedViews: [{ id: 2, name: "Feb SPY" }],
 				savedSymbols: [{ id: 4, symbol: "AAPL" }],
+				tradingSessions: [{ key: "LONDON" }],
 				tradeTemplates: [{ id: 7, name: "Gold open" }],
 				tradeTemplateDefaults: [{ portfolioId: 1, templateId: 7 }],
 				importFormats: [{ id: 5, name: "Broker" }],
@@ -144,6 +145,7 @@ describe("buildArchive", () => {
 			propEntries: 1,
 			savedViews: 1,
 			savedSymbols: 1,
+			tradingSessions: 1,
 			tradeTemplates: 1,
 			importFormats: 1,
 			riskRuleVersions: 1,
@@ -152,6 +154,7 @@ describe("buildArchive", () => {
 		});
 		expect(archive.propEntries).toEqual([{ id: 8, kind: "PAYOUT" }]);
 		expect(archive.savedSymbols).toEqual([{ id: 4, symbol: "AAPL" }]);
+		expect(archive.tradingSessions).toEqual([{ key: "LONDON" }]);
 		expect(archive.tradeTemplates).toEqual([{ id: 7, name: "Gold open" }]);
 		expect(archive.tradeTemplateDefaults).toEqual([
 			{ portfolioId: 1, templateId: 7 },

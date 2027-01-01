@@ -4,6 +4,7 @@ const PAGES = [
 	["Accounts", "accounts"],
 	["Brokers", "brokers"],
 	["Trading rules", "rules"],
+	["Trading sessions", "sessions"],
 	["Saved symbols", "symbols"],
 	["Tags and mistakes", "tags"],
 	["Reviews", "reviews"],

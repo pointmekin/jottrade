@@ -157,6 +157,7 @@ async function seedUser() {
 	await db
 		.insert(schema.tradeTemplateDefaults)
 		.values({ portfolioId, templateId: template.id });
+	await db.insert(schema.tradingSessionSettings).values({ userId });
 	await db.insert(schema.importFormats).values({
 		userId,
 		name: "Fixture matching",

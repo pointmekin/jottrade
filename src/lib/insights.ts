@@ -5,6 +5,11 @@ import { type GroupSummary, summarizeGroup } from "./group-summary";
 import { TradeStatus } from "./trade";
 import { type Counted, TradeOutcome } from "./trade-outcome";
 import { type DayClock, tradingDay } from "./trading-day";
+import {
+	type SessionWindow,
+	sessionGroups,
+	sessionOf,
+} from "./trading-session";
 
 export const INSIGHT_FOOTER =
 	"Association in your journal. Not a cause and not a prediction.";
@@ -142,41 +147,7 @@ export function sizingAfterLoss(
 	return { afterLoss, other, change };
 }
 
-export const TradingSession = {
-	Asia: "ASIA",
-	London: "LONDON",
-	NewYork: "NEW_YORK",
-	Other: "OTHER",
-} as const;
-
-export type TradingSession =
-	(typeof TradingSession)[keyof typeof TradingSession];
-
-/** Fixed UTC windows by entry time (owner decision Q6). A window includes fromHour and excludes toHour. */
-export const SESSION_WINDOWS = [
-	{ session: TradingSession.Asia, name: "Asia", fromHour: 0, toHour: 8 },
-	{ session: TradingSession.London, name: "London", fromHour: 8, toHour: 13 },
-	{
-		session: TradingSession.NewYork,
-		name: "New York",
-		fromHour: 13,
-		toHour: 21,
-	},
-	{ session: TradingSession.Other, name: "Other", fromHour: 21, toHour: 24 },
-];
-
-export function sessionOf(entryDate: Date): TradingSession {
-	const hour = entryDate.getUTCHours();
-	const window = SESSION_WINDOWS.find(
-		(w) => hour >= w.fromHour && hour < w.toHour,
-	);
-	return window?.session ?? TradingSession.Other;
-}
-
-export const sessionName = (session: TradingSession) =>
-	SESSION_WINDOWS.find((window) => window.session === session)?.name ?? session;
-
-export type SessionFinding = (typeof SESSION_WINDOWS)[number] & {
+export type SessionFinding = ReturnType<typeof sessionGroups>[number] & {
 	tradeIds: number[];
 	count: number;
 	avgPnl: number;
@@ -188,14 +159,16 @@ export type SessionFinding = (typeof SESSION_WINDOWS)[number] & {
 export function sessionFindings(
 	closed: (Counted & { id: number; entryDate: Date })[],
 	scope: GroupSummary,
+	sessions: SessionWindow[],
 ): SessionFinding[] {
-	return SESSION_WINDOWS.map((window) => {
-		const trades = closed.filter(
-			(trade) => sessionOf(trade.entryDate) === window.session,
-		);
+	const bySession = groupBy(closed, (trade) =>
+		sessionOf(sessions, trade.entryDate),
+	);
+	return sessionGroups(sessions).map((session) => {
+		const trades = bySession.get(session.key) ?? [];
 		const { count, avgPnl } = summarizeGroup(trades);
 		return {
-			...window,
+			...session,
 			tradeIds: trades.map((trade) => trade.id),
 			count,
 			avgPnl,

@@ -11,9 +11,9 @@ import { SkipHabits } from "@/components/insights/skip-habits";
 import { SpreadChart } from "@/components/insights/spread-chart";
 import { type FormatMoney, formatMoney } from "@/lib/currency";
 import { spreadOfR, summarizeInsight } from "@/lib/insight-groups";
-import { TradingSession } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
 import { RuleOutcome } from "@/lib/risk-rule-evaluation";
+import { DEFAULT_SESSIONS, DefaultSession } from "@/lib/trading-session";
 import type { HabitInsights, PerformanceInsights } from "@/server/getInsights";
 import { setSearch } from "./router-mock";
 import { counted } from "./trade-fixtures";
@@ -88,7 +88,8 @@ describe("Breakdown", () => {
 		const data = {
 			byStrategy: [row("none", "No strategy", [5])],
 			bySymbol: symbols,
-			bySession: [row(TradingSession.Asia, "Asia", [5])],
+			bySession: [row(DefaultSession.Asia, "Asia", [5])],
+			sessions: DEFAULT_SESSIONS,
 		} as unknown as PerformanceInsights;
 		render(<Breakdown data={data} />);
 		expect(
@@ -104,16 +105,17 @@ describe("Breakdown", () => {
 		expect(screen.getByRole("link").getAttribute("href")).toContain(
 			"session=ASIA",
 		);
-		expect(screen.getByText(/in UTC/)).toBeTruthy();
+		expect(screen.getByText(/London 08:00 to 12:00 in London/)).toBeTruthy();
 	});
 });
 
 describe("average R by session and weekday", () => {
 	it("opens the trades of a cell, and shows the weekend only when it is used", () => {
-		const cell = { session: TradingSession.London, weekday: 3, count: 4 };
+		const cell = { session: DefaultSession.London, weekday: 3, count: 4 };
 		const { rerender } = render(
 			<SessionHeatmap
 				cells={[{ ...cell, avgR: 0.5 }]}
+				sessions={DEFAULT_SESSIONS}
 				withR={3}
 				closedTrades={4}
 			/>,
@@ -131,6 +133,7 @@ describe("average R by session and weekday", () => {
 		rerender(
 			<SessionHeatmap
 				cells={[{ ...cell, weekday: 0, avgR: null }]}
+				sessions={DEFAULT_SESSIONS}
 				withR={1}
 				closedTrades={4}
 			/>,
@@ -140,7 +143,14 @@ describe("average R by session and weekday", () => {
 	});
 
 	it("says why there is no R", () => {
-		render(<SessionHeatmap cells={[]} withR={0} closedTrades={4} />);
+		render(
+			<SessionHeatmap
+				cells={[]}
+				sessions={DEFAULT_SESSIONS}
+				withR={0}
+				closedTrades={4}
+			/>,
+		);
 		render(<SpreadChart bars={spreadOfR([])} closedTrades={4} />);
 		expect(screen.getAllByText(/^No closed trade here has an R/)).toHaveLength(
 			2,

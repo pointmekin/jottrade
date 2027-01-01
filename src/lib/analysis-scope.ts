@@ -2,12 +2,13 @@ import { z } from "zod";
 import { accountScopeSchema } from "./account-scope";
 import type { DateRange } from "./analytics";
 import { isValidTimeZone } from "./date";
-import { HabitGroup, TradingSession } from "./insights";
+import { HabitGroup } from "./insights";
 import { PlanAdherence } from "./playbook-check";
 import { RuleOutcome } from "./risk-rule-evaluation";
 import { TradeConfidence, TradeSide, TradeStatus } from "./trade";
 import { TAG_FILTER_LIMIT, TagMatch } from "./trade-tag";
 import { dayEndsAtSchema, MIDNIGHT } from "./trading-day";
+import { type SessionWindow, sessionKeySchema } from "./trading-session";
 
 export const SymbolMatch = {
 	Contains: "contains",
@@ -50,8 +51,8 @@ export const tradeFilterSchema = z.object({
 	/** 0 is Sunday. Closed trades by exit, other trades by entry, on its trading day. */
 	weekday: z.number().int().min(0).max(6).optional(),
 	entryHour: z.number().int().min(0).max(23).optional(),
-	/** By the entry, in fixed UTC windows. */
-	session: z.enum(TradingSession).optional(),
+	/** By the entry. The key of a session of the trader, or of `OTHER_SESSION`. */
+	session: sessionKeySchema.optional(),
 	/** A trade must be in each group. */
 	habits: z.array(z.enum(HabitGroup)).optional(),
 	dateFrom: periodBoundSchema.optional(),
@@ -67,6 +68,8 @@ export type AccountFilter = Omit<TradeFilter, "portfolioId"> & {
 	portfolioId: number;
 	/** The trades of `HabitGroup.AddedToLosing`. Only the server sets it. */
 	losingAddIds?: number[];
+	/** The list that `session` names one of. Only the server sets it. */
+	sessions?: SessionWindow[];
 };
 
 export const analysisScopeSchema = tradeFilterSchema.extend({

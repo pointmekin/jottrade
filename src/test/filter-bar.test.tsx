@@ -52,6 +52,13 @@ vi.mock("@/hooks/use-saved-views", () => ({
 	useAppliedView: () => appliedView.current,
 }));
 
+vi.mock("@/hooks/use-trading-sessions", async () => {
+	const { DEFAULT_SESSIONS } = await import("@/lib/trading-session");
+	return {
+		useTradingSessions: () => ({ data: { sessions: DEFAULT_SESSIONS } }),
+	};
+});
+
 function renderFilterBar(filters: JournalFilters = {}, hasCounts = false) {
 	const onFiltersChange = vi.fn();
 	const view = render(
@@ -99,6 +106,16 @@ describe("FilterBar", () => {
 		fireEvent.click(filterButton());
 		expect(filterButton().getAttribute("aria-expanded")).toBe("false");
 		expect(screen.queryByRole("button", { name: "Strategy" })).toBeNull();
+	});
+
+	it("names a session, and says when it is no longer in the list", () => {
+		const { unmount } = renderFilterBar({ session: "NEW_YORK" });
+		expect(screen.getByRole("banner").textContent).toBe("Session: New York");
+		unmount();
+		renderFilterBar({ session: "removed" });
+		expect(screen.getByRole("banner").textContent).toBe(
+			"Session: no longer in your list",
+		);
 	});
 
 	it("says each value once, and clears it where it stands", () => {

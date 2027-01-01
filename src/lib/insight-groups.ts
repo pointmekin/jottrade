@@ -5,10 +5,10 @@ import {
 	splitByOutcome,
 	summarizeGroup,
 } from "./group-summary";
-import { SESSION_WINDOWS, sessionOf, type TradingSession } from "./insights";
 import type { TradeSide } from "./trade";
 import { type Counted, TradeOutcome } from "./trade-outcome";
 import { tradingWeekday, type WithClock } from "./trading-day";
+import { type SessionWindow, sessionOf } from "./trading-session";
 
 /** `r` is the realized R, or null without an original risk in the account currency. */
 export type InsightTrade = OutcomeRecord & { id: number; r: number | null };
@@ -54,7 +54,8 @@ export const byResult = (a: InsightGroup, b: InsightGroup) =>
 	b.totalPnl - a.totalPnl || b.count - a.count;
 
 export type HeatCell = {
-	session: TradingSession;
+	/** The key of the session. */
+	session: string;
 	/** 0 is Sunday, by the close, as the weekday filter. */
 	weekday: number;
 	count: number;
@@ -64,18 +65,21 @@ export type HeatCell = {
 /** Only the cells with trades. The session comes from the entry, the weekday from the close. */
 export function sessionWeekdayCells(
 	trades: (InsightTrade & WithClock)[],
+	sessions: SessionWindow[],
 ): HeatCell[] {
 	const weekdays = groupBy(trades, (trade) =>
 		tradingWeekday(realizedAt(trade), trade.clock),
 	);
 	return Array.from(weekdays).flatMap(([weekday, onDay]) =>
-		SESSION_WINDOWS.flatMap(({ session }) => {
-			const cell = onDay.filter(
-				(trade) => sessionOf(trade.entryDate) === session,
-			);
-			if (cell.length === 0) return [];
-			return [{ session, weekday, count: cell.length, avgR: averageR(cell) }];
-		}),
+		Array.from(
+			groupBy(onDay, (trade) => sessionOf(sessions, trade.entryDate)),
+			([session, cell]) => ({
+				session,
+				weekday,
+				count: cell.length,
+				avgR: averageR(cell),
+			}),
+		),
 	);
 }
 

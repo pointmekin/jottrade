@@ -109,7 +109,7 @@ export function tradeConditions(userId: string, filter: AccountFilter) {
 		filter.entryHour === undefined
 			? undefined
 			: eq(zonedHour(trades.entryDate, clockOf(filter)), filter.entryHour),
-		sessionCondition(filter.session),
+		sessionCondition(filter),
 		habitCondition(userId, filter),
 		filter.dateFrom
 			? gte(tradeScopeDate, scopeDateBound(filter.dateFrom))

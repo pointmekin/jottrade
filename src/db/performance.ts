@@ -6,12 +6,14 @@ import {
 	loadStrategyNames,
 } from "@/db/closed-scope";
 import { loadWeekStart } from "@/db/review-preferences";
+import { loadSessions } from "@/db/trading-sessions";
 import { AccountEntryKind } from "@/lib/account-entry";
 import { summarizeAccounts } from "@/lib/account-totals";
 import { type AnalysisScope, toDateRange } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
 import { FigureStep, figurePoints } from "@/lib/figure-over-time";
+import { groupBy } from "@/lib/group-by";
 import { splitByOutcome } from "@/lib/group-summary";
 import {
 	bestTrades,
@@ -24,12 +26,12 @@ import {
 	toListedTrade,
 	worstTrades,
 } from "@/lib/insight-groups";
-import { SESSION_WINDOWS, sessionName, sessionOf } from "@/lib/insights";
 import { NO_STRATEGY } from "@/lib/journal-search";
 import { monthlyResults } from "@/lib/monthly-results";
 import { computeAvgHoldTime } from "@/lib/risk-metrics";
 import { TRADE_SIDE_LABEL, type TradeSide } from "@/lib/trade";
 import { clockOf, tradingWeekday } from "@/lib/trading-day";
+import { sessionGroups, sessionOf } from "@/lib/trading-session";
 
 const EXTREMES = 5;
 const MONDAY_FIRST = ["1", "2", "3", "4", "5", "6", "0"];
@@ -41,9 +43,10 @@ function orderedGroups<K extends string>(
 	keyOf: (trade: ClosedTrade) => K | undefined,
 	nameOf: (key: K) => string,
 ) {
+	const groups = groupBy(closed, keyOf);
 	return order.flatMap((key) => {
-		const trades = closed.filter((trade) => keyOf(trade) === key);
-		return trades.length ? [summarizeInsight(key, nameOf(key), trades)] : [];
+		const trades = groups.get(key);
+		return trades ? [summarizeInsight(key, nameOf(key), trades)] : [];
 	});
 }
 
@@ -69,10 +72,14 @@ export async function loadPerformanceInsights(
 	userId: string,
 	scope: AnalysisScope,
 ) {
-	const [{ accounts, closed }, strategyNames] = await Promise.all([
+	const [{ accounts, closed }, strategyNames, sessions] = await Promise.all([
 		loadClosedScope(userId, scope),
 		loadStrategyNames(userId),
+		loadSessions(userId),
 	]);
+	const sessionNames = new Map(
+		sessionGroups(sessions).map(({ key, name }) => [key, name]),
+	);
 	const [weekStartsOn, best, worst] = await Promise.all([
 		loadWeekStart(
 			userId,
@@ -100,9 +107,9 @@ export async function loadPerformanceInsights(
 		).sort(byResult),
 		bySession: orderedGroups(
 			closed,
-			SESSION_WINDOWS.map(({ session }) => session),
-			(trade) => sessionOf(trade.entryDate),
-			sessionName,
+			[...sessionNames.keys()],
+			(trade) => sessionOf(sessions, trade.entryDate),
+			(key) => sessionNames.get(key) ?? key,
 		),
 		byWeekday: orderedGroups(
 			closed,
@@ -120,7 +127,8 @@ export async function loadPerformanceInsights(
 			(trade) => String(zonedHour(trade.entryDate, trade.clock.timeZone)),
 			(key) => hourLabel(Number(key)),
 		).sort((a, b) => Number(a.key) - Number(b.key)),
-		cells: sessionWeekdayCells(closed),
+		cells: sessionWeekdayCells(closed, sessions),
+		sessions,
 		spread: spreadOfR(closed),
 		streaks: longestStreaks(closed),
 		held: {
