@@ -191,6 +191,22 @@ describe("trades that the trader typed in one minute", () => {
 		);
 	});
 
+	it("keeps a partial exit between two entries of one position", () => {
+		const added = [
+			entry(1, 100, 3),
+			exit(1, 2),
+			entry(1, 104),
+			entry(1, 101.5),
+		];
+		expect(outcomes(position(added, typed))[1]).toBe(Added);
+		const kept = position([entry(2, 100, 10), exit(2, 9), entry(2, 96)], {
+			...typed,
+			id: 2,
+		});
+		const first = trade(1, 1, { ...typed, price: "90" });
+		expect(outcomes(first, kept)[2]).toBe(NotAdded);
+	});
+
 	it("does not change the rows of a file", () => {
 		expect(outcomes(trade(1, 1), trade(2, 1, { price: "95" }))).toEqual({
 			1: NotAdded,

@@ -222,6 +222,12 @@ export const deciding = (entries: EntryCheck[]): EntryCheck | undefined =>
 	entries.find(({ check }) => check.outcome === AddOutcome.Unknown) ??
 	entries.at(0);
 
+/** One moment: the lower id first. Typed fills keep their order; in a file, the entries come first. */
+function bySavedOrder(a: FillEvent, b: FillEvent) {
+	if (a.trade.id !== b.trade.id) return a.trade.id - b.trade.id;
+	return a.trade.isTyped ? 0 : a.phase - b.phase;
+}
+
 /** The trades of one account, symbol and side. */
 function checkBook(trades: AddTrade[]): Map<number, EntryCheck[]> {
 	const checks = new Map<number, EntryCheck[]>(
@@ -229,28 +235,27 @@ function checkBook(trades: AddTrade[]): Map<number, EntryCheck[]> {
 	);
 	const lots = new Map<number, Lot>();
 	const moments = groupBy(trades.flatMap(eventsOf), ({ at }) => at.getTime());
-	const applyExits = (events: FillEvent[], phase: number) => {
-		for (const event of events.filter((item) => item.phase === phase)) {
-			const lot = lots.get(event.trade.id);
-			const left = lot && leave(lot, event);
-			if (left) lots.set(event.trade.id, left);
-			else lots.delete(event.trade.id);
-		}
+	const applyExit = (event: FillEvent) => {
+		const lot = lots.get(event.trade.id);
+		const left = lot && leave(lot, event);
+		if (left) lots.set(event.trade.id, left);
+		else lots.delete(event.trade.id);
 	};
 	for (const time of [...moments.keys()].sort((a, b) => a - b)) {
 		const events = moments.get(time) ?? [];
-		applyExits(events, Phase.ExitBefore);
+		for (const event of events)
+			if (event.phase === Phase.ExitBefore) applyExit(event);
 		const before = [...lots.values()];
-		const byTrade = groupBy(events, ({ trade }) => trade.id);
-		for (const id of [...byTrade.keys()].sort((a, b) => a - b)) {
-			const own = byTrade.get(id) ?? [];
-			for (const event of own.filter(({ phase }) => phase === Phase.Entry)) {
-				const open = event.trade.isTyped ? [...lots.values()] : before;
-				const check = checkEntry(event, open);
-				checks.get(id)?.push({ at: event.at, check });
-				lots.set(id, enter(lots.get(id), event));
+		const later = events.filter(({ phase }) => phase !== Phase.ExitBefore);
+		for (const event of later.sort(bySavedOrder)) {
+			if (event.phase === Phase.ExitAfter) {
+				applyExit(event);
+				continue;
 			}
-			applyExits(own, Phase.ExitAfter);
+			const { id, isTyped } = event.trade;
+			const check = checkEntry(event, isTyped ? [...lots.values()] : before);
+			checks.get(id)?.push({ at: event.at, check });
+			lots.set(id, enter(lots.get(id), event));
 		}
 	}
 	return checks;
