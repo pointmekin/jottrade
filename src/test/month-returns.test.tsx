@@ -30,7 +30,7 @@ const month = (patch: Partial<MonthResult>): MonthResult => ({
 	netDeposits: 0,
 	closedTrades: 3,
 	withoutResult: 0,
-	hasSplitPosition: false,
+	differsFromTrades: false,
 	...patch,
 });
 const MONTHS = [
@@ -111,6 +111,33 @@ const overTime = (count: number) => {
 		month: figurePoints(trades, FigureStep.Month, 1),
 	};
 };
+
+it("names both years of a week that crosses them", () => {
+	setSearch({ period: "all" });
+	const trade = {
+		...insightTrade(1, "2026-12-30T10:00:00Z", 5),
+		clock: UTC_DAY,
+	};
+	const week = figurePoints([trade], FigureStep.Week, 1);
+	render(<FigureOverTime overTime={{ week, month: week }} />);
+	fireEvent.click(screen.getByRole("radio", { name: "By week" }));
+	expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toContain(
+		"Dec 28, 2026 to Jan 3, 2027",
+	);
+});
+
+it("writes a large amount short, and hides it", () => {
+	const large = [month({ amount: -1_234_567, percent: null })];
+	const view = (isHidden: boolean) => (
+		<HiddenAmountsContext.Provider value={isHidden}>
+			<MonthReturns months={large} hasAdjustments={false} />
+		</HiddenAmountsContext.Provider>
+	);
+	const { rerender } = render(view(false));
+	expect(cells()[1]).toBe("-1.2M");
+	rerender(view(true));
+	expect(cells()[1]).toBe("-••••");
+});
 
 it("says which point has few trades, in the line and in the table", () => {
 	setSearch({ period: "all" });

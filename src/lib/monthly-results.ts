@@ -17,6 +17,7 @@ export const NoPercentReason = {
 	NoDeposit: "no-deposit",
 	StartedInMonth: "started-in-month",
 	NoBalance: "no-balance",
+	/** A closed trade of the month, or an earlier one, has no result. */
 	NoResult: "no-result",
 } as const;
 export type NoPercentReason =
@@ -36,8 +37,8 @@ export type MonthResult = {
 	closedTrades: number;
 	/** Closed trades without a result. They are not in the amount. */
 	withoutResult: number;
-	/** An exit of a position that also has an exit in another month. */
-	hasSplitPosition: boolean;
+	/** An exit of a position that is still open, or that also has an exit in another month. Trades counts it at the close only. */
+	differsFromTrades: boolean;
 };
 
 type MonthTrade = TradeRecord & { hasResult: boolean };
@@ -51,14 +52,14 @@ export type MonthAccount = {
 
 type Counted = Pick<
 	MonthResult,
-	"amount" | "closedTrades" | "withoutResult" | "hasSplitPosition"
+	"amount" | "closedTrades" | "withoutResult" | "differsFromTrades"
 >;
 
 const NOTHING: Counted = {
 	amount: null,
 	closedTrades: 0,
 	withoutResult: 0,
-	hasSplitPosition: false,
+	differsFromTrades: false,
 };
 
 const addCounted = (a: Counted, b: Counted): Counted => ({
@@ -68,11 +69,17 @@ const addCounted = (a: Counted, b: Counted): Counted => ({
 			: (a.amount ?? 0) + (b.amount ?? 0),
 	closedTrades: a.closedTrades + b.closedTrades,
 	withoutResult: a.withoutResult + b.withoutResult,
-	hasSplitPosition: a.hasSplitPosition || b.hasSplitPosition,
+	differsFromTrades: a.differsFromTrades || b.differsFromTrades,
 });
 
 const monthOf = (at: Date, clock: DayClock) =>
 	tradingDay(at, clock).slice(0, 7);
+
+/** A closed trade without a P&L and without fills. It counts as nothing, never as zero. */
+const isWithoutResult = (trade: MonthTrade) =>
+	trade.status === TradeStatus.Closed &&
+	!trade.hasResult &&
+	!trade.realizations;
 
 function countByMonth(trades: MonthTrade[], clock: DayClock) {
 	const months = new Map<string, Counted>();
@@ -83,7 +90,7 @@ function countByMonth(trades: MonthTrade[], clock: DayClock) {
 	};
 	for (const trade of trades) {
 		const isClosed = trade.status === TradeStatus.Closed;
-		const isUnknown = isClosed && !trade.hasResult && !trade.realizations;
+		const isUnknown = isWithoutResult(trade);
 		if (isClosed)
 			add(realizedAt(trade), {
 				closedTrades: 1,
@@ -95,7 +102,7 @@ function countByMonth(trades: MonthTrade[], clock: DayClock) {
 		for (const { at, amount } of exits)
 			add(at, {
 				amount: finite(amount),
-				hasSplitPosition: ownMonths.size > 1,
+				differsFromTrades: !isClosed || ownMonths.size > 1,
 			});
 	}
 	return months;
@@ -116,6 +123,9 @@ function accountBalances({ history, clock }: MonthAccount) {
 		if (kind !== AccountEntryKind.Adjustment) add(deposits, occurredAt, amount);
 	}
 	const firstDeposit = firstDepositDay(history.cashFlows, clock)?.slice(0, 7);
+	const unknownMonths = history.trades
+		.filter(isWithoutResult)
+		.map((trade) => monthOf(realizedAt(trade), clock));
 	return (month: string) => {
 		const earlier = [...changes].filter(([key]) => key < month);
 		return {
@@ -124,6 +134,7 @@ function accountBalances({ history, clock }: MonthAccount) {
 			netDeposits: deposits.get(month) ?? 0,
 			hasDeposit: firstDeposit !== undefined && firstDeposit < month,
 			startsNow: firstDeposit === month,
+			hasUnknownResult: unknownMonths.some((key) => key < month),
 		};
 	};
 }
@@ -135,6 +146,7 @@ function noPercentReason({
 	balance,
 	hasDeposit,
 	startsNow,
+	hasUnknownResult,
 	hasResult,
 }: Start & { hasResult: boolean }) {
 	// An account that has nothing yet adds nothing to the balance of the others.
@@ -143,6 +155,7 @@ function noPercentReason({
 		return startsNow
 			? NoPercentReason.StartedInMonth
 			: NoPercentReason.NoDeposit;
+	if (hasUnknownResult) return NoPercentReason.NoResult;
 	return hasResult && roundCents(balance) <= 0
 		? NoPercentReason.NoBalance
 		: null;
@@ -180,10 +193,11 @@ export function monthlyResults(accounts: MonthAccount[]): MonthResult[] {
 		const reasons = starts.map(noPercentReason);
 		const unknown = reasons.find((reason) => reason !== null) ?? null;
 		const isBalanceKnown = starts.every(
-			({ isNew, hasDeposit }) => isNew || hasDeposit,
+			({ isNew, hasDeposit, hasUnknownResult }) =>
+				isNew || (hasDeposit && !hasUnknownResult),
 		);
 		const noPercent =
-			(amount === null && NoPercentReason.NoResult) ||
+			(total.withoutResult > 0 && NoPercentReason.NoResult) ||
 			unknown ||
 			(balance <= 0 ? NoPercentReason.NoBalance : null);
 		return {

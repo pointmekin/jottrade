@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import {
+	formatNarrowResult,
 	formatResult,
-	formatWholeResult,
 } from "@/components/calendar/calendar-money";
 import { resultTint } from "@/components/calendar/result-tint";
 import { useCurrency } from "@/hooks/use-currency";
@@ -84,8 +84,12 @@ export function MonthCell({
 		);
 	const { month, amount, percent } = result;
 	const shownUnit = percent === null ? ReturnUnit.Amount : unit;
-	const value = shownUnit === ReturnUnit.Percent ? percent : amount;
-	const format = isWide ? formatWholeResult : formatResult;
+	// The tint follows the percent as it is written, so "0.0%" is neutral.
+	const value =
+		shownUnit === ReturnUnit.Percent && percent !== null
+			? Number(percent.toFixed(1))
+			: amount;
+	const format = isWide ? formatNarrowResult : formatResult;
 	const text =
 		shownUnit === ReturnUnit.Percent && percent !== null
 			? returnText(percent)

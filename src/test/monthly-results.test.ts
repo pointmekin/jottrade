@@ -194,6 +194,21 @@ describe("which month", () => {
 		expect(notes).toContain("exits in more than one month");
 	});
 
+	it("says that Trades leaves out a partial exit of a position that is still open", () => {
+		const months = monthlyResults([
+			account([
+				closed("2026-03-03T10:00:00Z", 100),
+				closed("2026-03-04T10:00:00Z", 0, {
+					status: TradeStatus.Open,
+					exitDate: null,
+					realizations: [{ at: new Date("2026-03-10T10:00:00Z"), amount: 50 }],
+				}),
+			]),
+		]);
+		expect(months).toMatchObject([{ amount: 150, closedTrades: 1 }]);
+		expect(monthNotes(months, false).join(" ")).toContain("still open");
+	});
+
 	it("never shows zero for a closed trade without a result", () => {
 		const unknown = (day: string) =>
 			closed(`${day}T10:00:00Z`, 0, { hasResult: false });
@@ -203,13 +218,26 @@ describe("which month", () => {
 					unknown("2026-02-03"),
 					unknown("2026-03-03"),
 					closed("2026-03-04T10:00:00Z", 30),
+					closed("2026-04-04T10:00:00Z", 30),
 				],
 				[DEPOSIT],
 			),
 		]);
 		expect(months).toMatchObject([
 			{ amount: null, percent: null, noPercent: NoPercentReason.NoResult },
-			{ amount: 30, percent: 3, withoutResult: 1 },
+			{
+				amount: 30,
+				percent: null,
+				noPercent: NoPercentReason.NoResult,
+				withoutResult: 1,
+			},
+			// The balance of April misses a result, so its percent would be a guess.
+			{
+				amount: 30,
+				percent: null,
+				noPercent: NoPercentReason.NoResult,
+				startBalance: null,
+			},
 		]);
 		expect(monthNotes(months, false)).toContain(
 			"2 closed trades without a result are not in Feb 2026 and Mar 2026.",

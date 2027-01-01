@@ -23,7 +23,7 @@ function edgeClass(x: number) {
 	return x > 0.93 ? "-translate-x-full" : "-translate-x-1/2";
 }
 
-/** One dot for each week or month. A faded line and a hollow dot mean few trades. */
+/** One dot for each week or month. A dashed line and a hollow dot mean few trades. */
 export function FigurePlot({
 	label,
 	points,
@@ -90,7 +90,8 @@ export function FigurePlot({
 									y1={yOf(previous.value)}
 									x2={point.x * WIDTH}
 									y2={yOf(point.value)}
-									stroke={isFaded ? "var(--edge)" : "var(--foreground)"}
+									stroke={isFaded ? "var(--faint)" : "var(--foreground)"}
+									strokeDasharray={isFaded ? "3 4" : undefined}
 									strokeWidth="1.5"
 									vectorEffect="non-scaling-stroke"
 								/>

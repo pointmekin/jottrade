@@ -53,6 +53,15 @@ const EMPTY: Record<TimeFigure, string> = {
 const dayText = (day: string) =>
 	`${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8))}`;
 
+/** "Jan 12 to Jan 31, 2026". A week can also cross two years. */
+function daysText({ from, to }: { from: string; to: string }) {
+	const isOneYear = from.slice(0, 4) === to.slice(0, 4);
+	const first = isOneYear
+		? dayText(from)
+		: `${dayText(from)}, ${from.slice(0, 4)}`;
+	return `${first} to ${dayText(to)}, ${to.slice(0, 4)}`;
+}
+
 /** The axis of a figure. A win rate is always from 0% to 100%, so a small change looks small. */
 function axisOf(figure: TimeFigure, values: number[]) {
 	if (figure === TimeFigure.WinRate) return { min: 0, max: 100, base: 0 };
@@ -88,13 +97,9 @@ function useRows(points: FigurePoint[], figure: TimeFigure, step: FigureStep) {
 				? `${count} of ${plural(point.count, "trade")} with an R`
 				: plural(count, "trade");
 		const month = monthText(point.from.slice(0, 7));
-		const year = days.from.slice(0, 4);
 		return {
 			...point,
-			name:
-				isWhole && step === FigureStep.Month
-					? month
-					: `${dayText(days.from)} to ${dayText(days.to)}, ${year}`,
+			name: isWhole && step === FigureStep.Month ? month : daysText(days),
 			tick: step === FigureStep.Month ? month : dayText(point.from),
 			valueText: textOf(point.value),
 			tradesText: few ? `${trades}. ${FEW_TRADES}` : trades,

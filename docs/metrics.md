@@ -164,15 +164,15 @@ Insights, Performance has a table with the result of each month (`src/lib/monthl
 
 - **Which months.** All months of the account, and always whole months. The period of the strip does not cut them, as in Calendar. The trade filters do apply.
 - **Result of a month** = the exits of the month, partial exits included, after fees. This is the sum of the days in Calendar for the same month, filters and accounts. Broker adjustments are not in it, as in Calendar. The page says so when the account has one.
-- **Trades.** For the same days, Trades gives the same result. One exception: Trades counts a position once, in the month of its last exit. When a position has exits in two months, each month has its own exits here and in Calendar, and the page says so.
+- **Trades.** For the same days, Trades gives the same result. One exception: Trades counts a position once, when it is closed, in the month of its last exit. Here and in Calendar, each exit counts in its own month. So the two differ when a position has exits in two months, or has a partial exit and is still open. The page then says so.
 - **Day.** The trading day of the account decides the month. See "Trading day".
 - **Percent of a month** = the result of the month ÷ the balance of the whole account at the start of the month × 100. That balance is every deposit, withdrawal, adjustment and exit before the first trading day of the month.
 - **Deposits and withdrawals** are not a result. One in the month does not change the percent of that month. It is in the balance at the start of the next month. So a large deposit early in a month, with larger trades after it, gives a large percent.
 - **No percent.** The month then shows its amount, and a sentence below the table gives the reason:
   - No deposit is recorded before the month. The balance would hold only results, so it is not known.
   - The first deposit came in the month, because the account started in the middle of it.
-  - The balance at the start was zero or less.
-  - The result is not known, because no closed trade of the month has one.
+  - An account with a result in the month started it with a balance of zero or less. With several accounts, one such account is enough, because its result has no balance behind it.
+  - A closed trade of the month, or an earlier one, has no result. Then the result or the balance is not known.
 - **No result.** A month without a closed trade or an exit is empty. It is never zero.
 - **Partial exits only.** The month shows its amount, and a sentence says that no trade closed. It opens Calendar, because Trades lists a position in the month of its close.
 - **Year.** The amount is the sum of the months. The percent multiplies the months: +10% and then +10% is +21%. So a deposit in the year does not change it. When a month of the year has no percent, or lost the whole balance, the year shows its amount.
@@ -186,7 +186,7 @@ Insights, Performance draws one figure by week or by month (`src/lib/figure-over
 - It uses the closed trades of the period and the filters, by the trading day of the close. The formulas are the ones of the whole period. The win rate and the profit factor come from `countResults`, as the figures under "Risk and result".
 - A week starts on the day that the account chose in Settings, Reviews. With several accounts it is the day that all share, else Monday.
 - The period can cut the first and the last point. The point then names its days.
-- **Few trades**: a point with fewer than 20 trades is hollow, its line is faded, and its text says "Few trades". For average R, only the trades with an R count.
+- **Few trades**: a point with fewer than 20 trades is hollow, its line is dashed and faded, and its text says "Few trades". For average R, only the trades with an R count.
 - A week or a month without the figure has no point, and the line has a gap. Examples are a week without trades, and a profit factor without a losing trade.
 
 ## Strategy totals

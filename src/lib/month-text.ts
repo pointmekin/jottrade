@@ -48,8 +48,9 @@ const REASON_TEXT: Record<NoPercentReason, string> = {
 		"no deposit is recorded before it starts, so the balance is not known",
 	[NoPercentReason.StartedInMonth]:
 		"the first deposit came during the month, so there is no balance at its start",
-	[NoPercentReason.NoBalance]: "the balance at its start was zero or less",
-	[NoPercentReason.NoResult]: "the result is not known",
+	[NoPercentReason.NoBalance]:
+		"an account with a result in it started with a balance of zero or less",
+	[NoPercentReason.NoResult]: "a closed trade in it or before it has no result",
 };
 
 /** Why months show an amount in place of a percent, one sentence for each reason. */
@@ -75,8 +76,8 @@ export function monthNotes(months: MonthResult[], hasAdjustments: boolean) {
 	return [
 		partial.length > 0 &&
 			`No trade closed in ${monthsText(partial)}. The result comes from partial exits.`,
-		months.some(({ hasSplitPosition }) => hasSplitPosition) &&
-			"Some positions have exits in more than one month. Each exit counts in its own month, as in Calendar. Trades counts the whole position in the month of its last exit.",
+		months.some(({ differsFromTrades }) => differsFromTrades) &&
+			"Some positions are still open, or have exits in more than one month. Each exit counts in its own month, as in Calendar. Trades counts the whole position in the month of its last exit, when it is closed.",
 		missing > 0 &&
 			`${plural(missing, "closed trade")} without a result ${missing === 1 ? "is" : "are"} not in ${monthsText(incomplete)}.`,
 		hasAdjustments &&

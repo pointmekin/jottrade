@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
+	formatNarrowResult,
 	formatResult,
-	formatWholeResult,
 } from "@/components/calendar/calendar-money";
 import { InsightSection } from "@/components/insights/insight-section";
 import {
@@ -49,13 +49,13 @@ function YearTotal({
 	if (unit === ReturnUnit.Percent && percent !== null)
 		return returnText(percent);
 	if (amount === null) return UNAVAILABLE;
-	const format = isWide ? formatWholeResult : formatResult;
+	const format = isWide ? formatNarrowResult : formatResult;
 	return format(amount, currency, formatMoney);
 }
 
 function MonthTable({ years, unit, largest }: Part) {
 	return (
-		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-4xl:hidden">
+		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-5xl:hidden">
 			<caption className="sr-only">
 				Result of each month. Each month opens its trades.
 			</caption>
@@ -106,7 +106,7 @@ function MonthTable({ years, unit, largest }: Part) {
 /** Twelve columns do not fit on a phone, so each year is a block of months there. */
 function MonthBlocks({ years, unit, largest }: Part) {
 	return (
-		<div className="space-y-5 @4xl:hidden">
+		<div className="space-y-5 @5xl:hidden">
 			{years.map((year) => (
 				<section key={year.year} aria-label={year.year}>
 					<h3 className="mb-1.5 flex justify-between text-sm font-medium">

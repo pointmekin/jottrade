@@ -29,6 +29,7 @@ const ALICE = "seed-alice";
 const BOB = "seed-bob";
 const ACCOUNT = 1;
 const SYMBOL = "GBPUSD";
+const OPEN_SYMBOL = "AUDUSD";
 const GROUP = { currency: "USD", ids: [1, 2] };
 const CLOCKS: DayClock[] = [
 	UTC_DAY,
@@ -62,38 +63,49 @@ describe.skipIf(!verifyUrl)("the result of each month", () => {
 		const { createTrade } = await import("@/server/tradeActions");
 		const { addExecution } = await import("@/server/positionActions");
 
-		// A partial exit in August, and the close near the end of September: 1 October in Bangkok.
-		session.userId = ALICE;
-		const { id } = await createTrade({
-			data: {
-				portfolioId: ACCOUNT,
-				symbol: SYMBOL,
-				side: TradeSide.Long,
-				entryDate: "2026-08-03T08:00:00.000Z",
-				entryPrice: "1.3000",
-				quantity: "1",
-			},
-		});
-		created.push(id);
-		for (const [executedAt, quantity, price] of [
-			["2026-08-05T10:00:00.000Z", "0.4", "1.3050"],
-			["2026-09-30T20:30:00.000Z", "0.6", "1.2980"],
-		]) {
-			const [row] = await db
-				.select({ editRevision: schema.trades.editRevision })
-				.from(schema.trades)
-				.where(orm.eq(schema.trades.id, id));
-			await addExecution({
+		async function addPosition(
+			symbol: string,
+			entryDate: string,
+			exits: [executedAt: string, quantity: string, price: string][],
+		) {
+			const { id } = await createTrade({
 				data: {
-					tradeId: id,
-					expectedRevision: row.editRevision,
-					kind: ExecutionKind.Exit,
-					executedAt,
-					quantity,
-					price,
+					portfolioId: ACCOUNT,
+					symbol,
+					side: TradeSide.Long,
+					entryDate,
+					entryPrice: "1.3000",
+					quantity: "1",
 				},
 			});
+			created.push(id);
+			for (const [executedAt, quantity, price] of exits) {
+				const [row] = await db
+					.select({ editRevision: schema.trades.editRevision })
+					.from(schema.trades)
+					.where(orm.eq(schema.trades.id, id));
+				await addExecution({
+					data: {
+						tradeId: id,
+						expectedRevision: row.editRevision,
+						kind: ExecutionKind.Exit,
+						executedAt,
+						quantity,
+						price,
+					},
+				});
+			}
 		}
+		session.userId = ALICE;
+		// A partial exit in August, and the close near the end of September: 1 October in Bangkok.
+		await addPosition(SYMBOL, "2026-08-03T08:00:00.000Z", [
+			["2026-08-05T10:00:00.000Z", "0.4", "1.3050"],
+			["2026-09-30T20:30:00.000Z", "0.6", "1.2980"],
+		]);
+		// A partial exit in March, beside closed trades. The position stays open.
+		await addPosition(OPEN_SYMBOL, "2026-03-03T08:00:00.000Z", [
+			["2026-03-05T10:00:00.000Z", "0.4", "1.3050"],
+		]);
 	});
 
 	// The browser suite runs next on the same database and reads this account.
@@ -152,7 +164,7 @@ describe.skipIf(!verifyUrl)("the result of each month", () => {
 						expect(own?.amount ?? 0, key).toBeCloseTo(netPnl, 2);
 						expect(own?.closedTrades ?? 0, key).toBe(list.closedSummary.count);
 						// Trades counts a position once, in the month of its last exit.
-						if (!own?.hasSplitPosition)
+						if (!own?.differsFromTrades)
 							expect(netPnl, key).toBeCloseTo(list.closedSummary.netPnl, 2);
 					}),
 				),
@@ -178,6 +190,23 @@ describe.skipIf(!verifyUrl)("the result of each month", () => {
 			["2026-08", 200, 0],
 			["2026-10", -120, 1],
 		]);
+	});
+
+	it("says that Trades leaves out the exit of a position that is still open", async () => {
+		session.userId = ALICE;
+		const scope = { portfolioId: ACCOUNT, timeZone: "UTC" };
+		const march = (await monthsOf(scope)).find(
+			({ month }) => month === "2026-03",
+		);
+		const { closedSummary } = await reads.getTrades({
+			data: {
+				...scope,
+				...tradingDayBounds("2026-03-01", "2026-04-01", UTC_DAY),
+			},
+		});
+		expect(march?.closedTrades).toBe(closedSummary.count);
+		expect(march?.differsFromTrades).toBe(true);
+		expect(march?.amount).toBeCloseTo(closedSummary.netPnl + 200, 2);
 	});
 
 	it("starts a month with the balance of the account, and a withdrawal is not a result", async () => {
