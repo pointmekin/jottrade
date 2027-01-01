@@ -59,7 +59,7 @@ The guard runs on the client: unauthenticated visitors to protected routes are r
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -74,6 +74,7 @@ Key server modules include:
 - `calendarActions.ts`, `imageActions.ts`, and `commandIntentActions.ts` for the calendar, trade screenshots, and the command palette fallback.
 - `strategyActions.ts` for strategy queries and mutations.
 - `portfolioActions.ts` for trading accounts, and `cashFlowActions.ts` for deposits, withdrawals and adjustments.
+- `propEntryActions.ts` for the fees and payouts of a prop account.
 - `savedViewActions.ts` for saved analysis views, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
 - `candleActions.ts` for the price candles around one trade.
@@ -92,6 +93,7 @@ The core tables are:
 - `portfolios`, which represent multiple trading accounts per user.
 - `trades`, which store entries, exits, P&L, original risk, notes, psychology fields, screenshots, and import identity.
 - `cash_flows`, which store deposits, withdrawals, and adjustments.
+- `prop_entries`, which store what a trader pays to a prop firm and gets from it. This money is outside the account, so no balance or metric reads it.
 - `strategies`, which represent trading setups and patterns.
 - `import_batches` and `import_identities`, which record reconciled import batches. `import_formats` stores the columns that a trader matched for a CSV file.
 - `review_periods`, `review_source_trades`, and `review_source_cash_flows`, which store reviews and their frozen sources.
@@ -125,6 +127,7 @@ Shared shadcn/ui primitives live in `src/components/ui/`. Product components are
 - `src/components/calendar/` contains the trading calendar.
 - `src/components/strategies/` contains strategy management.
 - `src/components/reviews/` contains daily and weekly reviews.
+- `src/components/prop/` contains the fees and payouts of a prop account.
 - `src/components/broker/` contains the broker connection settings, the sync notice and the review dialog.
 - `src/components/account/` contains the account menu and account dialogs.
 - `src/components/command-palette/` contains Find or ask, the `Cmd/Ctrl+K` command palette.

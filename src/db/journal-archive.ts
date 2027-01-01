@@ -9,6 +9,7 @@ import {
 	cashFlows,
 	importFormats,
 	portfolios,
+	propEntries,
 	reviewPeriods,
 	reviewSourceCashFlows,
 	reviewSourceTrades,
@@ -98,6 +99,7 @@ export async function loadArchiveTables(userId: string) {
 		accountRows,
 		tradeRows,
 		cashFlowRows,
+		propEntryRows,
 		strategyRows,
 		tagRows,
 		tradeTagRows,
@@ -133,6 +135,16 @@ export async function loadArchiveTables(userId: string) {
 			.where(
 				and(eq(cashFlows.userId, userId), inOwnAccount(cashFlows.portfolioId)),
 			),
+		db
+			.select()
+			.from(propEntries)
+			.where(
+				and(
+					eq(propEntries.userId, userId),
+					inOwnAccount(propEntries.portfolioId),
+				),
+			)
+			.orderBy(propEntries.id),
 		db
 			.select()
 			.from(strategies)
@@ -190,6 +202,7 @@ export async function loadArchiveTables(userId: string) {
 			withoutUserId(trade),
 		),
 		cashFlows: cashFlowRows.map(withoutUserId),
+		propEntries: propEntryRows.map(withoutUserId),
 		strategies: strategyRows.map(({ sampleAccountId: _, ...strategy }) =>
 			withoutUserId(strategy),
 		),

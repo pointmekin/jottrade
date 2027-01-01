@@ -2,6 +2,7 @@ export * from "./ai-connection-schema";
 export * from "./broker-schema";
 export * from "./import-schema";
 export * from "./position-schema";
+export * from "./prop-schema";
 export * from "./review-schema";
 export * from "./risk-rule-schema";
 export * from "./saved-symbol-schema";

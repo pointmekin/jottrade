@@ -1,10 +1,11 @@
 import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKindBadge } from "@/components/account/account-kind-badge";
 import { AccountsPending } from "@/components/account/account-required";
 import { DeleteAccountDialog } from "@/components/account/delete-account-dialog";
 import { AccountEntriesPanel } from "@/components/journal/AccountEntriesPanel";
+import { AllPropTotals, PropEntries } from "@/components/prop/prop-entries";
 import { OpenSampleButton } from "@/components/sample/open-sample-button";
 import { RemoveSampleDialog } from "@/components/sample/remove-sample-dialog";
 import { SectionHeading } from "@/components/section-heading";
@@ -15,6 +16,7 @@ import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
 import { AccountEntriesView } from "@/lib/account-entry";
 import { formatBalance } from "@/lib/account-menu";
+import { isPropAccount, PROP_ENTRIES_VIEW } from "@/lib/prop-entry";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 import type { AccountRecord } from "@/server/portfolioActions";
@@ -26,8 +28,10 @@ const VIEW_LABELS: Record<AccountEntriesView, string> = {
 	[AccountEntriesView.Adjustments]: "Adjustments",
 };
 
+type OpenView = AccountEntriesView | typeof PROP_ENTRIES_VIEW;
+
 /** Without an account, the entries of the active one are open. With "All accounts" the trader chooses one. */
-type OpenEntries = { accountId?: number; view: AccountEntriesView };
+type OpenEntries = { accountId?: number; view: OpenView };
 
 export function TradingAccounts({
 	openEntries,
@@ -88,6 +92,7 @@ export function TradingAccounts({
 							/>
 						))}
 					</ul>
+					<AllPropTotals />
 					{!activeAccount?.isSample && <SampleOffer />}
 				</>
 			)}
@@ -121,6 +126,48 @@ function SampleOffer() {
 	);
 }
 
+/** One quiet line that opens the entries of an account below it. */
+function EntriesLine({
+	label,
+	accountName,
+	isOpen,
+	onOpenChange,
+	children,
+}: {
+	label: string;
+	accountName: string;
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+	children: ReactNode;
+}) {
+	const entriesId = useId();
+	return (
+		<>
+			<Button
+				variant="ghost"
+				className="-ml-2.5 flex pointer-coarse:-ml-3.5"
+				aria-expanded={isOpen}
+				aria-controls={isOpen ? entriesId : undefined}
+				onClick={() => onOpenChange(!isOpen)}
+			>
+				{label}
+				<span className="sr-only"> of {accountName}</span>
+				<ChevronDown
+					className={cn(
+						"size-3.5 transition-transform motion-reduce:transition-none",
+						isOpen && "rotate-180",
+					)}
+				/>
+			</Button>
+			{isOpen && (
+				<div id={entriesId} className="mt-2 space-y-4 pb-4">
+					{children}
+				</div>
+			)}
+		</>
+	);
+}
+
 function AccountItem({
 	account,
 	balance,
@@ -131,14 +178,14 @@ function AccountItem({
 }: {
 	account: AccountRecord;
 	balance: string;
-	view?: AccountEntriesView;
-	onViewChange: (view?: AccountEntriesView) => void;
+	view?: OpenView;
+	onViewChange: (view?: OpenView) => void;
 	onEdit: () => void;
 	onDelete: () => void;
 }) {
 	const itemRef = useRef<HTMLLIElement>(null);
-	const entriesId = useId();
 	const isOpenAtFirst = useRef(view !== undefined);
+	const entriesView = view === PROP_ENTRIES_VIEW ? undefined : view;
 
 	// A link can open an account that is far down the list. The router scrolls to the top after it renders a page, so wait for the next frame.
 	useEffect(() => {
@@ -201,35 +248,38 @@ function AccountItem({
 					)}
 				</div>
 			</div>
-			<Button
-				variant="ghost"
-				className="-ml-2.5 pointer-coarse:-ml-3.5"
-				aria-expanded={view !== undefined}
-				aria-controls={view && entriesId}
-				onClick={() =>
-					onViewChange(view ? undefined : AccountEntriesView.Funding)
+			<EntriesLine
+				label="Deposits, withdrawals and adjustments"
+				accountName={account.name}
+				isOpen={entriesView !== undefined}
+				onOpenChange={(isOpen) =>
+					onViewChange(isOpen ? AccountEntriesView.Funding : undefined)
 				}
 			>
-				Deposits, withdrawals and adjustments
-				<span className="sr-only"> of {account.name}</span>
-				<ChevronDown
-					className={cn(
-						"size-3.5 transition-transform motion-reduce:transition-none",
-						view && "rotate-180",
-					)}
-				/>
-			</Button>
-			{view && (
-				<div id={entriesId} className="mt-2 space-y-4 pb-4">
-					<SegmentedControl
-						label={`Entries of ${account.name}`}
-						options={VIEW_LABELS}
-						value={view}
-						onChange={onViewChange}
-						className="w-full max-w-sm"
-					/>
-					<AccountEntriesPanel mode={view} account={account} />
-				</div>
+				{entriesView && (
+					<>
+						<SegmentedControl
+							label={`Entries of ${account.name}`}
+							options={VIEW_LABELS}
+							value={entriesView}
+							onChange={onViewChange}
+							className="w-full max-w-sm"
+						/>
+						<AccountEntriesPanel mode={entriesView} account={account} />
+					</>
+				)}
+			</EntriesLine>
+			{isPropAccount(account) && (
+				<EntriesLine
+					label="Fees and payouts"
+					accountName={account.name}
+					isOpen={view === PROP_ENTRIES_VIEW}
+					onOpenChange={(isOpen) =>
+						onViewChange(isOpen ? PROP_ENTRIES_VIEW : undefined)
+					}
+				>
+					<PropEntries account={account} />
+				</EntriesLine>
 			)}
 		</li>
 	);
