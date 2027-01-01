@@ -216,6 +216,19 @@ describe("planned trade", () => {
 		expect(answer.suggestedSize).toHaveProperty("reason");
 	});
 
+	it("says why the risk is not known, also without rules", () => {
+		const context = { ...contextOf(), version: null };
+		const planWith = (patch: Partial<PlannedTrade>) =>
+			check(planOf(patch), { context }).plan;
+		expect(planWith({}).riskReason).toBeNull();
+		for (const [patch, riskReason] of [
+			[{ initialStopPrice: "" }, RiskUnavailableReason.MissingStop],
+			[{ symbol: "EURGBP" }, RiskUnavailableReason.MissingFx],
+			[{ symbol: "ABC" }, RiskUnavailableReason.UnknownSpec],
+		] as const)
+			expect(planWith(patch)).toMatchObject({ risk: null, riskReason });
+	});
+
 	it("breaks the required stop when the plan has none", () => {
 		expect(ruleOf(check(), RiskRuleKind.RequiredStop)).toMatchObject({
 			status: "Kept",
@@ -279,6 +292,13 @@ describe("planned trade", () => {
 		[TradeSide.Short, "1.09", "A short needs its stop above 1.1."],
 	])("refuses a %s with its stop at %s", (side, initialStopPrice, message) => {
 		expect(() => check(planOf({ side, initialStopPrice }))).toThrow(message);
+	});
+
+	it("names the entry of a wrong stop, also with many decimals", () => {
+		const entryPrice = "1.1000000000000001";
+		expect(() =>
+			check(planOf({ entryPrice, initialStopPrice: "1.2" })),
+		).toThrow("A long needs its stop below 1.100000000000.");
 	});
 
 	it("starts with the saved contract, and keeps the facts of the plan", () => {

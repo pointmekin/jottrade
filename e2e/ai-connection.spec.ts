@@ -58,7 +58,12 @@ async function startConnection(page: Page, clientId: string) {
 	return { verifier, answer };
 }
 
-const callTool = (request: APIRequestContext, token: string, name: string) =>
+const callTool = (
+	request: APIRequestContext,
+	token: string,
+	name: string,
+	question: object = {},
+) =>
 	request.post("/mcp", {
 		headers: {
 			authorization: `Bearer ${token}`,
@@ -69,7 +74,7 @@ const callTool = (request: APIRequestContext, token: string, name: string) =>
 			jsonrpc: "2.0",
 			id: 1,
 			method: "tools/call",
-			params: { name, arguments: {} },
+			params: { name, arguments: question },
 		},
 	});
 
@@ -122,6 +127,17 @@ test("a trader signs in, chooses an account, and ends the connection of an AI to
 	const text = await accounts.text();
 	expect(text).toContain("Prop Challenge");
 	expect(text).not.toContain("Main USD");
+	const check = await callTool(request, token, "check_trade", {
+		symbol: "EURUSD",
+		side: "LONG",
+		entryPrice: 1.1,
+		stop: 1.09,
+		size: 0.1,
+	});
+	expect(check.status()).toBe(200);
+	expect(await check.text()).toContain(
+		"They cannot stop orders at your broker",
+	);
 
 	await open(page, "/settings/data");
 	const section = page.getByRole("region", { name: "AI tools" });

@@ -12,6 +12,7 @@ import {
 	syncFacts,
 	ToolProblem,
 } from "@/ai/answer";
+import { checkTrade, checkTradeSchema } from "@/ai/check-trade-tool";
 import { type AiConnection, readChosenAccounts } from "@/ai/connections";
 import { getHabits } from "@/ai/habits-tool";
 import { getOpenRisk } from "@/ai/open-risk-tool";
@@ -156,6 +157,17 @@ function addTradeTools(server: McpServer, connection: AiConnection) {
 			}),
 		},
 		(question) => getTrade(connection, question),
+	);
+	addTool(
+		server,
+		"check_trade",
+		{
+			title: "Check a planned trade",
+			description:
+				'Checks a trade that the trader thinks about against the trading rules of one account, as "Log trade" does, and counts the open trades of the symbol. Saves nothing and places no order. It is not an opinion: never call the trade good or safe, also when each rule is kept.',
+			question: checkTradeSchema,
+		},
+		(question) => checkTrade(connection, question),
 	);
 }
 

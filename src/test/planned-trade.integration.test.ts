@@ -1,9 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type PlannedTrade, plannedTradeSchema } from "@/lib/planned-trade";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
 import { checkTarget } from "../../scripts/db/target";
+import { contentOfDatabase } from "./database-content";
 
 // Runs in `npm run verify` on the seeded database, as user-isolation.integration.test.ts.
 const verifyUrl = process.env.VERIFY_DATABASE_URL;
@@ -37,21 +38,6 @@ describe.skipIf(!verifyUrl)("check of a planned trade", () => {
 			balanceAccount: "10000",
 			...patch,
 		});
-
-	/** One row for each table, with a hash of all its content. */
-	async function contentOfDatabase() {
-		const { rows: tables } = await db.execute<{ name: string }>(
-			sql`SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`,
-		);
-		const content: Record<string, unknown> = {};
-		for (const { name } of tables) {
-			const { rows } = await db.execute(
-				sql`SELECT count(*)::int AS count, md5(string_agg(t::text, ',' ORDER BY t::text)) AS hash FROM ${sql.identifier(name)} t`,
-			);
-			content[name] = rows[0];
-		}
-		return content;
-	}
 
 	beforeAll(async () => {
 		const target = checkTarget({ ...process.env, DATABASE_URL: verifyUrl });
@@ -180,13 +166,13 @@ describe.skipIf(!verifyUrl)("check of a planned trade", () => {
 	});
 
 	it("writes nothing", async () => {
-		const before = await contentOfDatabase();
+		const before = await contentOfDatabase(db);
 		await checkPlannedTrade(ALICE, portfolioId, plan(), NOW);
 		await checkPlannedTrade(ALICE, portfolioId, plan({ quantity: "9" }));
 		await expect(
 			checkPlannedTrade(ALICE, portfolioId, plan({ initialStopPrice: "101" })),
 		).rejects.toThrow("A long needs its stop below 100.");
-		expect(await contentOfDatabase()).toEqual(before);
+		expect(await contentOfDatabase(db)).toEqual(before);
 	});
 
 	it("gives no data for the account of another user", async () => {
