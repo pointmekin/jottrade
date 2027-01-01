@@ -1,18 +1,30 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ChallengeFields } from "@/components/challenge/challenge-fields";
+import { ChallengePage } from "@/components/challenge/challenge-page";
+import { isInUse } from "@/lib/account";
 import { type ChallengeForm, EMPTY_CHALLENGE } from "@/lib/challenge-form";
 import { FIXED_LIMIT } from "@/lib/overall-limit";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
 import type { AccountRecord } from "@/server/portfolioActions";
 
 const state = vi.hoisted(() => ({
-	accounts: [] as unknown[],
+	accounts: [] as AccountRecord[],
+	activeAccount: undefined as AccountRecord | undefined,
 	rules: undefined as unknown,
 }));
-vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => state }));
+vi.mock("@/hooks/use-accounts", () => ({
+	useAccounts: () => ({
+		...state,
+		accountsInUse: state.accounts.filter(isInUse),
+	}),
+}));
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("@/hooks/use-challenge", () => ({ useSavedRules: () => state.rules }));
 
 const NO_LIMITS = {
@@ -28,6 +40,7 @@ const accountOf = (id: number, limits: Partial<AccountRecord> = {}) =>
 		currency: "USD",
 		reviewTimezone: "UTC",
 		dayEndsAt: 0,
+		archivedAt: null,
 		...NO_LIMITS,
 		...limits,
 	}) as AccountRecord;
@@ -58,6 +71,7 @@ const type = (label: string, text: string) =>
 
 beforeEach(() => {
 	state.accounts = [MAIN, PROP];
+	state.activeAccount = MAIN;
 	state.rules = undefined;
 });
 afterEach(cleanup);
@@ -93,4 +107,21 @@ it("keeps what the trader typed after a test when the account changes, and follo
 	expect(value("Starting balance")).toBe("10000");
 	rerender(show(MAIN, { ...LIMITS, profitTarget: "900" }));
 	expect(value("Profit target")).toBe("900");
+});
+
+it("does not offer an archived account or its limits, but keeps one that is open to read", () => {
+	state.accounts = [MAIN, { ...PROP, archivedAt: "2026-02-01" }];
+	const page = (account?: number) => (
+		<ChallengePage search={{ account }} onSearchChange={vi.fn()} />
+	);
+	const choices = () =>
+		screen
+			.getAllByRole("option", { name: /^Account/ })
+			.map(({ textContent }) => textContent);
+	const { rerender } = render(page());
+	expect(choices()).toEqual(["Account 1, USD"]);
+	expect(value("Starting balance")).toBe("");
+	rerender(page(PROP.id));
+	expect(choices()).toEqual(["Account 1, USD", "Account 2, USD"]);
+	expect(value("Starting balance")).toBe("50000");
 });

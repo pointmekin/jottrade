@@ -5,6 +5,7 @@ import { AccountsPending } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAccounts } from "@/hooks/use-accounts";
+import { isInUse } from "@/lib/account";
 import type { ChallengeForm } from "@/lib/challenge-form";
 import { FIRM_NOTE } from "@/lib/challenge-text";
 import { FIELD_CLASS } from "@/lib/field-class";
@@ -32,6 +33,10 @@ export function ChallengePage({
 	const isAsked = useRef(false);
 	const asked = accounts.find(({ id }) => id === accountId);
 	const account = asked ?? activeAccount;
+	// An archived account is not a new choice, but one that is open to read stays.
+	const choices = accounts.filter(
+		(item) => isInUse(item) || item.id === account?.id,
+	);
 
 	const showResult = useCallback(() => {
 		resultRef.current?.scrollIntoView({ block: "start" });
@@ -79,7 +84,7 @@ export function ChallengePage({
 								Choose one account
 							</option>
 						)}
-						{accounts.map(({ id, name, currency }) => (
+						{choices.map(({ id, name, currency }) => (
 							<option key={id} value={id}>
 								{name}, {currency}
 							</option>

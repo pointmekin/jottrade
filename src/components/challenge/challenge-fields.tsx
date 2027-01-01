@@ -90,8 +90,8 @@ function DailyUnitField({ currency }: { currency: string }) {
 
 /** The limits of the account, or of the first prop account in the same currency. */
 function useSavedLimits(account: AccountRecord) {
-	const { accounts } = useAccounts();
-	const source = [account, ...accounts].find(
+	const { accountsInUse } = useAccounts();
+	const source = [account, ...accountsInUse].find(
 		(item) => hasPropLimits(item) && item.currency === account.currency,
 	);
 	const rules = useSavedRules(source?.id);
