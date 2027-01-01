@@ -16,6 +16,7 @@ import { ruleEntryOf } from "./rule-entry";
 import { suggestSize } from "./suggested-size";
 import { type TradeCaptureValues, tradeCaptureSchema } from "./trade-capture";
 import { calculatePlannedRewardRisk } from "./trade-risk";
+import { RiskUnavailableReason } from "./trade-risk-schema";
 
 /** A trade that the trader thinks about. The entry is at the time of the check. */
 export const plannedTradeSchema = tradeCaptureSchema.pick({
@@ -42,6 +43,9 @@ export type PlannedTradeFacts = {
 	overall: OverallFacts | null;
 	savedSymbols: SavedSymbol[];
 };
+
+/** A mistake in the plan itself, in words for the trader. */
+export class PlannedTradeError extends Error {}
 
 const NO_RULES = "No rules for this account.";
 
@@ -75,7 +79,7 @@ export function evaluatePlannedTrade(
 		entryDate: now.toISOString(),
 	};
 	const stopError = stopSideError(values);
-	if (stopError) throw new Error(stopError);
+	if (stopError) throw new PlannedTradeError(stopError);
 
 	const { currency } = context;
 	const risk = plannedRiskOf(values, currency);
@@ -92,8 +96,13 @@ export function evaluatePlannedTrade(
 		checkedAt: values.entryDate,
 		currency,
 		plan: {
-			/** Null when the risk is unknown. The rules give the reason. */
+			/** Null when the risk is unknown. `riskReason` then says why, also without rules. */
 			risk: risk === null ? null : roundCents(risk),
+			riskReason:
+				risk === null
+					? (riskPlan?.initialRiskSnapshot?.unavailableReason ??
+						RiskUnavailableReason.InvalidInput)
+					: null,
 			riskPercent: riskPlan?.initialRiskPercent
 				? roundCents(Number(riskPlan.initialRiskPercent))
 				: null,

@@ -4,6 +4,9 @@ import { handleMcp } from "@/ai/handler";
 import { mcpAddress } from "@/ai/settings";
 import { encodeRequest } from "@/lib/ai-connection";
 import { auth } from "@/lib/auth";
+import { PLAN, readMcp } from "./ai-request";
+
+export { readMcp };
 
 export const TOOL_ID = "https://tool.example/oauth/client.json";
 const RETURNS_TO = "http://127.0.0.1:4999/callback";
@@ -98,13 +101,6 @@ export const callMcp = (token: string, method: string, params: object = {}) =>
 		}),
 	);
 
-/** The answer can be JSON or one server-sent event. */
-export async function readMcp(response: Response) {
-	const text = await response.text();
-	const line = text.split("\n").find((part) => part.startsWith("data: "));
-	return JSON.parse(line?.slice("data: ".length) ?? text);
-}
-
 export async function callTool(
 	{ access_token }: Tokens,
 	name: string,
@@ -125,13 +121,14 @@ export async function askTool(tokens: Tokens, name: string, args?: object) {
 	return JSON.parse(text);
 }
 
-/** Each tool that reads one account. Only `get_trade` needs more than the account. */
+/** Each tool that reads one account, with what it needs more than the account. */
 export const accountTools = (trade: number): [string, object][] => [
 	["get_today", {}],
 	["get_performance", {}],
 	["get_open_risk", {}],
 	["search_trades", {}],
 	["get_trade", { trade }],
+	["check_trade", PLAN],
 	["get_habits", {}],
 	["get_rule_results", {}],
 ];

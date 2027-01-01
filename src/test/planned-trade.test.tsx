@@ -216,6 +216,19 @@ describe("planned trade", () => {
 		expect(answer.suggestedSize).toHaveProperty("reason");
 	});
 
+	it("says why the risk is not known, also without rules", () => {
+		const context = { ...contextOf(), version: null };
+		const planWith = (patch: Partial<PlannedTrade>) =>
+			check(planOf(patch), { context }).plan;
+		expect(planWith({}).riskReason).toBeNull();
+		for (const [patch, riskReason] of [
+			[{ initialStopPrice: "" }, RiskUnavailableReason.MissingStop],
+			[{ symbol: "EURGBP" }, RiskUnavailableReason.MissingFx],
+			[{ symbol: "ABC" }, RiskUnavailableReason.UnknownSpec],
+		] as const)
+			expect(planWith(patch)).toMatchObject({ risk: null, riskReason });
+	});
+
 	it("breaks the required stop when the plan has none", () => {
 		expect(ruleOf(check(), RiskRuleKind.RequiredStop)).toMatchObject({
 			status: "Kept",

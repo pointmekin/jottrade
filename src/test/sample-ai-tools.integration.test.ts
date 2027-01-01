@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { AiConnection } from "@/ai/connections";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { SAMPLE_RULES, SAMPLE_TRADES } from "@/lib/sample-trades";
 import { TradeStatus } from "@/lib/trade";
+import { askServer, PLAN } from "./ai-request";
 import { type BinFixture, openBinFixture } from "./trade-bin-fixture";
 
 // Runs in `npm run verify` on the seeded database.
@@ -14,11 +14,9 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 	"the sample account and the newer reads",
 	() => {
 		let fixture: BinFixture;
-		let server: typeof import("@/ai/server");
 
 		beforeAll(async () => {
 			fixture = await openBinFixture(session);
-			server = await import("@/ai/server");
 		});
 		afterAll(() => fixture.close());
 
@@ -28,24 +26,6 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 			);
 			return (await openSampleAccount({ data: { timeZone: "UTC" } })).accountId;
 		};
-
-		async function ask(connection: AiConnection, method: string, params = {}) {
-			const response = await server.answerRequest(
-				new Request("https://jottrade.test/mcp", {
-					method: "POST",
-					headers: {
-						"content-type": "application/json",
-						accept: "application/json, text/event-stream",
-						"mcp-protocol-version": "2025-06-18",
-					},
-					body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-				}),
-				connection,
-			);
-			const text = await response.text();
-			const line = text.split("\n").find((part) => part.startsWith("data: "));
-			return JSON.parse(line?.slice("data: ".length) ?? text).result;
-		}
 
 		it("is refused by every AI tool, also when a connection has it", async () => {
 			const own = await fixture.newTrade();
@@ -74,14 +54,15 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 				.insert(schema.aiConnectionAccounts)
 				.values({ connectionId: connection.id, portfolioId: id });
 
-			const { tools } = await ask(connection, "tools/list");
+			const { tools } = await askServer(connection, "tools/list");
 			const names = tools.map(({ name }: { name: string }) => name);
-			expect(names.length).toBeGreaterThanOrEqual(8);
+			expect(names.length).toBeGreaterThanOrEqual(9);
 			for (const name of names) {
 				const call = (account: number, trade: number) =>
-					ask(connection, "tools/call", {
+					askServer(connection, "tools/call", {
 						name,
-						arguments: name === "list_accounts" ? {} : { account, trade },
+						arguments:
+							name === "list_accounts" ? {} : { ...PLAN, account, trade },
 					});
 				const real = await call(own.portfolioId, own.id);
 				expect(real.isError, name).not.toBe(true);
