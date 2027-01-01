@@ -18,6 +18,7 @@ import { scopeSearchSchema } from "@/lib/journal-search";
 import { PeriodPreset } from "@/lib/period";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { TradeSide, TradeStatus } from "@/lib/trade";
+import { outcomeOf } from "@/lib/trade-outcome";
 import { UTC_DAY } from "@/lib/trading-day";
 
 const september = {
@@ -28,6 +29,7 @@ const september = {
 function row(overrides: Partial<CalendarTradeRow>): CalendarTradeRow {
 	return {
 		id: 1,
+		outcome: outcomeOf({ netPnl: overrides.netPnl ?? 100 }),
 		portfolioId: 7,
 		symbol: "EURUSD",
 		side: TradeSide.Long,

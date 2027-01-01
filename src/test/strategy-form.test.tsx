@@ -15,6 +15,7 @@ import { StrategyList } from "@/components/strategies/StrategyList";
 import { summarizeGroup } from "@/lib/group-summary";
 import { PlaybookCriterionKind, type Strategy } from "@/lib/playbook";
 import { createStrategy, updateStrategy } from "@/server/strategyActions";
+import { counted } from "./trade-fixtures";
 
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({ activeAccount: undefined }),
@@ -258,7 +259,7 @@ describe("StrategyList", () => {
 					strategyOf({ id: 1, name: "Old setup", archivedAt: new Date() }),
 					strategyOf({ id: 2, name: "Breakout" }),
 				]}
-				results={new Map([["2", summarizeGroup([30, -10])]])}
+				results={new Map([["2", summarizeGroup([30, -10].map(counted))]])}
 				selectedId={null}
 				onSelect={vi.fn()}
 				onCreate={vi.fn()}

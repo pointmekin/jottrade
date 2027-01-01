@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorthALook } from "@/components/home/worth-a-look";
 import { summarizeInsight } from "@/lib/insight-groups";
 import type { RiskRules } from "@/lib/risk-rules";
+import { counted } from "./trade-fixtures";
 
 const saved = vi.hoisted(() => ({ rules: null as RiskRules | null }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
@@ -16,7 +17,7 @@ vi.mock("@/components/dashboard/add-to-review-button", () => ({
 vi.mock("@tanstack/react-router", () => import("./router-mock"));
 
 const show = (othersAvg: number | null) => {
-	const pnls = Array.from({ length: 34 }, () => ({ netPnl: -38, r: null }));
+	const pnls = Array.from({ length: 34 }, () => ({ ...counted(-38), r: null }));
 	const row = {
 		...summarizeInsight("after-loss", "After a loss", pnls),
 		othersAvg,

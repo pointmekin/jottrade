@@ -16,6 +16,7 @@ import {
 	type PropLimits,
 	propLimitsShape,
 } from "@/lib/prop-limits";
+import { type BreakevenSetting, breakevenShape } from "@/lib/trade-outcome";
 import { authMiddleware } from "./auth-middleware";
 
 export type AccountRecord = {
@@ -35,7 +36,8 @@ export type AccountRecord = {
 	tradeCount: number;
 	/** Deposits minus withdrawals, plus trading P&L and broker adjustments. */
 	balance: number;
-} & PropLimits;
+} & PropLimits &
+	BreakevenSetting;
 
 type AccountDetails = Omit<AccountRecord, "tradeCount" | "balance">;
 
@@ -52,6 +54,7 @@ type AccountFields = Pick<
 	| "dayEndsAt"
 	| "reviewWeekStartsOn"
 	| keyof PropLimits
+	| keyof BreakevenSetting
 >;
 
 function toAccountDetails(row: AccountFields): AccountDetails {
@@ -69,6 +72,8 @@ function toAccountDetails(row: AccountFields): AccountDetails {
 		startingBalance: row.startingBalance,
 		overallLossLimit: row.overallLossLimit,
 		profitTarget: row.profitTarget,
+		breakevenWithin: row.breakevenWithin,
+		breakevenUnit: row.breakevenUnit,
 	};
 }
 
@@ -89,6 +94,8 @@ async function readAccounts(userId: string): Promise<AccountRecord[]> {
 				startingBalance: portfolios.startingBalance,
 				overallLossLimit: portfolios.overallLossLimit,
 				profitTarget: portfolios.profitTarget,
+				breakevenWithin: portfolios.breakevenWithin,
+				breakevenUnit: portfolios.breakevenUnit,
 				tradeCount: count(trades.id),
 			})
 			.from(portfolios)
@@ -131,6 +138,7 @@ const accountDetailsSchema = z.object({
 	kind: z.enum([AccountKind.Real, AccountKind.Demo]),
 	currency: z.string().trim().length(3).toUpperCase(),
 	...propLimitsShape,
+	...breakevenShape,
 });
 
 export const createAccount = createServerFn({ method: "POST" })
@@ -152,6 +160,8 @@ export const createAccount = createServerFn({ method: "POST" })
 				startingBalance: data.startingBalance,
 				overallLossLimit: data.overallLossLimit,
 				profitTarget: data.profitTarget,
+				breakevenWithin: data.breakevenWithin,
+				breakevenUnit: data.breakevenUnit,
 				isDefault: false,
 			})
 			.returning();
@@ -185,6 +195,10 @@ export const updateAccount = createServerFn({ method: "POST" })
 		if (data.overallLossLimit !== undefined)
 			patch.overallLossLimit = data.overallLossLimit;
 		if (data.profitTarget !== undefined) patch.profitTarget = data.profitTarget;
+		if (data.breakevenWithin !== undefined)
+			patch.breakevenWithin = data.breakevenWithin;
+		if (data.breakevenUnit !== undefined)
+			patch.breakevenUnit = data.breakevenUnit;
 
 		const updated = await saveAccount(
 			{ userId, portfolioId: data.id },

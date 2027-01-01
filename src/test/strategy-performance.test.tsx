@@ -15,6 +15,7 @@ import {
 	type StrategyPerformanceResult,
 } from "@/server/strategyActions";
 import { setSearch } from "./router-mock";
+import { counted } from "./trade-fixtures";
 
 vi.mock("@/hooks/use-accounts", () => ({
 	useAccounts: () => ({
@@ -34,7 +35,10 @@ const mockPerformance = vi.mocked(getStrategyPerformance);
 
 const unchecked = (pnls: number[]) =>
 	summarizeAdherence(
-		pnls.map((netPnl) => ({ netPnl, adherence: PlanAdherence.Unchecked })),
+		pnls.map((netPnl) => ({
+			...counted(netPnl),
+			adherence: PlanAdherence.Unchecked,
+		})),
 	);
 
 function renderWith(
@@ -154,9 +158,9 @@ describe("StrategyPerformance", () => {
 
 	it("compares what you marked, with the sample size and a link to the same trades", async () => {
 		const rows = [
-			{ netPnl: 30, adherence: PlanAdherence.Followed },
-			{ netPnl: -10, adherence: PlanAdherence.Followed },
-			{ netPnl: 5, adherence: PlanAdherence.Unchecked },
+			{ ...counted(30), adherence: PlanAdherence.Followed },
+			{ ...counted(-10), adherence: PlanAdherence.Followed },
+			{ ...counted(5), adherence: PlanAdherence.Unchecked },
 		];
 		renderWith(summarizeAdherence(rows));
 		await openMore();

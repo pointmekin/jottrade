@@ -1,6 +1,7 @@
 import { type GroupSummary, summarizeGroup } from "./group-summary";
 import type { PlaybookCriterion } from "./playbook";
 import { CriterionResult, type PlaybookCheck } from "./playbook-check";
+import type { Counted } from "./trade-outcome";
 
 export type ConditionResult = {
 	criterion: PlaybookCriterion;
@@ -16,7 +17,7 @@ export type ConditionResult = {
 export function conditionResults(
 	criteria: PlaybookCriterion[],
 	strategyId: number,
-	trades: { netPnl: number; playbookCheck: PlaybookCheck | null }[],
+	trades: (Counted & { playbookCheck: PlaybookCheck | null })[],
 ): ConditionResult[] {
 	const checked = trades.filter(
 		({ playbookCheck }) => playbookCheck?.strategyId === strategyId,
@@ -24,16 +25,14 @@ export function conditionResults(
 	return criteria.map((criterion) => {
 		const summarize = (result: CriterionResult) =>
 			summarizeGroup(
-				checked
-					.filter(({ playbookCheck }) =>
-						playbookCheck?.items.some(
-							(item) =>
-								item.id === criterion.id &&
-								item.text === criterion.text &&
-								item.result === result,
-						),
-					)
-					.map(({ netPnl }) => netPnl),
+				checked.filter(({ playbookCheck }) =>
+					playbookCheck?.items.some(
+						(item) =>
+							item.id === criterion.id &&
+							item.text === criterion.text &&
+							item.result === result,
+					),
+				),
 			);
 		return {
 			criterion,

@@ -60,8 +60,9 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 		const latest = await withNotes(userId, latestTrades(closed, LATEST_TRADES));
 		return {
 			...summarizeAdherence(
-				closed.map(({ id, netPnl }) => ({
+				closed.map(({ id, netPnl, outcome }) => ({
 					netPnl,
+					outcome,
 					adherence: checks.adherence.get(id) ?? PlanAdherence.Unchecked,
 				})),
 			),
@@ -69,8 +70,9 @@ export const getStrategyPerformance = createServerFn({ method: "GET" })
 			conditions: conditionResults(
 				strategy?.criteria ?? [],
 				strategyId,
-				closed.map(({ id, netPnl }) => ({
+				closed.map(({ id, netPnl, outcome }) => ({
 					netPnl,
+					outcome,
 					playbookCheck: playbookChecks.get(id) ?? null,
 				})),
 			),

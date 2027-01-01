@@ -8,7 +8,6 @@ import {
 	jsonb,
 	numeric,
 	pgTable,
-	primaryKey,
 	serial,
 	text,
 	timestamp,
@@ -24,11 +23,11 @@ import type { PlaybookCheck } from "@/lib/playbook-check";
 import type { PnlCalculationSnapshot } from "@/lib/pnl-context";
 import type { StoredRuleCheck } from "@/lib/risk-rule-evaluation";
 import { type TradeConfidence, type TradeSide, TradeStatus } from "@/lib/trade";
+import { BreakevenUnit } from "@/lib/trade-outcome";
 import type {
 	InitialRiskSnapshot,
 	RiskCorrection,
 } from "@/lib/trade-risk-schema";
-import { TagColor } from "@/lib/trade-tag";
 
 // Better Auth owns user, session, account and verification.
 export const user = pgTable("user", {
@@ -149,6 +148,12 @@ export const portfolios = pgTable(
 		startingBalance: numeric("starting_balance"),
 		overallLossLimit: numeric("overall_loss_limit"),
 		profitTarget: numeric("profit_target"),
+		/** A closed trade whose result before fees is this close to zero counts as breakeven. Null is off. */
+		breakevenWithin: numeric("breakeven_within"),
+		breakevenUnit: text("breakeven_unit")
+			.$type<BreakevenUnit>()
+			.default(BreakevenUnit.Amount)
+			.notNull(),
 		isDefault: boolean("is_default").default(false),
 		/** Holds invented trades. The trader can rename it, so the name says nothing. */
 		isSample: boolean("is_sample").default(false).notNull(),
@@ -160,6 +165,11 @@ export const portfolios = pgTable(
 			sql`${table.reviewWeekStartsOn} in (0, 1)`,
 		),
 		check("portfolios_day_ends_at", sql`${table.dayEndsAt} between 0 and 23`),
+		check("portfolios_breakeven_within", sql`${table.breakevenWithin} >= 0`),
+		check(
+			"portfolios_breakeven_unit",
+			sql`${table.breakevenUnit} in ('AMOUNT', 'R')`,
+		),
 		uniqueIndex("portfolios_user_default_unique")
 			.on(table.userId)
 			.where(sql`is_default`),
@@ -173,7 +183,7 @@ export const portfolios = pgTable(
  * The sample account that made the strategy or the tag. Null when the trader made it, and
  * after the removal of the sample when a trade of another account uses it.
  */
-const sampleAccountId = () =>
+export const sampleAccountId = () =>
 	integer("sample_account_id").references(() => portfolios.id, {
 		onDelete: "set null",
 	});
@@ -337,43 +347,6 @@ export const strategies = pgTable(
 		index("idx_strategies_sample_account")
 			.on(t.sampleAccountId)
 			.where(sql`${t.sampleAccountId} IS NOT NULL`),
-	],
-);
-
-export const tags = pgTable(
-	"tags",
-	{
-		id: serial("id").primaryKey(),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		name: text("name").notNull(),
-		color: text("color").$type<TagColor>().default(TagColor.Gray).notNull(),
-		sampleAccountId: sampleAccountId(),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [
-		index("idx_tags_sample_account")
-			.on(t.sampleAccountId)
-			.where(sql`${t.sampleAccountId} IS NOT NULL`),
-		uniqueIndex("tags_user_name_unique").on(t.userId, sql`lower(${t.name})`),
-	],
-);
-
-export const tradeTags = pgTable(
-	"trade_tags",
-	{
-		tradeId: integer("trade_id")
-			.notNull()
-			.references(() => trades.id, { onDelete: "cascade" }),
-		tagId: integer("tag_id")
-			.notNull()
-			.references(() => tags.id, { onDelete: "cascade" }),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [
-		primaryKey({ columns: [t.tradeId, t.tagId] }),
-		index("idx_trade_tags_tag").on(t.tagId),
 	],
 );
 

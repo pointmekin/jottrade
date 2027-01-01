@@ -17,7 +17,8 @@ import { useCanChooseCurrency } from "@/hooks/use-currency-use";
 import { AccountKind } from "@/lib/account";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { hasPropLimits } from "@/lib/prop-limits";
-import { QueryKey } from "@/lib/query-keys";
+import { invalidateTradeQueries } from "@/lib/query-keys";
+import { BreakevenUnit } from "@/lib/trade-outcome";
 import {
 	type AccountRecord,
 	createAccount,
@@ -44,6 +45,8 @@ const formValuesOf = (
 	startingBalance: account?.startingBalance ?? "",
 	overallLossLimit: account?.overallLossLimit ?? "",
 	profitTarget: account?.profitTarget ?? "",
+	breakevenWithin: account?.breakevenWithin ?? "",
+	breakevenUnit: account?.breakevenUnit ?? BreakevenUnit.Amount,
 });
 
 interface AccountFormDialogProps {
@@ -62,6 +65,7 @@ export function AccountFormDialog({
 	// The dialog has no DialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
 	const [isLimitsOpen, setIsLimitsOpen] = useState(false);
+	const [isBreakevenOpen, setIsBreakevenOpen] = useState(false);
 	const form = useForm<AccountFormValues>({
 		resolver: zodResolver(accountFormSchema),
 		defaultValues: formValuesOf(null),
@@ -71,6 +75,7 @@ export function AccountFormDialog({
 		if (!open) return;
 		form.reset(formValuesOf(account));
 		setIsLimitsOpen(Boolean(account && hasPropLimits(account)));
+		setIsBreakevenOpen(Boolean(account?.breakevenWithin));
 	}, [open, account, form]);
 
 	const canChooseCurrency = useCanChooseCurrency(account?.id, open);
@@ -86,12 +91,8 @@ export function AccountFormDialog({
 					})
 				: createAccount({ data: { ...values, currency } }),
 		onSuccess: () => {
-			for (const key of [
-				QueryKey.Accounts,
-				QueryKey.CurrencyUse,
-				QueryKey.HomeToday,
-			])
-				queryClient.invalidateQueries({ queryKey: [key] });
+			// The breakeven setting changes every count of wins and losses.
+			invalidateTradeQueries(queryClient);
 			toast.success(account ? "Account updated" : "Account created");
 			onOpenChange(false);
 		},
@@ -125,7 +126,7 @@ export function AccountFormDialog({
 					<DialogTitle>{account ? "Edit account" : "New account"}</DialogTitle>
 					<DialogDescription>
 						{account
-							? "Update the name, description, type, currency or limits."
+							? "Update the name, description, type, currency, limits or breakeven range."
 							: "Each account keeps its own trades, cash flows, and analytics."}
 					</DialogDescription>
 				</DialogHeader>
@@ -134,7 +135,10 @@ export function AccountFormDialog({
 						onSubmit={form.handleSubmit(
 							(values) => saveMutation.mutate(values),
 							// A field in the closed group cannot show its error.
-							(errors) => hasLimitError(errors) && setIsLimitsOpen(true),
+							(errors) => {
+								if (hasLimitError(errors)) setIsLimitsOpen(true);
+								if (errors.breakevenWithin) setIsBreakevenOpen(true);
+							},
 						)}
 						className="space-y-4"
 					>
@@ -143,6 +147,8 @@ export function AccountFormDialog({
 							fixedAccount={account && !canChooseCurrency ? account : undefined}
 							isLimitsOpen={isLimitsOpen}
 							onLimitsToggle={setIsLimitsOpen}
+							isBreakevenOpen={isBreakevenOpen}
+							onBreakevenToggle={setIsBreakevenOpen}
 						/>
 
 						{saveMutation.isError && (

@@ -1,10 +1,15 @@
 import { HoverDetail } from "@/components/hover-detail";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useBreakevenNote } from "@/hooks/use-breakeven-note";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
 import type { HomeSummary } from "@/hooks/use-home";
 import { useMoney } from "@/hooks/use-money";
-import { averageRText, winRateText } from "@/lib/insight-text";
+import {
+	averageRText,
+	neededWinRateText,
+	winRateText,
+} from "@/lib/insight-text";
 import { UNAVAILABLE } from "@/lib/metric";
 import { computeMaxDrawdown } from "@/lib/risk-metrics";
 import { plural } from "@/lib/risk-rule-format";
@@ -97,7 +102,7 @@ function profitFactorFigure(profitFactor: number | null): FigureProps {
 	return {
 		label,
 		value,
-		detail: [`The wins add up to ${value} times the losses.`],
+		detail: [`The money won is ${value} times the money lost.`],
 	};
 }
 
@@ -117,6 +122,7 @@ export function ResultFigures(props: ResultFiguresProps) {
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
 	const { group } = useAccounts();
+	const breakevenRule = useBreakevenNote();
 	const today = tradingDay(new Date(), useDayClock());
 	const { stats } = summary;
 	const money = (value: number) =>
@@ -130,7 +136,12 @@ export function ResultFigures(props: ResultFiguresProps) {
 			detail: [
 				`${plural(stats.winningTrades, "win")}, ${plural(stats.losingTrades, "loss", "losses")} and ${stats.breakevenTrades} at breakeven.`,
 				"A breakeven trade is not in the rate.",
-			],
+				neededWinRateText(
+					stats.neededWinRate,
+					stats.winningTrades + stats.losingTrades,
+				),
+				breakevenRule,
+			].filter((line) => line !== null),
 		},
 		{
 			label: "Average trade",

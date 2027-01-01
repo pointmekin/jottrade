@@ -12,6 +12,7 @@ export type CurrencyUse = {
 	/** Withdrawals and adjustments. */
 	otherEntries: number;
 	hasLimits: boolean;
+	hasBreakevenAmount: boolean;
 	hasRuleAmounts: boolean;
 	broker: Broker | null;
 	/** Null without a connection, or before the first sync. */
@@ -36,6 +37,7 @@ export const amountsText = (use: CurrencyUse) =>
 			use.otherEntries > 0 &&
 				`${use.otherEntries} other account ${use.otherEntries === 1 ? "entry" : "entries"}`,
 			use.hasLimits && "prop challenge limits",
+			use.hasBreakevenAmount && "a breakeven amount",
 			use.hasRuleAmounts && "trading rules with an amount",
 		].filter((part) => part !== false),
 	);

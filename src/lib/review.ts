@@ -9,6 +9,7 @@ import type {
 	ReviewSemanticValues,
 } from "./review-execution-fingerprint";
 import { TradeStatus } from "./trade";
+import { outcomeOf, TradeOutcome } from "./trade-outcome";
 import {
 	type DayClock,
 	isSameClock,
@@ -116,6 +117,8 @@ export type ReviewTradeSnapshot = {
 	entryDate: string;
 	exitDate: string | null;
 	netPnl: string | null;
+	/** Not in the snapshots from before the breakeven setting. They count by the sign of the result. */
+	outcome?: TradeOutcome;
 	notes: string | null;
 	/** Not in the snapshots from before the review showed the mistakes. */
 	mistake?: string | null;
@@ -206,6 +209,13 @@ export function tradeInReview(
 		trade.status === TradeStatus.Closed ? realizedAt(trade) : trade.entryDate;
 	return isReviewDay(tradingDay(at, reviewClock(window)), window);
 }
+/** A finished review keeps the outcome that it was made with. */
+export const reviewOutcome = ({
+	outcome,
+	netPnl,
+}: Pick<ReviewTradeSnapshot, "outcome" | "netPnl">) =>
+	outcome ?? outcomeOf({ netPnl });
+
 export function summarizeReview(
 	trades: ReviewTradeSnapshot[],
 	flows: ReviewCashFlowSnapshot[],
@@ -216,6 +226,10 @@ export function summarizeReview(
 			: t.status === TradeStatus.Closed,
 	);
 	const known = closed.flatMap((t) => (t.netPnl === null ? [] : [t.netPnl]));
+	const resultsOf = (outcome: TradeOutcome) =>
+		closed.flatMap((t) =>
+			t.netPnl !== null && reviewOutcome(t) === outcome ? [t.netPnl] : [],
+		);
 	const cash = trades.flatMap((t) => {
 		if (!t.fills)
 			return t.status === TradeStatus.Closed && t.netPnl !== null
@@ -240,8 +254,8 @@ export function summarizeReview(
 	});
 	const sum = (values: string[]) =>
 		values.reduce((total, value) => total.plus(value), new Exact(0));
-	const wins = known.filter((value) => new Exact(value).gt(0));
-	const losses = known.filter((value) => new Exact(value).lt(0));
+	const wins = resultsOf(TradeOutcome.Win);
+	const losses = resultsOf(TradeOutcome.Loss);
 	const missingPnlCount = closed.length - known.length;
 	const tradePnl = missingPnlCount ? null : sum(cash).toFixed();
 	const adjustmentPnl = sum(

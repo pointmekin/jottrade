@@ -12,6 +12,7 @@ import {
 	stricterThanSaved,
 } from "@/lib/rule-suggestion";
 import { conditionResults } from "@/lib/strategy-conditions";
+import { counted } from "./trade-fixtures";
 
 describe("ruleSuggestionSchema", () => {
 	it("keeps good values and drops bad ones", () => {
@@ -99,10 +100,10 @@ describe("conditionResults", () => {
 
 	it("splits the checked trades, and ignores stale and missing answers", () => {
 		const [result] = conditionResults([criterion], 3, [
-			{ netPnl: 40, playbookCheck: check(3, CriterionResult.Followed) },
-			{ netPnl: -10, playbookCheck: check(3, CriterionResult.Broke) },
-			{ netPnl: 500, playbookCheck: check(9, CriterionResult.Followed) },
-			{ netPnl: 500, playbookCheck: null },
+			{ ...counted(40), playbookCheck: check(3, CriterionResult.Followed) },
+			{ ...counted(-10), playbookCheck: check(3, CriterionResult.Broke) },
+			{ ...counted(500), playbookCheck: check(9, CriterionResult.Followed) },
+			{ ...counted(500), playbookCheck: null },
 		]);
 		expect(result.met).toMatchObject({ count: 1, totalPnl: 40 });
 		expect(result.missed).toMatchObject({ count: 1, totalPnl: -10 });
@@ -111,7 +112,7 @@ describe("conditionResults", () => {
 	it("ignores an answer from before the text of the condition changed", () => {
 		const edited = { ...criterion, text: "Trend is down" };
 		const [changed] = conditionResults([edited], 3, [
-			{ netPnl: 40, playbookCheck: check(3, CriterionResult.Followed) },
+			{ ...counted(40), playbookCheck: check(3, CriterionResult.Followed) },
 		]);
 		expect(changed.met.count + changed.missed.count).toBe(0);
 	});

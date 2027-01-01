@@ -9,6 +9,7 @@ import { summarizeAccounts } from "@/lib/account-totals";
 import { type AnalysisScope, toDateRange } from "@/lib/analysis-scope";
 import { realizedAt } from "@/lib/analytics";
 import { hourLabel, WEEKDAY_NAMES, zonedHour } from "@/lib/date";
+import { splitByOutcome } from "@/lib/group-summary";
 import {
 	bestTrades,
 	byResult,
@@ -72,6 +73,7 @@ export async function loadPerformanceInsights(
 		withNotes(userId, bestTrades(closed, EXTREMES)),
 		withNotes(userId, worstTrades(closed, EXTREMES)),
 	]);
+	const { wins: won, losses: lost } = splitByOutcome(closed);
 	return {
 		closedTrades: closed.length,
 		withR: closed.filter((trade) => trade.r !== null).length,
@@ -114,8 +116,8 @@ export async function loadPerformanceInsights(
 		spread: spreadOfR(closed),
 		streaks: longestStreaks(closed),
 		held: {
-			winners: computeAvgHoldTime(closed.filter((t) => t.netPnl > 0)),
-			losers: computeAvgHoldTime(closed.filter((t) => t.netPnl < 0)),
+			winners: computeAvgHoldTime(won),
+			losers: computeAvgHoldTime(lost),
 		},
 		best: best.map(toListedTrade),
 		worst: worst.map(toListedTrade),

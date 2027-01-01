@@ -10,11 +10,13 @@ import {
 	tradeConditions,
 	tradeRuleCheck,
 } from "@/db/trade-filter";
+import { tradeOutcome } from "@/db/trade-outcome-sql";
 import {
 	type AccountFilter,
 	isTradeAttributeFiltered,
 } from "@/lib/analysis-scope";
 import { groupBy } from "@/lib/group-by";
+import type { TradeOutcome } from "@/lib/trade-outcome";
 
 // Each page load reads every trade of the account. A whole row is about 2 KB,
 // and the Neon HTTP driver refuses a response above 64 MB.
@@ -28,6 +30,7 @@ const historyColumns = {
 	entryDate: trades.entryDate,
 	exitDate: trades.exitDate,
 	netPnl: trades.netPnl,
+	outcome: tradeOutcome,
 	initialRiskAmount: trades.initialRiskAmount,
 	riskCurrency: sql<
 		string | null
@@ -38,8 +41,8 @@ const historyColumns = {
 
 type HistoryRow = Pick<
 	typeof trades.$inferSelect,
-	Exclude<keyof typeof historyColumns, "riskCurrency">
-> & { riskCurrency: string | null };
+	Exclude<keyof typeof historyColumns, "riskCurrency" | "outcome">
+> & { riskCurrency: string | null; outcome: TradeOutcome };
 
 const toTradeRecord = ({ riskCurrency, ...trade }: HistoryRow) => ({
 	...trade,

@@ -14,6 +14,7 @@ import { AccountFormDialog } from "@/components/account/account-form-dialog";
 import { AccountKind } from "@/lib/account";
 import type { CurrencyUse } from "@/lib/account-currency";
 import { Broker } from "@/lib/broker";
+import { type BreakevenSetting, BreakevenUnit } from "@/lib/trade-outcome";
 import { getCurrencyUse, updateAccount } from "@/server/portfolioActions";
 
 vi.mock("@/server/portfolioActions", () => ({
@@ -28,6 +29,7 @@ const EMPTY: CurrencyUse = {
 	deposits: 0,
 	otherEntries: 0,
 	hasLimits: false,
+	hasBreakevenAmount: false,
 	hasRuleAmounts: false,
 	broker: null,
 	brokerCurrency: null,
@@ -90,6 +92,8 @@ describe("prop challenge limits", () => {
 		startingBalance: null,
 		overallLossLimit: null,
 		profitTarget: null,
+		breakevenWithin: null,
+		breakevenUnit: BreakevenUnit.Amount,
 	};
 	const renderForm = (patch: Partial<typeof limits> = {}) =>
 		render(
@@ -140,6 +144,82 @@ describe("prop challenge limits", () => {
 	});
 });
 
+describe("breakeven trades", () => {
+	const SENTENCE = "Count as breakeven when the result before fees is within";
+	const account = {
+		id: 3,
+		name: "Main",
+		description: null,
+		kind: AccountKind.Real,
+		currency: "EUR",
+		isDefault: false,
+		isSample: false,
+		reviewTimezone: null,
+		dayEndsAt: 0,
+		weekStartsOn: 1,
+		tradeCount: 3,
+		balance: 0,
+		startingBalance: null,
+		overallLossLimit: null,
+		profitTarget: null,
+		breakevenWithin: null,
+		breakevenUnit: BreakevenUnit.Amount,
+	};
+	const renderForm = (setting: Partial<BreakevenSetting> = {}) =>
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<AccountFormDialog
+					open
+					onOpenChange={() => {}}
+					account={{ ...account, ...setting }}
+				/>
+			</QueryClientProvider>,
+		);
+	const range = () => screen.getByLabelText<HTMLInputElement>(SENTENCE);
+	const unit = () =>
+		screen.getByLabelText<HTMLSelectElement>("Unit of the breakeven range");
+	const save = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+	it("are off and closed for an account without a range", async () => {
+		renderForm();
+		expect(range().closest("details")?.open).toBe(false);
+		expect(range().value).toBe("");
+		expect(unit().selectedOptions[0].text).toBe("EUR");
+		save();
+		await waitFor(() =>
+			expect(vi.mocked(updateAccount).mock.lastCall?.[0].data).toMatchObject({
+				breakevenWithin: "",
+				breakevenUnit: BreakevenUnit.Amount,
+			}),
+		);
+	});
+
+	it("save a part of R, and say what a trade without a risk does", async () => {
+		renderForm({ breakevenWithin: "5" });
+		expect(range().closest("details")?.open).toBe(true);
+		expect(screen.queryByText(/without a known risk/)).toBeNull();
+		fireEvent.change(range(), { target: { value: "0.1" } });
+		fireEvent.change(unit(), { target: { value: BreakevenUnit.R } });
+		expect(screen.getByText(/without a known risk/)).toBeTruthy();
+		save();
+		await waitFor(() =>
+			expect(vi.mocked(updateAccount).mock.lastCall?.[0].data).toMatchObject({
+				breakevenWithin: "0.1",
+				breakevenUnit: BreakevenUnit.R,
+			}),
+		);
+	});
+
+	it("refuse a negative range", async () => {
+		renderForm({ breakevenWithin: "5" });
+		fireEvent.change(range(), { target: { value: "-5" } });
+		save();
+		await screen.findByText("Enter zero or a positive decimal number.");
+		expect(updateAccount).not.toHaveBeenCalled();
+	});
+});
+
 describe("account currency", () => {
 	const account = {
 		id: 3,
@@ -157,6 +237,8 @@ describe("account currency", () => {
 		startingBalance: null,
 		overallLossLimit: null,
 		profitTarget: null,
+		breakevenWithin: null,
+		breakevenUnit: BreakevenUnit.Amount,
 	};
 	const renderForm = () =>
 		render(

@@ -1,5 +1,6 @@
 import type { InsightTrade } from "@/lib/insight-groups";
 import { TradeStatus } from "@/lib/trade";
+import { counted } from "./trade-fixtures";
 
 /** A closed trade that is held for 30 minutes. */
 export const insightTrade = (
@@ -14,7 +15,7 @@ export const insightTrade = (
 		status: TradeStatus.Closed,
 		entryDate,
 		exitDate: new Date(entryDate.getTime() + 30 * 60_000),
-		netPnl,
+		...counted(netPnl),
 		r: null,
 		...patch,
 	};

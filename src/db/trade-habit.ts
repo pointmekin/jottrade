@@ -1,5 +1,6 @@
 import { and, type SQL, sql } from "drizzle-orm";
 import { trades } from "@/db/schema";
+import { tradeOutcome } from "@/db/trade-outcome-sql";
 import { zonedDay } from "@/db/trading-day-sql";
 import type { AccountFilter } from "@/lib/analysis-scope";
 import {
@@ -10,6 +11,7 @@ import {
 	WAIT_WINDOWS,
 } from "@/lib/insights";
 import { TradeStatus } from "@/lib/trade";
+import { TradeOutcome } from "@/lib/trade-outcome";
 import { clockOf } from "@/lib/trading-day";
 
 /** The columns are UTC timestamps, so the hour needs no timezone. */
@@ -64,10 +66,10 @@ function isInGroup(
 	 * An entry comes before an exit of the same moment, because an entry follows
 	 * only an earlier exit. A join of entries and exits compares each pair.
 	 */
-	const firstAfter = (result: SQL) =>
-		sql`select id, entry_date, exit_at from (select id, at as entry_date, is_exit, lag(at) over by_time as exit_at, lag(is_exit) over by_time as follows_exit from (select id, entry_date as at, false as is_exit from trades where ${account} and status is distinct from ${TradeStatus.Pending} union all select id, ${exitTime}, true from trades where ${account} and status = ${TradeStatus.Closed} and ${result}) events window by_time as (order by at, is_exit, id)) seen where not is_exit and follows_exit`;
-	const afterLoss = firstAfter(sql`net_pnl < 0`);
-	const afterWin = firstAfter(sql`net_pnl > 0`);
+	const firstAfter = (outcome: TradeOutcome) =>
+		sql`select id, entry_date, exit_at from (select id, at as entry_date, is_exit, lag(at) over by_time as exit_at, lag(is_exit) over by_time as follows_exit from (select id, entry_date as at, false as is_exit from trades where ${account} and status is distinct from ${TradeStatus.Pending} union all select id, ${exitTime}, true from trades where ${account} and status = ${TradeStatus.Closed} and ${tradeOutcome} = ${outcome}) events window by_time as (order by at, is_exit, id)) seen where not is_exit and follows_exit`;
+	const afterLoss = firstAfter(TradeOutcome.Loss);
+	const afterWin = firstAfter(TradeOutcome.Win);
 
 	const place = DAY_ORDER_GROUPS.indexOf(habit) + 1;
 	if (place > 0) {

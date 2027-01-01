@@ -6,6 +6,7 @@ import { ReviewKind } from "./review";
 import { reviewPeriod } from "./review-period";
 import type { RuleViolation } from "./risk-rule-compliance";
 import { type TradeSide, TradeStatus } from "./trade";
+import { TradeOutcome } from "./trade-outcome";
 import { type DayClock, tradingDay } from "./trading-day";
 
 export type CalendarTrade = {
@@ -19,7 +20,7 @@ export type CalendarTrade = {
 	isPartialExit?: boolean;
 	/** The position closed on this day, and other exits count on earlier days. */
 	isFinalExit?: boolean;
-	/** The whole trade made money. Only on the day it closed. */
+	/** The whole trade is a win. Only on the day it closed. */
 	isWon?: boolean;
 	/** When the row counts: its last exit on this day, or the entry of a trade that is not closed. */
 	at: Date;
@@ -42,6 +43,7 @@ export type CalendarTradeRow = Pick<
 > & {
 	entryDate: Date;
 	exitDate: Date | null;
+	outcome: TradeOutcome;
 	realizations?: Realization[];
 };
 
@@ -62,7 +64,13 @@ function place(
 
 function placePosition(
 	days: Record<string, CalendarDay>,
-	{ entryDate, exitDate, realizations = [], ...trade }: CalendarTradeRow,
+	{
+		entryDate,
+		exitDate,
+		outcome,
+		realizations = [],
+		...trade
+	}: CalendarTradeRow,
 	range: Range,
 	clock: DayClock,
 ) {
@@ -92,7 +100,7 @@ function placePosition(
 			at: exits[exits.length - 1].at,
 			exits,
 			...(isFinal
-				? { isWon: (trade.netPnl ?? 0) > 0, isFinalExit: isSplit }
+				? { isWon: outcome === TradeOutcome.Win, isFinalExit: isSplit }
 				: { isPartialExit: true }),
 		});
 	}
@@ -110,7 +118,7 @@ export function groupTradesByDay(
 			placePosition(days, row, range, clock);
 			continue;
 		}
-		const { entryDate, exitDate, ...trade } = row;
+		const { entryDate, exitDate, outcome, ...trade } = row;
 		const isClosed = trade.status === TradeStatus.Closed;
 		const at = isClosed ? realizedAt({ entryDate, exitDate }) : entryDate;
 		if (!inRange(at, range)) continue;
@@ -120,7 +128,7 @@ export function groupTradesByDay(
 			netPnl,
 			at,
 			exits: netPnl === null ? [] : [{ at, amount: netPnl }],
-			...(isClosed && { isWon: (netPnl ?? 0) > 0 }),
+			...(isClosed && { isWon: outcome === TradeOutcome.Win }),
 		});
 	}
 	return days;

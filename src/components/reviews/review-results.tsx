@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useMoney } from "@/hooks/use-money";
 import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
 import type { ReviewResultSnapshot, ReviewTradeSnapshot } from "@/lib/review";
-import { closedInReview, wonInReview } from "@/lib/review-trades";
+import { countInReview } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 
@@ -60,12 +60,7 @@ export function ReviewResults({
 			? "Not known"
 			: formatMoney(Number(value), currency, { signed: true });
 	const total = results.tradingPnl === null ? null : Number(results.tradingPnl);
-	const won = wonInReview(trades);
-	const closed = trades.filter(closedInReview);
-	const lost = closed.filter((trade) => Number(trade.netPnl) < 0).length;
-	const breakeven = closed.filter(
-		(trade) => trade.netPnl !== null && Number(trade.netPnl) === 0,
-	).length;
+	const { won, lost, breakeven } = countInReview(trades);
 	const period = unit === "day" ? "on this day" : "in this week";
 	const rows = moneyRows(results);
 	const hasResult = results.closedTradeCount > 0 || Number(total) !== 0;
