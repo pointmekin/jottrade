@@ -138,10 +138,34 @@ const MINUTE_MS = 60_000;
 const DAY_MS = DAY * MINUTE_MS;
 const YEAR_DAYS = 366;
 
+/** The next year, one time for each day. Each zone is read one time, because that is slow. */
+function nextYear(today: Date) {
+	const noon = Math.floor(today.getTime() / DAY_MS) * DAY_MS + DAY_MS / 2;
+	const days = Array.from(
+		{ length: YEAR_DAYS },
+		(_, index) => new Date(noon + index * DAY_MS),
+	);
+	const offsets = new Map<string, number[]>();
+	const offsetsOf = (timeZone: string) => {
+		const known = offsets.get(timeZone);
+		if (known) return known;
+		const read = days.map((day) => zoneOffsetMs(day, timeZone) / MINUTE_MS);
+		offsets.set(timeZone, read);
+		return read;
+	};
+	return { days, offsetsOf };
+}
+
+type Year = ReturnType<typeof nextYear>;
+
 /** The minutes that two sessions share on one day, on the clock of the first one. */
-function sharedMinutes(a: SessionWindow, b: SessionWindow, day: Date) {
+function sharedMinutes(
+	a: SessionWindow,
+	b: SessionWindow,
+	offsetOf: (timeZone: string) => number,
+) {
 	const utcStart = ({ startsAt, timeZone }: SessionWindow) =>
-		minuteOf(startsAt) - zoneOffsetMs(day, timeZone) / MINUTE_MS;
+		minuteOf(startsAt) - offsetOf(timeZone);
 	const lengthOf = ({ startsAt, endsAt }: SessionWindow) =>
 		wrapDay(minuteOf(endsAt) - minuteOf(startsAt));
 	const bAfterA = wrapDay(utcStart(b) - utcStart(a));
@@ -164,13 +188,17 @@ const DAY_NAME = new Intl.DateTimeFormat("en-US", {
 });
 
 /** Two cities can change their clocks in different weeks, so each day of the next year counts. */
-function overlapText(a: SessionWindow, b: SessionWindow, today: Date) {
-	const noon = Math.floor(today.getTime() / DAY_MS) * DAY_MS + DAY_MS / 2;
-	const days = Array.from({ length: YEAR_DAYS }, (_, index) => {
-		const day = new Date(noon + index * DAY_MS);
-		return { day, shared: sharedMinutes(a, b, day) };
-	});
-	const overlaps = days.filter(({ shared }) => shared !== null);
+function overlapText(
+	a: SessionWindow,
+	b: SessionWindow,
+	{ days, offsetsOf }: Year,
+) {
+	const overlaps = days
+		.map((day, index) => ({
+			day,
+			shared: sharedMinutes(a, b, (timeZone) => offsetsOf(timeZone)[index]),
+		}))
+		.filter(({ shared }) => shared !== null);
 	if (overlaps.length === 0) return null;
 	const [{ day, shared }] = overlaps;
 	const both = `${shared} ${inZone(a.timeZone)} is in both`;
@@ -209,11 +237,11 @@ const sessionWindowSchema = z
 		message: "The end must be another time than the start.",
 	});
 
-function pairProblem(a: SessionWindow, b: SessionWindow, today: Date) {
+function pairProblem(a: SessionWindow, b: SessionWindow, year: Year) {
 	if (a.key === b.key) return "Two sessions have the same key.";
 	if (a.name.toLowerCase() === b.name.toLowerCase())
 		return `Another session has the name ${b.name}.`;
-	return overlapText(a, b, today);
+	return overlapText(a, b, year);
 }
 
 /** The whole list, because a session can be right only next to the others. */
@@ -222,10 +250,10 @@ export const sessionListSchema = z
 	.min(1, "Keep one session or more.")
 	.max(SESSION_LIMIT, `You can have up to ${SESSION_LIMIT} sessions.`)
 	.superRefine((sessions, context) => {
-		const today = new Date();
+		const year = nextYear(new Date());
 		sessions.forEach((session, index) => {
 			for (const earlier of sessions.slice(0, index)) {
-				const message = pairProblem(earlier, session, today);
+				const message = pairProblem(earlier, session, year);
 				if (!message) continue;
 				context.addIssue({ code: "custom", path: [index], message });
 				return;

@@ -290,6 +290,15 @@ describe.skipIf(!verifyUrl)("trading sessions", () => {
 		});
 	});
 
+	it("refuses a time zone that the database does not know", async () => {
+		const [first] = DEFAULT_SESSIONS;
+		await expect(
+			sessionsOf.saveSessions(TRADER, [
+				{ ...first, timeZone: "America/New_Town" },
+			]),
+		).rejects.toThrow("does not know the time zone America/New_Town");
+	});
+
 	it("keeps the list of each trader apart, and starts a new trader with the JotTrade list", async () => {
 		await server.saveTradingSessions({ data: { sessions: own } });
 		session.userId = OTHER_TRADER;

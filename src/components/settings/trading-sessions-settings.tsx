@@ -104,7 +104,7 @@ function SessionsForm({ saved }: { saved: SessionWindow[] }) {
 				</Button>
 				{save.error && (
 					<p role="alert" className="text-sm text-warning">
-						Your sessions were not saved. Try again.
+						{save.error.message}
 					</p>
 				)}
 			</div>

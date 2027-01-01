@@ -8,7 +8,11 @@ import {
 	spreadOfR,
 	worstTrades,
 } from "@/lib/insight-groups";
-import { DEFAULT_SESSIONS, DefaultSession } from "@/lib/trading-session";
+import {
+	DEFAULT_SESSIONS,
+	DefaultSession,
+	sessionOf,
+} from "@/lib/trading-session";
 import { insightTrade as trade } from "./insight-trade-fixture";
 
 describe("insightGroups", () => {
@@ -52,7 +56,7 @@ describe("sessionWeekdayCells", () => {
 				...row,
 				clock: { timeZone: "Asia/Bangkok", dayEndsAt: 0 },
 			})),
-			DEFAULT_SESSIONS,
+			({ entryDate }) => sessionOf(DEFAULT_SESSIONS, entryDate),
 		);
 		expect(cells).toEqual([
 			{ session: DefaultSession.Asia, weekday: 1, count: 1, avgR: 1 },

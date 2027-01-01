@@ -31,7 +31,7 @@ import { monthlyResults } from "@/lib/monthly-results";
 import { computeAvgHoldTime } from "@/lib/risk-metrics";
 import { TRADE_SIDE_LABEL, type TradeSide } from "@/lib/trade";
 import { clockOf, tradingWeekday } from "@/lib/trading-day";
-import { sessionGroups, sessionOf } from "@/lib/trading-session";
+import { OTHER_SESSION, sessionGroups, sessionOf } from "@/lib/trading-session";
 
 const EXTREMES = 5;
 const MONDAY_FIRST = ["1", "2", "3", "4", "5", "6", "0"];
@@ -80,6 +80,12 @@ export async function loadPerformanceInsights(
 	const sessionNames = new Map(
 		sessionGroups(sessions).map(({ key, name }) => [key, name]),
 	);
+	// Each read of a clock is slow, and two groupings need the session.
+	const sessionById = new Map(
+		closed.map(({ id, entryDate }) => [id, sessionOf(sessions, entryDate)]),
+	);
+	const sessionFor = ({ id }: ClosedTrade) =>
+		sessionById.get(id) ?? OTHER_SESSION.key;
 	const [weekStartsOn, best, worst] = await Promise.all([
 		loadWeekStart(
 			userId,
@@ -108,7 +114,7 @@ export async function loadPerformanceInsights(
 		bySession: orderedGroups(
 			closed,
 			[...sessionNames.keys()],
-			(trade) => sessionOf(sessions, trade.entryDate),
+			sessionFor,
 			(key) => sessionNames.get(key) ?? key,
 		),
 		byWeekday: orderedGroups(
@@ -127,7 +133,7 @@ export async function loadPerformanceInsights(
 			(trade) => String(zonedHour(trade.entryDate, trade.clock.timeZone)),
 			(key) => hourLabel(Number(key)),
 		).sort((a, b) => Number(a.key) - Number(b.key)),
-		cells: sessionWeekdayCells(closed, sessions),
+		cells: sessionWeekdayCells(closed, sessionFor),
 		sessions,
 		spread: spreadOfR(closed),
 		streaks: longestStreaks(closed),

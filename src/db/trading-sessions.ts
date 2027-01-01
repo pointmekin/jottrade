@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tradingSessionSettings } from "@/db/schema";
 import { DEFAULT_SESSIONS, type SessionWindow } from "@/lib/trading-session";
@@ -21,8 +21,24 @@ export async function loadSessionSettings(userId: string) {
 export const loadSessions = async (userId: string) =>
 	(await loadSessionSettings(userId)).sessions;
 
+/** A browser can know a zone that the database does not know. A filter would then fail for each trade. */
+async function requireKnownZones(sessions: SessionWindow[]) {
+	const { rows } = await db.execute<{ name: string }>(
+		sql`select lower(name) as name from pg_timezone_names`,
+	);
+	const known = new Set(rows.map(({ name }) => name));
+	const unknown = sessions.find(
+		({ timeZone }) => !known.has(timeZone.toLowerCase()),
+	);
+	if (unknown)
+		throw new Error(
+			`JotTrade does not know the time zone ${unknown.timeZone} yet. Choose another city for ${unknown.name}.`,
+		);
+}
+
 /** A trader who saves the list knows the new windows. */
 export async function saveSessions(userId: string, sessions: SessionWindow[]) {
+	await requireKnownZones(sessions);
 	const saved = { sessions, isChangeUnseen: false };
 	await db
 		.insert(tradingSessionSettings)
