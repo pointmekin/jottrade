@@ -14,6 +14,8 @@ export type AddTrade = Pick<Trade, "id" | "symbol" | "side" | "status"> & {
 	fills: AddFill[];
 	/** The trade can have more entries than `fills`, and its price is their average. */
 	isAverage?: boolean;
+	/** Typed by the trader, with minutes only. The saved order then says what came first in one minute. */
+	isTyped?: boolean;
 };
 
 export const AddOutcome = {
@@ -32,6 +34,15 @@ export const AddGap = {
 export type AddGap = (typeof AddGap)[keyof typeof AddGap];
 
 type KnownEntry = { tradeId: number; at: Date; price: number };
+
+export const ADD_GAP_TEXT: Record<AddGap, string> = {
+	[AddGap.OwnPrice]: "this trade has no entry price",
+	[AddGap.OwnEntries]:
+		"the journal has only the average price of this position",
+	[AddGap.EarlierFact]:
+		"an entry that was still open has no known price or size",
+	[AddGap.EarlierExitTime]: "an earlier trade has no known close time",
+};
 
 export type AddCheck =
 	| { outcome: typeof AddOutcome.NotAdded }
@@ -202,54 +213,92 @@ function leave(lot: Lot, { fill }: FillEvent): Lot | undefined {
 	return quantity > 0 ? { ...lot, quantity } : undefined;
 }
 
+/** The check of one entry, at its time. */
+export type EntryCheck = { at: Date; check: AddCheck };
+
 /** One add is enough. Without one, an unknown entry makes the trade unknown. */
-function combined(before: AddCheck | undefined, next: AddCheck): AddCheck {
-	if (!before || before.outcome === AddOutcome.NotAdded) return next;
-	if (before.outcome === AddOutcome.Added) return before;
-	return next.outcome === AddOutcome.Added ? next : before;
+export const deciding = (entries: EntryCheck[]): EntryCheck | undefined =>
+	entries.find(({ check }) => check.outcome === AddOutcome.Added) ??
+	entries.find(({ check }) => check.outcome === AddOutcome.Unknown) ??
+	entries.at(0);
+
+/** One moment: the lower id first. Typed fills keep their order; in a file, the entries come first. */
+function bySavedOrder(a: FillEvent, b: FillEvent) {
+	if (a.trade.id !== b.trade.id) return a.trade.id - b.trade.id;
+	return a.trade.isTyped ? 0 : a.phase - b.phase;
 }
 
 /** The trades of one account, symbol and side. */
-function checkBook(trades: AddTrade[]): Map<number, AddCheck> {
-	const checks = new Map<number, AddCheck>(
-		trades.map(({ id }) => [id, NOT_ADDED]),
+function checkBook(trades: AddTrade[]): Map<number, EntryCheck[]> {
+	const checks = new Map<number, EntryCheck[]>(
+		trades.map(({ id }) => [id, []]),
 	);
 	const lots = new Map<number, Lot>();
 	const moments = groupBy(trades.flatMap(eventsOf), ({ at }) => at.getTime());
-	const applyExits = (events: FillEvent[], phase: number) => {
-		for (const event of events.filter((item) => item.phase === phase)) {
-			const lot = lots.get(event.trade.id);
-			const left = lot && leave(lot, event);
-			if (left) lots.set(event.trade.id, left);
-			else lots.delete(event.trade.id);
-		}
+	const applyExit = (event: FillEvent) => {
+		const lot = lots.get(event.trade.id);
+		const left = lot && leave(lot, event);
+		if (left) lots.set(event.trade.id, left);
+		else lots.delete(event.trade.id);
 	};
 	for (const time of [...moments.keys()].sort((a, b) => a - b)) {
 		const events = moments.get(time) ?? [];
-		applyExits(events, Phase.ExitBefore);
-		const entries = events.filter(({ phase }) => phase === Phase.Entry);
-		const open = [...lots.values()];
-		for (const event of entries) {
-			const { id } = event.trade;
-			checks.set(id, combined(checks.get(id), checkEntry(event, open)));
+		for (const event of events)
+			if (event.phase === Phase.ExitBefore) applyExit(event);
+		const before = [...lots.values()];
+		const later = events.filter(({ phase }) => phase !== Phase.ExitBefore);
+		for (const event of later.sort(bySavedOrder)) {
+			if (event.phase === Phase.ExitAfter) {
+				applyExit(event);
+				continue;
+			}
+			const { id, isTyped } = event.trade;
+			const check = checkEntry(event, isTyped ? [...lots.values()] : before);
+			checks.get(id)?.push({ at: event.at, check });
+			lots.set(id, enter(lots.get(id), event));
 		}
-		for (const event of entries)
-			lots.set(event.trade.id, enter(lots.get(event.trade.id), event));
-		applyExits(events, Phase.ExitAfter);
 	}
 	return checks;
 }
 
-/**
- * Finds each trade that added to a losing trade: an entry at a worse price than
- * the average entry of what is still open in the same account, symbol and side.
- * Entries of one moment are one entry. See "Added to a losing trade" in docs/metrics.md.
- */
-export function losingAdds(trades: AddTrade[]): Map<number, AddCheck> {
+/** When a trade had something open. A null end is still open, or a close that nobody knows. */
+export function openTimeOf(trade: AddTrade) {
+	let lot: Lot | undefined;
+	let from: Date | null = null;
+	let to: Date | null = null;
+	const events = eventsOf(trade).sort(
+		(a, b) => a.at.getTime() - b.at.getTime(),
+	);
+	for (const event of events) {
+		if (event.fill.kind === ExecutionKind.Entry) {
+			from ??= event.at;
+			lot = enter(lot, event);
+		} else if (lot) lot = leave(lot, event);
+		to = lot ? null : event.at;
+	}
+	return { from, to, hasUnknownExit: lot?.hasUnknownExit ?? false };
+}
+
+/** The check of each entry, in the order of time. */
+export function entryChecks(trades: AddTrade[]): Map<number, EntryCheck[]> {
 	const books = groupBy(
 		trades.filter((trade) => trade.status !== TradeStatus.Pending),
 		({ portfolioId, symbol, side }) =>
 			JSON.stringify([portfolioId, symbol, side]),
 	);
 	return new Map([...books.values()].flatMap((book) => [...checkBook(book)]));
+}
+
+/**
+ * Finds each trade that added to a losing trade: an entry at a worse price than
+ * the average entry of what is still open in the same account, symbol and side.
+ * Entries of one moment are one entry, but the trader types them in order. See "Added to a losing trade" in docs/metrics.md.
+ */
+export function losingAdds(trades: AddTrade[]): Map<number, AddCheck> {
+	return new Map(
+		Array.from(entryChecks(trades), ([id, entries]) => [
+			id,
+			deciding(entries)?.check ?? NOT_ADDED,
+		]),
+	);
 }

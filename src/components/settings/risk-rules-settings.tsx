@@ -1,20 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import {
-	type ReactNode,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useId, useState } from "react";
 import { AccountRequired } from "@/components/account/account-required";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useMoney } from "@/hooks/use-money";
 import { authClient } from "@/lib/auth-client";
-import { HIDDEN_AMOUNT } from "@/lib/currency";
 import { FIELD_CLASS } from "@/lib/field-class";
 import { invalidateRiskRuleQueries, QueryKey } from "@/lib/query-keys";
 import {
@@ -26,6 +15,7 @@ import {
 import {
 	EMPTY_FORM,
 	type RulesForm,
+	type RulesFormBox,
 	toForm,
 	toInput,
 	withSuggestion,
@@ -43,10 +33,11 @@ import {
 	type RiskRulesState,
 	saveRiskRules,
 } from "@/server/riskRuleActions";
+import { NumberField, RuleBox, RuleGroup } from "./rule-fields";
 import { SettingsSection } from "./settings-section";
 
 type SetText = (
-	key: Exclude<keyof RulesForm, "requireStop">,
+	key: Exclude<keyof RulesForm, RulesFormBox>,
 ) => (value: string) => void;
 
 const formatSince = (date: Date, timeZone: string) =>
@@ -178,6 +169,7 @@ function RulesEditor({
 	const [invalid, setInvalid] = useState<string>();
 	const [result, setResult] = useState<string>();
 	const queryClient = useQueryClient();
+	const addHintId = useId();
 	const patch = (changes: Partial<RulesForm>) => {
 		setForm((previous) => ({ ...previous, ...changes }));
 		setResult(undefined);
@@ -243,15 +235,11 @@ function RulesEditor({
 						value={form.tradeRiskPercent}
 						onChange={set("tradeRiskPercent")}
 					/>
-					<Label className="min-h-9 text-sm text-foreground pointer-coarse:min-h-11">
-						<Checkbox
-							checked={form.requireStop}
-							onCheckedChange={(checked) =>
-								patch({ requireStop: checked === true })
-							}
-						/>
-						Every trade needs a stop
-					</Label>
+					<RuleBox
+						label="Every trade needs a stop"
+						isOn={form.requireStop}
+						onChange={(requireStop) => patch({ requireStop })}
+					/>
 				</RuleGroup>
 				<DailyLossGroup form={form} currency={currency} set={set} />
 				<RuleGroup title="Trades per day">
@@ -275,6 +263,24 @@ function RulesEditor({
 						onChange={set("cooldownMinutes")}
 						integer
 					/>
+				</RuleGroup>
+				<RuleGroup title="Open positions">
+					<NumberField
+						label="Max open positions for one symbol and side"
+						value={form.openPositions}
+						onChange={set("openPositions")}
+						integer
+					/>
+					<RuleBox
+						label="No adds to a losing trade"
+						isOn={form.noLosingAdds}
+						onChange={(noLosingAdds) => patch({ noLosingAdds })}
+						hintId={addHintId}
+					/>
+					<p id={addHintId} className="text-xs text-muted-foreground">
+						An add is an entry at a worse price than the average entry of what
+						is still open. The price now is not checked.
+					</p>
 				</RuleGroup>
 			</div>
 			{current && (
@@ -349,62 +355,5 @@ function DailyLossGroup({
 				</p>
 			)}
 		</RuleGroup>
-	);
-}
-
-function RuleGroup({
-	title,
-	children,
-}: {
-	title: string;
-	children: ReactNode;
-}) {
-	return (
-		<fieldset className="space-y-2 pt-3">
-			<legend className="text-base font-medium">{title}</legend>
-			{children}
-		</fieldset>
-	);
-}
-
-function NumberField({
-	label,
-	value,
-	onChange,
-	integer = false,
-	isAmount = false,
-}: {
-	label: string;
-	value: string;
-	onChange: (value: string) => void;
-	integer?: boolean;
-	isAmount?: boolean;
-}) {
-	const id = useId();
-	const { isHidden } = useMoney();
-	const [isFocused, setIsFocused] = useState(false);
-	// This form is always open, so a saved limit shows only while the trader edits it.
-	const canMask = isAmount && isHidden;
-	const isMasked = canMask && !isFocused && value !== "";
-	const inputRef = useRef<HTMLInputElement>(null);
-	useLayoutEffect(() => {
-		// The limit replaces the dots and drops the selection of a Tab press. Typing would then add to the limit.
-		if (canMask && isFocused) inputRef.current?.select();
-	}, [canMask, isFocused]);
-	return (
-		<div className="space-y-1">
-			<label className="block text-xs text-muted-foreground" htmlFor={id}>
-				{label}
-			</label>
-			<Input
-				id={id}
-				ref={inputRef}
-				inputMode={integer ? "numeric" : "decimal"}
-				value={isMasked ? HIDDEN_AMOUNT : value}
-				onFocus={() => setIsFocused(true)}
-				onBlur={() => setIsFocused(false)}
-				onChange={(event) => onChange(event.target.value)}
-			/>
-		</div>
 	);
 }

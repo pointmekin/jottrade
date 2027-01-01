@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { FormatMoney } from "./currency";
 import { RiskRuleKind, type RuleResult } from "./risk-rule-evaluation";
+import { addPricesText } from "./risk-rule-format";
 import {
 	isSameMistake,
 	MISTAKES,
@@ -199,6 +200,10 @@ export function brokenRuleSentence(
 			return `This was trade ${actual} of the day. Your rule is ${limit}.`;
 		case RiskRuleKind.Cooldown:
 			return cooldownSentence(result, new Date(entryDate));
+		case RiskRuleKind.LosingAdd:
+			return `You added to a losing trade: ${addPricesText(result)}. Your rule is not to add.`;
+		case RiskRuleKind.OpenPositions:
+			return `This was open position ${actual} for the symbol and side. Your rule is ${limit}.`;
 	}
 }
 

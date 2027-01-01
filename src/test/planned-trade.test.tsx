@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRulePreview } from "@/hooks/use-rule-preview";
 import { formatMoney } from "@/lib/currency";
 import { toDateTimeLocalValue } from "@/lib/date";
+import { newPosition, type PositionTrade } from "@/lib/open-positions";
 import type { OpenRisk } from "@/lib/open-risk";
 import {
 	evaluatePlannedTrade,
@@ -39,6 +40,20 @@ const ALL_RULES: Omit<RiskRules, "v"> = {
 	dailyLoss: { unit: DailyLossUnit.Amount, value: "300" },
 	maxTradesPerDay: 3,
 	cooldown: { afterLosses: 1, minutes: 30 },
+	noLosingAdds: true,
+	maxOpenPositions: 1,
+};
+
+/** A long that is open at the check. */
+const heldLong: PositionTrade = {
+	...newPosition({
+		symbol: "EURUSDM",
+		side: TradeSide.Long,
+		entryDate: "2026-10-02T15:20:00Z",
+		entryPrice: "1.2",
+		quantity: "1",
+	}),
+	id: 1,
 };
 
 /** One lot risks $1,000. */
@@ -70,6 +85,7 @@ const contextOf = (
 	enteredCount: 0,
 	dayStartBalance: 10_000,
 	recentClosed: [],
+	positions: [],
 	...facts,
 });
 
@@ -149,6 +165,7 @@ describe("planned trade", () => {
 		["no rate", { symbol: "EURGBP" }, {}, []],
 		["a day at its limits", {}, { realizedPnl: -300, enteredCount: 3 }, []],
 		["a wait", {}, lossAt("2026-10-09T13:45:00Z"), []],
+		["an add to a losing trade", {}, { positions: [heldLong] }, [open(1, 10)]],
 	])(
 		"equals the preview of Log trade: %s",
 		async (_name, patch, facts, held) => {
@@ -156,10 +173,24 @@ describe("planned trade", () => {
 			const context = contextOf(ALL_RULES, facts);
 			const { rules } = check(plan, { context, openTrades: held });
 			const lines = rules?.map(({ status, sentence, ...line }) => line);
-			expect(lines).toHaveLength(6);
+			expect(lines).toHaveLength(8);
 			expect(lines).toEqual(await previewLines(plan, context, held));
 		},
 	);
+
+	it("names an add to a losing trade, and the open position", () => {
+		const answer = check(planOf(), {
+			context: contextOf(ALL_RULES, { positions: [heldLong] }),
+		});
+		expect(ruleOf(answer, RiskRuleKind.LosingAdd)).toMatchObject({
+			status: "Broken",
+			sentence: "This adds to a losing trade: entry 1.1, average 1.2",
+		});
+		expect(ruleOf(answer, RiskRuleKind.OpenPositions)).toMatchObject({
+			status: "Broken",
+			sentence: "This is open position 2 for this symbol and side, limit 1",
+		});
+	});
 
 	it.each([
 		["under", [open(1, 299.99)], RuleOutcome.Pass],

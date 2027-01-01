@@ -68,6 +68,8 @@ describe("ruleLimitText", () => {
 		dailyLoss: { unit: DailyLossUnit.Amount, value: "300" },
 		maxTradesPerDay: 4,
 		cooldown: { afterLosses: 1, minutes: 30 },
+		noLosingAdds: true,
+		maxOpenPositions: 2,
 	} as const;
 
 	it.each([
@@ -77,6 +79,8 @@ describe("ruleLimitText", () => {
 		[RiskRuleKind.DailyLoss, "$300.00"],
 		[RiskRuleKind.DailyTradeCount, "4"],
 		[RiskRuleKind.Cooldown, "30 min after 1 loss"],
+		[RiskRuleKind.LosingAdd, "On every entry"],
+		[RiskRuleKind.OpenPositions, "2 on each side"],
 	])("says the limit of %s", (kind, text) => {
 		expect(ruleLimitText(kind, rules, "USD", formatMoney)).toBe(text);
 		expect(ruleLimitText(kind, null, "USD", formatMoney)).toBeNull();

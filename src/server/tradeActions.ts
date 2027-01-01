@@ -17,6 +17,7 @@ import {
 import { moveToBin } from "@/db/trade-bin";
 import { ownedTrade } from "@/db/trade-filter";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { newPosition } from "@/lib/open-positions";
 import { calculateManualPnl } from "@/lib/pnl-context";
 import {
 	evaluateEntry,
@@ -144,6 +145,7 @@ export const createTrade = createServerFn({ method: "POST" })
 			{
 				entryDate,
 				plan,
+				position: newPosition(data),
 				exit: pnl
 					? { at: exitDate ?? entryDate, netPnl: Number(pnl.netPnl) }
 					: null,

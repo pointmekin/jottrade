@@ -9,7 +9,11 @@ import { nextDayKey } from "@/lib/date";
 import { PeriodPreset } from "@/lib/period";
 import type { RuleViolation } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
-import { formatRuleDay, RULE_LABEL } from "@/lib/risk-rule-format";
+import {
+	addPricesText,
+	formatRuleDay,
+	RULE_LABEL,
+} from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
 import { accountClock, tradingDayBounds } from "@/lib/trading-day";
 
@@ -33,9 +37,12 @@ function violationDetail(
 		case RiskRuleKind.TradeRiskPercent:
 			return `${(actual ?? 0).toFixed(2)}% of ${limit}%`;
 		case RiskRuleKind.DailyTradeCount:
+		case RiskRuleKind.OpenPositions:
 			return `${actual} of ${limit}`;
 		case RiskRuleKind.Cooldown:
 			return `entry inside the ${limit} min wait`;
+		case RiskRuleKind.LosingAdd:
+			return addPricesText(violation);
 	}
 }
 

@@ -33,6 +33,10 @@ function rulePromise({ kind, limit }: RuleViolation) {
 		case RiskRuleKind.TradeRiskAmount:
 		case RiskRuleKind.TradeRiskPercent:
 			return "Keep each trade inside the risk limit.";
+		case RiskRuleKind.LosingAdd:
+			return MISTAKE_PROMISE["averaged down"];
+		case RiskRuleKind.OpenPositions:
+			return `Hold at most ${plural(limit ?? 0, "position")} for one symbol and side.`;
 	}
 }
 
