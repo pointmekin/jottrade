@@ -13,7 +13,12 @@ import {
 import type { AiConnection } from "@/ai/connections";
 import { accountShape } from "@/ai/question";
 import { checkPlannedTrade, type PlannedTradeCheck } from "@/db/planned-trade";
-import { QuantityUnit } from "@/lib/instruments";
+import { describeContract } from "@/lib/contract";
+import {
+	InstrumentKind,
+	QuantityUnit,
+	resolveInstrumentSpec,
+} from "@/lib/instruments";
 import { PlannedTradeError, plannedTradeSchema } from "@/lib/planned-trade";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
@@ -51,12 +56,18 @@ export const checkTradeSchema = z.object({
 		.describe(
 			"The currency of the price, for example USD. Needed only for a symbol that JotTrade does not know, such as a stock.",
 		),
-	market: z.enum(MARKETS).optional(),
-	sizeUnit: z.enum(QuantityUnit).optional(),
+	market: z
+		.enum(MARKETS)
+		.optional()
+		.describe("Only for a symbol that JotTrade does not know."),
+	sizeUnit: z
+		.enum(QuantityUnit)
+		.optional()
+		.describe("Only for a symbol that JotTrade does not know."),
 	pointValue: amount
 		.optional()
 		.describe(
-			"The money of a price move of 1.00, for a size of 1. Without it, JotTrade uses the saved symbol, or 1.",
+			"The money of a price move of 1.00, for a size of 1. Needed for a symbol that JotTrade does not know and the trader did not save, except a stock. Ask the trader, and do not guess.",
 		),
 });
 export type CheckTradeQuestion = z.infer<typeof checkTradeSchema>;
@@ -80,6 +91,48 @@ const planOfQuestion = (question: CheckTradeQuestion) =>
 		sizeUnit: question.sizeUnit,
 		pointValue: decimalText(question.pointValue),
 	});
+
+const contractText = (size: number, currency: string, unit: QuantityUnit) =>
+	`${size.toLocaleString("en-US")} ${currency} a point, in ${unit.toLowerCase()}`;
+
+/** The check uses its own contract for a symbol that it knows, so another one must not pass in silence. */
+function requireSameContract(question: CheckTradeQuestion) {
+	const { symbol, quoteCurrency, quantityUnit, contractSize } =
+		resolveInstrumentSpec(question.symbol);
+	if (!quoteCurrency) return;
+	const { sizeUnit, pointValue, quoteCurrency: currency } = question;
+	const isSame =
+		(sizeUnit ?? quantityUnit) === quantityUnit &&
+		(pointValue ?? contractSize) === contractSize &&
+		(currency?.toUpperCase() ?? quoteCurrency) === quoteCurrency;
+	if (isSame) return;
+	throw new ToolProblem(
+		`JotTrade knows ${symbol}: ${contractText(contractSize, quoteCurrency, quantityUnit)}. Give the size in ${quantityUnit.toLowerCase()}, without \`sizeUnit\`, \`pointValue\` and \`quoteCurrency\`.`,
+	);
+}
+
+/** "Log trade" shows that it counts 1 a point, and the trader can correct it. Here nobody would see it. */
+function requirePointValue({ contract }: PlannedTradeCheck) {
+	if (
+		!contract?.confirmedUnitQuoteCurrency ||
+		contract.pointValue ||
+		contract.market === InstrumentKind.Stock
+	)
+		return;
+	throw new ToolProblem(
+		"JotTrade does not know the contract of this symbol. Ask the trader for the money of a price move of 1.00 for a size of 1, and give it as `pointValue` with the `sizeUnit`. For a stock, give `market` STOCK.",
+	);
+}
+
+function contractFacts(symbol: string, { contract }: PlannedTradeCheck) {
+	if (contract)
+		return contract.confirmedUnitQuoteCurrency
+			? describeContract(contract)
+			: "Not known. Give the `quoteCurrency`.";
+	const { contractSize, quoteCurrency, quantityUnit } =
+		resolveInstrumentSpec(symbol);
+	return contractText(contractSize, quoteCurrency ?? "", quantityUnit);
+}
 
 type Rule = NonNullable<PlannedTradeCheck["rules"]>[number];
 
@@ -110,12 +163,14 @@ const ruleFacts = (rule: Rule) => ({
 
 function planFacts(
 	{ size, stop, target, ...question }: CheckTradeQuestion,
-	{ plan, unit }: PlannedTradeCheck,
+	answer: PlannedTradeCheck,
 ) {
+	const { plan, unit } = answer;
 	return {
 		symbol: question.symbol.toUpperCase(),
 		side: TRADE_SIDE_LABEL[question.side],
 		size: `${decimalText(size)} ${unit}`,
+		contract: contractFacts(question.symbol, answer),
 		entryPrice: question.entryPrice,
 		stop: stop ?? "No stop in the plan",
 		target: target ?? "No target in the plan",
@@ -181,7 +236,9 @@ export async function checkTrade(
 	question: CheckTradeQuestion,
 ) {
 	const account = await chooseAccount(connection, question.account);
+	requireSameContract(question);
 	const answer = await check(connection.userId, account.id, question);
+	requirePointValue(answer);
 	return {
 		...accountFacts(account),
 		checkedAt: answer.checkedAt,

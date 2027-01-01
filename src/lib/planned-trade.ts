@@ -1,6 +1,12 @@
 import type { z } from "zod";
 import { type PreviewResult, withOpenTrades } from "./combined-risk";
-import { contractDefaults, contractPatch, type SavedSymbol } from "./contract";
+import {
+	type ContractValues,
+	contractDefaults,
+	contractPatch,
+	isKnownSymbol,
+	type SavedSymbol,
+} from "./contract";
 import { type FormatMoney, roundCents } from "./currency";
 import { plannedRiskOf, planOf, stopSideError, unitOf } from "./log-trade";
 import { type OpenRisk, openTradesOf, sumRisk } from "./open-risk";
@@ -119,6 +125,8 @@ export function evaluatePlannedTrade(
 		/** Null when the account has no loss limit. */
 		suggestedSize: suggestSize(values, context, openTrades, overall),
 		unit: unitOf(values),
+		/** The contract that the check used. Null when JotTrade knows the symbol. */
+		contract: isKnownSymbol(values.symbol) ? null : (values as ContractValues),
 		disclaimer: RULES_DISCLAIMER,
 	};
 }

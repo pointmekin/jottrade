@@ -58,7 +58,7 @@ Examples of a question:
 - Your screenshots and broker keys always stay in JotTrade.
 - An answer says "Few trades" under 20 trades, and "Not known" for a fact that the journal does not have.
 - A tool cannot change a trade or place an order.
-- `check_trade` reads the facts of this moment, so an old broker sync can miss an open trade. A missing stop, exchange rate or balance makes the risk "Not known". For a symbol that JotTrade does not know, such as a stock, the tool needs the currency of the price. The check is not an opinion on the trade, and JotTrade cannot stop an order.
+- `check_trade` reads the facts of this moment, so an old broker sync can miss an open trade. A missing stop or exchange rate makes the risk "Not known". A missing balance makes only the risk in percent "Not known". For a symbol that JotTrade does not know and you did not save, the tool needs the currency of the price, and also the money of a point when it is not a stock. The check is not an opinion on the trade, and JotTrade cannot stop an order.
 - One connection can ask 120 times in a minute.
 
 ## What the server stores

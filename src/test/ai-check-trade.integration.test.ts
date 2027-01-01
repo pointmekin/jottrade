@@ -214,6 +214,7 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 				symbol: "EURUSD",
 				side: "Long",
 				size: "0.31 lots",
+				contract: "100,000 USD a point, in lots",
 				risk: 310,
 				riskPercentOfBalance: 3.1,
 				rewardToRisk: 2,
@@ -329,10 +330,78 @@ describe.skipIf(!verifyUrl)("check_trade", () => {
 		const known = { ...stock, quoteCurrency: "usd", market: "STOCK" };
 		expect((await ask(known)).plan).toMatchObject({
 			size: "10 shares",
+			contract: "Stock or fund, 1 USD a point, in shares",
 			risk: 10,
 		});
 		const small = { ...known, entryPrice: 2e-7, stop: 1e-7, size: 1e9 };
 		expect((await ask(small)).plan.risk).toBe(100);
+	});
+
+	it("asks for the money of a point, and does not count 1 in silence", async () => {
+		const silver = {
+			symbol: "XAGUSD",
+			entryPrice: 30,
+			stop: 29.5,
+			size: 1,
+			quoteCurrency: "USD",
+		};
+		for (const contract of [{}, { market: "CFD", sizeUnit: "LOTS" }])
+			expect(await call({ ...silver, ...contract })).toEqual({
+				isError: true,
+				text: expect.stringContaining("give it as `pointValue`"),
+			});
+		const answer = await ask({ ...silver, market: "CFD", pointValue: 5000 });
+		expect(answer.plan).toMatchObject({
+			contract: "CFD, 5,000 USD a point, in lots",
+			risk: 2500,
+		});
+		expect(ruleOf(answer, RiskRuleKind.TradeRiskAmount)).toMatchObject({
+			result: "Broken",
+		});
+	});
+
+	it("refuses another contract for a symbol that it knows", async () => {
+		for (const contract of [
+			{ sizeUnit: "UNITS" },
+			{ pointValue: 1 },
+			{ quoteCurrency: "EUR" },
+		])
+			expect(await call(contract)).toEqual({
+				isError: true,
+				text: expect.stringContaining(
+					"JotTrade knows EURUSD: 100,000 USD a point, in lots.",
+				),
+			});
+		const same = {
+			sizeUnit: "LOTS",
+			pointValue: 100_000,
+			quoteCurrency: "usd",
+		};
+		expect((await ask(same)).plan.risk).toBe(200);
+	});
+
+	it("uses the contract that the trader saved", async () => {
+		const symbol = "CHECKTEST";
+		await db.insert(schema.savedSymbols).values({
+			userId: ALICE,
+			symbol,
+			market: "FUTURE",
+			sizeUnit: "CONTRACTS",
+			pointValue: "50",
+			quoteCurrency: "USD",
+		});
+		try {
+			const plan = { symbol, entryPrice: 100, stop: 99, size: 2 };
+			expect((await ask(plan)).plan).toMatchObject({
+				size: "2 contracts",
+				contract: "Future, 50 USD a point, in contracts",
+				risk: 100,
+			});
+		} finally {
+			await db
+				.delete(schema.savedSymbols)
+				.where(eq(schema.savedSymbols.symbol, symbol));
+		}
 	});
 
 	it("has the disclaimer, and never calls the trade good or safe", async () => {

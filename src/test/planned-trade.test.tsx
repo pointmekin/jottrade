@@ -294,6 +294,13 @@ describe("planned trade", () => {
 		expect(() => check(planOf({ side, initialStopPrice }))).toThrow(message);
 	});
 
+	it("names the entry of a wrong stop, also with many decimals", () => {
+		const entryPrice = "1.1000000000000001";
+		expect(() =>
+			check(planOf({ entryPrice, initialStopPrice: "1.2" })),
+		).toThrow("A long needs its stop below 1.100000000000.");
+	});
+
 	it("starts with the saved contract, and keeps the facts of the plan", () => {
 		const savedSymbols = [
 			{

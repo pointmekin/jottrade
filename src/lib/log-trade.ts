@@ -32,14 +32,19 @@ export const unitOf = ({
 		sizeUnit,
 	}).spec.quantityUnit.toLowerCase();
 
+const MOST_DECIMALS = 12;
+
 export function stopSideError(values: TradeCaptureValues): string | null {
 	const { side, entryPrice, initialStopPrice } = values;
 	if (!isPositive(Number(entryPrice)) || !isPositive(Number(initialStopPrice)))
 		return null;
 	if (isStopOnLossSide(side, entryPrice, initialStopPrice ?? "")) return null;
 	const entry = Number(entryPrice).toLocaleString("en-US", {
-		minimumFractionDigits: entryPrice.split(".")[1]?.length ?? 0,
-		maximumFractionDigits: 12,
+		minimumFractionDigits: Math.min(
+			entryPrice.split(".")[1]?.length ?? 0,
+			MOST_DECIMALS,
+		),
+		maximumFractionDigits: MOST_DECIMALS,
 	});
 	const place = side === TradeSide.Long ? "below" : "above";
 	return `A ${TRADE_SIDE_LABEL[side].toLowerCase()} needs its stop ${place} ${entry}.`;
