@@ -33,7 +33,7 @@ const STEP_COPY: Record<OnboardingStep, StepCopy> = {
 	[OnboardingStep.Trades]: {
 		title: "Add your trades",
 		description:
-			"Log a trade, or import an Exness MT4/MT5 CSV. For other brokers, log trades by hand.",
+			"Log a trade, or import a file from any broker. JotTrade knows the files of Exness, MetaTrader 5 and Interactive Brokers.",
 		actionLabel: "Log a trade",
 	},
 	[OnboardingStep.Review]: {

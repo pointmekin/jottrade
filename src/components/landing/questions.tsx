@@ -11,7 +11,7 @@ const QUESTIONS = [
 	{
 		asks: "Which brokers work with it?",
 		answer:
-			"Exness and Binance USDⓈ-M Futures sync every day. You can also import an Exness account statement (PDF) or its trade history (CSV). With any other broker, you log trades by hand.",
+			"Exness and Binance USDⓈ-M Futures sync every day. You can also import files from Exness, MetaTrader 5 and Interactive Brokers. With any other broker, import a CSV file and match its columns one time, or log trades by hand.",
 	},
 	{
 		asks: "Can JotTrade trade on my account?",
