@@ -223,6 +223,17 @@ it("a correction shows at the entry date that the trade closed before it", async
 	expect(correctTradeInitialRisk).not.toHaveBeenCalled();
 });
 
+it("a correction does not offer a change of the entry that the fills decide", () => {
+	show(
+		<TradeRiskCorrectionForm
+			trade={{ ...closed, executionCount: 2 }}
+			onClose={vi.fn()}
+		/>,
+	);
+	expect(input("Correction reason")).toBeTruthy();
+	expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
 describe("Find or ask", () => {
 	function start(quantity = "2") {
 		show(

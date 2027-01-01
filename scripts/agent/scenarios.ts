@@ -98,6 +98,37 @@ async function setRules(page: Page) {
 	await importTradeNow(page);
 }
 
+/** TSLA gets two exits by hand, and the two rows of AUDUSD become one position. */
+async function makePositions(page: Page) {
+	await importCsv(
+		page,
+		`${LOSING_ADD_CSV.split("\n")[0]}
+930001,2026-09-07T08:00:00,2026-09-07T10:00:00,buy,0.01,0.02,AUDUSDm,0.66000,0.66400,,,-0.05,,4.00,,,user
+930002,2026-09-07T08:00:00,2026-09-07T12:00:00,buy,0.01,0.02,AUDUSDm,0.66000,0.66500,,,-0.05,,5.00,,,user
+`,
+	);
+	await page.reload();
+	await page.getByRole("button", { name: "Review groups" }).click();
+	const groups = page.getByRole("dialog", { name: "Possible partial closes" });
+	await groups.getByRole("button", { name: "Group", exact: true }).click();
+	await expect(groups).toBeHidden();
+	await logTradeNow(page, "TSLA", "98");
+	await page.getByRole("link", { name: /TSLA/ }).first().click();
+	await page.getByRole("link", { name: "Open trade" }).click();
+	for (const [quantity, price] of [
+		["4", "101"],
+		["6", "102"],
+	]) {
+		await page.getByRole("button", { name: "Close part" }).click();
+		const form = page.getByRole("dialog", { name: "Close part" });
+		await form.getByLabel(/^Quantity/).fill(quantity);
+		await form.getByLabel("Price").fill(price);
+		await form.getByLabel(/^Fee/).fill("3");
+		await form.getByRole("button", { name: "Save fill" }).click();
+		await expect(form).toBeHidden();
+	}
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
 	broker: {
 		about:
@@ -121,6 +152,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 			"A user with a required stop and 5 trades a day: a trade with a stop, one without, and an imported one.",
 		user: "rules",
 		prepare: setRules,
+	},
+	positions: {
+		about:
+			"A user with a closed position of three fills (TSLA) and a grouped Exness position (AUDUSD).",
+		user: "positions",
+		prepare: makePositions,
 	},
 };
 

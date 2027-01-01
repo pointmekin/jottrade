@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { zoneOffsetMs } from "@/lib/date";
+import { dataSourceOf } from "@/lib/import-record";
 import { invalidateTradeQueries } from "@/lib/query-keys";
 import {
 	TRADE_CONFIDENCE_LABEL,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/trade";
 import {
 	closeIssuesForUpdate,
+	hasFillFacts,
 	savedPointValue,
 	unitOfTrade,
 } from "@/lib/trade-update";
@@ -166,11 +168,10 @@ export function TradeOverviewForm({
 		// The strategy or a tag can save while the form is open. The typed values stay.
 		resetOptions: { keepDirtyValues: true },
 	});
-	// The server refuses these for a position with fills and for a row of a grouped position.
-	const hasFills = Boolean(trade.executionCount || trade.groupedIntoId);
-	const isImported = Boolean(trade.importHash || trade.brokerSource);
+	const hasFills = hasFillFacts(trade);
+	const source = dataSourceOf(trade);
 	const save = useMutation({
-		mutationFn: (changes: OverviewValues) =>
+		mutationFn: (changes: Partial<OverviewValues>) =>
 			updateTrade({
 				data: {
 					id: trade.id,
@@ -185,6 +186,10 @@ export function TradeOverviewForm({
 	});
 
 	const submit = (values: OverviewValues) => {
+		if (hasFills) {
+			const { targetPrice, managementStopPrice, confidence } = values;
+			return save.mutate({ targetPrice, managementStopPrice, confidence });
+		}
 		const changes = {
 			...values,
 			exitDate:
@@ -245,18 +250,11 @@ export function TradeOverviewForm({
 					)}
 				</Field>
 			</div>
-			{hasFills && (
-				<p className="text-sm text-muted-foreground">
-					{trade.groupedIntoId
-						? "This row is a part of a position, so its prices, times, size and fees stay as they are."
-						: "Prices, times, size and fees come from the fills of this trade."}
-				</p>
-			)}
-			{!hasFills && isImported && (
+			{!hasFills && source && (
 				<p className="text-sm text-muted-foreground">
 					{trade.pnlCalculationSnapshot
 						? "Your file had no result, so JotTrade calculated it from the prices and the size. It stays the same when you change them here."
-						: "Your broker reported the result of this trade. It stays the same when you change a price or the size here."}
+						: `The result of this trade comes from ${source}. It stays the same when you change a price or the size here.`}
 				</p>
 			)}
 			<FoldedFields title="More fields" isOpen={hasAdvancedValues(trade)}>
