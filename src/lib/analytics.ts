@@ -101,7 +101,7 @@ export function closedTradesInRange<T extends TradeRecord>(
 }
 
 /** The first trading day with a recorded deposit in the whole history, whatever the period is. */
-function firstDepositDay(cashFlows: CashFlow[], clock: DayClock) {
+export function firstDepositDay(cashFlows: CashFlow[], clock: DayClock) {
 	const times = cashFlows
 		.filter(
 			({ kind, amount }) => kind !== AccountEntryKind.Adjustment && amount > 0,

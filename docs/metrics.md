@@ -36,7 +36,7 @@ Each account has the hour at which its trading day ends (Settings, Reviews: "My 
 - **Rates.** Win rate, profit factor, payoff, average trade, average R and hold time come from all trades together. They are not the average of the accounts.
 - **Lines.** On each day, the line is the sum of what every account has at the end of its own day.
 - **Deepest drop and max drawdown** are the largest fall of the added line, in money. This is not the sum of the drops of the accounts: one account can gain while another one loses. There is no percent.
-- **Not shown.** "Sizing after a loss" and the usual risk compare amounts of money, so the mix of a large and a small account would decide them. Sharpe and the drawdown percent divide by a balance. For accounts with different or missing deposits, that number has no clear meaning. The page says to choose one account.
+- **Not shown.** "Sizing after a loss" and the usual risk compare amounts of money, so the mix of a large and a small account would decide them. Sharpe and the drawdown percent divide by a balance. For accounts with different or missing deposits, that number has no clear meaning. The page says to choose one account. The percent of one month is the exception, because it has one balance, at the start of the month. See "Each month".
 - **R** stays the result of a trade ÷ its own original risk, so it is the same with one account and with all.
 - **Habits** ("after a loss", the order in a day, the wait) compare a trade with the trades of its own account. The longest streaks count all trades in the order in which they closed.
 - **Limits and rules** belong to one account and are never added. Home names an account that reached a limit, or that has 25% or less of a limit left.
@@ -157,6 +157,37 @@ The code is in `src/lib/habits.ts`, `src/lib/habit-finding.ts` and `src/lib/insi
 "Signed" means the sign flips for a short, so a profitable short has a positive price return. Price return ignores fees, leverage, swaps and currency conversion.
 
 The **balance at entry** is every deposit, withdrawal, adjustment and closed trade realized before the entry time. A trade that is open at the same time and closes later is not in it. The account return is unavailable for a trade that is not closed, or when the balance at entry is not positive. The journal list does not show it, because each row needs the full account history.
+
+## Each month
+
+Insights, Performance has a table with the result of each month (`src/lib/monthly-results.ts`, issue #219).
+
+- **Which months.** All months of the account, and always whole months. The period of the strip does not cut them, as in Calendar. The trade filters do apply.
+- **Result of a month** = the exits of the month, partial exits included, after fees. This is the sum of the days in Calendar for the same month, filters and accounts. Broker adjustments are not in it, as in Calendar. The page says so when the account has one.
+- **Trades.** For the same days, Trades gives the same result. One exception: Trades counts a position once, in the month of its last exit. When a position has exits in two months, each month has its own exits here and in Calendar, and the page says so.
+- **Day.** The trading day of the account decides the month. See "Trading day".
+- **Percent of a month** = the result of the month ÷ the balance of the whole account at the start of the month × 100. That balance is every deposit, withdrawal, adjustment and exit before the first trading day of the month.
+- **Deposits and withdrawals** are not a result. One in the month does not change the percent of that month. It is in the balance at the start of the next month. So a large deposit early in a month, with larger trades after it, gives a large percent.
+- **No percent.** The month then shows its amount, and a sentence below the table gives the reason:
+  - No deposit is recorded before the month. The balance would hold only results, so it is not known.
+  - The first deposit came in the month, because the account started in the middle of it.
+  - The balance at the start was zero or less.
+  - The result is not known, because no closed trade of the month has one.
+- **No result.** A month without a closed trade or an exit is empty. It is never zero.
+- **Partial exits only.** The month shows its amount, and a sentence says that no trade closed. It opens Calendar, because Trades lists a position in the month of its close.
+- **Year.** The amount is the sum of the months. The percent multiplies the months: +10% and then +10% is +21%. So a deposit in the year does not change it. When a month of the year has no percent, or lost the whole balance, the year shows its amount.
+- **All accounts.** The sum of the results ÷ the sum of the balances at the start of the month. An account in another currency is left out, as on each page. An account that has nothing yet adds nothing. When the balance of one account is not known, the month has no percent.
+- **Filter.** The result is from the trades that match. The balance stays the whole account.
+
+## One figure over time
+
+Insights, Performance draws one figure by week or by month (`src/lib/figure-over-time.ts`, issue #219): win rate, profit factor, average R or average trade.
+
+- It uses the closed trades of the period and the filters, by the trading day of the close. The formulas are the ones of the whole period. The win rate and the profit factor come from `countResults`, as the figures under "Risk and result".
+- A week starts on the day that the account chose in Settings, Reviews. With several accounts it is the day that all share, else Monday.
+- The period can cut the first and the last point. The point then names its days.
+- **Few trades**: a point with fewer than 20 trades is hollow, its line is faded, and its text says "Few trades". For average R, only the trades with an R count.
+- A week or a month without the figure has no point, and the line has a gap. Examples are a week without trades, and a profit factor without a losing trade.
 
 ## Strategy totals
 

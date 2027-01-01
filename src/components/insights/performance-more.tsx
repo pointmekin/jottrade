@@ -1,8 +1,10 @@
 import { useSearch } from "@tanstack/react-router";
 import { RiskMetrics } from "@/components/dashboard/RiskMetrics";
 import { BarTable } from "@/components/insights/bar-table";
+import { FigureOverTime } from "@/components/insights/figure-over-time";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
+import { MonthReturns } from "@/components/insights/month-returns";
 import { TradeRows } from "@/components/insights/trade-rows";
 import {
 	BreakevenNote,
@@ -130,6 +132,13 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 	);
 	return (
 		<>
+			{data.months.length > 0 && (
+				<MonthReturns
+					months={data.months}
+					hasAdjustments={data.hasAdjustments}
+				/>
+			)}
+			<FigureOverTime overTime={data.overTime} />
 			<InsightSection title="Risk and result">
 				<div className="space-y-5">
 					<InsightQuery query={summary} name="result figures">

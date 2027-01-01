@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { lockPortfolio, requireOwnedPortfolio } from "@/db/portfolios";
 import { insertVersionForNewDay } from "@/db/risk-rules";
@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { positionRow, tradeScopeDate } from "@/db/trade-filter";
 import { zonedDay } from "@/db/trading-day-sql";
+import { groupWeekStart } from "@/lib/account-group";
 import { followsAccountDay, hasOtherDay } from "@/lib/review";
 import type { ReviewPreferencesInput } from "@/lib/review-period";
 import { type DayClock, isSameClock, MIDNIGHT } from "@/lib/trading-day";
@@ -33,6 +34,22 @@ export async function loadReviewPreferences(
 		.where(ownedAccount(userId, portfolioId));
 	if (!row) throw new Error("Account not found.");
 	return row;
+}
+
+/** The first day of the week of one account, or of several accounts together. */
+export async function loadWeekStart(userId: string, portfolioIds: number[]) {
+	if (!portfolioIds.length) return groupWeekStart([]);
+	return groupWeekStart(
+		await db
+			.select({ weekStartsOn: portfolios.reviewWeekStartsOn })
+			.from(portfolios)
+			.where(
+				and(
+					eq(portfolios.userId, userId),
+					inArray(portfolios.id, portfolioIds),
+				),
+			),
+	);
 }
 
 /** The preferences and the next version of the rules save together or not at all. */

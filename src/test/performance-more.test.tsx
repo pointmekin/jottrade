@@ -31,6 +31,7 @@ vi.mock("@/hooks/use-dashboard-analytics", () => ({
 		advanced: { isPending: true },
 	}),
 }));
+vi.mock("@/hooks/use-insights", () => ({}));
 vi.mock("@tanstack/react-router", () => import("./router-mock"));
 
 const data = {
@@ -42,6 +43,8 @@ const data = {
 	best: [],
 	worst: [],
 	byEntryHour: [],
+	months: [],
+	overTime: { week: [], month: [] },
 } as unknown as PerformanceInsights;
 
 afterEach(cleanup);

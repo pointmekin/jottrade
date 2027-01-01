@@ -6,7 +6,7 @@
 | Trades | What did I do? | The search and the filters, then time, symbol, strategy, note, reviewed, R, result | Saved views, size, entry, exit and time held. A row opens the trade in a sheet next to the list |
 | One trade | Was it a good trade? | Sections in this order: result and price, your journal (note, mistakes, rating, tags), screenshots, strategy and rules, the trade from entry to exit, fills, stop and target at entry, similar trades | Each playbook condition and rule. The inputs of the risk plan |
 | Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
-| Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Streaks, time held, best and worst, after a loss, spread, every break |
+| Insights | What works? | Two or three blocks on each of Performance, Habits, Strategies, Rules | Each month, one figure over time, streaks, time held, best and worst, after a loss, spread, every break |
 | Reviews | What did I learn? | Catch up first, while trades wait. Then sections in the order of the work: the day in numbers, the last promise, each trade, the look back, the finish | The records behind the numbers |
 | Catch up, from the sidebar, Home and Reviews | What did I do in the trades that I did not look at yet? | One trade at a time: its result, its chart, a broken rule, the mistakes, the note. Reviewed or Later | Four more mistakes. The trade page behind the symbol |
 | Settings | | Accounts, brokers, rules, saved symbols, tags, reviews, appearance, data with the deleted trades, security | Recent syncs |
@@ -21,7 +21,7 @@ Find or ask (Command K) and Log trade (N) open over any page.
 
 ## Scope
 
-Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. Calendar is the one exception: its month applies on that page only.
+Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. There are two exceptions. The month of Calendar applies on that page only. "Each month" in Insights, Performance shows all whole months, so each month equals Calendar.
 
 "All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall."
 
