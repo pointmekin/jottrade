@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	JournalTable,
 	type JournalTableProps,
@@ -164,6 +164,17 @@ describe("the columns", () => {
 });
 
 describe("the days", () => {
+	// A heading shows the year only when it is not this year.
+	beforeEach(() => {
+		vi.useFakeTimers({
+			now: new Date("2026-10-02T12:00:00Z"),
+			toFake: ["Date"],
+		});
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it("puts open and pending trades first, each under its own heading", () => {
 		show({
 			trades: [
