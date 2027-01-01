@@ -20,7 +20,8 @@ export function ArchivedNotice({ className }: { className?: string }) {
 			<Button
 				variant="outline"
 				size="sm"
-				disabled={isPending}
+				// Not `disabled`, which would drop the focus of a keyboard user.
+				aria-disabled={isPending}
 				onClick={() => restore(activeAccount)}
 			>
 				Use again

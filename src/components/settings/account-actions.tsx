@@ -144,7 +144,8 @@ export function ArchivedAccountActions({
 			<Button
 				variant="outline"
 				size="sm"
-				disabled={isPending}
+				// Not `disabled`, which would drop the focus of a keyboard user.
+				aria-disabled={isPending}
 				onClick={() => restore(account)}
 			>
 				Use again<span className="sr-only"> {account.name}</span>

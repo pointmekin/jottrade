@@ -59,6 +59,11 @@ export function useRestoreAccount() {
 			await queryClient.invalidateQueries({ queryKey: [QueryKey.Accounts] });
 			void queryClient.invalidateQueries();
 			toast.success(`${name} is in use again`);
+			// The pressed button went away with the archive.
+			requestAnimationFrame(() => {
+				if (document.activeElement === document.body)
+					document.querySelector("h1")?.focus();
+			});
 		},
 		onError: (error) => toast.error(error.message),
 	});

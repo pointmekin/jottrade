@@ -12,7 +12,7 @@ import {
 	requireOwnedConnection,
 	staleConnectionIds,
 } from "@/db/broker-connections";
-import { requireImportAccount, requireOwnedPortfolio } from "@/db/portfolios";
+import { requireImportAccount } from "@/db/portfolios";
 import { readOpenPosition } from "@/db/position-prices";
 import { BROKER_INFO } from "@/lib/broker";
 import {
@@ -74,7 +74,7 @@ export const connectBroker = createServerFn({ method: "POST" })
 					values,
 				),
 			);
-		const portfolio = await requireOwnedPortfolio(userId, data.portfolioId);
+		const portfolio = await requireImportAccount(userId, data.portfolioId);
 		const reportingCurrency = portfolio.currency ?? DEFAULT_CURRENCY;
 		if (reportingCurrency !== currency)
 			throw new Error(

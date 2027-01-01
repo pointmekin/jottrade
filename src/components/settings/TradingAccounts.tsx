@@ -204,8 +204,14 @@ function AccountItem({
 
 	return (
 		<li ref={itemRef} className="scroll-mt-16">
-			<div className="flex items-start justify-between gap-3">
-				<div className="min-w-0">
+			<div
+				className={cn(
+					"flex items-start justify-between gap-3",
+					// "Open" and "Use again" leave no room for the name on a phone.
+					account.archivedAt && "max-sm:flex-col max-sm:gap-2",
+				)}
+			>
+				<div className="min-w-0 max-sm:max-w-full">
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="truncate font-medium">{account.name}</h3>
 						<AccountKindBadge kind={account.kind} isSample={account.isSample} />

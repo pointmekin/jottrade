@@ -13,7 +13,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { accountInUse, lockPortfolioInCurrency } from "@/db/portfolios";
+import { accountInUse, lockAccountInUse } from "@/db/portfolios";
 import {
 	brokerConnections,
 	cashFlows,
@@ -76,7 +76,7 @@ export async function insertConnection(
 ): Promise<BrokerConnection> {
 	const [, [created]] = await db
 		.batch([
-			lockPortfolioInCurrency(values.userId, portfolioId, currency),
+			lockAccountInUse(values.userId, portfolioId, currency),
 			db
 				.insert(brokerConnections)
 				.values({ ...values, portfolioId })

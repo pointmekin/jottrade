@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ACCOUNT_ARCHIVED } from "@/lib/account";
 import { AccountEntryKind } from "@/lib/account-entry";
@@ -226,6 +228,81 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)("an archived account", () => {
 		expect(await fixture.read(open.id)).toMatchObject({
 			status: TradeStatus.Closed,
 		});
+	});
+
+	/** Archives the account directly after the next write checked it, as another tab can. */
+	function archiveAfterCheck(id: number) {
+		const query = Pool.prototype.query;
+		let hasArchived = false;
+		const spy = vi
+			.spyOn(Pool.prototype, "query")
+			.mockImplementation(async function (this: Pool, ...args: unknown[]) {
+				const result = await Reflect.apply(query, this, args);
+				const { text } = args[0] as { text: string };
+				if (!hasArchived && text.includes('from "portfolios"')) {
+					hasArchived = true;
+					await put(id);
+				}
+				return result;
+			} as never);
+		return () => {
+			spy.mockRestore();
+			expect(hasArchived).toBe(true);
+		};
+	}
+
+	it("refuses a record when the archive comes between the check and the write", async () => {
+		const { id, other } = await twoAccounts();
+		const elsewhere = await fixture.newTrade({}, other);
+		const { updateTrade } = await import("@/server/tradeActions");
+		const { addCashFlow } = await import("@/server/cashFlowActions");
+		const before = await rowsOfUser();
+		for (const write of [
+			() =>
+				fixture.createTrade({
+					data: { ...NEW_TRADE, portfolioId: id },
+				} as never),
+			() =>
+				updateTrade({ data: { id: elsewhere.id, portfolioId: id } } as never),
+			() =>
+				addCashFlow({
+					data: {
+						portfolioId: id,
+						occurredAt: "2026-09-02",
+						amount: 10,
+						kind: AccountEntryKind.Deposit,
+					},
+				}),
+		]) {
+			const stop = archiveAfterCheck(id);
+			try {
+				await expect(write()).rejects.toThrow(ACCOUNT_ARCHIVED);
+			} finally {
+				stop();
+			}
+			await use(id);
+		}
+		expect(await rowsOfUser()).toEqual(before);
+	});
+
+	it("finds the trade of a retry whose first answer was lost", async () => {
+		const { id } = await twoAccounts();
+		const data = {
+			...NEW_TRADE,
+			portfolioId: id,
+			clientDraftId: randomUUID(),
+		};
+		const first = await fixture.createTrade({ data } as never);
+		await put(id);
+		expect(await fixture.createTrade({ data } as never)).toMatchObject({
+			id: first.id,
+			duplicate: true,
+		});
+		await expect(
+			fixture.createTrade({
+				data: { ...data, clientDraftId: randomUUID() },
+			} as never),
+		).rejects.toThrow(ACCOUNT_ARCHIVED);
 	});
 
 	it("is in the full archive with its date, and not on the page for an AI tool", async () => {

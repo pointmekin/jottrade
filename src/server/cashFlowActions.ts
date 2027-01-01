@@ -3,8 +3,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
-	inCurrency,
-	lockPortfolioInCurrency,
+	addInCurrency,
+	lockAccountInUse,
 	requireAccountInUse,
 } from "@/db/portfolios";
 import { cashFlows } from "@/db/schema";
@@ -90,14 +90,10 @@ export const addCashFlow = createServerFn({ method: "POST" })
 				note: data.note || null,
 			})
 			.returning();
-		const [, [created]] = await inCurrency(
+		const [, [created]] = await addInCurrency(
 			{ userId, portfolioId },
 			currency,
-			() =>
-				db.batch([
-					lockPortfolioInCurrency(userId, portfolioId, currency),
-					insert,
-				]),
+			() => db.batch([lockAccountInUse(userId, portfolioId, currency), insert]),
 		);
 
 		return { id: created.id };

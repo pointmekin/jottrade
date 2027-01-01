@@ -12,6 +12,7 @@ import { ArchiveAccountDialog } from "@/components/account/archive-account-dialo
 import { ArchivedNotice } from "@/components/account/archived-notice";
 import { nextDefault, openTradesText } from "@/lib/account-archive";
 import { Broker } from "@/lib/broker";
+import { QueryKey } from "@/lib/query-keys";
 import { TradeSide } from "@/lib/trade";
 import {
 	archiveTradingAccount,
@@ -38,12 +39,19 @@ const OLD = account(4, "Old", { archivedAt: "2026-09-01T00:00:00Z" });
 const state = vi.hoisted(() => ({
 	accounts: [] as AccountRecord[],
 	activeAccount: undefined as AccountRecord | undefined,
-	connections: [] as object[],
+	connections: [] as object[] | undefined,
+	isConnectionError: false,
 	leaveAccount: vi.fn(),
 }));
 vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => withUse(state) }));
 vi.mock("@/hooks/use-broker", () => ({
-	useBrokerConnections: () => ({ data: state.connections }),
+	useBrokerConnections: () => ({
+		data: state.connections,
+		isError: state.isConnectionError,
+		refetch: () => {
+			state.connections = [];
+		},
+	}),
 }));
 vi.mock("@/server/accountArchiveActions", () => ({
 	archiveTradingAccount: vi.fn(),
@@ -54,21 +62,15 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const openTrades = (trades: object[]) =>
 	vi.mocked(getOpenPositions).mockResolvedValue(trades as never);
-const inClient = (node: React.ReactNode) =>
-	render(
-		<QueryClientProvider
-			client={
-				new QueryClient({
-					defaultOptions: {
-						queries: { retry: false },
-						mutations: { retry: false },
-					},
-				})
-			}
-		>
-			{node}
-		</QueryClientProvider>,
-	);
+const newClient = () =>
+	new QueryClient({
+		defaultOptions: {
+			queries: { retry: false, staleTime: 60_000 },
+			mutations: { retry: false },
+		},
+	});
+const inClient = (node: React.ReactNode, client = newClient()) =>
+	render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 const press = () => screen.getByRole("button", { name: /^Archiv/ });
 const isDisabled = () => press().hasAttribute("disabled");
 
@@ -76,6 +78,7 @@ beforeEach(() => {
 	state.accounts = [MAIN, PROP, SAMPLE, OLD];
 	state.activeAccount = undefined;
 	state.connections = [];
+	state.isConnectionError = false;
 	openTrades([]);
 	vi.mocked(archiveTradingAccount).mockResolvedValue({ success: true });
 });
@@ -125,8 +128,28 @@ it("does not archive before it knows the open trades, and can read them again", 
 	vi.mocked(getOpenPositions).mockRejectedValueOnce(new Error("No network."));
 	inClient(<ArchiveAccountDialog account={PROP} onClose={vi.fn()} />);
 	expect((await screen.findByRole("alert")).textContent).toContain(
-		"The open trades did not load.",
+		"The open trades and the broker sync did not load.",
 	);
+	expect(isDisabled()).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	await waitFor(() => expect(isDisabled()).toBe(false));
+});
+
+it("does not trust an older answer about the open trades", async () => {
+	const client = newClient();
+	client.setQueryData([QueryKey.OpenPosition, PROP.id], []);
+	openTrades([{ symbol: "XAUUSD", side: TradeSide.Long }]);
+	inClient(<ArchiveAccountDialog account={PROP} onClose={vi.fn()} />, client);
+	expect(isDisabled()).toBe(true);
+	expect(await screen.findByText(/XAUUSD Long/)).toBeTruthy();
+	expect(isDisabled()).toBe(false);
+});
+
+it("does not archive before it knows the broker sync", async () => {
+	state.connections = undefined;
+	state.isConnectionError = true;
+	inClient(<ArchiveAccountDialog account={PROP} onClose={vi.fn()} />);
+	expect(await screen.findByRole("alert")).toBeTruthy();
 	expect(isDisabled()).toBe(true);
 	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 	await waitFor(() => expect(isDisabled()).toBe(false));

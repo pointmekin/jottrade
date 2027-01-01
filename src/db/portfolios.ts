@@ -91,7 +91,17 @@ export const lockPortfolioInCurrency = (
 		sql`SELECT 1/count(*)::int FROM (SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} AND COALESCE(currency,${DEFAULT_CURRENCY})=${currency} FOR UPDATE) AS locked`,
 	);
 
-/** Runs a write that uses `lockPortfolioInCurrency`, and says so when the currency changed. */
+/** `lockPortfolioInCurrency` for a write that adds a record: it also rolls back when another tab archived the account. */
+export const lockAccountInUse = (
+	userId: string,
+	portfolioId: number,
+	currency: string,
+) =>
+	db.execute(
+		sql`SELECT 1/count(*)::int FROM (SELECT id FROM portfolios WHERE id=${portfolioId} AND user_id=${userId} AND COALESCE(currency,${DEFAULT_CURRENCY})=${currency} AND archived_at IS NULL FOR UPDATE) AS locked`,
+	);
+
+/** Runs a write that uses one of the two locks above, and says so when the currency changed. */
 export async function inCurrency<T>(
 	{ userId, portfolioId }: { userId: string; portfolioId: number },
 	currency: string,
@@ -107,6 +117,21 @@ export async function inCurrency<T>(
 			throw new Error(
 				"The currency of this account changed while you worked, so nothing was saved. Reload the page and try again.",
 			);
+		throw error;
+	}
+}
+
+/** `inCurrency` for a write with `lockAccountInUse`. It also says when another tab archived the account. */
+export async function addInCurrency<T>(
+	account: { userId: string; portfolioId: number },
+	currency: string,
+	write: () => Promise<T>,
+): Promise<T> {
+	try {
+		return await inCurrency(account, currency, write);
+	} catch (error) {
+		if (isDivisionByZero(error))
+			await requireAccountInUse(account.userId, account.portfolioId);
 		throw error;
 	}
 }

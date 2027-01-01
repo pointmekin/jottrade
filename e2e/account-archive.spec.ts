@@ -73,6 +73,22 @@ test("an archived account leaves the daily pages, stays readable, and comes back
 	const secondTab = await context.newPage();
 	await open(secondTab, "/trades?period=all");
 	await expect(switcher(secondTab, /^Old broker/)).toBeVisible();
+	await secondTab.getByRole("button", { name: "Log trade" }).click();
+	const form = secondTab.getByRole("dialog", { name: "Log trade" });
+	await form.getByRole("textbox", { name: "Symbol" }).fill("AAPL");
+	await form.getByLabel("Entry", { exact: true }).fill("100");
+	await form.getByLabel(/^Size,/).fill("1");
+
+	// The chosen account, not only the default one: the archive must leave it.
+	await open(page, "/trades?period=all");
+	await switcher(page, /^Old broker/).click();
+	await page.getByRole("menuitem", { name: /^Old broker/ }).click();
+	await page.getByRole("button", { name: "Views", exact: true }).click();
+	await page.getByRole("menuitem", { name: "Save current as…" }).click();
+	await page.getByLabel("Name").fill("Old trades");
+	await page.getByLabel("Always open in Old broker").check();
+	await page.getByRole("button", { name: "Save view" }).click();
+	await expect(page.getByText("View: Old trades")).toBeVisible();
 
 	await open(page, "/settings/accounts");
 	await chooseArchive(page, "Old broker");
@@ -90,6 +106,18 @@ test("an archived account leaves the daily pages, stays readable, and comes back
 	await expect(page.getByRole("menuitem", { name: /^Old/ })).toHaveCount(0);
 	await page.keyboard.press("Escape");
 
+	// The server refuses a trade of the tab that still had the account open.
+	await form.getByRole("button", { name: /^Log (trade|anyway)/ }).click();
+	await expect(form).toContainText(
+		"This account is archived, so it takes nothing new.",
+	);
+	await expect(form.getByRole("textbox", { name: "Symbol" })).toHaveValue(
+		"AAPL",
+	);
+	await secondTab.reload();
+	await expect(switcher(secondTab, /^New broker/)).toBeVisible();
+	await secondTab.close();
+
 	// The last account in use stays.
 	await chooseArchive(page, "New broker");
 	const last = page.getByRole("alertdialog", {
@@ -97,15 +125,31 @@ test("an archived account leaves the daily pages, stays readable, and comes back
 	});
 	await last.getByRole("button", { name: "Close" }).click();
 
+	await open(page, "/trades");
+	await page.getByRole("button", { name: "Views", exact: true }).click();
+	const view = page.getByRole("menuitem", { name: /^Old trades/ });
+	await expect(view).toContainText("Opens Old broker, which is archived");
+	await view.click();
+	await expect(notice(page)).toBeVisible();
+
+	await open(page, "/settings/accounts");
 	await page.getByRole("button", { name: "Open Old broker" }).click();
 	await expect(notice(page)).toContainText("It takes no new trades.");
 	await expect(tradeRow(page, "OLD")).toBeVisible();
 	await expect(tradeRow(page, "XAUUSD")).toBeVisible();
 
-	// A tab that was open before asks for another account as soon as it reads again.
-	await secondTab.reload();
-	await expect(switcher(secondTab, /^New broker/)).toBeVisible();
-	await secondTab.close();
+	// New records ask for an account, and do not offer this one.
+	await page.getByRole("button", { name: "Log trade" }).click();
+	const log = page.getByRole("dialog", { name: "Log trade" });
+	await expect(log).toContainText("Which account is this trade in?");
+	await expect(log.getByRole("button", { name: /^New broker/ })).toBeVisible();
+	await expect(log.getByRole("button", { name: /^Old broker/ })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Import", exact: true }).click();
+	const load = page.getByRole("dialog", { name: "Import from Exness" });
+	await expect(load.getByRole("button", { name: /^New/ })).toBeVisible();
+	await expect(load.getByRole("button", { name: /^Old/ })).toHaveCount(0);
+	await page.keyboard.press("Escape");
 
 	await page.goBack();
 	await expect(archived).toContainText("Old broker");
@@ -114,7 +158,7 @@ test("an archived account leaves the daily pages, stays readable, and comes back
 	await expect(notice(page)).toBeHidden();
 	await open(page, "/home?period=all");
 	await page.getByRole("button", { name: /^(Old|New) broker/ }).click();
-	await page.getByRole("menuitem", { name: /^All USD accounts/ }).click();
+	await page.getByRole("menuitem", { name: /^All accounts/ }).click();
 	expect(await expectHomeResult(page, 2)).toBe(140);
 });
 

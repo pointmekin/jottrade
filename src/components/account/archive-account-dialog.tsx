@@ -36,12 +36,7 @@ export function ArchiveAccountDialog({
 	if (account && account !== shown) setShown(account);
 	// The dialog has no AlertDialogTrigger, so Radix cannot return focus on close.
 	const openerRef = useRef<HTMLElement | null>(null);
-	const open = useQuery({
-		queryKey: [QueryKey.OpenPosition, account?.id],
-		queryFn: () =>
-			getOpenPositions({ data: { portfolioId: account?.id ?? 0 } }),
-		enabled: account !== null,
-	});
+	const effects = useArchiveEffects(account);
 	const close = () => {
 		if (mutation.isPending) return;
 		mutation.reset();
@@ -81,12 +76,7 @@ export function ArchiveAccountDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{shown && !isLast && (
-					<ArchiveEffects
-						account={shown}
-						openTrades={open.data}
-						hasFailed={open.isError}
-						onRetry={() => open.refetch()}
-					/>
+					<ArchiveEffects account={shown} effects={effects} />
 				)}
 				{mutation.isError && (
 					<p role="alert" className="text-sm text-warning">
@@ -99,7 +89,7 @@ export function ArchiveAccountDialog({
 					</AlertDialogCancel>
 					{!isLast && (
 						<AlertDialogAction
-							disabled={!open.data || mutation.isPending}
+							disabled={!effects.openTrades || mutation.isPending}
 							onClick={(event) => {
 								event.preventDefault();
 								if (account) mutation.archive(account, { onSuccess: onClose });
@@ -114,38 +104,57 @@ export function ArchiveAccountDialog({
 	);
 }
 
+/** The open trades and the broker connections. `openTrades` is undefined until both answers are known. */
+function useArchiveEffects(account: AccountRecord | null) {
+	const open = useQuery({
+		queryKey: [QueryKey.OpenPosition, account?.id],
+		queryFn: () =>
+			getOpenPositions({ data: { portfolioId: account?.id ?? 0 } }),
+		enabled: account !== null,
+		// Another device can open a trade, so an answer from before the dialog is not enough.
+		staleTime: 0,
+	});
+	const connections = useBrokerConnections();
+	const isReady =
+		open.isSuccess && !open.isFetching && connections.data !== undefined;
+	return {
+		openTrades: isReady ? open.data : undefined,
+		connections: connections.data,
+		hasFailed: !isReady && (open.isError || connections.isError),
+		retry: () => {
+			void open.refetch();
+			void connections.refetch();
+		},
+	};
+}
+
 /** What changes for this account only: its open trades, its sync and the default account. */
 function ArchiveEffects({
 	account,
-	openTrades,
-	hasFailed,
-	onRetry,
+	effects: { openTrades, connections, hasFailed, retry },
 }: {
 	account: AccountRecord;
-	openTrades: Parameters<typeof openTradesText>[0] | undefined;
-	hasFailed: boolean;
-	onRetry: () => void;
+	effects: ReturnType<typeof useArchiveEffects>;
 }) {
-	const { accountsInUse } = useAccounts();
-	const connections = useBrokerConnections();
-	const connection = connections.data?.find(
+	const connection = connections?.find(
 		({ portfolioId }) => portfolioId === account.id,
 	);
+	const { accountsInUse } = useAccounts();
 	const broker = connection && BROKER_INFO[connection.broker];
 	const next = account.isDefault && nextDefault(accountsInUse, account.id);
 	return (
 		<div className="space-y-2 text-sm">
 			{hasFailed && (
 				<div role="alert" className="flex flex-wrap items-center gap-3">
-					The open trades did not load.
-					<Button variant="outline" size="sm" onClick={onRetry}>
+					The open trades and the broker sync did not load.
+					<Button variant="outline" size="sm" onClick={retry}>
 						Try again
 					</Button>
 				</div>
 			)}
 			{!openTrades && !hasFailed && (
 				<output className="block text-muted-foreground">
-					Looking for open trades…
+					Looking for open trades and a broker sync…
 				</output>
 			)}
 			{openTrades && openTrades.length > 0 && (
