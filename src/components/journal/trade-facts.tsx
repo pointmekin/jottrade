@@ -26,6 +26,7 @@ import { heldText, knownPrices } from "@/lib/trade-story";
 import { hasFillFacts, unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeButton } from "./delete-trade-button";
+import { DuplicateTradeButton } from "./duplicate-trade-button";
 import { LosingAdd } from "./losing-add";
 import { TradeOverviewForm } from "./trade-overview-form";
 import { TradePath } from "./trade-path";
@@ -346,6 +347,7 @@ export function TradeFacts({
 						<Pencil aria-hidden />
 						Edit facts
 					</Button>
+					<DuplicateTradeButton trade={trade} />
 					<DeleteTradeButton trade={trade} onDeleted={onDeleted} />
 				</>
 			}

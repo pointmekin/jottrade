@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,7 @@ import { TRADE_SIDE_LABEL, type Trade } from "@/lib/trade";
 import { toTradeListSearch } from "@/lib/trade-list";
 import { tradeTimeText } from "@/lib/trade-time";
 import { getTradeById } from "@/server/getTrades";
+import { DuplicateTradeButton } from "./duplicate-trade-button";
 import { TradeChart } from "./trade-chart";
 import { TradeFactList } from "./trade-facts";
 import { TradeListNav } from "./trade-list-nav";
@@ -161,6 +162,17 @@ export function TradePanel({
 						onOpen(id, position);
 					}}
 				/>
+				{trade && (
+					<DuplicateTradeButton
+						trade={trade}
+						variant="ghost"
+						size="icon"
+						aria-label="Duplicate"
+						title="Duplicate"
+					>
+						<Copy strokeWidth={1.5} />
+					</DuplicateTradeButton>
+				)}
 				<Button
 					variant="ghost"
 					size="icon"

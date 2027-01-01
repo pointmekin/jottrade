@@ -141,6 +141,13 @@ async function seedUser() {
 		name: "Fixture view",
 		scope: {},
 	});
+	const [template] = await db
+		.insert(schema.tradeTemplates)
+		.values({ userId, name: "Fixture template", values: { symbol: "AAPL" } })
+		.returning();
+	await db
+		.insert(schema.tradeTemplateDefaults)
+		.values({ portfolioId, templateId: template.id });
 	await db.insert(schema.importFormats).values({
 		userId,
 		name: "Fixture matching",
@@ -233,6 +240,7 @@ async function seedUser() {
 	return {
 		userId,
 		cookie,
+		portfolioId,
 		tradeId: trade.id,
 		reviewId: review.id,
 		connectionId: connection.id,
@@ -243,6 +251,7 @@ async function seedUser() {
 // Every table with a foreign key to "user", plus the link tables below them.
 async function rowCounts({
 	userId,
+	portfolioId,
 	tradeId,
 	reviewId,
 	connectionId,
@@ -272,6 +281,7 @@ async function rowCounts({
 	await count("user", "id", userId);
 	for (const { table, column } of owners) await count(table, column, userId);
 	await count("trade_tags", "trade_id", tradeId);
+	await count("trade_template_defaults", "portfolio_id", portfolioId);
 	await count("review_source_trades", "review_id", reviewId);
 	await count("review_source_cash_flows", "review_id", reviewId);
 	await count("broker_deals", "connection_id", connectionId);

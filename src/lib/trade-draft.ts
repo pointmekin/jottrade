@@ -7,6 +7,7 @@ import {
 	TradeConfidence,
 	TradeSide,
 } from "./trade";
+import { tradeCaptureSchema } from "./trade-capture";
 import { RiskCaptureSource, riskInputSchema } from "./trade-risk-schema";
 
 export const TRADE_DRAFT_PREFIX = "jottrade.trade-draft.v1:";
@@ -16,35 +17,37 @@ export const TRADE_DRAFT_SAVE_DELAY_MS = 500;
 
 // A draft keeps partial input, so the text fields are not validated as prices here.
 const draftText = z.string().max(20_000).optional();
+export const tradeDraftValuesSchema = z.object({
+	symbol: draftText,
+	side: z.enum(TradeSide).optional(),
+	entryDate: draftText,
+	entryPrice: draftText,
+	quantity: draftText,
+	targetPrice: draftText.nullable(),
+	initialStopPrice: draftText,
+	entryQuoteToAccountRate: draftText,
+	balanceAccount: draftText,
+	confirmedUnitQuoteCurrency: draftText,
+	pointValue: draftText,
+	market: riskInputSchema.shape.market,
+	sizeUnit: riskInputSchema.shape.sizeUnit,
+	tickSize: draftText,
+	captureSource: z.enum(RiskCaptureSource).optional(),
+	exitPrice: draftText,
+	exitDate: draftText,
+	exitQuoteToAccountRate: draftText,
+	fees: draftText,
+	notes: draftText,
+	ruleNote: draftText,
+	setupId: z.number().int().positive().nullable().optional(),
+	confidence: z.enum(TradeConfidence).nullable().optional(),
+	tagIds: tradeCaptureSchema.shape.tagIds,
+});
 const tradeDraftSchema = z.object({
 	v: z.literal(1),
 	draftId: z.uuid(),
 	savedAt: z.iso.datetime(),
-	values: z.object({
-		symbol: draftText,
-		side: z.enum(TradeSide).optional(),
-		entryDate: draftText,
-		entryPrice: draftText,
-		quantity: draftText,
-		targetPrice: draftText.nullable(),
-		initialStopPrice: draftText,
-		entryQuoteToAccountRate: draftText,
-		balanceAccount: draftText,
-		confirmedUnitQuoteCurrency: draftText,
-		pointValue: draftText,
-		market: riskInputSchema.shape.market,
-		sizeUnit: riskInputSchema.shape.sizeUnit,
-		tickSize: draftText,
-		captureSource: z.enum(RiskCaptureSource).optional(),
-		exitPrice: draftText,
-		exitDate: draftText,
-		exitQuoteToAccountRate: draftText,
-		fees: draftText,
-		notes: draftText,
-		ruleNote: draftText,
-		setupId: z.number().int().positive().nullable().optional(),
-		confidence: z.enum(TradeConfidence).nullable().optional(),
-	}),
+	values: tradeDraftValuesSchema,
 });
 export type TradeDraft = z.infer<typeof tradeDraftSchema>;
 export type TradeDraftValues = TradeDraft["values"];

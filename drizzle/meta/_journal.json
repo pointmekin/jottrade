@@ -246,6 +246,13 @@
       "when": 1798831347859,
       "tag": "0034_breakeven_band",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798834104117,
+      "tag": "0035_trade_templates",
+      "breakpoints": true
     }
   ]
 }

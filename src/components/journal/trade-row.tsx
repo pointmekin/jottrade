@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Copy } from "lucide-react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell } from "@/components/ui/table";
@@ -6,6 +7,7 @@ import type { TradeSelection } from "@/hooks/use-trade-selection";
 import { TRADE_SIDE_LABEL, type Trade } from "@/lib/trade";
 import { toTradeListSearch } from "@/lib/trade-list";
 import { cn } from "@/lib/utils";
+import { DuplicateTradeButton } from "./duplicate-trade-button";
 import { BrokenRuleFlag, NoteLine } from "./journal-cells";
 import {
 	type AccountOf,
@@ -188,7 +190,19 @@ export function TradeRow({
 					)}
 				</TableCell>
 			))}
-			<td className="w-1 min-w-1 md:w-4 md:min-w-4" />
+			<td className="w-1 min-w-1 md:w-4 md:min-w-4">
+				<DuplicateTradeButton
+					trade={trade}
+					variant="ghost"
+					size="icon"
+					tabIndex={actions.focusId === trade.id ? 0 : -1}
+					aria-label={`Duplicate ${trade.symbol} trade`}
+					title="Duplicate"
+					className="absolute top-1/2 right-0.5 z-1 hidden size-6 -translate-y-1/2 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 md:inline-flex pointer-coarse:hidden"
+				>
+					<Copy className="size-3.5" />
+				</DuplicateTradeButton>
+			</td>
 		</tr>
 	);
 }

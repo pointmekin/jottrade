@@ -5,6 +5,7 @@ import {
 	type FilledContract,
 	refillContract,
 } from "@/lib/contract";
+import { writeQuietly } from "@/lib/quiet-write";
 import type { TradeCaptureValues } from "@/lib/trade-capture";
 import { useSavedSymbols } from "./use-saved-symbols";
 
@@ -31,10 +32,12 @@ export function useContractForm(
 			if (!next) return;
 			// Each write below calls this function again.
 			filled.current = next.filled;
-			for (const [key, value] of Object.entries(next.patch))
-				form.setValue(key as keyof typeof next.patch, value, {
-					shouldValidate: true,
-				});
+			writeQuietly(form, () => {
+				for (const [key, value] of Object.entries(next.patch))
+					form.setValue(key as keyof typeof next.patch, value, {
+						shouldValidate: true,
+					});
+			});
 		};
 		refill();
 		const subscription = form.watch(refill);

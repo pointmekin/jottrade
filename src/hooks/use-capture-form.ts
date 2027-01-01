@@ -16,8 +16,14 @@ import {
 import { useContractForm } from "./use-contract-form";
 import { useSavedSymbols } from "./use-saved-symbols";
 
-/** `isMoved` marks values that came from the form of another account. */
-export type StartDraft = TradeCaptureDraft & { isMoved?: boolean };
+export type StartDraft = TradeCaptureDraft & {
+	/** The trader typed some of these values in a form that is gone now. */
+	isMoved?: boolean;
+	/** The template behind these values. Null when the trader chose to start without one. */
+	templateId?: number | null;
+	/** The trader chose Closed, maybe before an exit is filled in. */
+	isClosed?: boolean;
+};
 
 export function blankCapture(): TradeCaptureValues {
 	return {
@@ -54,6 +60,8 @@ function startValuesOf(
 		...initial,
 	};
 	delete values.isMoved;
+	delete values.templateId;
+	delete values.isClosed;
 	delete values.portfolioId;
 	return values;
 }

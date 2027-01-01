@@ -68,6 +68,7 @@ export function moreTitle(
 		isEntryRateShown(values, currency) && "FX rate",
 		"balance",
 		!isClosed && "fees",
+		"tags",
 		"confidence",
 	].filter((name) => name !== false);
 	const text = `${names.join(", ")} and note`;

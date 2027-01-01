@@ -22,6 +22,10 @@ const state = vi.hoisted(() => {
 	const account = { id: 7, name: "USD account", currency: "USD" };
 	return { accounts: [account], activeAccount: account };
 });
+vi.mock("@/server/tradeTemplateActions", () => ({
+	getTradeTemplates: async () => [],
+}));
+vi.mock("@/server/tagActions", () => ({ getTags: async () => [] }));
 vi.mock("@/server/savedSymbolActions", () => ({
 	getSavedSymbols: async () => [],
 }));

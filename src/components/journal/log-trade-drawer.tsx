@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Drawer,
@@ -9,24 +9,22 @@ import {
 	DrawerTrigger,
 } from "@/components/ui/drawer";
 import { useAccounts } from "@/hooks/use-accounts";
+import { useLatest } from "@/hooks/use-latest";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useHasTradeDraft } from "@/hooks/use-trade-draft";
+import { flushTradeDrafts, useHasTradeDraft } from "@/hooks/use-trade-draft";
 import { authClient } from "@/lib/auth-client";
+import { useLogTradeStore } from "@/lib/log-trade-store";
 import type { TradeCaptureDraft } from "@/lib/trade-capture";
 import { cn } from "@/lib/utils";
 import { TradeEntryForm } from "./TradeEntryForm";
 
 export function LogTradeDrawer({
 	defaultOpen,
-	initialDraft,
 	trigger,
-	disabled,
 	onClose,
 }: {
 	defaultOpen: boolean;
-	initialDraft?: TradeCaptureDraft;
 	trigger?: ReactNode;
-	disabled?: boolean;
 	onClose?: () => void;
 }) {
 	const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -34,16 +32,41 @@ export function LogTradeDrawer({
 	const [wasAsked, setWasAsked] = useState(defaultOpen);
 	// An opening during the closing animation must start a new form, not show the saved one.
 	const [openings, setOpenings] = useState(0);
-	const open = () => {
-		if (!isOpen) setOpenings((count) => count + 1);
+	/** The values that a part of the page asked for, such as the copy of a trade. */
+	const [initialDraft, setInitialDraft] = useState<TradeCaptureDraft>();
+	const opener = useRef<Element>(null);
+	const open = (values?: TradeCaptureDraft) => {
+		if (isOpen) return;
+		setInitialDraft(values);
+		setOpenings((count) => count + 1);
 		setIsOpen(true);
+	};
+	const openRef = useLatest(open);
+	useEffect(
+		() =>
+			useLogTradeStore.subscribe(({ asked }) => {
+				opener.current = document.activeElement;
+				flushTradeDrafts();
+				openRef.current(asked);
+			}),
+		[openRef],
+	);
+	const returnFocus = (event: Event) => {
+		const button = opener.current;
+		opener.current = null;
+		if (!(button instanceof HTMLElement) || !button.isConnected) return;
+		event.preventDefault();
+		button.focus();
 	};
 	if (defaultOpen !== wasAsked) {
 		setWasAsked(defaultOpen);
 		if (defaultOpen) open();
 	}
 	const handleOpenChange = (next: boolean) => {
-		if (next) return open();
+		if (next) {
+			flushTradeDrafts();
+			return open();
+		}
 		setIsOpen(false);
 		onClose?.();
 	};
@@ -60,7 +83,7 @@ export function LogTradeDrawer({
 			direction={isDesktop ? "right" : "bottom"}
 		>
 			<DrawerTrigger asChild>
-				<Button disabled={disabled}>
+				<Button>
 					{trigger ?? (
 						<>
 							<Plus className="h-4 w-4" />
@@ -76,6 +99,7 @@ export function LogTradeDrawer({
 			</DrawerTrigger>
 			<DrawerContent
 				aria-describedby={undefined}
+				onCloseAutoFocus={returnFocus}
 				className={cn(
 					// Vaul draws more panel past the edge, which shows beside a panel with a margin.
 					"bg-popover text-popover-foreground after:hidden",
@@ -85,7 +109,7 @@ export function LogTradeDrawer({
 				)}
 			>
 				<TradeEntryForm
-					key={`${initialDraft?.portfolioId}-${openings}`}
+					key={openings}
 					initialDraft={initialDraft}
 					title={
 						<DrawerTitle className="text-lg font-medium">Log trade</DrawerTitle>
