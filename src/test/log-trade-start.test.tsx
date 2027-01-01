@@ -427,4 +427,19 @@ describe("templates", () => {
 		});
 		expect(createTrade).not.toHaveBeenCalled();
 	});
+
+	it("says that a template is saved only until the form is empty again", async () => {
+		setup();
+		fill("Symbol", "EURUSD");
+		press("Save as template");
+		fill("Name", "Euro");
+		press("Save template");
+		expect(await screen.findByText("“Euro” is saved.")).toBeTruthy();
+		fill("Symbol", "");
+		fill("Symbol", "GBPUSD");
+		expect(
+			screen.getByRole("button", { name: "Save as template" }),
+		).toBeTruthy();
+		expect(screen.queryByText("“Euro” is saved.")).toBeNull();
+	});
 });

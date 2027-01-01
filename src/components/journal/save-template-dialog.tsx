@@ -33,7 +33,11 @@ export function SaveTemplateButton({
 }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [savedName, setSavedName] = useState("");
-	if (!account || filledParts(values).length < 2) return null;
+	if (!account || filledParts(values).length < 2) {
+		// The form is empty again, so the text about the last template no longer fits.
+		if (savedName) setSavedName("");
+		return null;
+	}
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
