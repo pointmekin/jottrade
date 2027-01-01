@@ -1,4 +1,4 @@
-import { countResults, finite, realizedAt } from "./analytics";
+import { countResults, realizedAt } from "./analytics";
 import { previousDayKey } from "./date";
 import { groupBy } from "./group-by";
 import { summarizeGroup } from "./group-summary";
@@ -56,8 +56,7 @@ export function figurePoints(
 	return [...byStart]
 		.sort(([a], [b]) => a.localeCompare(b))
 		.map(([start, trades]) => {
-			const pnls = trades.map((trade) => finite(trade.netPnl));
-			const { winRate, profitFactor } = countResults(pnls);
+			const { winRate, profitFactor } = countResults(trades);
 			return {
 				...stepDays(start, step, weekStartsOn),
 				count: trades.length,
@@ -65,7 +64,7 @@ export function figurePoints(
 				winRate,
 				profitFactor,
 				averageR: averageR(trades),
-				averageTrade: summarizeGroup(pnls).avgPnl,
+				averageTrade: summarizeGroup(trades).avgPnl,
 			};
 		});
 }

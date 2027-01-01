@@ -184,6 +184,7 @@ Insights, Performance has a table with the result of each month (`src/lib/monthl
 Insights, Performance draws one figure by week or by month (`src/lib/figure-over-time.ts`, issue #219): win rate, profit factor, average R or average trade.
 
 - It uses the closed trades of the period and the filters, by the trading day of the close. The formulas are the ones of the whole period. The win rate and the profit factor come from `countResults`, as the figures under "Risk and result".
+- The win rate uses the breakeven range of the account of each trade. See "Breakeven range". The profit factor, average R and average trade do not use it.
 - A week starts on the day that the account chose in Settings, Reviews. With several accounts it is the day that all share, else Monday.
 - The period can cut the first and the last point. The point then names its days.
 - **Few trades**: a point with fewer than 20 trades is hollow, its line is dashed and faded, and its text says "Few trades". For average R, only the trades with an R count.

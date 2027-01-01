@@ -9,8 +9,11 @@ import {
 	TimeFigure,
 } from "@/lib/figure-over-time";
 import { PeriodPreset } from "@/lib/period";
+import { TradeOutcome } from "@/lib/trade-outcome";
 import { type DayClock, UTC_DAY } from "@/lib/trading-day";
 import { insightTrade } from "./insight-trade-fixture";
+
+const { Breakeven } = TradeOutcome;
 
 const trade = (
 	id: number,
@@ -52,6 +55,22 @@ describe("figurePoints", () => {
 				averageTrade: 0,
 			},
 		]);
+	});
+
+	it("takes a trade in the breakeven range out of the win rate only", () => {
+		const inRange = { ...trade(6, "2026-01-07", -7), outcome: Breakeven };
+		const [off] = figurePoints(
+			[...TRADES.slice(0, 2), trade(6, "2026-01-07", -7)],
+			FigureStep.Month,
+			1,
+		);
+		const [on] = figurePoints(
+			[...TRADES.slice(0, 2), inRange],
+			FigureStep.Month,
+			1,
+		);
+		expect(off.winRate).toBeCloseTo(33.33, 2);
+		expect(on).toEqual({ ...off, winRate: 50 });
 	});
 
 	it.each([
