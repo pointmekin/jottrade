@@ -54,11 +54,11 @@ function useSavePropEntry(
 				? updatePropEntry({ data: { ...input, id: entryId } })
 				: addPropEntry({ data: { ...input, portfolioId } }),
 		onSuccess: async (_, { kind }) => {
+			// The next edit starts with what the list shows, so the form waits for the new list.
+			await queryClient.invalidateQueries({ queryKey: [QueryKey.PropEntries] });
 			toast.success(
 				`${PROP_ENTRY_LABEL[kind]} ${entryId ? "updated" : "added"}`,
 			);
-			// The next edit starts with what the list shows, so the form waits for the new list.
-			await queryClient.invalidateQueries({ queryKey: [QueryKey.PropEntries] });
 			onSaved();
 		},
 		// A toast, because the trader can close the form before the answer comes.
@@ -144,72 +144,72 @@ export function PropEntryForm({
 				onSubmit={submit}
 				className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-[9rem_1fr_7rem_9.5rem]"
 			>
-				<div className="col-span-2 grid gap-2 @xl:col-span-1">
-					<Label htmlFor={`${id}-kind`}>Type</Label>
-					<KindSelect
-						id={`${id}-kind`}
-						value={draft.kind}
-						onChange={(kind) => patch({ kind })}
-					/>
-				</div>
-				<div className="grid gap-2">
-					<Label htmlFor={`${id}-amount`}>Amount</Label>
-					<Input
-						ref={amountRef}
-						id={`${id}-amount`}
-						type="number"
-						inputMode="decimal"
-						step="0.01"
-						placeholder="99.00"
-						value={draft.amount}
-						onChange={(event) => patch({ amount: event.target.value })}
-					/>
-				</div>
-				<div className="grid gap-2">
-					<Label htmlFor={`${id}-currency`}>Currency</Label>
-					<CurrencySelect
-						id={`${id}-currency`}
-						label="Currency"
-						value={draft.currency}
-						onChange={(code) => patch({ currency: code })}
-					/>
-				</div>
-				<div className="col-span-2 grid gap-2 @xl:col-span-1">
-					<Label htmlFor={`${id}-date`}>Date</Label>
-					<Input
-						id={`${id}-date`}
-						type="date"
-						max={deviceToday()}
-						value={draft.occurredOn}
-						onChange={(event) => patch({ occurredOn: event.target.value })}
-					/>
-				</div>
-				<div className="col-span-full flex items-end gap-3">
-					<div className="grid min-w-0 flex-1 gap-2">
-						<Label htmlFor={`${id}-note`}>Note</Label>
-						<Input
-							id={`${id}-note`}
-							value={draft.note}
-							maxLength={280}
-							placeholder="Firm, size and phase"
-							onChange={(event) => patch({ note: event.target.value })}
+				<fieldset disabled={save.isPending} className="contents">
+					<div className="col-span-2 grid gap-2 @xl:col-span-1">
+						<Label htmlFor={`${id}-kind`}>Type</Label>
+						<KindSelect
+							id={`${id}-kind`}
+							value={draft.kind}
+							onChange={(kind) => patch({ kind })}
 						/>
 					</div>
-					{isEditing && (
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							aria-label="Cancel editing"
-							onClick={onDone}
-						>
-							<X className="size-4" />
-						</Button>
-					)}
-					<Button type="submit" disabled={save.isPending}>
-						{isEditing ? "Save" : "Add"}
-					</Button>
-				</div>
+					<div className="grid gap-2">
+						<Label htmlFor={`${id}-amount`}>Amount</Label>
+						<Input
+							ref={amountRef}
+							id={`${id}-amount`}
+							type="number"
+							inputMode="decimal"
+							step="0.01"
+							placeholder="99.00"
+							value={draft.amount}
+							onChange={(event) => patch({ amount: event.target.value })}
+						/>
+					</div>
+					<div className="grid gap-2">
+						<Label htmlFor={`${id}-currency`}>Currency</Label>
+						<CurrencySelect
+							id={`${id}-currency`}
+							label="Currency"
+							value={draft.currency}
+							onChange={(code) => patch({ currency: code })}
+						/>
+					</div>
+					<div className="col-span-2 grid gap-2 @xl:col-span-1">
+						<Label htmlFor={`${id}-date`}>Date</Label>
+						<Input
+							id={`${id}-date`}
+							type="date"
+							max={deviceToday()}
+							value={draft.occurredOn}
+							onChange={(event) => patch({ occurredOn: event.target.value })}
+						/>
+					</div>
+					<div className="col-span-full flex items-end gap-3">
+						<div className="grid min-w-0 flex-1 gap-2">
+							<Label htmlFor={`${id}-note`}>Note</Label>
+							<Input
+								id={`${id}-note`}
+								value={draft.note}
+								maxLength={280}
+								placeholder="Firm, size and phase"
+								onChange={(event) => patch({ note: event.target.value })}
+							/>
+						</div>
+						{isEditing && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label="Cancel editing"
+								onClick={onDone}
+							>
+								<X className="size-4" />
+							</Button>
+						)}
+						<Button type="submit">{isEditing ? "Save" : "Add"}</Button>
+					</div>
+				</fieldset>
 			</form>
 			{error && (
 				<p role="alert" className="text-sm text-warning">

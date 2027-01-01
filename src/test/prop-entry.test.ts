@@ -123,13 +123,14 @@ it("no other code reads the table, so no number can count an entry", () => {
 		.map((entry) => join(entry.parentPath, entry.name))
 		.filter((path) => !path.startsWith("src/test/"))
 		.filter((path) =>
-			/prop_entries|import \{[^}]*\bpropEntries\b[^}]*\} from/.test(
-				readFileSync(path, "utf8"),
-			),
+			/prop_entries|\b(getP|p)ropEntries\b/.test(readFileSync(path, "utf8")),
 		);
 	expect(readers.sort()).toEqual([
+		"src/components/account/delete-account-dialog.tsx",
 		"src/db/journal-archive.ts",
 		"src/db/prop-schema.ts",
+		"src/hooks/use-prop-entries.ts",
+		"src/lib/archive.ts",
 		"src/server/propEntryActions.ts",
 	]);
 });

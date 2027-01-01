@@ -28,20 +28,23 @@ function useDeletePropEntry() {
 
 /** The fees and payouts of one prop account. */
 export function PropEntries({ account }: { account: AccountRecord }) {
-	const [editingId, setEditingId] = useState<number | null>(null);
-	const [formKey, setFormKey] = useState(0);
+	const [form, setForm] = useState<{ number: number; entryId?: number }>({
+		number: 0,
+	});
 	const query = usePropEntries();
 	const remove = useDeletePropEntry();
 	const entries = query.data?.filter(
 		({ portfolioId }) => portfolioId === account.id,
 	);
 	// Gone when the trader deletes the entry that the form shows.
-	const editing = entries?.find(({ id }) => id === editingId);
-	// An answer can come late, when the form already shows another entry.
-	const finish = (id?: number) => {
-		if (id) setEditingId((current) => (current === id ? null : current));
-		else setFormKey((key) => key + 1);
-	};
+	const editing = entries?.find(({ id }) => id === form.entryId);
+	const openForm = (entryId?: number) =>
+		setForm(({ number }) => ({ number: number + 1, entryId }));
+	// An answer can come late, when the trader already opened another form.
+	const closeForm = () =>
+		setForm((current) =>
+			current.number === form.number ? { number: current.number + 1 } : current,
+		);
 
 	return (
 		<section aria-label="Fees and payouts" className="space-y-4">
@@ -51,11 +54,11 @@ export function PropEntries({ account }: { account: AccountRecord }) {
 				this account, JotTrade keeps the list and hides it.
 			</p>
 			<PropEntryForm
-				key={editing?.id ?? `new-${formKey}`}
+				key={`${form.number}-${editing?.id ?? "new"}`}
 				portfolioId={account.id}
 				currency={account.currency}
 				editing={editing}
-				onDone={() => finish(editing?.id)}
+				onDone={closeForm}
 			/>
 			{query.isError && (
 				<div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
@@ -70,7 +73,7 @@ export function PropEntries({ account }: { account: AccountRecord }) {
 				<PropEntryList
 					entries={entries}
 					isDeleting={remove.isPending}
-					onEdit={setEditingId}
+					onEdit={openForm}
 					onDelete={(id) => remove.mutate(id)}
 				/>
 			)}

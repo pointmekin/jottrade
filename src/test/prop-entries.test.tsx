@@ -127,6 +127,28 @@ describe("PropEntries", () => {
 		);
 	});
 
+	it("locks the fields until the list has the saved entry", async () => {
+		mocks.getPropEntries.mockResolvedValueOnce([]);
+		let answer = (_: object[]) => {};
+		mocks.getPropEntries.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		mocks.addPropEntry.mockResolvedValue({ id: 1 });
+		renderParts();
+		await screen.findByText("No fees or payouts recorded.");
+		type("Amount", "99");
+		const isLocked = () => screen.getByLabelText("Amount").matches(":disabled");
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+		await waitFor(() => expect(mocks.getPropEntries).toHaveBeenCalledTimes(2));
+		expect(isLocked()).toBe(true);
+		answer([entry(1, PropEntryKind.ChallengeFee, 99)]);
+		await waitFor(() => expect(isLocked()).toBe(false));
+		expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("");
+		expect(screen.getAllByText("-$99.00 USD").length).toBeGreaterThan(0);
+	});
+
 	it("edits an entry with the focus on its amount", async () => {
 		mocks.getPropEntries.mockResolvedValue([
 			entry(7, PropEntryKind.Refund, 50, { currency: "EUR" }),
