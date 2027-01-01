@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { SAMPLE_RULES, SAMPLE_TRADES } from "@/lib/sample-trades";
 import { TradeStatus } from "@/lib/trade";
-import { askServer, PLAN } from "./ai-request";
+import { askServer, needsOf } from "./ai-request";
 import { type BinFixture, openBinFixture } from "./trade-bin-fixture";
 
 // Runs in `npm run verify` on the seeded database.
@@ -62,7 +62,9 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 					askServer(connection, "tools/call", {
 						name,
 						arguments:
-							name === "list_accounts" ? {} : { ...PLAN, account, trade },
+							name === "list_accounts"
+								? {}
+								: { ...needsOf(name, trade), account },
 					});
 				const real = await call(own.portfolioId, own.id);
 				expect(real.isError, name).not.toBe(true);

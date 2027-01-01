@@ -3,7 +3,7 @@ import { AccountEntryKind } from "@/lib/account-entry";
 import { OverallLimitKind, OverallLimitStop } from "@/lib/overall-limit";
 import { PropEntryKind, propTotals } from "@/lib/prop-entry";
 import { ReviewKind } from "@/lib/review";
-import { askServer, PLAN } from "./ai-request";
+import { askServer, needsOf } from "./ai-request";
 import { type BinFixture, openBinFixture } from "./trade-bin-fixture";
 
 // Runs in `npm run verify` on the seeded database.
@@ -170,7 +170,7 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)(
 					arguments:
 						name === "list_accounts"
 							? {}
-							: { ...PLAN, account: PROP, trade: rows[0].id },
+							: { ...needsOf(name, rows[0].id), account: PROP },
 				});
 				expect(answer.isError, name).not.toBe(true);
 				answers[name] = answer;

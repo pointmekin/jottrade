@@ -7,7 +7,7 @@ import { Broker } from "@/lib/broker";
 import { ImportKind } from "@/lib/import-batch";
 import { PropEntryKind } from "@/lib/prop-entry";
 import { TradeSide, TradeStatus } from "@/lib/trade";
-import { askServer, PLAN } from "./ai-request";
+import { askServer, needsOf } from "./ai-request";
 import { type BinFixture, openBinFixture } from "./trade-bin-fixture";
 
 // Runs in `npm run verify` on the seeded database.
@@ -399,14 +399,17 @@ describe.skipIf(!process.env.VERIFY_DATABASE_URL)("an archived account", () => {
 				expect(archived).toContain("archived 1 account");
 				continue;
 			}
-			const named = await call(both, { ...PLAN, account: id, trade: trade.id });
+			const named = await call(both, {
+				...needsOf(name, trade.id),
+				account: id,
+			});
 			expect(named.isError, name).toBe(true);
 			expect(named.content[0].text).toContain("archived this account");
-			const only = await call(single, { ...PLAN, trade: trade.id });
+			const only = await call(single, needsOf(name, trade.id));
 			expect(only.isError, name).toBe(true);
 			expect(only.content[0].text).toContain("archived this account");
 			// One account is left, so the tool does not have to name it.
-			const rest = await call(both, { ...PLAN, trade: kept.id });
+			const rest = await call(both, needsOf(name, kept.id));
 			expect(rest.isError, name).not.toBe(true);
 		}
 		expect(
