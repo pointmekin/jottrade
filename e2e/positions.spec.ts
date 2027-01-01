@@ -64,7 +64,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 
 	await logTrade(page, "EURUSD", "Long", "1.1");
 	await expect(page.getByRole("region", { name: "Fills" })).toBeVisible();
-	await expectTotals(page, "1.0 lots", "+$0.00");
+	await expectTotals(page, "1.0 lots", "$0.00");
 
 	let form = await addFill(page, "Add entry", {
 		time: "2026-09-01T09:00",
@@ -72,7 +72,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		price: "1.095",
 	});
 	await expect(form).toBeHidden();
-	await expectTotals(page, "2.0 lots", "+$0.00");
+	await expectTotals(page, "2.0 lots", "$0.00");
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T10:00",
@@ -83,7 +83,7 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 		"This exit closes more than was open. You can close up to 2.",
 	);
 	await form.getByRole("button", { name: "Cancel" }).click();
-	await expectTotals(page, "2.0 lots", "+$0.00");
+	await expectTotals(page, "2.0 lots", "$0.00");
 
 	form = await addFill(page, "Close part", {
 		time: "2026-09-01T10:00",
