@@ -157,7 +157,7 @@ Use the `@/*` alias for imports from `src/`.
 
 ## Quality gate
 
-Run `npm run quality` before every commit and before you report a task as done. The task is not done until it passes. [docs/quality-gate.md](docs/quality-gate.md) describes what it checks.
+Run `npm run quality` once, after the last change and before you open or update a pull request. While you work, run only `npm run typecheck` and the tests of the files that you changed. The task is not done until the gate passes. [docs/quality-gate.md](docs/quality-gate.md) describes what it checks.
 
 - `tsc --noEmit` and Vitest check the whole project.
 - Biome, SonarJS and React Doctor check the files changed since `BASE` (default `origin/dev`). `dev` still has older findings, so a file you touch must be clean when you finish.
