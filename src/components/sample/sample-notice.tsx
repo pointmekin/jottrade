@@ -31,8 +31,7 @@ export function SampleNotice({ className }: { className?: string }) {
 export function NoImportInSample() {
 	return (
 		<p className="max-w-prose text-sm text-muted-foreground">
-			You cannot import trades or connect a broker here, because your own trades
-			must not mix with the sample. Open one of your own accounts to do that.
+			To import trades or connect a broker, open one of your own accounts.
 		</p>
 	);
 }

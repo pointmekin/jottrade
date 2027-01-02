@@ -17,15 +17,21 @@ import {
 } from "@/server/tradeReviewActions";
 import { TradeReviewStatus } from "./trade-review-status";
 
+const noteLabelClass = (hasTitle: boolean) =>
+	hasTitle ? "sr-only" : "block text-sm font-medium";
+
 type Annotation = Awaited<ReturnType<typeof getTradeReviewAnnotation>>;
 
 /** The note of a trade, and its review state in the bar of the page. */
 export function TradeReviewAnnotation({
 	tradeId,
 	reviewBar,
+	hasTitle = false,
 	children,
 }: {
 	tradeId: number;
+	/** The section of the page already names the note. */
+	hasTitle?: boolean;
 	/** The sticky bar for the review state. A page that finishes the review of the whole day has none. */
 	reviewBar?: HTMLElement | null;
 	children?: ReactNode;
@@ -58,7 +64,7 @@ export function TradeReviewAnnotation({
 		return (
 			<div className="space-y-5">
 				<div aria-busy="true">
-					<p className="text-sm font-medium">Your note</p>
+					<p className={noteLabelClass(hasTitle)}>Your note</p>
 					<Skeleton className="mt-2 h-24 w-full" />
 				</div>
 				{children}
@@ -72,6 +78,7 @@ export function TradeReviewAnnotation({
 			tradeId={tradeId}
 			annotation={query.data}
 			reviewBar={reviewBar}
+			hasTitle={hasTitle}
 		>
 			{children}
 		</AnnotationEditor>
@@ -83,6 +90,7 @@ function AnnotationEditor({
 	tradeId,
 	annotation,
 	reviewBar,
+	hasTitle,
 	children,
 }: {
 	userId: string;
@@ -90,6 +98,7 @@ function AnnotationEditor({
 	tradeId: number;
 	annotation: Annotation;
 	reviewBar?: HTMLElement | null;
+	hasTitle: boolean;
 	children: ReactNode;
 }) {
 	const queryClient = useQueryClient();
@@ -119,7 +128,7 @@ function AnnotationEditor({
 	return (
 		<div className="space-y-5">
 			<section className="space-y-2" aria-label="Your note">
-				<label className="block text-sm font-medium" htmlFor={noteId}>
+				<label className={noteLabelClass(hasTitle)} htmlFor={noteId}>
 					Your note
 				</label>
 				<Textarea

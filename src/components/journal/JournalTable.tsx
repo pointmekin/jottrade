@@ -4,9 +4,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableHead } from "@/components/ui/table";
 import type { TradeSelection } from "@/hooks/use-trade-selection";
+import { scaleOf } from "@/lib/bar-scale";
 import type { Trade } from "@/lib/trade";
 import { useTradeColumnsStore } from "@/lib/trade-columns-store";
 import { type ClockOf, groupTrades, TradeGroupKind } from "@/lib/trade-list";
+import { calculateRealizedR } from "@/lib/trade-risk";
 import {
 	isDaySort,
 	SortDirection,
@@ -155,6 +157,9 @@ export function JournalTable({
 		const day = kind === TradeGroupKind.Day && summary.days[key];
 		return day && !day.isReviewed && review?.isPastDay(key);
 	})?.key;
+	const rScale = scaleOf(
+		trades.map((trade) => calculateRealizedR(trade, currency) ?? 0),
+	);
 	const isOnPage = (id?: number) => trades.some((trade) => trade.id === id);
 	const actions: RowActions = {
 		openId,
@@ -168,7 +173,14 @@ export function JournalTable({
 				key={trade.id}
 				trade={trade}
 				columns={columns}
-				context={{ currency, sort, clock: clockOf(trade), accountOf }}
+				context={{
+					currency,
+					sort,
+					clock: clockOf(trade),
+					accountOf,
+					rScale,
+					hasMoreColumns,
+				}}
 				selection={selection}
 				actions={actions}
 			/>

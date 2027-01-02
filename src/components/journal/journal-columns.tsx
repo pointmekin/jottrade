@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import { ResultBar } from "@/components/insights/result-bar";
 import { MetricLabel } from "@/components/metric-label";
 import { TagList } from "@/components/tags/tag-chip";
 import { useMoney } from "@/hooks/use-money";
+import type { BarScale } from "@/lib/bar-scale";
 import { toNumber } from "@/lib/journal-format";
 import { formatQuantity } from "@/lib/position";
 import { type Trade, TradeStatus } from "@/lib/trade";
@@ -10,6 +12,7 @@ import { calculateRealizedR } from "@/lib/trade-risk";
 import { isDaySort, type TradeSort, TradeSortField } from "@/lib/trade-sort";
 import { heldText, rText } from "@/lib/trade-story";
 import type { DayClock } from "@/lib/trading-day";
+import { cn } from "@/lib/utils";
 import { NoteLine, Price, ResultCell } from "./journal-cells";
 import { ReviewMark } from "./review-mark";
 
@@ -24,6 +27,10 @@ export type ListContext = {
 	/** Of the account of the trade. */
 	clock: DayClock;
 	accountOf?: AccountOf;
+	/** One zero line for the R bars of all rows. */
+	rScale: BarScale;
+	/** The extra columns take the room of the long bars. */
+	hasMoreColumns: boolean;
 };
 
 export type TradeColumn = {
@@ -69,9 +76,34 @@ function TimeCell({
 	);
 }
 
-function RCell({ trade, currency }: { trade: Trade; currency: string }) {
+/** A bar and its number in one line. Without room for both, a thin bar goes below the number. */
+function RCell({
+	trade,
+	context: { currency, rScale, hasMoreColumns },
+}: {
+	trade: Trade;
+	context: ListContext;
+}) {
 	const value = calculateRealizedR(trade, currency);
-	return value === null ? null : rText(value);
+	if (value === null) return null;
+	return (
+		<span
+			className={cn(
+				"flex flex-col items-end gap-0.5",
+				!hasMoreColumns && "@4xl:flex-row-reverse @4xl:items-center @4xl:gap-3",
+			)}
+		>
+			<span className="min-w-10">{rText(value)}</span>
+			<span
+				className={cn(
+					"h-1.5 w-14 overflow-hidden *:-mt-[3px]",
+					!hasMoreColumns && "@4xl:h-3 @4xl:w-36 @4xl:*:mt-0 @5xl:w-52",
+				)}
+			>
+				<ResultBar value={value} scale={rScale} isThick />
+			</span>
+		</span>
+	);
 }
 
 /** Only a closed trade waits for a review. An open one can still have one. */
@@ -145,7 +177,7 @@ const COLUMNS: TradeColumn[] = [
 		id: "r",
 		header: "R",
 		className: `${NUMBER} text-muted-foreground`,
-		cell: (trade, { currency }) => <RCell trade={trade} currency={currency} />,
+		cell: (trade, context) => <RCell trade={trade} context={context} />,
 	},
 	{
 		id: RESULT_COLUMN,
