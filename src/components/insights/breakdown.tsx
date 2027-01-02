@@ -83,7 +83,7 @@ export function Breakdown({ data }: { data: PerformanceInsights }) {
 		<InsightSection
 			title="Where your result comes from"
 			actions={
-				<div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+				<div className="max-w-full overflow-x-auto max-sm:w-full [scrollbar-width:none]">
 					<SegmentedControl<View>
 						label="Group the result by"
 						options={VIEWS}
@@ -92,7 +92,8 @@ export function Breakdown({ data }: { data: PerformanceInsights }) {
 							setView(next);
 							setShowsAll(false);
 						}}
-						className="w-max bg-transparent p-0"
+						isWrapped
+						className="bg-transparent p-0 sm:w-max"
 					/>
 				</div>
 			}

@@ -128,3 +128,32 @@ test("every row of Insights opens the same number of closed trades, with its per
 	await page.getByRole("button", { name: "Clear habit filter" }).click();
 	await expect(page).not.toHaveURL(/session=|habit=/);
 });
+
+test.describe("on a phone", () => {
+	test.use({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+	});
+
+	test("all six groups of the result are in view", async ({ page }) => {
+		await signIn(page, SeedUser.Alice);
+		await open(page, "/insights/performance?period=all");
+		const groups = page.getByRole("radiogroup", {
+			name: "Group the result by",
+		});
+		for (const name of [
+			"Strategy",
+			"Symbol",
+			"Session",
+			"Weekday",
+			"Hour",
+			"Side",
+		])
+			await expect(groups.getByText(name, { exact: true })).toBeInViewport({
+				ratio: 1,
+			});
+		await groupBy(page, "Side");
+		await expect(page.getByRole("link", { name: /: Long$/ })).toBeVisible();
+	});
+});
