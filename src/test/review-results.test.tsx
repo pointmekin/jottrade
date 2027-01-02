@@ -32,7 +32,7 @@ function renderResults(
 			unit="day"
 		/>,
 	);
-	return screen.getByText("Trades").nextElementSibling?.textContent;
+	return screen.getByText("Win rate").nextElementSibling?.textContent;
 }
 
 afterEach(cleanup);
@@ -40,10 +40,10 @@ afterEach(cleanup);
 describe("ReviewResults", () => {
 	it("counts a breakeven trade, and names it only when there is one", () => {
 		expect(renderResults([closed("5"), closed("0")])).toBe(
-			"1 won, 0 lost, 1 breakeven",
+			"— 1 win, 0 losses, 1 breakeven",
 		);
 		cleanup();
-		expect(renderResults([closed("5"), closed("-2")])).toBe("1 won, 1 lost");
+		expect(renderResults([closed("5"), closed("-2")])).toBe("— 1 win, 1 loss");
 	});
 
 	it("reports a trade without a saved result in its own line, not as breakeven", () => {
@@ -53,7 +53,7 @@ describe("ReviewResults", () => {
 				tradingPnl: null,
 				missingPnlCount: 1,
 			}),
-		).toBe("1 won, 0 lost");
+		).toBe("— 1 win, 0 losses");
 		expect(
 			screen.getByText(/^1 closed trade without a saved result/),
 		).toBeTruthy();

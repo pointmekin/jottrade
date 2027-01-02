@@ -255,7 +255,7 @@ export function ReviewTrades({
 							) : (
 								<>
 									<TradeReviewAnnotation tradeId={trade.id} />
-									{record && <TradeMistakes trade={record} />}
+									{record && <TradeMistakes trade={record} isShort />}
 								</>
 							)}
 						</TradeInReview>

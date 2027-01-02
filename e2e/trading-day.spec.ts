@@ -113,7 +113,7 @@ test.describe("on a device in the time zone of the account", () => {
 
 		await open(page, "/settings/rules");
 		await expect(
-			page.getByText(/days end at 05:00 Asia\/Bangkok/),
+			page.getByText(/Days end at 05:00 Asia\/Bangkok/),
 		).toBeVisible();
 	});
 });

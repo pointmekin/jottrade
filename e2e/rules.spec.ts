@@ -34,7 +34,7 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 	await page.getByRole("link", { name: "Trading rules" }).click();
 	await page.getByLabel("Max trades per day").fill("3");
 	await page.getByRole("button", { name: "Save rules" }).click();
-	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 1, since/)).toBeVisible();
 
 	await open(page, "/trades");
 	const form = page.getByRole("dialog", { name: "Log trade" });
@@ -94,7 +94,7 @@ test("the 4th trade over a 3 trades per day rule shows as broken in both paths, 
 
 	await open(page, "/reviews");
 	const violations = page.getByRole("region", { name: "Broken rules" });
-	await expect(violations).toContainText("Broken rules this day (1)");
+	await expect(violations).toContainText("1 broken rule");
 	await expect(violations).toContainText("Trades per day: 4 of 3");
 	const source = violations.getByRole("link", { name: /^Open trade #/ });
 	await source.scrollIntoViewIfNeeded();

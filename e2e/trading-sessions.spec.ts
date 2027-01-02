@@ -60,7 +60,9 @@ test("an own session on a phone is in Insights, opens the same trades, and a rem
 	await expect(
 		page.getByText("Night desk 16:00 to 08:59 in Tokyo"),
 	).toBeVisible();
-	const row = page.getByRole("link", { name: /^Open \d+ Night desk trades?$/ });
+	const row = page.getByRole("link", {
+		name: /^Open \d+ trades?: Night desk$/,
+	});
 	const label = (await row.getAttribute("aria-label")) ?? "";
 	await row.click();
 	await expect(page.getByText("Session: Night desk")).toBeVisible();

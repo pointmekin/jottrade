@@ -120,10 +120,13 @@ export function DeletedTrades() {
 	const { data: trades, isError, isPending, refetch } = useDeletedTrades();
 	const clockOf = useClockOf();
 	return (
-		<section aria-label="Deleted trades" className="space-y-3 pt-4">
+		<section
+			aria-label="Deleted trades"
+			className="space-y-3 rounded-lg bg-card p-4"
+		>
 			<SectionHeading title="Deleted trades" />
 			<p className="max-w-prose text-sm text-muted-foreground">
-				{`A trade that you delete stays here for ${TRADE_BIN_DAYS} days, with its note, tags, fills and screenshots. No total counts it.`}
+				{`A trade that you delete stays here for ${TRADE_BIN_DAYS} days, with its note, tags, fills and screenshots.`}
 			</p>
 			{isPending && (
 				<div className="space-y-2">

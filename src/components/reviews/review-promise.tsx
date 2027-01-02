@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import type { Review, ReviewEditorState } from "@/hooks/use-review-editor";
 import { ReviewKind, type ReviewPromise } from "@/lib/review";
 import { reviewRowLabel } from "@/lib/review-period";
-import { cn } from "@/lib/utils";
 import { KeptPromises } from "./kept-promises";
 
 function sourceText({ kind, periodStart, periodEndExclusive }: ReviewPromise) {
@@ -22,10 +21,7 @@ function Answer({ kept }: { kept: boolean }) {
 	const Icon = kept ? Check : X;
 	return (
 		<span className="flex items-center gap-1.5 text-foreground">
-			<Icon
-				aria-hidden
-				className={cn("size-4", kept ? "text-success" : "text-destructive")}
-			/>
+			<Icon aria-hidden strokeWidth={1.5} className="size-4" />
 			{kept ? "Kept it" : "Did not"}
 		</span>
 	);
@@ -79,7 +75,7 @@ export function ReviewPromiseAnswer({
 						disabled={answer.isPending}
 						onClick={() => choose(true)}
 					>
-						<Check aria-hidden className="text-success" />
+						<Check aria-hidden strokeWidth={1.5} />
 						Kept it
 					</Button>
 					<Button
@@ -87,7 +83,7 @@ export function ReviewPromiseAnswer({
 						disabled={answer.isPending}
 						onClick={() => choose(false)}
 					>
-						<X aria-hidden className="text-destructive" />
+						<X aria-hidden strokeWidth={1.5} />
 						Did not
 					</Button>
 				</div>

@@ -7,7 +7,7 @@ const THEMES = { system: "System", light: "Light", dark: "Dark" } as const;
 export function AppearanceSettings() {
 	const { theme, setTheme } = useTheme();
 	return (
-		<SettingsSection title="Appearance">
+		<SettingsSection title="Appearance" isPanel>
 			<div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
 				<div>
 					<p>Theme</p>

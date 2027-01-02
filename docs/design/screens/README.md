@@ -2,7 +2,7 @@
 
 The target design of each page. Desktop screens are 1440px wide, and phone screens are 390px wide. The data is not real.
 
-The rules are in [DESIGN.md](../../../DESIGN.md), and the pages are in [structure.md](../structure.md). When a screen and an issue disagree, the issue is right. The screens are older than the colour rules of January 2027, so for colour and surfaces DESIGN.md is right. The screens of Insights, Trades and one trade are also older than the order of the parts in [structure.md](../structure.md) and the R bars.
+The rules are in [DESIGN.md](../../../DESIGN.md), and the pages are in [structure.md](../structure.md). When a screen and an issue disagree, the issue is right. The screens are older than the colour rules of January 2027, so for colour and surfaces DESIGN.md is right. The screens of Insights, Trades, one trade, Reviews and Settings are also older than the order of the parts in [structure.md](../structure.md) the R bars and the panels.
 
 | Page | Dark | Light |
 | --- | --- | --- |

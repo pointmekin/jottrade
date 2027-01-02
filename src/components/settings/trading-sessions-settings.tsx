@@ -128,7 +128,7 @@ function SessionsForm({ saved }: { saved: SessionWindow[] }) {
 export function TradingSessionsSettings() {
 	const { data, isError, isPending, refetch } = useTradingSessions();
 	return (
-		<SettingsSection title="Trading sessions">
+		<SettingsSection title="Trading sessions" isPanel>
 			<div className="max-w-prose space-y-2 text-sm text-muted-foreground">
 				<p>
 					Insights groups your trades by the session of their entry. This list

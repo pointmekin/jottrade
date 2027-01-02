@@ -200,7 +200,6 @@ function ConfirmRevoke({
 			<AlertDialogTrigger asChild>
 				<Button
 					variant="outline"
-					size="sm"
 					disabled={mutation.isPending}
 					className="justify-self-start"
 				>

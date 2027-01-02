@@ -107,9 +107,9 @@ function ReviewNotices({
 function finishText({ sources }: Review, kind: ReviewKind) {
 	const closed = sources.trades.filter(closedInReview).length;
 	const effects = "This saves the numbers and locks your text";
-	const reopening = "You can reopen the review later.";
+	const reopening = "You can reopen it later.";
 	if (kind === ReviewKind.Weekly)
-		return `${effects}. It does not mark the trades of the week as reviewed. ${reopening}`;
+		return `${effects}, but does not mark the trades as reviewed. ${reopening}`;
 	if (closed === 0) return `${effects}. ${reopening}`;
 	const marked =
 		closed === 1 ? "the closed trade" : `the ${closed} closed trades`;

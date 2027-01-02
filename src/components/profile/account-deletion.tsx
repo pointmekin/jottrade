@@ -44,9 +44,7 @@ export function AccountDeletion() {
 			</p>
 			<AlertDialog>
 				<AlertDialogTrigger asChild>
-					<Button variant="destructive" size="sm">
-						{DELETE_ACCOUNT}
-					</Button>
+					<Button variant="destructive">{DELETE_ACCOUNT}</Button>
 				</AlertDialogTrigger>
 				<AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
 					<AlertDialogHeader>

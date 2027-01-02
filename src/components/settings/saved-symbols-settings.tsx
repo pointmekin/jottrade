@@ -155,7 +155,7 @@ function SymbolRow({ saved }: { saved: SavedSymbol }) {
 export function SavedSymbolsSettings() {
 	const { data: symbols, isError, isPending, refetch } = useSavedSymbols();
 	return (
-		<SettingsSection title="Saved symbols">
+		<SettingsSection title="Saved symbols" isPanel>
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Log trade fills in these contracts for you. A change here is for new
 				trades only. The trades in your journal stay the same.

@@ -140,7 +140,7 @@ export function TagSettings() {
 	};
 
 	return (
-		<SettingsSection title="Tags and mistakes">
+		<SettingsSection title="Tags and mistakes" isPanel>
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Rename a tag to update it on every trade. Names ignore letter case, so
 				“FOMO” and “fomo” are one tag. Mistakes are a fixed list.

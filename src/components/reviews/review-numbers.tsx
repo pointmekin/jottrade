@@ -60,7 +60,12 @@ export function ReviewNumbers({
 	const unit = kind === ReviewKind.Weekly ? "week" : "day";
 	const frozen = isComplete ? review.period?.resultSnapshot : null;
 	return (
-		<Panel heading="h3" title={`The ${unit} in numbers`} className="space-y-4">
+		<Panel
+			heading="h3"
+			title="Result"
+			label={`The ${unit} in numbers`}
+			className="space-y-4"
+		>
 			<ReviewResults
 				results={frozen ?? review.sources.results}
 				trades={
@@ -68,12 +73,14 @@ export function ReviewNumbers({
 				}
 				currency={isComplete ? review.currency : review.liveCurrency}
 				label="Results"
+				isLead
 				unit={unit}
 			/>
 			<ReviewRuleViolations
 				portfolioId={portfolioId}
 				kind={kind}
 				window={review.window}
+				hasTrades={review.sources.trades.length > 0}
 			/>
 			<ReviewSources review={review} isComplete={isComplete} />
 			{isComplete && <ChangesSince review={review} unit={unit} />}

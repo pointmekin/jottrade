@@ -55,7 +55,7 @@ test("finish a day, Home counts the review, and the next day shows the promise",
 	const trade = review.getByRole("listitem", { name: /^REVIEWED Long/ });
 	const finish = review.getByRole("button", { name: "Finish review" });
 	const reopen = review.getByRole("button", { name: "Reopen review" });
-	await expect(review.getByText("1 won, 0 lost")).toBeVisible();
+	await expect(review.getByText("1 win, 0 losses")).toBeVisible();
 	await trade.getByRole("textbox", { name: "Your note" }).fill(NOTE);
 	await review.getByLabel("What was the plan?").fill(PLAN);
 	await review.getByLabel("One thing to do differently tomorrow").fill(PROMISE);

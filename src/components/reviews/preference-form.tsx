@@ -122,8 +122,8 @@ export function PreferenceForm({
 		!isSameClock(saved, next) &&
 		(saved.dayEndsAt !== MIDNIGHT || dayEnd !== MIDNIGHT);
 	return (
-		<section className="max-w-3xl space-y-4">
-			<h2 className="font-medium">Account review preferences</h2>
+		<section className="max-w-3xl space-y-4 rounded-lg bg-card p-4">
+			<h2 className="text-lg font-medium">Account review preferences</h2>
 			<div className="space-y-1.5">
 				<label className="block text-xs text-muted-foreground" htmlFor={zoneId}>
 					IANA timezone

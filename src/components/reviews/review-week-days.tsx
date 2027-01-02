@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { ResultBar } from "@/components/insights/result-bar";
 import { Panel } from "@/components/panel";
 import { useMoney } from "@/hooks/use-money";
 import type { Review } from "@/hooks/use-review-editor";
+import { scaleOf } from "@/lib/bar-scale";
 import { nextDayKey } from "@/lib/date";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { ReviewKind, reviewClock } from "@/lib/review";
@@ -27,6 +29,7 @@ export function ReviewWeekDays({
 		: review.sources.trades;
 	const days = reviewDays(trades, reviewClock(review.window));
 	if (days.length === 0) return null;
+	const scale = scaleOf(days.map(({ netPnl }) => netPnl));
 	return (
 		<Panel heading="h3" title="Day by day">
 			<ul className="divide-y divide-edge">
@@ -50,6 +53,9 @@ export function ReviewWeekDays({
 							</span>
 							<span className="text-muted-foreground">
 								{plural(tradeCount, "trade")}
+							</span>
+							<span className="max-sm:order-last max-sm:col-span-full">
+								<ResultBar value={netPnl} scale={scale} isThick />
 							</span>
 							<span
 								className={cn("text-right", METRIC_TONE_CLASS[toneOf(netPnl)])}
