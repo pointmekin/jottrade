@@ -12,7 +12,7 @@ Run every command from the root of the checkout. `npm run proof` alone prints th
 ## The usual run
 
 1. Write a shots file for the screens that you changed. Keep it outside the repository, for example in your scratch folder. Start from the nearest recipe in [features/](features/README.md).
-2. Put every screen in that one file. After the last UI change, commit, then run `npm run proof -- compare <shots.json>` once. It builds the base commit and your checkout, resets both databases, and takes each picture on both. It takes about 1 minute.
+2. Put every screen in that one file. After the last UI change, commit, then run `npm run proof -- compare <shots.json>` once. It builds the base commit and your checkout, resets both databases, and takes each picture on both. It takes about 1 minute. Run it in the background: each build waits while another checkout runs a heavy check.
 3. Read the result of each picture:
    - `changed`: with the share of the pixels and the place. Is it the place that you changed?
    - `same`: this picture does not show your change. Fix the shot, or remove it.

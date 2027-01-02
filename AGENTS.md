@@ -161,6 +161,7 @@ Run `npm run quality` once, after the last change and before you open or update 
 
 - `tsc --noEmit` and Vitest check the whole project.
 - Biome, SonarJS and React Doctor check the files changed since `BASE` (default `origin/dev`). `dev` still has older findings, so a file you touch must be clean when you finish.
+- `quality`, `verify` and the build of `proof` run one at a time on one computer. When another checkout has the lock, the command waits. Run it in the background, and do not stop the other check.
 - CI runs the same gate on every pull request (`.github/workflows/quality.yml`), with `BASE` set to the pull request base.
 - CI also runs the **Build** check (Vercel-preset build and client bundle check) on every pull request. The **E2E** check (`npm run verify`) runs on `main` before each deploy, not on a pull request. The **Image** check runs only when a change touches the image, its setup or the migrations. Do not update a branch only because `dev` moved. Because no pull request runs E2E, run `npm run verify` before you report a change to a critical flow as done: sign-in, account switching, trade create/edit/delete, import, or dashboard, calendar and strategy totals. See "Critical-flow verification" in [docs/quality-gate.md](docs/quality-gate.md).
 - The `dev` and `main` rulesets require a pull request and the `Quality` and `Build` checks. See "Branch protection" in [docs/quality-gate.md](docs/quality-gate.md).
