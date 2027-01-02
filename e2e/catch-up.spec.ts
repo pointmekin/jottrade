@@ -44,7 +44,7 @@ test("catch up on a phone: swipe, note, Undo, and on to the review of the day", 
 	await signUpWithTrades(page);
 
 	await open(page, "/home");
-	await page.getByRole("link", { name: /^Catch up on 3 trades/ }).click();
+	await page.getByRole("link", { name: /^Review 3 trades/ }).click();
 	await expect(page).toHaveURL(/\/reviews\/catch-up$/);
 	await front(page, "USDJPY");
 	await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
@@ -106,7 +106,7 @@ test("catch up on a phone: swipe, note, Undo, and on to the review of the day", 
 
 	// The one for later is still in the journal, and in the next round.
 	await open(page, "/home");
-	await page.getByRole("link", { name: /^Catch up on 1 trade/ }).click();
+	await page.getByRole("link", { name: /^Review 1 trade/ }).click();
 	await front(page, "EURUSD");
 	await page.getByRole("link", { name: "Close Catch up" }).click();
 	await expect(page).toHaveURL(/\/home/);
@@ -134,7 +134,7 @@ test("an answer without a connection goes out when the connection is back", asyn
 
 	await open(page, "/home");
 	await expect(
-		page.getByRole("link", { name: /^Catch up on 2 trades/ }),
+		page.getByRole("link", { name: /^Review 2 trades/ }),
 	).toBeVisible();
 });
 
@@ -155,7 +155,7 @@ test("the sidebar and Reviews lead to Catch up, and the cross goes back to the s
 	await open(page, "/reviews?period=all");
 	const entry = page
 		.getByRole("main")
-		.getByRole("link", { name: /^Catch up on 3 trades/ });
+		.getByRole("link", { name: /^Review 3 trades/ });
 	const form = page.getByRole("heading", {
 		name: "Account review preferences",
 	});

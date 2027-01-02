@@ -45,7 +45,7 @@ describe("RiskMetrics", () => {
 
 		expect(screen.getAllByText("—")).toHaveLength(3);
 		expect(screen.queryByText("0.00")).toBeNull();
-		expect(screen.getByText("Needs 20 trading days · 4 so far")).toBeTruthy();
+		expect(screen.getByText("Needs 20 trading days, 4 so far")).toBeTruthy();
 		expect(
 			screen.getByText("Needs a win and a loss. So far 3 wins, 0 losses"),
 		).toBeTruthy();
@@ -62,7 +62,8 @@ describe("RiskMetrics", () => {
 			/>,
 		);
 
-		expect(screen.getByText("$150 and -$100")).toBeTruthy();
+		expect(screen.getByText("+$150.00")).toBeTruthy();
+		expect(screen.getByText("-$100.00")).toBeTruthy();
 		expect(
 			screen.getByText("The average win is 1.50 times the average loss"),
 		).toBeTruthy();
@@ -134,7 +135,7 @@ describe("RiskMetrics", () => {
 		);
 		expect(screen.getByText("10h")).toBeTruthy();
 		expect(
-			screen.getByText("Entry to exit · 1 trade. 1 trade has no exit time"),
+			screen.getByText("Entry to exit, 1 trade. 1 trade has no exit time"),
 		).toBeTruthy();
 
 		rerender(

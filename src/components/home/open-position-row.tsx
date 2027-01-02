@@ -161,7 +161,7 @@ export function OpenPositionRow({ position }: { position: OpenPosition }) {
 						{account}
 					</span>
 				)}
-				{track && <Track track={track} />}
+				{track && track.now !== null && <Track track={track} />}
 			</button>
 			{isOpen && (
 				<div id={detailId}>

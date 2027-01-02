@@ -109,8 +109,11 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 ## Charts
 
 - One line, a zero line and two labels. Notes, drawdown and R are in the chart menu, and share the same time axis.
-- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each.
+- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each, and the words say how many are used: "1 of 3".
 - A split bar shows two parts of one whole, won and lost. The numbers are next to it.
+- The average win and the average loss are two bars from one zero line, each with its amount.
+- A time axis always names its first day.
+- A picture without data is not drawn. An open trade without a price has no line.
 - Candles are green and red, as on a trading platform. The bars of the period strip use `gain` and `loss`: up from the line, or down.
 - On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
@@ -158,7 +161,7 @@ The style sheet starts with the finished scene. Without scripts or with reduced 
 ## An invitation
 
 - Catch up is the only work that the app asks for, and only while trades wait. It is a `field` block with `ink` words, never a filled button, a badge or a dot.
-- It offers the next step, not the backlog: "Catch up on 10 trades". The number that waits in all is on Reviews only.
+- It offers the next step, not the backlog: "Review 10 trades". The number that waits in all is on Reviews only.
 - It says how to stop. It does not say that the trader is late.
 
 ## Icons

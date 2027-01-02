@@ -19,22 +19,25 @@ import { tradingDay } from "@/lib/trading-day";
 import { cn } from "@/lib/utils";
 import type { HomeTrades } from "@/server/homeActions";
 import { SplitBar } from "./split-bar";
+import { WinLossBars } from "./win-loss-bars";
 
 type FigureProps = {
 	label: string;
 	value: ReactNode;
 	/** The same figure as a picture. */
 	bar?: ReactNode;
+	/** The value itself has a picture. */
+	isWide?: boolean;
 	detail: string[];
 };
 
-function Figure({ label, value, bar, detail }: FigureProps) {
+function Figure({ label, value, bar, isWide, detail }: FigureProps) {
 	return (
 		<HoverDetail
 			detail={detail.map((line) => <p key={line}>{line}</p>)}
 			className={cn(
 				"min-w-0",
-				bar && "max-sm:col-span-2 sm:min-w-44 sm:flex-1",
+				(bar || isWide) && "max-sm:col-span-2 sm:min-w-44 sm:flex-1",
 			)}
 		>
 			<span className="block text-xs text-muted-foreground">{label}</span>
@@ -149,17 +152,15 @@ function sidesFigure(
 ): FigureProps {
 	const won = trades?.avgWin ?? null;
 	const lost = trades?.avgLoss ?? null;
-	const text = (value: number | null) =>
-		value === null ? UNAVAILABLE : money(value);
 	return {
 		label: "Average win and loss",
-		bar: <SplitBar won={won ?? 0} lost={-(lost ?? 0)} />,
-		value: (
-			<>
-				{text(won)} <span className="text-sm text-muted-foreground">and</span>{" "}
-				{text(lost)}
-			</>
-		),
+		isWide: true,
+		value:
+			won === null && lost === null ? (
+				UNAVAILABLE
+			) : (
+				<WinLossBars won={won} lost={lost} format={money} />
+			),
 		detail: [profitFactorText(profitFactor)],
 	};
 }

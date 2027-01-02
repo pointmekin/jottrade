@@ -104,8 +104,10 @@ export type AxisTick = { x: number; day: string };
 
 const TICK_MONTH_DAYS = 45;
 const SHORT_TICKS = 4;
+/** The label of the first day needs this part of the axis on a phone. */
+const FIRST_TICK_ROOM = 0.16;
 
-/** The first of each month for a long line, else some days with the same distance. */
+/** The first day and then the first of each month for a long line, else some days with the same distance. */
 export function axisTicks(points: LinePoint[], limit: number): AxisTick[] {
 	const [first] = points;
 	const last = points.at(-1);
@@ -119,13 +121,14 @@ export function axisTicks(points: LinePoint[], limit: number): AxisTick[] {
 		const step = Math.max(1, Math.ceil(span / SHORT_TICKS));
 		for (let offset = 0; offset < span; offset += step) offsets.push(offset);
 	} else {
-		for (let offset = 0; offset < span; offset++)
+		for (let offset = 1; offset < span; offset++)
 			if (dayAt(offset).endsWith("-01")) offsets.push(offset);
+		const months = offsets.filter((offset) => offset / span >= FIRST_TICK_ROOM);
+		const every = Math.ceil(months.length / (limit - 1));
+		const shown = months.filter((_, index) => index % every === 0);
+		offsets.splice(0, offsets.length, 0, ...shown);
 	}
-	const every = Math.ceil(offsets.length / limit);
-	return offsets
-		.filter((_, index) => index % every === 0)
-		.map((offset) => ({ x: offset / span, day: dayAt(offset) }));
+	return offsets.map((offset) => ({ x: offset / span, day: dayAt(offset) }));
 }
 
 const DAY = new Intl.DateTimeFormat("en-US", {

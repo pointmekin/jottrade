@@ -1,4 +1,4 @@
-import { SplitBar } from "@/components/home/split-bar";
+import { WinLossBars } from "@/components/home/win-loss-bars";
 import { MetricCard } from "@/components/metric-card";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
@@ -35,7 +35,7 @@ function sharpeSub({ value, days }: SharpeResult): string {
 	if (value !== null)
 		return `Return against its ups and downs, ${days} trading days`;
 	if (days < MIN_SHARPE_DAYS)
-		return `Needs ${MIN_SHARPE_DAYS} trading days · ${days} so far`;
+		return `Needs ${MIN_SHARPE_DAYS} trading days, ${days} so far`;
 	return "Each day has the same return";
 }
 
@@ -52,7 +52,7 @@ function holdSub({ withoutExit }: HoldTime, closedTrades: number): string {
 	if (closedTrades === 0) return "No closed trades";
 	const counted = closedTrades - withoutExit;
 	return [
-		counted > 0 && `Entry to exit · ${plural(counted, "trade")}`,
+		counted > 0 && `Entry to exit, ${plural(counted, "trade")}`,
 		withoutExitText(withoutExit),
 	]
 		.filter(Boolean)
@@ -71,11 +71,13 @@ export function RiskMetrics({
 	const isGroup = useAccounts().group !== undefined;
 	const wide = isGroup ? "All counted accounts" : "Account-wide";
 	const accountWide = (sub: string) =>
-		isAccountWide ? `${wide} · ${sub}` : sub;
+		isAccountWide ? `${wide}. ${sub}` : sub;
 	const { sharpe, maxDrawdown, payoff, holdTime, closedTrades } = metrics;
 	const today = tradingDay(new Date(), useDayClock());
 	const money = (value: number) =>
 		formatMoney(value, currency, { maximumFractionDigits: 0 });
+	const signedMoney = (value: number) =>
+		formatMoney(value, currency, { signed: true });
 
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
@@ -139,17 +141,31 @@ export function RiskMetrics({
 				}
 			/>
 			<MetricCard
-				label="Average win and loss"
-				bar={
-					payoff.avgWin !== null &&
-					payoff.avgLoss !== null && (
-						<SplitBar won={payoff.avgWin} lost={payoff.avgLoss} />
-					)
-				}
+				label="Average time held"
 				value={
-					payoff.avgWin !== null && payoff.avgLoss !== null
-						? `${money(payoff.avgWin)} and ${money(-payoff.avgLoss)}`
-						: UNAVAILABLE
+					holdTime.hours === null ? UNAVAILABLE : formatHold(holdTime.hours)
+				}
+				sub={holdSub(holdTime, closedTrades)}
+				definition={
+					<p>
+						Mean time from entry to exit of the closed trades in this period. A
+						trade without an exit time is left out.
+					</p>
+				}
+			/>
+			<MetricCard
+				isWide
+				label="Average win and loss"
+				value={
+					payoff.avgWin !== null && payoff.avgLoss !== null ? (
+						<WinLossBars
+							won={payoff.avgWin}
+							lost={-payoff.avgLoss}
+							format={signedMoney}
+						/>
+					) : (
+						UNAVAILABLE
+					)
 				}
 				sub={
 					payoff.ratio === null
@@ -168,19 +184,6 @@ export function RiskMetrics({
 							initial plan is available.
 						</p>
 					</>
-				}
-			/>
-			<MetricCard
-				label="Average time held"
-				value={
-					holdTime.hours === null ? UNAVAILABLE : formatHold(holdTime.hours)
-				}
-				sub={holdSub(holdTime, closedTrades)}
-				definition={
-					<p>
-						Mean time from entry to exit of the closed trades in this period. A
-						trade without an exit time is left out.
-					</p>
 				}
 			/>
 		</div>
