@@ -166,6 +166,30 @@ describe.skipIf(!verifyUrl)("the answers for an AI tool", () => {
 		expect(many).not.toHaveProperty("fewTrades");
 	});
 
+	it("says which part of the result is not in the trade list", async () => {
+		const { totals, bySide } = await getPerformance(alice, {
+			account: 1,
+			from: "2026-01-01",
+			to: "2026-03-31",
+		});
+		// The seed has a platform fee of 12.34 and a dividend of 5.67.
+		expect(totals).toMatchObject({ otherResults: { amount: -6.67 } });
+		const closed = bySide.groups.reduce((sum, { result }) => sum + result, 0);
+		expect(totals).toHaveProperty(
+			"resultOfClosedTrades",
+			expect.closeTo(closed, 2),
+		);
+		expect(totals.result).toBeCloseTo(closed - 6.67, 2);
+
+		const { totals: long } = await getPerformance(alice, {
+			account: 1,
+			from: "2026-01-01",
+			to: "2026-03-31",
+			side: TradeSide.Long,
+		});
+		expect(long).not.toHaveProperty("otherResults");
+	});
+
 	it("asks which account when there are several, and refuses a mixed period", async () => {
 		await expect(getToday(alice, {})).rejects.toThrow("list_accounts");
 		await expect(

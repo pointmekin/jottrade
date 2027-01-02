@@ -120,7 +120,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## The landing page
 
-The landing page is the one page for a person who does not know JotTrade yet. It keeps the colours, the font and the words of the app, and differs in four things.
+The landing page is the one page for a person who does not know JotTrade yet. `/ai-tools` has the same look and the same invented trader. There, a question that the trader asks an AI tool is a note block, because it is the trader's words. The landing page keeps the colours, the font and the words of the app, and differs in four things.
 
 - **Large titles.** Section titles use `--poster`, up to 100px, at weight 500. The second line steps to the right.
 - **Real parts.** A picture is built from the app's own parts, sentences and rules, never from an image. All of them show one invented trader (`src/lib/landing-sample.ts`), so the same figure is the same everywhere. The page says that the trades are invented.
