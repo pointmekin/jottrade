@@ -178,9 +178,9 @@ If you change the password of the Neon `dev` branch, update this secret and the 
 
 An AI tool can read the journal after the trader agrees. This is off until you turn it on. Do these steps after the release that has the feature.
 
-- [ ] In Vercel, open the jottrade project, go to **Settings → Environment Variables**, and add `AI_CONNECTIONS` with the value `on` for **Production** only. A preview has another address than `BETTER_AUTH_URL`, so a connection does not work there.
-- [ ] Make sure that `BETTER_AUTH_URL` is the production URL and starts with `https://`. With another address, the feature stays off, and the server log says why.
-- [ ] Deploy again, so that the new variable applies.
+- [x] In Vercel, open the jottrade project, go to **Settings → Environment Variables**, and add `AI_CONNECTIONS` with the value `on` for **Production** only. A preview has another address than `BETTER_AUTH_URL`, so a connection does not work there.
+- [x] Make sure that `BETTER_AUTH_URL` is the production URL and starts with `https://`. With another address, the feature stays off, and the server log says why.
+- [x] Deploy again, so that the new variable applies.
 - [ ] Test: open **Settings → Your data**. Make sure that **AI tools** shows an address that ends with `/mcp`. Connect one AI tool, ask a question, and select **End**. See [ai-tools.md](ai-tools.md).
 
 To turn it off, remove the variable and deploy again. Then no connection works.

@@ -4,11 +4,11 @@ const ON = process.env.VERIFY_BASE_URL ?? "";
 const HOSTED = "jottrade.vercel.app";
 
 for (const { state, url, says } of [
-	{ state: "on", url: ON, says: "This server has a connection for AI tools." },
+	{ state: "on", url: ON, says: `jottrade ${ON}/mcp` },
 	{
 		state: "off",
 		url: process.env.VERIFY_CLOSED_URL ?? "",
-		says: "This server has no connection for AI tools",
+		says: "AI connections are turned off on this server",
 	},
 ])
 	test.describe(`with AI connections ${state}`, () => {
@@ -52,25 +52,40 @@ test.describe("without scripts", () => {
 	}) => {
 		await open(page, "/ai-tools");
 		for (const name of [
-			"Connect a tool",
-			"What you can ask",
-			"What leaves your journal",
-			"End a connection",
+			"Chat with your trading journal.",
+			"Connect your AI tool.",
+			"Ask about your own trades.",
+			"Choose what it can read.",
 		])
 			await expect(page.getByRole("heading", { name })).toBeVisible();
 		await expect(
-			page.getByText("If it is off, the server has no connection"),
+			page.getByText("claude mcp add --scope user --transport http jottrade"),
 		).toBeVisible();
-		await page.getByRole("link", { name: "See if this server has it" }).click();
+		await page.getByRole("link", { name: "Check this server" }).click();
 		await expect(page).toHaveURL(/\/llms\.txt$/);
 	});
+});
+
+test("a visitor chooses an AI tool and copies its command", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await open(page, "/ai-tools");
+	await expect(page.getByText(`jottrade ${ON}/mcp`)).toBeVisible();
+	await page.getByRole("tab", { name: "Codex" }).click();
+	await page.getByRole("button", { name: "Copy: Add JotTrade" }).click();
+	await expect(page.getByRole("status").getByText("Copied")).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		`codex mcp add jottrade --url ${ON}/mcp`,
+	);
 });
 
 test("the landing page and Settings open the page", async ({ page }) => {
 	await open(page, "/");
 	await page.getByRole("link", { name: "AI tools" }).click();
 	await expect(
-		page.getByRole("heading", { name: "Ask an AI tool about your trades" }),
+		page.getByRole("heading", { name: "Chat with your trading journal." }),
 	).toBeVisible();
 
 	await signIn(page, SeedUser.Alice);
