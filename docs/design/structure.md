@@ -16,7 +16,7 @@ Find or ask (Command K) and Log trade (N) open over any page.
 ## The frame
 
 - **Sidebar, 200px.** The account and its balance, five pages, Catch up while trades wait, then Find or ask and Settings at the bottom. Pressing the account opens the others. A `warn` dot means one of them needs attention, and the menu says what.
-- **Page bar, 56px.** Page name, the four Insights pages when you are there, active filters, Log trade. While the amounts are hidden, a button that shows them again.
+- **Page bar, 56px.** Page name, the four Insights pages when you are there, active filters, Filter, Log trade. Filter opens the search, the filters and the saved views. Trades has no such button, because its list shows them in a row. While the amounts are hidden, a button that shows them again.
 - **Period strip, 62px.** On every page that shows trades in a period. Not on one trade, and not in Settings.
 
 ## Scope

@@ -55,6 +55,7 @@ test("a saved view survives a reload, opens its account and gives Home the total
 	await expect(page).toHaveURL(/\/home\?.*savedView=/);
 	expect(await expectHomeResult(page, count)).toBeCloseTo(netPnl, 2);
 
+	await page.getByRole("button", { name: "Filter", exact: true }).click();
 	await page.getByRole("button", { name: "Views", exact: true }).click();
 	await page.getByRole("menuitem", { name: `Delete “${name}”…` }).click();
 	await page.getByRole("button", { name: "Delete view" }).click();

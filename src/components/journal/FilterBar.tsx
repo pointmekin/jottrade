@@ -1,9 +1,8 @@
-import { ListFilter, Search } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { ListFilter } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useFilterControls } from "@/hooks/use-filter-controls";
 import type { SymbolMatch } from "@/lib/analysis-scope";
-import { CLEARED_TRADE_FILTERS } from "@/lib/journal-search";
 import type { PeriodPreset } from "@/lib/period";
 import type { PlanAdherence } from "@/lib/playbook-check";
 import type { RuleOutcome } from "@/lib/risk-rule-evaluation";
@@ -11,8 +10,7 @@ import type { TradeSide, TradeStatus } from "@/lib/trade";
 import type { TagMatch } from "@/lib/trade-tag";
 import { FilterFields } from "./filter-fields";
 import { SavedViewsMenu } from "./saved-views-menu";
-
-const SYMBOL_DEBOUNCE_MS = 300;
+import { SymbolSearch } from "./symbol-search";
 
 /** Read from and written to the URL search params. */
 export type JournalFilters = {
@@ -54,26 +52,7 @@ interface FilterBarProps extends FilterChipsProps {
 	children?: ReactNode;
 }
 
-function useDebouncedSymbol(
-	symbol: string | undefined,
-	onCommit: (symbol: string | undefined) => void,
-) {
-	const [symbolInput, setSymbolInput] = useState(symbol ?? "");
-	const [syncedSymbol, setSyncedSymbol] = useState(symbol);
-	if (symbol !== syncedSymbol) {
-		setSyncedSymbol(symbol);
-		setSymbolInput(symbol ?? "");
-	}
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			if (symbolInput !== (symbol ?? "")) onCommit(symbolInput || undefined);
-		}, SYMBOL_DEBOUNCE_MS);
-		return () => clearTimeout(timer);
-	}, [symbol, symbolInput, onCommit]);
-	return [symbolInput, setSymbolInput] as const;
-}
-
-/** Search, Filter, Views and the buttons of the page. "Filter" hides the filters, which take a second row where the first has no room. */
+/** On Trades: search, Filter, Views and the buttons of the page. "Filter" hides the filters, which take a second row where the first has no room. */
 export function FilterBar({
 	filters,
 	onFiltersChange,
@@ -82,57 +61,17 @@ export function FilterBar({
 }: FilterBarProps) {
 	const [isExpanded, setIsExpanded] = useState(true);
 	const fieldsId = useId();
-	const update = useCallback(
-		(patch: Partial<JournalFilters>) =>
-			onFiltersChange({ ...filters, ...patch }),
-		[filters, onFiltersChange],
-	);
-	const commitSymbol = useCallback(
-		(symbol: string | undefined) => update({ symbol, symbolMatch: undefined }),
-		[update],
-	);
-	const [symbolInput, setSymbolInput] = useDebouncedSymbol(
-		filters.symbol,
-		commitSymbol,
-	);
-
-	const activeCount = [
-		filters.symbol,
-		filters.side,
-		filters.status,
-		filters.setupId,
-		filters.adherence,
-		filters.ruleCheck,
-		filters.confidence,
-		filters.mistake,
-		filters.tags,
-		filters.weekday !== undefined,
-		filters.entryHour !== undefined,
-		filters.session,
-		filters.habit,
-	].filter(Boolean).length;
-	const clearAll = () => {
-		setSymbolInput("");
-		update(CLEARED_TRADE_FILTERS);
-	};
+	const { update, symbolInput, setSymbolInput, activeCount, clearAll } =
+		useFilterControls({ filters, onFiltersChange });
 
 	return (
 		<section aria-label="Filters" className="@container">
 			<div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-2">
-				<div className="relative flex min-w-0 flex-1 items-center sm:max-w-56">
-					<Search
-						aria-hidden
-						className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground"
-						strokeWidth={1.5}
-					/>
-					<Input
-						aria-label="Symbol"
-						placeholder="Symbol"
-						value={symbolInput}
-						onChange={(event) => setSymbolInput(event.target.value)}
-						className="pl-8"
-					/>
-				</div>
+				<SymbolSearch
+					value={symbolInput}
+					onChange={setSymbolInput}
+					className="flex-1 sm:max-w-56"
+				/>
 				<Button
 					variant="outline"
 					aria-expanded={isExpanded}
@@ -149,6 +88,7 @@ export function FilterBar({
 				{isExpanded && (
 					<FilterFields
 						id={fieldsId}
+						className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1.5 animate-in items-center overflow-x-auto px-4 py-px duration-200 ease-smooth [scrollbar-width:none] fade-in slide-in-from-top-1 *:shrink-0 md:mx-0 md:w-full md:flex-wrap md:px-0 @5xl:order-none @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:slide-in-from-top-0 @5xl:slide-in-from-left-2"
 						filters={filters}
 						hasCounts={hasCounts}
 						update={update}

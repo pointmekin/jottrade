@@ -9,6 +9,7 @@ import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { HomeContent } from "@/components/home/home-content";
 import type { JournalFilters } from "@/components/journal/FilterBar";
+import { FilterButton } from "@/components/journal/filter-button";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { NoTradesYet } from "@/components/journal/trade-list-states";
 import { OnboardingChecklist } from "@/components/onboarding/onboarding-checklist";
@@ -23,9 +24,16 @@ export const Route = createFileRoute("/_authenticated/home")({
 	component: HomePage,
 });
 
+/** The active account, or the counted accounts together. */
+function useShownAccounts() {
+	const { activeAccount, group } = useAccounts();
+	return group?.accounts ?? (activeAccount ? [activeAccount] : []);
+}
+
 function HomePage() {
 	const navigate = useNavigate({ from: "/home" });
 	const search = useSearch({ from: "/_authenticated/home" });
+	const hasTrades = useShownAccounts().some(({ tradeCount }) => tradeCount > 0);
 	const setFilters = (filters: JournalFilters) =>
 		navigate({ search: { ...search, ...filters } });
 
@@ -33,24 +41,27 @@ function HomePage() {
 		<div className="app-page">
 			<AppPageHeader
 				title="Home"
-				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
+				actions={
+					hasTrades && (
+						<FilterButton filters={search} onFiltersChange={setFilters} />
+					)
+				}
+				filters={
+					<FilterChips filters={search} onFiltersChange={setFilters} hasAll />
+				}
 			/>
 			<div className="px-4 pb-4 empty:hidden md:px-7">
 				<OnboardingChecklist />
 			</div>
-			<HomeBody onFiltersChange={setFilters} />
+			<HomeBody />
 		</div>
 	);
 }
 
 /** Home of the active account, or of the counted accounts together. */
-function HomeBody({
-	onFiltersChange,
-}: {
-	onFiltersChange: (filters: JournalFilters) => void;
-}) {
+function HomeBody() {
 	const { activeAccount, group } = useAccounts();
-	const shown = group?.accounts ?? (activeAccount ? [activeAccount] : []);
+	const shown = useShownAccounts();
 	if (!group && !activeAccount)
 		return <AccountsPending className="px-4 pt-2 md:px-7" />;
 	if (shown.every(({ tradeCount }) => tradeCount === 0))
@@ -61,9 +72,6 @@ function HomeBody({
 			</main>
 		);
 	return (
-		<HomeContent
-			key={group ? `all-${group.currency}` : activeAccount?.id}
-			onFiltersChange={onFiltersChange}
-		/>
+		<HomeContent key={group ? `all-${group.currency}` : activeAccount?.id} />
 	);
 }

@@ -25,9 +25,10 @@ import {
 } from "./filter-menu";
 
 interface FilterFieldsProps {
-	id: string;
+	id?: string;
+	className: string;
 	filters: JournalFilters;
-	hasCounts: boolean;
+	hasCounts?: boolean;
 	update: (patch: Partial<JournalFilters>) => void;
 	onClear?: () => void;
 }
@@ -157,17 +158,15 @@ function TagFilter({
 
 export function FilterFields({
 	id,
+	className,
 	filters,
-	hasCounts,
+	hasCounts = false,
 	update,
 	onClear,
 }: FilterFieldsProps) {
 	const fields = useFilterFields(filters, hasCounts);
 	return (
-		<div
-			id={id}
-			className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1.5 animate-in items-center overflow-x-auto px-4 py-px duration-200 ease-smooth [scrollbar-width:none] fade-in slide-in-from-top-1 *:shrink-0 md:mx-0 md:w-full md:flex-wrap md:px-0 @5xl:order-none @5xl:w-auto @5xl:min-w-0 @5xl:flex-1 @5xl:slide-in-from-top-0 @5xl:slide-in-from-left-2"
-		>
+		<div id={id} className={className}>
 			{fields.map(({ key, label, isMulti, options }) => (
 				<FilterMenu
 					key={key}

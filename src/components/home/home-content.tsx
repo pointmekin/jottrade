@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CountedAccounts } from "@/components/account/counted-accounts";
 import { CatchUpLine } from "@/components/catch-up/catch-up-entry";
-import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
 import { PeriodStrip } from "@/components/period/period-strip";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useHeldHeight } from "@/hooks/use-held-height";
@@ -21,11 +20,7 @@ const COLUMNS =
 	"grid grid-cols-[minmax(0,1fr)] gap-x-10 lg:grid-cols-[minmax(0,1fr)_18.75rem]";
 
 /** Home of an account with trades: today first, then the chosen days. */
-export function HomeContent({
-	onFiltersChange,
-}: {
-	onFiltersChange: (filters: JournalFilters) => void;
-}) {
+export function HomeContent() {
 	const navigate = useNavigate({ from: "/home" });
 	const search = useSearch({ from: "/_authenticated/home" });
 	const { group } = useAccounts();
@@ -53,9 +48,8 @@ export function HomeContent({
 				}
 			/>
 			<main ref={main} className="page-frame">
-				<FilterBar filters={search} onFiltersChange={onFiltersChange} />
 				<div
-					className={`${COLUMNS} mt-5 gap-y-10 lg:has-[>:empty]:grid-cols-[minmax(0,1fr)]`}
+					className={`${COLUMNS} gap-y-10 lg:has-[>:empty]:grid-cols-[minmax(0,1fr)]`}
 				>
 					<div className="min-w-0">
 						{summary.data && (
