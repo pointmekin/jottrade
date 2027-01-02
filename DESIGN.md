@@ -101,7 +101,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
 - The list sheet holds what belongs to the list: the search and the filters at the top, then the column heads in a band, the rows and the total. A `line` separates one day from the next, so the eye can follow a row to its result.
 - The columns fill the sheet as in a ledger: when and what at the left, the words in the middle, the money at the right edge above the total. Extra columns come after the money.
-- Search and filters are one group of filled controls. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
+- On Trades, search and filters are one group of filled controls. The other pages have one "Filter" button in the page bar, and a chip with a cross for each filter that is set, so the content starts under the strip. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
 
 ## Charts
 
