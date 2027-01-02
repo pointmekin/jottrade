@@ -90,6 +90,8 @@ test("a saved note shows on other pages, and the facts still save after it", asy
 	await expect(panel.getByText("Saved", { exact: true })).toBeVisible();
 
 	await panel.getByRole("link", { name: "Open trade" }).click();
+	// The panel has a note with the same name until the page opens.
+	await expect(panel).toBeHidden();
 	await expect(note).toHaveValue("Zebra retest.");
 	await note.fill("Zebra retest, second try.");
 	await note.blur();
