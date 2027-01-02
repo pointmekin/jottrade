@@ -11,7 +11,7 @@ function today(result: number, extra: Partial<HomeToday> = {}): HomeToday {
 		dayKey: "2026-12-10",
 		timezone: "UTC",
 		dayEndsAt: 0,
-		closed: { result, missingCount: 0 },
+		closed: { result, missingCount: 0, count: 1 },
 		open: { result: 0, count: 0, pricedCount: 0, readAt: null },
 		rules: null,
 		savedRules: null,

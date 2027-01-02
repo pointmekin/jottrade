@@ -86,9 +86,7 @@ describe("PeriodStrip", () => {
 		renderStrip();
 
 		expect(slider().getAttribute("aria-valuetext")).toBe("Sep 26 – Dec 24");
-		expect(
-			screen.getByRole("button", { name: /Sep 26 – Dec 24/ }),
-		).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Last 90 days/ })).toBeTruthy();
 		expect(screen.getByRole("radio", { name: "3M" })).toHaveProperty(
 			"checked",
 			true,

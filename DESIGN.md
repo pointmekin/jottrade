@@ -97,6 +97,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A table row is 35px, a control is 30px, a field is 32px. A day header is 46px, so days read as groups without a line or a band.
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
+- On Home, each panel answers one question. Facts that are true now share one panel, side by side, and not a card each.
 - Empty space below content is fine. Do not add a block to fill it.
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
 - The list sheet holds what belongs to the list: the search and the filters at the top, then the column heads in a band, the rows and the total. A `line` separates one day from the next, so the eye can follow a row to its result.
@@ -105,7 +106,9 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## Charts
 
-- One line, a zero line and two labels. Notes, drawdown and R are switched on when wanted, and share the same time axis.
+- One line, a zero line and two labels. Notes, drawdown and R are in the chart menu, and share the same time axis.
+- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each.
+- A split bar shows two parts of one whole, won and lost. The numbers are next to it.
 - Candles are green and red, as on a trading platform. The bars of the period strip use `gain` and `loss`: up from the line, or down.
 - On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.

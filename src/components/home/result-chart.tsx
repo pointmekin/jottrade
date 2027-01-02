@@ -62,7 +62,13 @@ export function ResultChart({
 					className="relative touch-pan-y rounded-sm"
 					{...handlers}
 				>
-					<LinePlot points={points} yOf={yOf} base={base} shown={shown} />
+					<LinePlot
+						points={points}
+						yOf={yOf}
+						base={base}
+						shown={shown}
+						hasZero={hasZero}
+					/>
 					{isNotesOn && <NoteTicks points={points} />}
 					{isDropOn && (
 						<DropPlot

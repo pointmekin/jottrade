@@ -27,25 +27,17 @@ function Focus({ focus }: { focus: ReviewFocus }) {
 	const canAnswer = !focus.isComplete;
 	return (
 		<>
-			<p className="text-sm text-muted-foreground">Your focus</p>
-			<TraderNote className="mt-1.5 w-fit max-w-full text-lg">
+			<h2 className="text-sm text-muted-foreground">Your focus</h2>
+			<TraderNote className="mt-1.5 w-fit max-w-full">
 				<span className="line-clamp-4">{focus.text}</span>
 			</TraderNote>
-			<div className="mt-1.5 flex min-h-7 flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
+			<div className="mt-2 flex min-h-7 flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
 				{kept === null && canAnswer && (
 					<>
-						<Button
-							variant="link"
-							className={PLAIN_CLASS}
-							onClick={() => choose(true)}
-						>
+						<Button variant="outline" size="sm" onClick={() => choose(true)}>
 							Kept it
 						</Button>
-						<Button
-							variant="link"
-							className={PLAIN_CLASS}
-							onClick={() => choose(false)}
-						>
+						<Button variant="outline" size="sm" onClick={() => choose(false)}>
 							Not today
 						</Button>
 					</>

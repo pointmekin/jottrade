@@ -80,12 +80,15 @@ test("the parts that open on a page hide the amounts", async ({ page }) => {
 	await settle(page);
 
 	const result = page.getByRole("region", { name: "Result", exact: true });
-	for (const name of ["Notes", "Drop", "Balance"])
-		await result.getByRole("button", { name, exact: true }).click();
+	await result.getByRole("button", { name: "Chart" }).click();
+	for (const name of ["Notes", "Drop from peak"])
+		await page.getByRole("menuitemcheckbox", { name }).click();
+	await page.getByRole("menuitemradio", { name: "Balance" }).click();
+	await page.keyboard.press("Escape");
 	const line = result.getByRole("slider", { name: /by day/ });
 	await line.press("Home");
 	await expect(line).toHaveAttribute("aria-valuetext", new RegExp(DOTS));
-	for (const name of [/^Average trade/, /^Profit factor/])
+	for (const name of [/^Average trade/, /^Average win and loss/])
 		await result.getByRole("button", { name }).hover();
 	await page.getByRole("region", { name: "Today" }).getByRole("button").hover();
 	await expect(

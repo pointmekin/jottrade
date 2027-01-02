@@ -86,6 +86,7 @@ export function addTodays(accounts: AccountToday[]) {
 		closed: {
 			result: roundCents(sumOf(({ closed }) => closed.result)),
 			missingCount: sumOf(({ closed }) => closed.missingCount),
+			count: sumOf(({ closed }) => closed.count),
 		},
 		open: {
 			result: roundCents(sumOf(({ open }) => open.result)),

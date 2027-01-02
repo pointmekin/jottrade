@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
 	type AxisTick,
 	axisTicks,
@@ -36,18 +37,57 @@ function linePath(points: LinePoint[], yOf: (value: number) => number) {
 		.join("");
 }
 
+const STROKE = {
+	fill: "none",
+	strokeWidth: "1.5",
+	strokeLinejoin: "round",
+	vectorEffect: "non-scaling-stroke",
+} as const;
+
+/** In the units of the plot. A part of the line that lies on zero then has one colour, not half of each. */
+const ON_ZERO = 0.5;
+const OUTSIDE = 10;
+
+/** The line and the area to zero, green above zero and red below it. */
+function ResultSides({ line, zero }: { line: string; zero: number }) {
+	const id = useId();
+	const edge = zero + ON_ZERO;
+	const sides = [
+		{ name: "success", y: -OUTSIDE, height: edge + OUTSIDE },
+		{ name: "destructive", y: edge, height: 100 + OUTSIDE - edge },
+	];
+	return sides.map(({ name, y, height }) => (
+		<g key={name} clipPath={`url(#${id}-${name})`}>
+			<clipPath id={`${id}-${name}`}>
+				<rect
+					x={-OUTSIDE}
+					y={y}
+					width={WIDTH + 2 * OUTSIDE}
+					height={Math.max(0, height)}
+				/>
+			</clipPath>
+			<path d={`${line}V${zero}H0Z`} fill={`var(--${name}-wash)`} />
+			<path d={line} stroke={`var(--${name})`} {...STROKE} />
+		</g>
+	));
+}
+
 export function LinePlot({
 	points,
 	yOf,
 	base,
 	shown,
+	hasZero,
 }: {
 	points: LinePoint[];
 	/** From the top, in percent. */
 	yOf: (value: number) => number;
 	base: number;
 	shown: LinePoint | undefined;
+	/** A result has a side of zero, so it has the colour of that side. A balance has none. */
+	hasZero: boolean;
 }) {
+	const line = linePath(points, yOf);
 	return (
 		<div className="relative h-52 md:h-58">
 			<svg
@@ -55,20 +95,14 @@ export function LinePlot({
 				{...PLOT}
 				className="absolute inset-0 size-full overflow-visible"
 			>
+				{hasZero && <ResultSides line={line} zero={yOf(0)} />}
+				{!hasZero && <path d={line} stroke="var(--foreground)" {...STROKE} />}
 				<line
 					x1="0"
 					x2={WIDTH}
 					y1={yOf(base)}
 					y2={yOf(base)}
 					stroke="var(--pressed)"
-					vectorEffect="non-scaling-stroke"
-				/>
-				<path
-					d={linePath(points, yOf)}
-					fill="none"
-					stroke="var(--foreground)"
-					strokeWidth="1.5"
-					strokeLinejoin="round"
 					vectorEffect="non-scaling-stroke"
 				/>
 			</svg>
