@@ -17,6 +17,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // The default uses almost every core, and several checkouts can run tests at the same time.
+    maxWorkers: process.env.CI ? undefined : 3,
     // Only the test roots of this checkout. The default include also finds each agent
     // worktree in .claude/worktrees/. e2e/ is the Playwright suite of `npm run verify`.
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.{test,spec}.{ts,tsx}'],

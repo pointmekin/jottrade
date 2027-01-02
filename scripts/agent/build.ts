@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { git, type Instance, proofEnv } from "./instance";
 
 export const SERVER_ENTRY = ".output/server/index.mjs";
+const ONE_AT_A_TIME = join(import.meta.dirname, "../one-at-a-time.sh");
 const STAMP = ".output/proof-stamp";
 const BUILD_INPUTS = [
 	"src",
@@ -82,12 +83,14 @@ export async function build(instance: Instance) {
 	if (isBuildFresh(instance.root)) return false;
 	// Before the build: a file that changes during it must make the build stale.
 	const stamp = sourceStamp(instance.root);
-	await runLogged(
-		instance,
-		"build",
-		join(instance.root, "node_modules/.bin/vite"),
-		["build"],
+	console.log(
+		`Building ${instance.root}. The build waits while another checkout runs a heavy check.`,
 	);
+	await runLogged(instance, "build", "/bin/bash", [
+		ONE_AT_A_TIME,
+		join(instance.root, "node_modules/.bin/vite"),
+		"build",
+	]);
 	writeFileSync(join(instance.root, STAMP), stamp);
 	return true;
 }

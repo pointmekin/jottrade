@@ -22,6 +22,16 @@ npm run quality
 
 The gate prints a warning when the local Bun or Node version is not the pinned version.
 
+## One heavy check at a time
+
+On your computer, `npm run quality`, `npm run verify` and the build of `npm run proof` share one lock (`scripts/one-at-a-time.sh`). When another checkout runs one of them, the command prints what it waits for, and then starts by itself. This keeps the computer usable when several agents work at the same time.
+
+- Do not stop the other check, and do not delete the lock file. The system releases the lock when the command ends, also after a crash.
+- An agent must run these commands in the background, because the wait can be longer than the time limit of its shell.
+- The lock file is `~/.local/state/agent-heavy-checks.lock`. It contains the last command that got the lock. Agent tools outside this repository can take the same lock. Such a tool sets `AGENT_HEAVY_LOCK_HELD=1` for the commands that it starts, so they do not wait for it.
+- CI does not use the lock.
+- Vitest uses at most 3 workers on your computer, and Playwright uses 2 workers everywhere. A direct `npx vitest run <file>` does not wait for the lock.
+
 ## What the gate checks
 
 ### Always, on the whole project

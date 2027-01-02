@@ -28,7 +28,7 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: isCI,
 	retries: 0,
-	workers: isCI ? 2 : undefined,
+	workers: 2,
 	reporter: [
 		["list"],
 		["html", { open: "never", outputFolder: "playwright-report" }],
