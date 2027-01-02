@@ -52,7 +52,7 @@ function YearTotal({
 
 function MonthTable({ years, unit, largest }: Part) {
 	return (
-		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-5xl:hidden">
+		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-[60rem]:hidden">
 			<caption className="sr-only">
 				Result of each month. Each month opens its trades.
 			</caption>
@@ -103,7 +103,7 @@ function MonthTable({ years, unit, largest }: Part) {
 /** Twelve columns do not fit on a phone, so each year is a block of months there. */
 function MonthBlocks({ years, unit, largest }: Part) {
 	return (
-		<div className="space-y-5 @5xl:hidden">
+		<div className="space-y-5 @min-[60rem]:hidden">
 			{years.map((year) => (
 				<section key={year.year} aria-label={year.year}>
 					<h3 className="mb-1.5 flex justify-between text-sm font-medium">
