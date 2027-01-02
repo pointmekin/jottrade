@@ -24,14 +24,14 @@ for (const { zone, symbol, opened, closed, held } of [
 		symbol: "CLOSEBKK",
 		opened: "2026-03-08T23:50",
 		closed: "2026-03-09T00:10",
-		held: "Held 20 min",
+		held: "Held20 min",
 	},
 	{
 		zone: "America/New_York",
 		symbol: "CLOSENYC",
 		opened: "2026-03-08T01:30",
 		closed: "2026-03-08T03:10",
-		held: "Held 40 min",
+		held: "Held40 min",
 	},
 ])
 	test.describe(`the close of a trade in ${zone}`, () => {

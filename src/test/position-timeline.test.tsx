@@ -136,6 +136,7 @@ describe("PositionTimeline", () => {
 		expect(rows).toHaveLength(1);
 		expect(rows[0].textContent).toContain("1.0 lots");
 		// The row already says it.
+		expect(screen.queryByLabelText("Position totals")).toBeNull();
 		expect(rows[0].textContent).not.toContain("average");
 		expect(screen.getByRole("button", { name: "Add entry" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Close part" })).toBeTruthy();
@@ -193,7 +194,7 @@ describe("PositionTimeline", () => {
 
 		const rows = await screen.findAllByRole("listitem");
 		expect(rows[0].textContent).toContain("0.0000001");
-		expect(rows[1].textContent).toContain("Closed, realized");
+		expect(rows[1].textContent).not.toContain("realized");
 		expect(screen.queryByRole("button", { name: "Add entry" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Close part" })).toBeNull();
 	});

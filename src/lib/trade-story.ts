@@ -1,3 +1,5 @@
+import { formatInstrumentPrice } from "./instrument-price";
+import { resolveInstrumentSpec } from "./instruments";
 import { type Trade, TradeSide, TradeStatus } from "./trade";
 import { closedAtLevel } from "./trade-note";
 import { calculatePlannedRewardRisk } from "./trade-risk";
@@ -97,6 +99,28 @@ export function planDistances(trade: PlanFields) {
 		toTarget: toTarget !== null && toTarget > 0 ? toTarget : null,
 		toStop: toStop !== null && toStop < 0 ? -toStop : null,
 	};
+}
+
+/** Pips for a currency pair, and the price itself for the rest. */
+function distanceText(symbol: string, move: number) {
+	const { kind, pipSize } = resolveInstrumentSpec(symbol);
+	const distance = Math.abs(move);
+	if (kind === "FOREX" && pipSize) {
+		const pips = distance / pipSize;
+		// A part of a pip only matters for a small move.
+		return `${Number(pips.toFixed(pips < 10 ? 1 : 0))} pips`;
+	}
+	// A price is a binary float, so the difference has noise in its last digits.
+	return formatInstrumentPrice(Number(distance.toPrecision(12)), symbol);
+}
+
+/** How far the price went from the entry to the exit. A plus is the direction of the trade. */
+export function moveText(trade: PlanFields & Pick<Trade, "symbol">) {
+	const { move } = planDistances(trade);
+	if (move === null) return null;
+	const distance = distanceText(trade.symbol, move);
+	if (move === 0) return distance;
+	return `${move < 0 ? "-" : "+"}${distance}`;
 }
 
 function wayText(distance: number, whole: number, name: string) {

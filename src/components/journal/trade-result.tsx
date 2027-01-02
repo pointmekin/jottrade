@@ -4,7 +4,7 @@ import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { toNumber } from "@/lib/journal-format";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_STATUS_LABEL, type Trade, TradeStatus } from "@/lib/trade";
 import { calculateRealizedR } from "@/lib/trade-risk";
 import {
@@ -23,9 +23,7 @@ function Headline({
 	className?: string;
 }) {
 	return (
-		<p className={cn("text-3xl font-medium tracking-[-0.02em]", className)}>
-			{children}
-		</p>
+		<p className={cn(LEAD_FIGURE, "font-medium", className)}>{children}</p>
 	);
 }
 

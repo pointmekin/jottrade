@@ -8,10 +8,11 @@ import { brokenRulesOf } from "@/lib/risk-rule-evaluation";
 import { RULE_LABEL } from "@/lib/risk-rule-format";
 import { mistakesText, type Trade, TradeStatus } from "@/lib/trade";
 import { traderNote } from "@/lib/trade-note";
+import { calculateRealizedR } from "@/lib/trade-risk";
 import { knownPrices } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
 
-/** The result of a closed trade, or what an open one is worth at the last broker sync. */
+/** The result of a closed trade, or what an open one is worth at the last broker sync. The R bar has the colour of a trade with one, so each row has it one time. */
 export function ResultCell({
 	trade,
 	currency,
@@ -23,7 +24,12 @@ export function ResultCell({
 	const value = toNumber(trade.netPnl) ?? toNumber(trade.floatingResult);
 	if (value === null) return null;
 	return (
-		<span className={METRIC_TONE_CLASS[toneOf(value)]}>
+		<span
+			className={cn(
+				calculateRealizedR(trade, currency) === null &&
+					METRIC_TONE_CLASS[toneOf(value)],
+			)}
+		>
 			{formatMoney(value, currency, { signed: true })}
 		</span>
 	);

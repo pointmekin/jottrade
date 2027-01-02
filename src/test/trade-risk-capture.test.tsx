@@ -400,13 +400,13 @@ describe("risk capture flows", () => {
 			returnPercent: "0",
 		};
 		const view = setup(<TradeRiskDetails trade={trade} />);
-		expect(screen.getAllByText("0.0R")[0]).toBeTruthy();
+		expect(screen.queryByText("Your result")).toBeNull();
 		view.rerender(
 			<QueryClientProvider client={new QueryClient()}>
 				<TradeRiskDetails trade={{ ...trade, status: TradeStatus.Open }} />
 			</QueryClientProvider>,
 		);
-		expect(screen.getByText("Trade is not closed")).toBeTruthy();
+		expect(screen.queryByText("Your result")).toBeNull();
 		view.rerender(
 			<QueryClientProvider client={new QueryClient()}>
 				<TradeRiskDetails
@@ -418,6 +418,8 @@ describe("risk capture flows", () => {
 				/>
 			</QueryClientProvider>,
 		);
-		expect(screen.getByText(/^No original stop is recorded/)).toBeTruthy();
+		expect(
+			screen.getByText(/^Add the stop that you had at entry/),
+		).toBeTruthy();
 	});
 });

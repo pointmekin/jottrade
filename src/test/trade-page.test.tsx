@@ -224,11 +224,40 @@ describe("the facts", () => {
 
 	it("keep the price return and the account return with its reason", () => {
 		facts(closed);
-		expect(screen.getByText("+1.82%")).toBeTruthy();
+		expect(screen.getByText("+200 pips (+1.82%)")).toBeTruthy();
 		expect(screen.getByText("+2.00%")).toBeTruthy();
 		cleanup();
 		facts(closed, null);
 		expect(screen.getByText("No balance at entry")).toBeTruthy();
+	});
+
+	it("give a move against a short a minus, in the words of its instrument", () => {
+		facts({
+			...closed,
+			symbol: "XAUUSD",
+			side: TradeSide.Short,
+			entryPrice: "4119.8",
+			exitPrice: "4127.8",
+			returnPercent: "-0.19",
+		});
+		expect(screen.getByText("-8.000 USD (-0.19%)")).toBeTruthy();
+	});
+
+	it("have the prices of a trade without fills of its own, and leave the others to the fills", () => {
+		facts(closed);
+		const text = () => screen.getByLabelText("Trade facts").textContent;
+		expect(text()).toContain("Entry1.10000 USD");
+		expect(text()).toContain("Exit1.12000 USD");
+		cleanup();
+		facts({ ...closed, executionCount: 3 });
+		expect(text()).not.toMatch(/Entry|Exit/);
+	});
+
+	it("give the planned entry of a pending trade, which has no fill", () => {
+		facts({ ...bare, status: TradeStatus.Pending });
+		expect(screen.getByLabelText("Trade facts").textContent).toContain(
+			"Planned entry1.10000 USD",
+		);
 	});
 
 	it("name both entries of an add to a losing trade, and open the earlier trade", () => {
@@ -347,6 +376,24 @@ describe("mistakes", () => {
 			document.getElementById(chased.getAttribute("aria-describedby") ?? "")
 				?.textContent,
 		).toBe("You entered after the price had already moved away.");
+	});
+
+	it("start with five on the page of a trade, and keep the place of one that goes away", () => {
+		vi.mocked(saveTradeMistake).mockResolvedValue({ success: true });
+		show(
+			<TradeMistakes
+				trade={{ ...closed, mistake: "Moved Stop Loss" }}
+				isShort
+			/>,
+		);
+		const names = () =>
+			screen.getAllByRole("button").map((button) => button.textContent);
+		expect(names()).toHaveLength(6);
+		expect(names().slice(-2)).toEqual(["Moved stop", "4 more"]);
+		fireEvent.click(screen.getByRole("button", { name: "Moved stop" }));
+		expect(names().slice(-2)).toEqual(["Moved stop", "4 more"]);
+		fireEvent.click(screen.getByRole("button", { name: "4 more" }));
+		expect(names()).toHaveLength(9);
 	});
 
 	it("describe a mistake whose stored word has a space", () => {

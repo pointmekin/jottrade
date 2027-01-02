@@ -9,11 +9,10 @@ export const AccountEntriesLink = () => (
 			to="/settings/accounts"
 			search={{ entries: AccountEntriesView.Funding }}
 			aria-label="Deposits and adjustments"
+			title="Deposits and adjustments"
 		>
 			<Landmark strokeWidth={1.5} />
-			<span className="max-md:hidden">
-				Deposits<span className="max-xl:hidden"> and adjustments</span>
-			</span>
+			<span className="max-md:hidden">Deposits</span>
 		</Link>
 	</Button>
 );

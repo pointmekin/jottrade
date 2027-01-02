@@ -103,6 +103,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
 - The list sheet holds what belongs to the list: the search and the filters at the top, then the column heads in a band, the rows and the total. A `line` separates one day from the next, so the eye can follow a row to its result.
 - The columns fill the sheet as in a ledger: when and what at the left, the words in the middle, the money at the right edge above the total. Extra columns come after the money.
+- In the list, each R has a bar from one zero line. The bar has the colour, and the result next to it is `ink`. A trade without an R has its colour on the result. In a narrow list, and with the extra columns, a thin bar is below the R.
 - On Trades, search and filters are one group of filled controls. The other pages have one "Filter" button in the page bar, and a chip with a cross for each filter that is set, so the content starts under the strip. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
 
 ## Charts
@@ -114,8 +115,9 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
 - Results move in steps, because they only change when a trade closes.
+- On the trade page, the chart has the prices, so the sections below it do not draw them again. "Fills" shows only when its rows say more than the facts of the trade.
 - No legend when a label can sit on the line. No gradient, glow or smoothing. The area between a result line and zero can have a flat fill: `success-wash` above, `destructive-wash` below.
-- A figure that is easier to see than to read gets a small picture next to it: the entry to the exit, the result between the stop and the target.
+- A figure that is easier to see than to read gets a small picture next to it: the result between the stop and the target.
 - Under 20 trades, say "Few trades", and do not draw a conclusion. A table or a chart says it one time, below. The part with few trades has a hollow bar, a hollow point or a faded cell. When every part has few trades, none has the mark, and the line says "every row".
 - On Insights, the picture comes before the numbers. In a table of groups, a thick bar from one zero line has the colour, and the result next to it is `ink`. In a narrow space the bar goes below the name.
 - Money left out or chosen after the fact is called a best case, on the chart that shows it.

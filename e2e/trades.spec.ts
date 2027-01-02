@@ -68,9 +68,7 @@ test("create with a strategy, edit and delete a trade, with each change kept aft
 	await expect(result).toContainText("+$30.00");
 
 	await page.reload();
-	await expect(page.getByRole("region", { name: "The trade" })).toContainText(
-		"Exit115",
-	);
+	await expect(page.getByRole("img", { name: /Exit 115/ })).toBeVisible();
 	await expect(result).toContainText("+$30.00");
 
 	await page.getByRole("button", { name: "Delete trade" }).click();
@@ -327,7 +325,7 @@ test.describe("a trade on a phone", () => {
 				page.getByRole("textbox", { name: "Your note" }),
 				page.getByRole("region", { name: "Strategy and rules" }),
 				page.getByLabel("Trade facts"),
-				page.getByRole("region", { name: "Fills" }),
+				page.getByRole("region", { name: "Stop and target at entry" }),
 			].map(async (part) => {
 				await expect(part).toBeVisible();
 				return (await part.boundingBox())?.y ?? 0;

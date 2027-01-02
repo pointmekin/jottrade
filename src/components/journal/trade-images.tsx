@@ -192,7 +192,7 @@ export function TradeImages({
 				</div>
 			) : (
 				<p className="text-sm text-muted-foreground">
-					This server has no storage for screenshots, so you cannot add one.
+					This server has no storage for screenshots.
 				</p>
 			)}
 			{rejected.length > 0 && (

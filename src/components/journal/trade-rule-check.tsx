@@ -127,8 +127,8 @@ export function TradeRuleCheck({
 				<StoredOutcomes check={check} currency={currency} />
 			) : (
 				<p className="text-sm text-muted-foreground">
-					Rules not checked. JotTrade checks your rules when you log a trade.
-					This one was imported, or logged before you set rules.{" "}
+					Rules not checked. This trade was imported, or logged before you set
+					rules.{" "}
 					<Link
 						to="/settings/rules"
 						className="underline underline-offset-4 hover:text-foreground"

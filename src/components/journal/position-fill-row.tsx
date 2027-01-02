@@ -26,6 +26,7 @@ import {
 	type PositionStep,
 } from "@/lib/position";
 import { invalidateTradeQueries } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 import { deleteExecution } from "@/server/positionActions";
 import type { FillDraft } from "./execution-form";
 
@@ -40,21 +41,19 @@ export type FillContext = {
 	revision: number;
 	unit: string;
 	currency: string;
-	/** The saved result of a closed trade. The sum of the fills can differ from it by a cent. */
-	netPnl: number | null;
 	isEditable: boolean;
 	onEdit: (draft: FillDraft) => void;
 };
 
 function stepState(
 	step: PositionStep,
-	{ unit, currency, symbol, netPnl }: FillContext,
+	{ unit, currency, symbol }: FillContext,
 	formatMoney: FormatMoney,
 ) {
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
-	if (step.remainingQty === 0)
-		return `Closed, realized ${money(netPnl ?? step.cumulativeRealizedPnl)}`;
+	// The page shows the result of a closed trade at the top.
+	if (step.remainingQty === 0) return null;
 	// With one entry, the row itself already says the size and the price.
 	const isFirstEntry =
 		step.fill.kind === ExecutionKind.Entry &&
@@ -69,9 +68,12 @@ function stepState(
 export function FillRow({
 	step,
 	context,
+	isFirst,
 }: {
 	step: PositionStep;
 	context: FillContext;
+	/** Its labels are the column heads of the rows below it. */
+	isFirst: boolean;
 }) {
 	const { formatMoney } = useMoney();
 	const { timeZone } = useDayClock();
@@ -99,14 +101,17 @@ export function FillRow({
 					</p>
 					<dl className="flex flex-wrap gap-x-4 gap-y-2 sm:grid sm:grid-cols-[1.4fr_1fr_1fr] sm:gap-x-3">
 						<FillValue
+							hasLabel={isFirst}
 							label="Price"
 							value={formatInstrumentPrice(fill.price, context.symbol)}
 						/>
 						<FillValue
+							hasLabel={isFirst}
 							label="Size"
 							value={`${formatQuantity(Number(fill.quantity))} ${context.unit}`}
 						/>
 						<FillValue
+							hasLabel={isFirst}
 							label="Fee"
 							value={formatMoney(Number(fill.fees || 0), context.currency)}
 						/>
@@ -149,10 +154,26 @@ export function FillRow({
 	);
 }
 
-function FillValue({ label, value }: { label: string; value: string }) {
+function FillValue({
+	label,
+	value,
+	hasLabel,
+}: {
+	label: string;
+	value: string;
+	/** On a phone the values wrap, so each one keeps its label. */
+	hasLabel: boolean;
+}) {
 	return (
 		<div className="min-w-0">
-			<dt className="text-sm text-muted-foreground">{label}</dt>
+			<dt
+				className={cn(
+					"text-sm text-muted-foreground",
+					!hasLabel && "sm:sr-only",
+				)}
+			>
+				{label}
+			</dt>
 			<dd className="break-words">{value}</dd>
 		</div>
 	);

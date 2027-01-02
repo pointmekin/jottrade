@@ -10,7 +10,6 @@ import { usePositionExecutions } from "@/hooks/use-position-executions";
 import { FILLS_SECTION_ID } from "@/lib/fills-section";
 import { dataSourceOf } from "@/lib/import-record";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { toNumber } from "@/lib/journal-format";
 import {
 	ExecutionKind,
 	formatQuantity,
@@ -46,7 +45,6 @@ export function PositionTimeline({
 		revision: query.data?.editRevision ?? 0,
 		unit,
 		currency,
-		netPnl: toNumber(trade.netPnl),
 		isEditable: !isImported && Boolean(query.data?.isMaterialized),
 		onEdit: setDraft,
 	};
@@ -103,8 +101,8 @@ export function PositionTimeline({
 			)}
 			{replay?.ok && (
 				<>
-					{/* "The trade" has the totals of a closed position. */}
-					{open > 0 && (
+					{/* "The trade" has the totals of a closed position, and one fill is its own total. */}
+					{open > 0 && steps.length > 1 && (
 						<PositionTotals
 							steps={steps}
 							unit={unit}
@@ -113,11 +111,12 @@ export function PositionTimeline({
 						/>
 					)}
 					<ol className="divide-y divide-edge">
-						{steps.map((step) => (
+						{steps.map((step, index) => (
 							<FillRow
 								key={(step.fill as ExecutionFill).id ?? step.fill.kind}
 								step={step}
 								context={context}
+								isFirst={index === 0}
 							/>
 						))}
 					</ol>

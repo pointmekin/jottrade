@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Panel } from "@/components/panel";
 import type { AddCheck } from "@/lib/losing-add";
-import { isSimpleImport } from "@/lib/position";
+import { hasOwnFills } from "@/lib/position";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import type { Trade } from "@/lib/trade";
@@ -58,8 +58,16 @@ export function TradeDetailContent({
 					className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
 				>
 					<Panel title="Your journal">
-						<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar}>
-							<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+						<TradeReviewAnnotation
+							tradeId={trade.id}
+							reviewBar={reviewBar}
+							hasTitle
+						>
+							<TradeMistakes
+								key={`mistake-${trade.id}`}
+								trade={trade}
+								isShort
+							/>
 							<TradeRating key={`rating-${trade.id}`} trade={trade} />
 							<TradeTags trade={trade} />
 						</TradeReviewAnnotation>
@@ -78,7 +86,7 @@ export function TradeDetailContent({
 						losingAdd={losingAdd}
 						onDeleted={onDeleted}
 					/>
-					{!isSimpleImport(trade) && (
+					{hasOwnFills(trade) && (
 						<PositionTimeline trade={trade}>
 							<GroupedPosition trade={trade} onUngrouped={onDeleted} />
 						</PositionTimeline>

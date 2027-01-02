@@ -61,7 +61,9 @@ for (const { width, symbol, point, profit, risk } of CASES)
 			.click();
 		await expect(page.getByText(`$${profit}.00`).first()).toBeVisible();
 		await expect(plan).toContainText(`$${risk}.00`);
-		await expect(plan).toContainText("1.8R");
+		await expect(page.getByRole("region", { name: "Result" })).toContainText(
+			"+1.8R",
+		);
 		const overflow = await page.evaluate(
 			() =>
 				document.documentElement.scrollWidth -

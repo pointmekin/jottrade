@@ -63,8 +63,10 @@ test("partial fills keep the open quantity and realized P&L, and the dashboard c
 	expect(signUp.ok(), `sign up ${email}`).toBe(true);
 
 	await logTrade(page, "EURUSD", "Long", "1.1");
-	await expect(page.getByRole("region", { name: "Fills" })).toBeVisible();
-	await expectTotals(page, "1.0 lots", "$0.00");
+	await expect(page.getByRole("region", { name: "Fills" })).toContainText(
+		"1.0 lots",
+	);
+	await expect(page.getByLabel("Position totals")).toBeHidden();
 
 	let form = await addFill(page, "Add entry", {
 		time: "2026-09-01T09:00",

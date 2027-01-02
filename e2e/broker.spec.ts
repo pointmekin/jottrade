@@ -97,6 +97,7 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	await expect(page.getByText(/reached your target within/)).toBeVisible();
 	await page.getByRole("button", { name: "Show as text" }).click();
 	await expect(page.getByText("Price in that time")).toBeVisible();
+	await page.getByRole("button", { name: "4 more" }).click();
 	const mistake = page.getByRole("button", { name: "Early exit", exact: true });
 	await expect(mistake).toHaveAttribute("aria-pressed", "false");
 	await page.getByRole("button", { name: "Mark as early exit" }).click();
