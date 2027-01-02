@@ -14,14 +14,11 @@ import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useStrategyPerformance } from "@/hooks/use-insights";
 import { useMoney } from "@/hooks/use-money";
-import {
-	averageRText,
-	FEW_TRADES,
-	isFew,
-	recordText,
-} from "@/lib/insight-text";
+import { averageRText, recordText } from "@/lib/insight-text";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
+import { cn } from "@/lib/utils";
 import type { StrategyPerformanceResult } from "@/server/strategyActions";
 import { StrategyAdherence } from "./strategy-adherence";
 import { StrategyConditions } from "./strategy-conditions";
@@ -34,19 +31,34 @@ function Figures({
 	const { formatMoney } = useMoney();
 	const money = (value: number) =>
 		formatMoney(value, currency, { signed: true });
-	const record = recordText(all.wins, all.losses, all.breakeven);
 	return (
-		<div className="metric-row grid-cols-2 md:grid-cols-4">
-			<MetricCard
-				label="Closed trades"
-				value={all.count}
-				sub={isFew(all.count) ? `${record}. ${FEW_TRADES}` : record}
-			/>
+		<div className="metric-row grid-cols-2 md:grid-cols-3">
+			<div className="min-w-0 max-md:col-span-2">
+				<p className="text-xs text-muted-foreground">Result</p>
+				<p
+					className={cn(
+						"font-medium",
+						LEAD_FIGURE,
+						METRIC_TONE_CLASS[toneOf(all.totalPnl)],
+					)}
+				>
+					{money(all.totalPnl)}
+				</p>
+				<p className="text-xs text-muted-foreground">
+					{plural(all.count, "closed trade")}
+				</p>
+			</div>
 			<WinRateCard
 				winRate={all.winRate}
 				neededWinRate={all.neededWinRate}
-				decidedTrades={all.wins + all.losses}
-				sub={all.winRate === null ? "No win or loss yet" : undefined}
+				wins={all.wins}
+				losses={all.losses}
+				breakeven={all.breakeven}
+				sub={
+					all.winRate === null
+						? "No win or loss yet"
+						: recordText(all.wins, all.losses, all.breakeven)
+				}
 				definition="Wins over wins plus losses. Breakeven trades are left out of both."
 			/>
 			<MetricCard
@@ -56,7 +68,6 @@ function Figures({
 					avgR === null ? "No trade has an R" : `Average ${averageRText(avgR)}`
 				}
 			/>
-			<MetricCard label="Result" value={money(all.totalPnl)} />
 		</div>
 	);
 }
@@ -97,12 +108,15 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 				const { all, conditions, latest } = data;
 				const search = { setupId: String(strategyId) };
 				return (
-					<div className="space-y-8">
+					<div className="space-y-4">
 						{all.count > 0 ? (
-							<div className="space-y-3">
+							<section
+								aria-label="Key numbers"
+								className="space-y-3 rounded-lg bg-card p-4"
+							>
 								<Figures all={all} avgR={data.avgR} />
 								<BreakevenNote />
-							</div>
+							</section>
 						) : (
 							<p className="text-sm text-muted-foreground">
 								No closed trades use this strategy in these days and filters.
@@ -133,10 +147,11 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 										trades={latest}
 										search={search}
 										withNotes
+										withBars
 									/>
 								</InsightSection>
 								<MoreLine
-									label="Plan adherence, spread and symbols"
+									label="Did you follow the plan, spread and symbols"
 									isOpen={isOpen}
 									onOpenChange={setIsOpen}
 								>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import type { GroupSummary } from "@/lib/group-summary";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import type { Strategy } from "@/lib/playbook";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
@@ -50,7 +51,12 @@ function StrategyRow({
 					</span>
 				</span>
 				{result && (
-					<span className="shrink-0 text-muted-foreground">
+					<span
+						className={cn(
+							"shrink-0",
+							METRIC_TONE_CLASS[toneOf(result.totalPnl)],
+						)}
+					>
 						{formatMoney(result.totalPnl, currency, { signed: true })}
 					</span>
 				)}

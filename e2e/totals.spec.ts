@@ -47,19 +47,23 @@ test("Home, calendar and strategy totals agree for one account", async ({
 		name: "Breakout",
 		exact: true,
 	});
-	// The average, the result and the latest trade.
+	// The result, the average and the latest trade.
 	await expect(performance.getByText("+$15.80", { exact: true })).toHaveCount(
 		3,
 	);
 	await performance
-		.getByRole("button", { name: "Plan adherence, spread and symbols" })
+		.getByRole("button", {
+			name: "Did you follow the plan, spread and symbols",
+		})
 		.click();
 
-	const adherence = performance.getByRole("region", { name: "Plan adherence" });
-	await expect(
-		adherence.getByRole("listitem", { name: "Followed" }),
-	).toContainText("No trades");
-	await adherence.getByRole("link", { name: "Open 1 trade" }).click();
+	const adherence = performance.getByRole("region", {
+		name: "Did you follow the plan",
+	});
+	await expect(adherence).toContainText("Check trades in review");
+	await adherence
+		.getByRole("link", { name: "Open 1 Not checked trades" })
+		.click();
 	await expect(page).toHaveURL(/adherence=unchecked/);
 	await expect(page).toHaveURL(/period=all/);
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();

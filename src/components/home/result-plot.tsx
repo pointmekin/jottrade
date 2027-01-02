@@ -78,6 +78,7 @@ export function LinePlot({
 	base,
 	shown,
 	hasZero,
+	other,
 }: {
 	points: LinePoint[];
 	/** From the top, in percent. */
@@ -86,6 +87,8 @@ export function LinePlot({
 	shown: LinePoint | undefined;
 	/** A result has a side of zero, so it has the colour of that side. A balance has none. */
 	hasZero: boolean;
+	/** A second line to compare with. It is dashed and neutral. */
+	other?: LinePoint[];
 }) {
 	const line = linePath(points, yOf);
 	return (
@@ -96,6 +99,14 @@ export function LinePlot({
 				className="absolute inset-0 size-full overflow-visible"
 			>
 				{hasZero && <ResultSides line={line} zero={yOf(0)} />}
+				{other && (
+					<path
+						d={linePath(other, yOf)}
+						stroke="var(--foreground)"
+						strokeDasharray="3 3"
+						{...STROKE}
+					/>
+				)}
 				{!hasZero && <path d={line} stroke="var(--foreground)" {...STROKE} />}
 				<line
 					x1="0"

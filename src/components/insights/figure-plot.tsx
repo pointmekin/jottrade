@@ -1,6 +1,7 @@
 import { ChartTooltip } from "@/components/home/result-tooltip";
 import { useActivePoint } from "@/hooks/use-active-point";
 import { nearestPoint, type PlottedPoint } from "@/lib/figure-over-time";
+import { MetricTone, toneOf } from "@/lib/metric";
 import { share } from "@/lib/result-line";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +9,20 @@ const WIDTH = 1000;
 /** Two labels closer than this, in percent of the height, touch each other. */
 const MIN_LABEL_GAP = 9;
 const MAX_TICKS = 4;
+/** Two day labels closer than this, as a part of the width, touch each other on a phone. */
+const MIN_TICK_GAP = 0.22;
+
+/** The points with a label on the axis. A gap in the months can put two of them close together. */
+function tickPoints(points: FigurePlotPoint[]) {
+	const every = Math.ceil(points.length / MAX_TICKS);
+	const shown: FigurePlotPoint[] = [];
+	for (const [place, point] of points.entries()) {
+		const previous = shown.at(-1);
+		const isFree = !previous || point.x - previous.x >= MIN_TICK_GAP;
+		if (place % every === 0 && isFree) shown.push(point);
+	}
+	return shown;
+}
 
 export type FigurePlotPoint = PlottedPoint & {
 	/** The days of the point, in full and for the axis. */
@@ -23,6 +38,15 @@ function edgeClass(x: number) {
 	return x > 0.93 ? "-translate-x-full" : "-translate-x-1/2";
 }
 
+function dotClass({ value, isFew }: FigurePlotPoint, hasSides: boolean) {
+	const tone = hasSides ? toneOf(value) : MetricTone.Neutral;
+	if (tone === MetricTone.Positive)
+		return cn("border-success", isFew ? "bg-card" : "bg-success");
+	if (tone === MetricTone.Negative)
+		return cn("border-destructive", isFew ? "bg-card" : "bg-destructive");
+	return isFew ? "border-faint bg-card" : "border-foreground bg-foreground";
+}
+
 /** One dot for each week or month. A dashed line and a hollow dot mean few trades. */
 export function FigurePlot({
 	label,
@@ -30,6 +54,7 @@ export function FigurePlot({
 	range,
 	base,
 	axisText,
+	hasSides,
 }: {
 	label: string;
 	points: FigurePlotPoint[];
@@ -37,6 +62,8 @@ export function FigurePlot({
 	/** The value with the grey line: zero, or 1 for the profit factor. */
 	base: number;
 	axisText: (value: number) => string;
+	/** Above and below the grey line is a gain and a loss. */
+	hasSides: boolean;
 }) {
 	const { index, last, handlers } = useActivePoint(points, nearestPoint);
 	const yOf = (value: number) =>
@@ -50,7 +77,6 @@ export function FigurePlot({
 				.slice(0, place)
 				.every((other) => Math.abs(yOf(value) - yOf(other)) >= MIN_LABEL_GAP),
 	);
-	const every = Math.ceil(points.length / MAX_TICKS);
 	return (
 		<div className="flex gap-2">
 			<div className="min-w-0 flex-1">
@@ -62,7 +88,7 @@ export function FigurePlot({
 					aria-valuemax={last}
 					aria-valuenow={index ?? last}
 					aria-valuetext={`${read.name}: ${read.valueText}, ${read.tradesText}`}
-					className="relative h-44 touch-pan-y rounded-sm"
+					className="relative h-52 touch-pan-y rounded-sm"
 					{...handlers}
 				>
 					<svg
@@ -111,9 +137,7 @@ export function FigurePlot({
 							aria-hidden
 							className={cn(
 								"absolute -mt-1 -ml-1 size-2 rounded-full border-[1.5px]",
-								point.isFew
-									? "border-faint bg-background"
-									: "border-foreground bg-foreground",
+								dotClass(point, hasSides),
 								point === shown && "outline-2 outline-ring",
 							)}
 							style={{ left: share(point.x), top: `${yOf(point.value)}%` }}
@@ -130,26 +154,20 @@ export function FigurePlot({
 					)}
 				</div>
 				<div aria-hidden className="relative mt-2 h-4 text-xs text-faint">
-					{points.map(
-						(point, place) =>
-							place % every === 0 && (
-								<span
-									key={point.from}
-									className={cn(
-										"absolute whitespace-nowrap",
-										edgeClass(point.x),
-									)}
-									style={{ left: share(point.x) }}
-								>
-									{point.tick}
-								</span>
-							),
-					)}
+					{tickPoints(points).map((point) => (
+						<span
+							key={point.from}
+							className={cn("absolute whitespace-nowrap", edgeClass(point.x))}
+							style={{ left: share(point.x) }}
+						>
+							{point.tick}
+						</span>
+					))}
 				</div>
 			</div>
 			<div
 				aria-hidden
-				className="relative h-44 w-15 shrink-0 text-xs text-faint"
+				className="relative h-52 w-15 shrink-0 text-xs text-faint"
 			>
 				{labels.map((value) => (
 					<span

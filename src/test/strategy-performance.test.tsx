@@ -64,7 +64,7 @@ function renderWith(
 const openMore = async () =>
 	fireEvent.click(
 		await screen.findByRole("button", {
-			name: "Plan adherence, spread and symbols",
+			name: "Did you follow the plan, spread and symbols",
 		}),
 	);
 
@@ -77,7 +77,7 @@ describe("StrategyPerformance", () => {
 	it("asks for the strategy in the period and the filters of the page", async () => {
 		renderWith(unchecked(Array(60).fill(10)));
 
-		expect(await screen.findByText("60")).toBeTruthy();
+		expect(await screen.findByText("60 closed trades")).toBeTruthy();
 		const [{ data }] = mockPerformance.mock.calls[0];
 		expect(data).toMatchObject({
 			portfolioId: 7,
@@ -91,9 +91,7 @@ describe("StrategyPerformance", () => {
 		renderWith(unchecked([120, -20, 0]), { avgR: 0.4 });
 
 		expect(await screen.findByText("+€100.00")).toBeTruthy();
-		expect(
-			screen.getByText("1 win, 1 loss, 1 breakeven. Few trades"),
-		).toBeTruthy();
+		expect(screen.getByText(/^1 win, 1 loss, 1 breakeven/)).toBeTruthy();
 		expect(screen.getByText("50.0%")).toBeTruthy();
 		expect(screen.getByText("Average +0.40R")).toBeTruthy();
 	});
@@ -165,25 +163,25 @@ describe("StrategyPerformance", () => {
 		renderWith(summarizeAdherence(rows));
 		await openMore();
 
-		const table = await screen.findByRole("region", { name: "Plan adherence" });
-		expect(within(table).getByText(/You marked/)).toBeTruthy();
-		const followed = within(table).getByRole("listitem", {
-			name: "Followed",
+		const table = await screen.findByRole("region", {
+			name: "Did you follow the plan",
 		});
-		expect(within(followed).getByText("n = 2. Few trades")).toBeTruthy();
+		expect(within(table).getByText(/^You marked/)).toBeTruthy();
+		const followed = within(table).getByRole("row", { name: /Followed/ });
 		expect(within(followed).getByText("+€20.00")).toBeTruthy();
 		expect(
 			within(followed)
-				.getByRole("link", { name: "Open 2 trades" })
+				.getByRole("link", { name: "Open 2 Followed trades" })
 				.getAttribute("href"),
 		).toBe(
 			"/trades?symbol=AAPL&period=all&status=CLOSED&setupId=3&adherence=followed",
 		);
-		const broken = within(table).getByRole("listitem", { name: "Broke" });
-		expect(within(broken).getByText("No trades")).toBeTruthy();
-		expect(within(broken).queryByRole("link")).toBeNull();
+		expect(within(table).queryByRole("row", { name: /Broke/ })).toBeNull();
 		expect(
-			within(table).getByRole("link", { name: "Open 1 trade" }),
+			within(table).getByRole("link", { name: "Open 1 Not checked trades" }),
+		).toBeTruthy();
+		expect(
+			within(table).getByText("Few trades: every row has fewer than 20."),
 		).toBeTruthy();
 	});
 

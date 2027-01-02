@@ -37,9 +37,12 @@ export function ChartTooltip({
 export function PointTooltip({
 	point,
 	format,
+	other,
 }: {
 	point: LinePoint;
 	format: Format;
+	/** The same day on the second line. */
+	other?: { name: string; value: number };
 }) {
 	return (
 		<ChartTooltip x={point.x}>
@@ -50,6 +53,12 @@ export function PointTooltip({
 			<p className="text-muted-foreground">
 				{`${format(point.change, true)} that day`}
 			</p>
+			{other && (
+				<p className="flex justify-between gap-3">
+					<span className="text-muted-foreground">{other.name}</span>
+					<span>{format(other.value, false)}</span>
+				</p>
+			)}
 			{point.firstNote && (
 				<p className="line-clamp-3 break-words text-pen">{point.firstNote}</p>
 			)}

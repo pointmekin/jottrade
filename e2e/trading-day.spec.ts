@@ -133,7 +133,10 @@ test.describe("on a device in another time zone", () => {
 		).toBeVisible();
 		await expect(page.getByText("Mar 10").first()).toBeVisible();
 		await open(page, "/insights/performance?period=all");
-		await page.getByRole("button", { name: /^Each month,/ }).click();
+		await page
+			.getByRole("radiogroup", { name: "Group the result by" })
+			.getByText("Hour", { exact: true })
+			.click();
 		await expect(page.getByText("Clock hours in Asia/Bangkok")).toBeVisible();
 		await expect(page.getByRole("row", { name: /01:00 trades/ })).toBeVisible();
 	});

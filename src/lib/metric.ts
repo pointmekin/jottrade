@@ -19,3 +19,6 @@ export function toneOf(value: number | null): MetricTone {
 	if (value === null || Math.abs(value) < 0.005) return MetricTone.Neutral;
 	return value > 0 ? MetricTone.Positive : MetricTone.Negative;
 }
+
+/** The one large figure of a screen. */
+export const LEAD_FIGURE = "text-[2rem] leading-10 tracking-[-0.02em]";

@@ -63,7 +63,7 @@ function Rules({ data }: { data: RuleInsightsResult }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [kind, setKind] = useState<RiskRuleKind | null>(null);
 	return (
-		<>
+		<div className="space-y-4">
 			{data.scopeIgnored && (
 				<p className="text-sm text-muted-foreground">
 					Rules use the account and the period only, not your filters.
@@ -94,6 +94,6 @@ function Rules({ data }: { data: RuleInsightsResult }) {
 			>
 				<RulesMore data={data} kind={kind} onShowAll={() => setKind(null)} />
 			</MoreLine>
-		</>
+		</div>
 	);
 }

@@ -42,9 +42,8 @@ const data = {
 	streaks: { wins: 2, losses: 1 },
 	best: [],
 	worst: [],
-	byEntryHour: [],
+	byStrategy: [],
 	months: [],
-	overTime: { week: [], month: [] },
 } as unknown as PerformanceInsights;
 
 afterEach(cleanup);
@@ -72,6 +71,22 @@ it("says the win rate that the average win and loss need, and no more without a 
 	expect(
 		screen.getByText("You need 25% at your average win and loss. Few trades."),
 	).toBeTruthy();
+});
+
+it("shows net P&L only when broker adjustments make it differ from the trades", () => {
+	setSearch({ period: "all" });
+	const day = "2026-03-02T10:00:00Z";
+	shown.trades = [closedTrade(day, day, 300)];
+	const byStrategy = [{ totalPnl: 300 }] as PerformanceInsights["byStrategy"];
+	const { unmount } = render(
+		<PerformanceMore data={{ ...data, byStrategy }} />,
+	);
+	expect(screen.queryByText("Net P&L")).toBeNull();
+	unmount();
+
+	render(<PerformanceMore data={data} />);
+	expect(screen.getByText("Net P&L")).toBeTruthy();
+	expect(screen.getByText("+$300.00").className).toBe("text-success");
 });
 
 it("says what the breakeven range does only while it is on", () => {

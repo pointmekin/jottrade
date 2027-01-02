@@ -55,7 +55,7 @@ export function ViolationItem({
 }) {
 	const { formatMoney } = useMoney();
 	return (
-		<li className="rounded-lg border bg-card space-y-1 p-3 text-sm">
+		<li className="rounded-md bg-side space-y-1 p-3 text-sm">
 			<p className="flex flex-wrap items-center gap-2">
 				<span className="font-medium">
 					{`${RULE_LABEL[violation.kind]}: ${violationDetail(violation, currency, formatMoney)}`}

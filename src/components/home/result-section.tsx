@@ -7,7 +7,7 @@ import type { HomeSummary, useHomeScope } from "@/hooks/use-home";
 import { useMoney } from "@/hooks/use-money";
 import { AccountEntriesView } from "@/lib/account-entry";
 import { averageRText } from "@/lib/insight-text";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { deepestDrop, LineUnit, linePoints } from "@/lib/result-line";
 import { cn } from "@/lib/utils";
 import type { HomeTrades } from "@/server/homeActions";
@@ -15,7 +15,6 @@ import { ChartMenu, type ChartView } from "./chart-menu";
 import { HomeQuery } from "./home-query";
 import { ResultChart } from "./result-chart";
 import { ResultFigures } from "./result-figures";
-import { LEAD_FIGURE } from "./today-row";
 
 function BalanceNote({ summary }: { summary: HomeSummary }) {
 	const { stats } = summary;

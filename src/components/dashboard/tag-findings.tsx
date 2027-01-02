@@ -9,7 +9,9 @@ import {
 	type TagFinding,
 } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
+import { cn } from "@/lib/utils";
 
 function TagRow({ tag }: { tag: TagFinding }) {
 	const currency = useCurrency();
@@ -34,7 +36,12 @@ function TagRow({ tag }: { tag: TagFinding }) {
 				</span>
 			) : (
 				<span className="flex items-center gap-3">
-					<span className="tabular-nums">
+					<span
+						className={cn(
+							"tabular-nums",
+							METRIC_TONE_CLASS[toneOf(difference)],
+						)}
+					>
 						{`${formatMoney(difference, currency, { signed: true })} per trade`}
 					</span>
 					<AddToReviewButton

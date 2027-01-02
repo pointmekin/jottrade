@@ -1,4 +1,5 @@
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
+import { InsightSection } from "@/components/insights/insight-section";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
@@ -9,8 +10,10 @@ import {
 	type SessionFinding,
 } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { windowText } from "@/lib/trading-session";
+import { cn } from "@/lib/utils";
 
 function SessionRow({
 	session,
@@ -46,7 +49,12 @@ function SessionRow({
 					</span>
 				) : (
 					<span className="flex items-center gap-3">
-						<span className="tabular-nums">
+						<span
+							className={cn(
+								"tabular-nums",
+								METRIC_TONE_CLASS[toneOf(difference)],
+							)}
+						>
 							{`${formatMoney(difference, currency, { signed: true })} per trade`}
 						</span>
 						<AddToReviewButton
@@ -74,21 +82,26 @@ export function SessionFindings({
 	if (scope.count === 0) return null;
 
 	return (
-		<div>
-			<p className="text-sm font-medium">Session findings</p>
-			<p className="mt-1 text-xs text-muted-foreground">
-				{
-					"Avg net P&L per closed trade in the session (by entry time), minus the avg of all "
-				}
-				<ScopeTradesLink>{plural(scope.count, "closed trade")}</ScopeTradesLink>
-				{` in scope (${formatMoney(scope.avgPnl, currency)}). A session needs ${FINDING_MIN_TRADES} closed trades.`}
-			</p>
+		<InsightSection
+			title="Session findings"
+			detail={
+				<>
+					{
+						"Avg net P&L per closed trade in the session (by entry time), minus the avg of all "
+					}
+					<ScopeTradesLink>
+						{plural(scope.count, "closed trade")}
+					</ScopeTradesLink>
+					{` in scope (${formatMoney(scope.avgPnl, currency)}). A session needs ${FINDING_MIN_TRADES} closed trades.`}
+				</>
+			}
+		>
 			<ul className="mt-3 divide-y divide-border">
 				{sessions.map((session) => (
 					<SessionRow key={session.key} session={session} currency={currency} />
 				))}
 			</ul>
 			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
-		</div>
+		</InsightSection>
 	);
 }
