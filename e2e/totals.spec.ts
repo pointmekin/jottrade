@@ -62,7 +62,7 @@ test("Home, calendar and strategy totals agree for one account", async ({
 	});
 	await expect(adherence).toContainText("Check trades in review");
 	await adherence
-		.getByRole("link", { name: "Open 1 Not checked trades" })
+		.getByRole("link", { name: "Open 1 trade: Not checked" })
 		.click();
 	await expect(page).toHaveURL(/adherence=unchecked/);
 	await expect(page).toHaveURL(/period=all/);
@@ -71,9 +71,9 @@ test("Home, calendar and strategy totals agree for one account", async ({
 
 	await open(page, "/insights/performance?period=all");
 	await expect(
-		page.getByRole("row", { name: /^Open 1 Breakout trades.*\+\$15\.80/ }),
+		page.getByRole("row", { name: /^Open 1 trade: Breakout.*\+\$15\.80/ }),
 	).toBeVisible();
 	await expect(
-		page.getByRole("row", { name: /^Open 1 No strategy trades.*-\$19\.00/ }),
+		page.getByRole("row", { name: /^Open 1 trade: No strategy.*-\$19\.00/ }),
 	).toBeVisible();
 });

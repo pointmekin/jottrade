@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SizingFinding } from "@/components/dashboard/sizing-finding";
 import { type FormatMoney, formatMoney } from "@/lib/currency";
-import { INSIGHT_FOOTER } from "@/lib/insights";
 
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
@@ -18,7 +17,7 @@ const ids = (from: number, count: number) =>
 	Array.from({ length: count }, (_, i) => from + i);
 
 describe("SizingFinding", () => {
-	it("shows the change, both cohorts, the trade links and the footer", () => {
+	it("shows the change, both cohorts, the trade links", () => {
 		render(
 			<SizingFinding
 				sizing={{
@@ -41,7 +40,6 @@ describe("SizingFinding", () => {
 		expect(screen.getByRole("button").textContent).toBe(
 			"Sizing after a loss: +50% median initial risk (20 trades after a loss).",
 		);
-		expect(screen.getByText(INSIGHT_FOOTER)).toBeTruthy();
 	});
 
 	it("shows the limitation when risk is missing", () => {

@@ -37,7 +37,7 @@ test("Home says that a limit is reached, and Insights links the break to its tra
 	await page.getByRole("link", { name: "Trading rules" }).click();
 	await page.getByLabel("Max trades per day").fill("1");
 	await page.getByRole("button", { name: "Save rules" }).click();
-	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 1, since/)).toBeVisible();
 
 	await open(page, "/trades");
 	await logTrade(page, "RULEONE", inMinutes(2));
@@ -62,6 +62,7 @@ test("Home says that a limit is reached, and Insights links the break to its tra
 	await page
 		.getByRole("button", { name: "Show 1 break of Trades per day" })
 		.click();
+	await expect(page.locator("#rule-breaks")).toBeFocused();
 	const violation = page
 		.getByRole("list", { name: "Rule violations" })
 		.getByRole("listitem");

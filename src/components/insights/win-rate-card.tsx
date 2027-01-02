@@ -22,7 +22,7 @@ export function WinRateCard({
 	sub?: string;
 	definition: string;
 }) {
-	const needed = neededWinRateText(neededWinRate, wins + losses);
+	const needed = neededWinRateText(neededWinRate);
 	return (
 		<MetricCard
 			label="Win rate"

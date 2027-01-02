@@ -9,7 +9,6 @@ import {
 	FINDING_MIN_TRADES,
 	type SizingFinding as Finding,
 	HabitGroup,
-	INSIGHT_FOOTER,
 	type RiskCohort,
 } from "@/lib/insights";
 import { habitGroupSearch } from "@/lib/journal-search";
@@ -33,7 +32,7 @@ function CohortLine({
 		<p>
 			<span className="font-medium">{label}</span>
 			<span className="text-muted-foreground">
-				{` · ${cohort.withRisk} of ${plural(cohort.tradeIds.length, "trade")} with initial risk · ${median}`}
+				{` ${cohort.withRisk} of ${plural(cohort.tradeIds.length, "trade")} with initial risk, ${median}`}
 			</span>
 		</p>
 	);
@@ -95,7 +94,6 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 					</ScopeTradesLink>
 				</p>
 			)}
-			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
 		</InsightSection>
 	);
 }

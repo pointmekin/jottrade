@@ -267,7 +267,7 @@ describe("ViolationList", () => {
 			"/trades?status=CLOSED&period=custom&dateFrom=2026-10-09T04%3A00%3A00.000Z&dateTo=2026-10-10T03%3A59%3A59.999Z",
 		]);
 		expect(count.textContent).toContain("Trades per day: 4 of 3");
-		expect(count.textContent).toContain("Fri 9 Oct · Rules v2");
+		expect(count.textContent).toContain("Fri 9 Oct, rules v2");
 		expect(within(count).getByRole("link").getAttribute("href")).toBe(
 			"/trades/41",
 		);

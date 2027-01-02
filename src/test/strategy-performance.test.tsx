@@ -171,14 +171,14 @@ describe("StrategyPerformance", () => {
 		expect(within(followed).getByText("+€20.00")).toBeTruthy();
 		expect(
 			within(followed)
-				.getByRole("link", { name: "Open 2 Followed trades" })
+				.getByRole("link", { name: "Open 2 trades: Followed" })
 				.getAttribute("href"),
 		).toBe(
 			"/trades?symbol=AAPL&period=all&status=CLOSED&setupId=3&adherence=followed",
 		);
 		expect(within(table).queryByRole("row", { name: /Broke/ })).toBeNull();
 		expect(
-			within(table).getByRole("link", { name: "Open 1 Not checked trades" }),
+			within(table).getByRole("link", { name: "Open 1 trade: Not checked" }),
 		).toBeTruthy();
 		expect(
 			within(table).getByText("Few trades: every row has fewer than 20."),

@@ -55,7 +55,7 @@ function Cell({
 				session: cell.session,
 				weekday: cell.weekday,
 			}}
-			aria-label={`Open ${cell.count} ${name} trades, average ${cell.avgR === null ? "R not known" : text}`}
+			aria-label={`Open ${plural(cell.count, "trade")}: ${name}, average ${cell.avgR === null ? "R not known" : text}`}
 			title={`${plural(cell.count, "trade")}${few}`}
 			className={cn(
 				"flex h-[35px] items-center justify-center rounded-sm bg-secondary text-xs hover:outline hover:outline-edge pointer-coarse:h-11",

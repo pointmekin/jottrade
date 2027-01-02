@@ -54,13 +54,17 @@ export function averageRText(value: number | null, digits = 2) {
 export const winRateText = (winRate: number | null) =>
 	winRate === null ? UNAVAILABLE : `${winRate.toFixed(0)}%`;
 
-/** One quiet line beside a win rate. It reads the wins and losses of that rate. Null without one of both. */
+/** One quiet line beside a win rate. Null without an average win and an average loss. */
 export function neededWinRateText(
 	neededWinRate: number | null,
-	decidedTrades: number,
+	/** The wins and losses of the rate, where nothing else on the page says that there are few. */
+	decidedTrades?: number,
 ) {
 	if (neededWinRate === null) return null;
-	const few = isFew(decidedTrades) ? ` ${FEW_TRADES}.` : "";
+	const few =
+		decidedTrades !== undefined && isFew(decidedTrades)
+			? ` ${FEW_TRADES}.`
+			: "";
 	return `You need ${winRateText(neededWinRate)} at your average win and loss.${few}`;
 }
 
