@@ -1,3 +1,4 @@
+import { ResultSides } from "@/components/result-sides";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { type CalendarDay, dayCurve } from "@/lib/calendar-days";
@@ -23,7 +24,7 @@ function minuteInDay(at: Date, { timeZone, dayEndsAt }: DayClock) {
 const timeText = (minute: number) =>
 	`${hourLabel(Math.floor(minute / HOUR)).slice(0, 2)}:${String(minute % HOUR).padStart(2, "0")}`;
 
-/** The result through one day. It moves in steps, when a trade closes. Today it stops at now. */
+/** The result through one day, from its first exit. It moves in steps, when a trade closes. Today it stops at now. */
 export function DayCurve({
 	day,
 	clock,
@@ -45,6 +46,7 @@ export function DayCurve({
 	const span = top - Math.min(...totals) || 1;
 	const y = (total: number) =>
 		EDGE + ((top - total) / span) * (HEIGHT - 2 * EDGE);
+	const zero = y(0);
 	const end = isToday
 		? Math.max(minuteOf(new Date()), last.minute)
 		: DAY_MINUTES;
@@ -67,20 +69,18 @@ export function DayCurve({
 					aria-label={`Result through the day: ${text}`}
 					className="absolute inset-0 size-full overflow-visible"
 				>
+					<ResultSides
+						line={`M${points[0].minute} ${zero}${steps.join("")}H${end}`}
+						zero={zero}
+						width={DAY_MINUTES}
+						start={points[0].minute}
+					/>
 					<line
 						x1="0"
 						x2={DAY_MINUTES}
-						y1={y(0)}
-						y2={y(0)}
+						y1={zero}
+						y2={zero}
 						className="stroke-pressed"
-						vectorEffect="non-scaling-stroke"
-					/>
-					<path
-						d={`M0 ${y(0).toFixed(1)}${steps.join("")}H${end}`}
-						fill="none"
-						className="stroke-foreground"
-						strokeWidth="1.6"
-						strokeLinejoin="round"
 						vectorEffect="non-scaling-stroke"
 					/>
 				</svg>

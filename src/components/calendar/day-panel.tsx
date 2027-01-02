@@ -281,7 +281,7 @@ export function DayPanel({
 					<p
 						className={cn(
 							"mt-0.5 text-3xl font-medium tracking-[-0.02em] tabular-nums",
-							isToday && METRIC_TONE_CLASS[toneOf(day.netPnl)],
+							METRIC_TONE_CLASS[toneOf(day.netPnl)],
 						)}
 					>
 						{formatResult(day.netPnl, currency, formatMoney)}

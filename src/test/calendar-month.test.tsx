@@ -269,6 +269,13 @@ describe("DayPanel", () => {
 		expect(screen.queryByRole("link", { name: "Open in Trades" })).toBeNull();
 	});
 
+	it("colours the result of a day that is not today", () => {
+		renderPanel("2026-09-11", data["2026-09-11"]);
+		expect(screen.getByText("-$0.30", { selector: "p" }).className).toContain(
+			"text-destructive",
+		);
+	});
+
 	it("says why a day is empty, and still opens its review", () => {
 		renderPanel("2026-09-22", undefined);
 		expect(screen.getByText("No trades")).toBeTruthy();

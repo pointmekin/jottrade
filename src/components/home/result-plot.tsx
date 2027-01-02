@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { ResultSides } from "@/components/result-sides";
 import {
 	type AxisTick,
 	axisTicks,
 	type LinePoint,
 	lineDayText,
+	RESULT_STROKE,
 	share,
 } from "@/lib/result-line";
 import { cn } from "@/lib/utils";
@@ -37,41 +38,6 @@ function linePath(points: LinePoint[], yOf: (value: number) => number) {
 		.join("");
 }
 
-const STROKE = {
-	fill: "none",
-	strokeWidth: "1.5",
-	strokeLinejoin: "round",
-	vectorEffect: "non-scaling-stroke",
-} as const;
-
-/** In the units of the plot. A part of the line that lies on zero then has one colour, not half of each. */
-const ON_ZERO = 0.5;
-const OUTSIDE = 10;
-
-/** The line and the area to zero, green above zero and red below it. */
-function ResultSides({ line, zero }: { line: string; zero: number }) {
-	const id = useId();
-	const edge = zero + ON_ZERO;
-	const sides = [
-		{ name: "success", y: -OUTSIDE, height: edge + OUTSIDE },
-		{ name: "destructive", y: edge, height: 100 + OUTSIDE - edge },
-	];
-	return sides.map(({ name, y, height }) => (
-		<g key={name} clipPath={`url(#${id}-${name})`}>
-			<clipPath id={`${id}-${name}`}>
-				<rect
-					x={-OUTSIDE}
-					y={y}
-					width={WIDTH + 2 * OUTSIDE}
-					height={Math.max(0, height)}
-				/>
-			</clipPath>
-			<path d={`${line}V${zero}H0Z`} fill={`var(--${name}-wash)`} />
-			<path d={line} stroke={`var(--${name})`} {...STROKE} />
-		</g>
-	));
-}
-
 export function LinePlot({
 	points,
 	yOf,
@@ -98,16 +64,18 @@ export function LinePlot({
 				{...PLOT}
 				className="absolute inset-0 size-full overflow-visible"
 			>
-				{hasZero && <ResultSides line={line} zero={yOf(0)} />}
+				{hasZero && <ResultSides line={line} zero={yOf(0)} width={WIDTH} />}
 				{other && (
 					<path
 						d={linePath(other, yOf)}
 						stroke="var(--foreground)"
 						strokeDasharray="3 3"
-						{...STROKE}
+						{...RESULT_STROKE}
 					/>
 				)}
-				{!hasZero && <path d={line} stroke="var(--foreground)" {...STROKE} />}
+				{!hasZero && (
+					<path d={line} stroke="var(--foreground)" {...RESULT_STROKE} />
+				)}
 				<line
 					x1="0"
 					x2={WIDTH}

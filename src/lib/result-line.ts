@@ -143,3 +143,11 @@ export const lineDayText = (day: string) =>
 
 /** A place from 0 to 1 as a CSS length. */
 export const share = (place: number) => `${(place * 100).toFixed(3)}%`;
+
+/** The look of a result line in a plot that stretches to its box. */
+export const RESULT_STROKE = {
+	fill: "none",
+	strokeWidth: "1.5",
+	strokeLinejoin: "round",
+	vectorEffect: "non-scaling-stroke",
+} as const;
