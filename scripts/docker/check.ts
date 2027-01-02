@@ -182,7 +182,7 @@ async function publicFiles(server: JotTradeServer) {
 	const { type, text } = await read("/llms.txt");
 	assert.match(type ?? "", /^text\/plain/);
 	assert.match(text, /This server has no connection for AI tools/);
-	assert.match((await read("/ai-tools")).text, /What leaves your journal/);
+	assert.match((await read("/ai-tools")).text, /What can my AI tool look up/);
 	done("the files for automatic tools name this server");
 }
 
