@@ -62,7 +62,7 @@ describe("rule check at entry", () => {
 		render(<TradeRuleCheck check={null} currency="USD" />);
 
 		expect(panel().textContent).toContain(
-			"This one was imported, or logged before you set rules.",
+			"This trade was imported, or logged before you set rules.",
 		);
 	});
 
