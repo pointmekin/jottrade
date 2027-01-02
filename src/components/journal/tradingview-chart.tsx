@@ -47,8 +47,8 @@ export function TradingViewChart({
 	);
 	const place = useRef<HTMLDivElement>(null);
 	const drawing = useRef<TradingViewDrawing>(null);
-	/** What the trader zoomed to. New data draws the chart again, and must not move it. */
 	const isMoved = useRef(false);
+	/** What the trader zoomed to. New data draws the chart again, and must not move it. */
 	const seen = useRef<{ candles: number; range: Range } | null>(null);
 	const [chosen, setChosen] = useState<number | null>(null);
 	const { candles } = chart;

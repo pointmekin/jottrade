@@ -24,7 +24,7 @@ export function LazyTradingViewChart({
 				<>
 					{fallback}
 					<output className="mt-2 block text-xs text-warning">
-						The TradingView chart did not load. Reload the page to try again.
+						{"The TradingView chart didn't load. Reload the page to try again."}
 					</output>
 				</>
 			)}

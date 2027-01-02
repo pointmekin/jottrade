@@ -272,7 +272,7 @@ describe("the choice of chart", () => {
 		show();
 		fireEvent.click(await choice("TradingView"));
 		expect((await screen.findByRole("alert")).textContent).toBe(
-			"Your choice of chart was not saved. Try later.",
+			"Your chart choice wasn't saved. Try later.",
 		);
 		expect((await choice("JotTrade")).checked).toBe(true);
 		expect(screen.getByRole("slider", { name: "Candle" })).toBeTruthy();
@@ -281,7 +281,13 @@ describe("the choice of chart", () => {
 	it("shows the JotTrade chart when the choice cannot be read", async () => {
 		vi.mocked(getChartView).mockRejectedValue(new Error("offline"));
 		show();
-		expect((await choice("JotTrade")).checked).toBe(true);
+		// It asks one more time, after a second.
+		const jotTrade = await screen.findByRole<HTMLInputElement>(
+			"radio",
+			{ name: "JotTrade" },
+			{ timeout: 4000 },
+		);
+		expect(jotTrade.checked).toBe(true);
 	});
 
 	it("shows the JotTrade chart when the library does not load", async () => {
@@ -289,7 +295,7 @@ describe("the choice of chart", () => {
 		tradingView.hasFailed = true;
 		vi.mocked(getChartView).mockResolvedValue(ChartView.TradingView);
 		show();
-		await screen.findByText(/The TradingView chart did not load/);
+		await screen.findByText(/The TradingView chart didn't load/);
 		expect(screen.getByRole("slider", { name: "Candle" })).toBeTruthy();
 		vi.mocked(console.error).mockRestore();
 	});

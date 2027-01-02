@@ -101,7 +101,7 @@ function ChartViewSwitch({ view }: { view: ChartView }) {
 		<>
 			{error && (
 				<span role="alert" className="text-warning">
-					Your choice of chart was not saved. {error.message}
+					{"Your chart choice wasn't saved."} {error.message}
 				</span>
 			)}
 			<SegmentedControl
