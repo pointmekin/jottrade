@@ -53,8 +53,8 @@ export function StripBars({
 				vectorEffect="non-scaling-stroke"
 				className="stroke-border"
 			/>
-			<path d={up} className="fill-muted-foreground" />
-			<path d={down} className="fill-input" />
+			<path d={up} className="fill-success" />
+			<path d={down} className="fill-destructive" />
 		</svg>
 	);
 }

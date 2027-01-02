@@ -42,7 +42,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{ name: "apple-mobile-web-app-title", content: "JotTrade" },
 			{
 				name: "theme-color",
-				content: "#ffffff",
+				content: "#f5f5f5",
 				media: "(prefers-color-scheme: light)",
 			},
 			{
