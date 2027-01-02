@@ -201,7 +201,7 @@ export function ResultFigures(props: ResultFiguresProps) {
 	return (
 		<section
 			aria-label="Key numbers"
-			className="mt-5 grid grid-cols-2 items-end gap-x-8 gap-y-3.5 sm:flex sm:flex-wrap"
+			className="mt-5 grid grid-cols-2 items-start gap-x-8 gap-y-3.5 sm:flex sm:flex-wrap"
 		>
 			{figures.map((figure) => (
 				<Figure key={figure.label} {...figure} />
