@@ -60,6 +60,7 @@ test("a note stays after the next trade, the way back and a reload", async ({
 
 	await arrows.getByRole("button", { name: "Previous trade" }).click();
 	await expect(note).toHaveValue("Waited for the retest.");
+	await panel.getByRole("button", { name: "4 more" }).click();
 	// The press ends the edit of the note, so both saves run at the same time.
 	await note.fill("Waited for the second retest.");
 	await panel.getByRole("button", { name: "Moved stop" }).click();
