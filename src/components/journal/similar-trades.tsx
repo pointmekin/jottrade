@@ -79,7 +79,7 @@ export function SimilarTrades({
 				title="Similar trades"
 				description={
 					others.length > 0 &&
-					`${summary}${isFew(total) ? ` ${FEW_TRADES}.` : ""}`
+					[summary, isFew(total) && `${FEW_TRADES}.`].filter(Boolean).join(" ")
 				}
 				actions={
 					others.length > 0 && (
