@@ -113,7 +113,7 @@ test.describe("on a device in the time zone of the account", () => {
 
 		await open(page, "/settings/rules");
 		await expect(
-			page.getByText(/days end at 05:00 Asia\/Bangkok/),
+			page.getByText(/Days end at 05:00 Asia\/Bangkok/),
 		).toBeVisible();
 	});
 });
@@ -138,7 +138,9 @@ test.describe("on a device in another time zone", () => {
 			.getByText("Hour", { exact: true })
 			.click();
 		await expect(page.getByText("Clock hours in Asia/Bangkok")).toBeVisible();
-		await expect(page.getByRole("row", { name: /01:00 trades/ })).toBeVisible();
+		await expect(
+			page.getByRole("row", { name: /Open 1 trade: 01:00/ }),
+		).toBeVisible();
 	});
 
 	test("the setting says which pages use which zone when the day ends at midnight", async ({

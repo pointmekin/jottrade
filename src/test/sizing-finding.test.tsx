@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SizingFinding } from "@/components/dashboard/sizing-finding";
 import { type FormatMoney, formatMoney } from "@/lib/currency";
-import { INSIGHT_FOOTER } from "@/lib/insights";
 
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
@@ -18,7 +17,7 @@ const ids = (from: number, count: number) =>
 	Array.from({ length: count }, (_, i) => from + i);
 
 describe("SizingFinding", () => {
-	it("shows the change, both cohorts, the trade links and the footer", () => {
+	it("shows the change, both cohorts, the trade links", () => {
 		render(
 			<SizingFinding
 				sizing={{
@@ -30,18 +29,15 @@ describe("SizingFinding", () => {
 		);
 
 		expect(screen.getByRole("link", { name: "52 closed trades" })).toBeTruthy();
-		expect(screen.getByText(/20 of 22 trades with initial risk/)).toBeTruthy();
-		expect(screen.getByText(/median \$100\.00/)).toBeTruthy();
-		expect(screen.getByText("+50% median risk after a loss")).toBeTruthy();
+		expect(screen.getByText(/risk known for 20 of/)).toBeTruthy();
+		expect(screen.getByText("$100.00")).toBeTruthy();
+		expect(screen.getByText("You risk 50% more after a loss.")).toBeTruthy();
 		expect(
-			screen
-				.getByRole("link", { name: "Open the 22 trades after a loss" })
-				.getAttribute("href"),
+			screen.getByRole("link", { name: "22 trades" }).getAttribute("href"),
 		).toBe("/trades?status=CLOSED&habit=after-loss");
 		expect(screen.getByRole("button").textContent).toBe(
 			"Sizing after a loss: +50% median initial risk (20 trades after a loss).",
 		);
-		expect(screen.getByText(INSIGHT_FOOTER)).toBeTruthy();
 	});
 
 	it("shows the limitation when risk is missing", () => {
@@ -55,9 +51,9 @@ describe("SizingFinding", () => {
 			/>,
 		);
 
-		expect(screen.getByText(/no median/)).toBeTruthy();
+		expect(screen.getByText("Not known")).toBeTruthy();
 		expect(
-			screen.getByText("Not enough trades with initial risk (0 of 20)"),
+			screen.getByText(/^Too few to compare\. Each row needs 20 trades/),
 		).toBeTruthy();
 		expect(screen.queryByRole("button")).toBeNull();
 	});

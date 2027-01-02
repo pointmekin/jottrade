@@ -47,7 +47,7 @@ const Chevron = ({ isOpen }: { isOpen: boolean }) => (
 );
 
 const ROW =
-	"flex min-h-[35px] w-full items-center gap-2 rounded-md px-1 text-left text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10";
+	"flex min-h-[35px] w-full items-center gap-2 rounded-md px-1 text-left text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-11";
 
 function StartRow({
 	start,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MetricLabel } from "@/components/metric-label";
+import { cn } from "@/lib/utils";
 
 interface MetricCardProps {
 	label: string;
@@ -8,6 +9,8 @@ interface MetricCardProps {
 	bar?: ReactNode;
 	value: ReactNode;
 	sub?: ReactNode;
+	/** Takes the full row on a phone. */
+	isWide?: boolean;
 }
 
 export function MetricCard({
@@ -16,9 +19,10 @@ export function MetricCard({
 	bar,
 	value,
 	sub,
+	isWide = false,
 }: MetricCardProps) {
 	return (
-		<div className="min-w-0">
+		<div className={cn("min-w-0", isWide && "max-md:col-span-2")}>
 			{definition ? (
 				<MetricLabel label={label}>{definition}</MetricLabel>
 			) : (

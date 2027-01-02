@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SessionFindings } from "@/components/dashboard/session-findings";
 import { type FormatMoney, formatMoney } from "@/lib/currency";
-import { INSIGHT_FOOTER } from "@/lib/insights";
 import { DEFAULT_SESSIONS, sessionGroups } from "@/lib/trading-session";
 
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
@@ -27,21 +26,21 @@ const sessions = [
 ];
 
 describe("SessionFindings", () => {
-	it("shows the windows, the differences, the trade links and the footer", () => {
+	it("shows each session with enough trades, and names the others one time", () => {
 		render(
 			<SessionFindings scope={{ count: 60, avgPnl: 10 }} sessions={sessions} />,
 		);
 
 		expect(screen.getByRole("link", { name: "60 closed trades" })).toBeTruthy();
-		expect(screen.getByText(/09:00 to 16:00 in Tokyo ·/)).toBeTruthy();
+		expect(screen.getByText(/09:00 to 16:00 in Tokyo, /)).toBeTruthy();
 		expect(
 			screen.getByRole("link", { name: "24 trades" }).getAttribute("href"),
 		).toBe("/trades?status=CLOSED&session=ASIA");
-		expect(screen.getByText(/All other times · 0 trades/)).toBeTruthy();
 		expect(screen.getByText("-$18.50 per trade")).toBeTruthy();
 		expect(screen.getByText("+$15.00 per trade")).toBeTruthy();
-		expect(screen.getByText("Not enough trades (3 of 20)")).toBeTruthy();
-		expect(screen.getByText("Not enough trades (0 of 20)")).toBeTruthy();
+		expect(
+			screen.getByText("Fewer than 20 trades: London (3), Other (0)."),
+		).toBeTruthy();
 		expect(screen.queryByRole("link", { name: "0 trades" })).toBeNull();
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent),
@@ -49,12 +48,14 @@ describe("SessionFindings", () => {
 			"Asia session: -$18.50 per trade against the scope avg (24 trades).",
 			"New York session: +$15.00 per trade against the scope avg (33 trades).",
 		]);
-		expect(screen.getByText(INSIGHT_FOOTER)).toBeTruthy();
 	});
 
-	it("renders nothing with no closed trades", () => {
+	it("renders nothing when no session has enough trades", () => {
 		const { container } = render(
-			<SessionFindings scope={{ count: 0, avgPnl: 0 }} sessions={sessions} />,
+			<SessionFindings
+				scope={{ count: 3, avgPnl: 40 }}
+				sessions={[sessions[1], sessions[3]]}
+			/>,
 		);
 		expect(container.innerHTML).toBe("");
 	});

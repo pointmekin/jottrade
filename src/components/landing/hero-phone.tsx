@@ -51,10 +51,10 @@ export function HeroPhone() {
 						<ResultStrip hasColour bars={WAITING} />
 						<span>
 							<span className="block font-medium">
-								Catch up on {WAITING.length} trades
+								Review {WAITING.length} trades
 							</span>
 							<span className="text-xs text-muted-foreground">
-								Stop when you want.
+								One at a time. Stop when you want.
 							</span>
 						</span>
 					</div>

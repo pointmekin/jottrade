@@ -9,7 +9,7 @@ import { SettingsSection } from "./settings-section";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div className="grid gap-3 pt-4">
+		<div className="grid gap-3 rounded-lg bg-card p-4">
 			<SectionHeading title={title} />
 			{children}
 		</div>

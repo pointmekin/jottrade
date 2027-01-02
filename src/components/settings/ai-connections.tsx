@@ -87,7 +87,7 @@ export function AiConnections() {
 function Section() {
 	const { data, isError, isPending, refetch } = useAiConnections();
 	return (
-		<section aria-label="AI tools" className="space-y-3 pt-4">
+		<section aria-label="AI tools" className="space-y-3 rounded-lg bg-card p-4">
 			<SectionHeading title="AI tools" />
 			<p className="max-w-prose text-sm text-muted-foreground">
 				Ask an AI tool about your journal. Add this address to the tool as an
@@ -95,7 +95,7 @@ function Section() {
 				can read. It cannot change a trade.{" "}
 				<Link
 					to="/ai-tools"
-					className="text-foreground underline underline-offset-4"
+					className="touch-area text-foreground underline underline-offset-4"
 				>
 					How to connect, and what you can ask
 				</Link>

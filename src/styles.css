@@ -201,6 +201,22 @@ a {
 }
 
 @layer components {
+  /* A finger gets 44px, also when the control looks smaller. */
+  @media (pointer: coarse) {
+    .touch-area {
+      position: relative;
+    }
+    .touch-area::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+  }
+
   .app-page {
     @apply min-h-screen w-full;
   }

@@ -117,12 +117,7 @@ function ChangePasswordForm() {
 					Sign out of other devices
 				</Label>
 			</div>
-			<Button
-				type="submit"
-				size="sm"
-				disabled={loading}
-				className="justify-self-start"
-			>
+			<Button type="submit" disabled={loading} className="justify-self-start">
 				{loading && <Spinner />}
 				Change password
 			</Button>

@@ -19,7 +19,7 @@ export function LatestTrades({
 				<Link
 					to="/trades"
 					search={scope}
-					className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+					className="touch-area text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 				>
 					See all
 				</Link>

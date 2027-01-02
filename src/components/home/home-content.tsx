@@ -4,19 +4,12 @@ import { CatchUpLine } from "@/components/catch-up/catch-up-entry";
 import { PeriodStrip } from "@/components/period/period-strip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "@/hooks/use-accounts";
-import { useDayClock } from "@/hooks/use-day-clock";
 import { useHeldHeight } from "@/hooks/use-held-height";
 import { useHomeScope } from "@/hooks/use-home";
 import { useIsTodayFirst } from "@/hooks/use-today";
 import type { AccountGroup } from "@/lib/account-group";
-import {
-	CLEARED_TRADE_FILTERS,
-	type ScopeSearch,
-	toPeriodSearch,
-	toSelection,
-} from "@/lib/journal-search";
-import { describePeriod, PeriodPreset } from "@/lib/period";
-import type { DayClock } from "@/lib/trading-day";
+import { CLEARED_TRADE_FILTERS, toPeriodSearch } from "@/lib/journal-search";
+import { PeriodPreset } from "@/lib/period";
 import { FocusRow } from "./focus-row";
 import { GroupTodayRow } from "./group-today";
 import { LatestTrades } from "./latest-trades";
@@ -25,12 +18,6 @@ import { ResultSection } from "./result-section";
 import { ScopeNotice } from "./scope-notice";
 import { TodayRow } from "./today-row";
 import { WorthALook } from "./worth-a-look";
-
-/** "last 90 days" or "Feb 1, 2026 – Feb 28, 2026", after a comma. */
-function periodText(search: ScopeSearch, clock: DayClock) {
-	const text = describePeriod(toSelection(search), clock);
-	return search.period === PeriodPreset.Custom ? text : text.toLowerCase();
-}
 
 /** What is true now, in one panel: today, the open trades, and what the trader said they would do. */
 function NowPanel({
@@ -57,7 +44,6 @@ function NowPanel({
 export function HomeContent() {
 	const navigate = useNavigate({ from: "/home" });
 	const search = useSearch({ from: "/_authenticated/home" });
-	const clock = useDayClock();
 	const { group } = useAccounts();
 	const { summary, trades, habits } = useHomeScope(search);
 	const isTodayFirst = useIsTodayFirst(group);
@@ -72,7 +58,6 @@ export function HomeContent() {
 			key="period"
 			summary={summary}
 			trades={trades}
-			period={periodText(search, clock)}
 			isLead={isTodayFirst !== true}
 		/>
 	);

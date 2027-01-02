@@ -97,7 +97,8 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A table row is 35px, a control is 30px, a field is 32px. A day header is 46px, so days read as groups without a line or a band.
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
-- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure.
+- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure. Habits, Strategies and Rules show all their blocks too, and a block without data is hidden.
+- In Settings, each group of fields or rows is a panel. It has no picture and no colour.
 - On Home, each panel answers one question. Facts that are true now share one panel, side by side, and not a card each.
 - Empty space below content is fine. Do not add a block to fill it.
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
@@ -109,8 +110,11 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 ## Charts
 
 - One line, a zero line and two labels. Notes, drawdown and R are in the chart menu, and share the same time axis.
-- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each.
+- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each, and the words say how many are used: "1 of 3".
 - A split bar shows two parts of one whole, won and lost. The numbers are next to it.
+- The average win and the average loss are two bars from one zero line, each with its amount.
+- A time axis always names its first day.
+- A picture without data is not drawn. An open trade without a price has no line.
 - Candles are green and red, as on a trading platform. The bars of the period strip use `gain` and `loss`: up from the line, or down.
 - On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
@@ -158,7 +162,7 @@ The style sheet starts with the finished scene. Without scripts or with reduced 
 ## An invitation
 
 - Catch up is the only work that the app asks for, and only while trades wait. It is a `field` block with `ink` words, never a filled button, a badge or a dot.
-- It offers the next step, not the backlog: "Catch up on 10 trades". The number that waits in all is on Reviews only.
+- It offers the next step, not the backlog: "Review 10 trades". The number that waits in all is on Reviews only.
 - It says how to stop. It does not say that the trader is late.
 
 ## Icons
@@ -210,5 +214,5 @@ And signs that it has gone noisy:
 - Text holds 4.5:1 on the surfaces named in its token note, in both themes. Checkbox borders, chart lines and the focus ring hold 3:1. A field has a label and a fill, and no border until it has the focus or an error.
 - Everything works from the keyboard. In Trades: up and down move, Enter opens, N logs a trade, Command K finds.
 - The period strip is a slider: arrow keys move it by a day, Shift with an arrow by five days.
-- Phone controls are at least 36px high, with 40px for the main ones.
+- Phone controls are at least 36px high, with 40px for the main ones. Each button and link takes a tap in an area of 44px (`touch-area`), also when it looks smaller. A row that opens something is 44px high.
 - Charts carry a text equivalent, and the same data is one press away as a table.

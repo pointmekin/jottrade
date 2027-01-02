@@ -91,7 +91,7 @@ export function TradingAccounts({
 							them under the account that you want.
 						</p>
 					)}
-					<ul className="space-y-6">
+					<ul className={ACCOUNT_LIST}>
 						{accountsInUse.map((account) => (
 							<AccountItem
 								key={account.id}
@@ -111,7 +111,7 @@ export function TradingAccounts({
 						))}
 					</ul>
 					{archived.length > 0 && (
-						<section aria-label="Archived accounts" className="space-y-4 pt-6">
+						<section aria-label="Archived accounts" className="space-y-3 pt-2">
 							<div>
 								<SectionHeading title="Archived" />
 								<p className="mt-1 max-w-prose text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ export function TradingAccounts({
 									}
 								</p>
 							</div>
-							<ul className="space-y-6">
+							<ul className={ACCOUNT_LIST}>
 								{archived.map((account) => (
 									<AccountItem
 										key={account.id}
@@ -168,9 +168,11 @@ export function TradingAccounts({
 	);
 }
 
+const ACCOUNT_LIST = "divide-y divide-border rounded-lg bg-card px-4";
+
 function SampleOffer() {
 	return (
-		<div className="space-y-2 pt-4">
+		<div className="space-y-2 rounded-lg bg-card p-4">
 			<SectionHeading title="Sample account" />
 			<div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
 				<p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">
@@ -252,7 +254,7 @@ function AccountItem({
 	}, []);
 
 	return (
-		<li ref={itemRef} className="scroll-mt-16">
+		<li ref={itemRef} className="scroll-mt-16 py-4 pb-2">
 			<div
 				className={cn(
 					"flex items-start justify-between gap-3",

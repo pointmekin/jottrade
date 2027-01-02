@@ -59,7 +59,7 @@ export function ReviewDayNotice({
 								day,
 								start: undefined,
 							})}
-							className="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-9"
+							className="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11"
 						>
 							{`${reviewRowLabel({ start: day, endExclusive: nextDayKey(day) }, today)}, ${plural(trades, "trade")}`}
 						</Link>

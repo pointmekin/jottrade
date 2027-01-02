@@ -75,7 +75,7 @@ function GroupRow({
 					<Link
 						to="/trades"
 						search={{ ...scope, status: TradeStatus.Closed, ...search }}
-						aria-label={`Open ${row.count} ${row.name} trades`}
+						aria-label={`Open ${plural(row.count, "trade")}: ${row.name}`}
 						className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
 					>
 						{row.name}

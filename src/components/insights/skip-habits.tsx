@@ -93,7 +93,7 @@ export function SkipHabits({ data }: { data: HabitInsights }) {
 							aria-pressed={isChosen(key)}
 							onClick={() => toggle(key)}
 							className={cn(
-								"h-[30px] rounded-md px-2.5 text-xs transition-colors pointer-coarse:h-10 pointer-coarse:px-3",
+								"h-[30px] rounded-md px-2.5 text-xs transition-colors pointer-coarse:h-11 pointer-coarse:px-3",
 								isChosen(key)
 									? "bg-pressed text-foreground"
 									: "bg-field text-muted-foreground hover:text-foreground",

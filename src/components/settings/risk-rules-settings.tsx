@@ -41,9 +41,10 @@ type SetText = (
 ) => (value: string) => void;
 
 const formatSince = (date: Date, timeZone: string) =>
-	new Intl.DateTimeFormat("en-GB", {
+	new Intl.DateTimeFormat("en-US", {
 		dateStyle: "medium",
 		timeStyle: "short",
+		hourCycle: "h23",
 		timeZone,
 	}).format(new Date(date));
 
@@ -54,7 +55,7 @@ export function RiskRulesSettings({
 	suggestion?: RuleSuggestion;
 }) {
 	return (
-		<SettingsSection title="Trading rules">
+		<SettingsSection title="Trading rules" isPanel>
 			<AccountRequired reason="Trading rules belong to one account.">
 				{(account) => (
 					<AccountRules account={account} suggestion={suggestion} />
@@ -241,16 +242,8 @@ function RulesEditor({
 						onChange={(requireStop) => patch({ requireStop })}
 					/>
 				</RuleGroup>
-				<DailyLossGroup form={form} currency={currency} set={set} />
-				<RuleGroup title="Trades per day">
-					<NumberField
-						label="Max trades per day"
-						value={form.tradesPerDay}
-						onChange={set("tradesPerDay")}
-						integer
-					/>
-				</RuleGroup>
-				<RuleGroup title="Cooldown">
+				<DayGroup form={form} currency={currency} set={set} />
+				<RuleGroup title="After losses">
 					<NumberField
 						label="Losing trades in a row"
 						value={form.cooldownAfterLosses}
@@ -285,9 +278,7 @@ function RulesEditor({
 			</div>
 			{current && (
 				<p className="text-xs text-muted-foreground">
-					Version {current.version} · since{" "}
-					{formatSince(current.effectiveFrom, current.timezone)} · days end at{" "}
-					{dayEndText(current.dayEndsAt)} {current.timezone}
+					{`Version ${current.version}, since ${formatSince(current.effectiveFrom, current.timezone)}. Days end at ${dayEndText(current.dayEndsAt)} ${current.timezone}.`}
 				</p>
 			)}
 			<div className="flex flex-wrap items-center gap-2">
@@ -315,7 +306,7 @@ function RulesEditor({
 	);
 }
 
-function DailyLossGroup({
+function DayGroup({
 	form,
 	currency,
 	set,
@@ -326,7 +317,7 @@ function DailyLossGroup({
 }) {
 	const unitId = useId();
 	return (
-		<RuleGroup title="Daily loss">
+		<RuleGroup title="Each day">
 			<NumberField
 				label="Daily loss limit"
 				value={form.dailyLossValue}
@@ -354,6 +345,12 @@ function DailyLossGroup({
 					shows Unknown.
 				</p>
 			)}
+			<NumberField
+				label="Max trades per day"
+				value={form.tradesPerDay}
+				onChange={set("tradesPerDay")}
+				integer
+			/>
 		</RuleGroup>
 	);
 }

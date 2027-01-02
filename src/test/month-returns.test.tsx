@@ -189,3 +189,11 @@ it("says which point has few trades, in the line and in the table", () => {
 	choose("Average R");
 	expect(screen.getByText(/^No closed trade here has an R/)).toBeTruthy();
 });
+
+it("leaves out the months without a result where the months are blocks", () => {
+	show();
+	const year = within(screen.getByRole("region", { name: "2026" }));
+	expect(
+		year.getAllByRole("listitem").map((item) => item.textContent?.slice(0, 3)),
+	).toEqual(["Jan", "Feb", "Mar"]);
+});

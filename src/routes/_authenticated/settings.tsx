@@ -36,7 +36,7 @@ function SettingsLayout() {
 							<li key={url}>
 								<Link
 									to={url}
-									className="flex h-12 items-center justify-between rounded-md text-base transition-colors hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground md:h-[30px] md:px-2 md:text-sm md:text-muted-foreground md:hover:bg-secondary md:pointer-coarse:h-10"
+									className="flex h-12 items-center justify-between rounded-md text-base transition-colors hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground md:h-[30px] md:px-2 md:text-sm md:text-muted-foreground md:hover:bg-secondary md:pointer-coarse:h-11"
 								>
 									{title}
 									<ChevronRight className="size-4 text-muted-foreground md:hidden" />

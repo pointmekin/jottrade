@@ -241,7 +241,7 @@ describe("rule violations in the review", () => {
 		renderEditor(openReview(DAY));
 
 		const found = await section();
-		expect(found.textContent).toContain("Broken rules this day (2)");
+		expect(found.textContent).toContain("2 broken rules");
 		expect(found.textContent).toContain("Trades per day: 4 of 3");
 		expect(found.textContent).toContain("Risk per trade: $150.00 of $100.00");
 		expect(
@@ -260,15 +260,39 @@ describe("rule violations in the review", () => {
 		});
 	});
 
-	it("says No violations for a clean day", async () => {
+	it("says in one line that a clean day broke no rule", async () => {
+		vi.mocked(getRuleCompliance).mockResolvedValue(
+			compliance({ violations: [] }),
+		);
+		const open = openReview(DAY);
+		renderEditor({
+			...open,
+			sources: {
+				...open.sources,
+				trades: [
+					{
+						id: 7,
+						symbol: "EURUSD",
+						side: "LONG",
+						status: "CLOSED",
+						entryDate: "2026-10-09T13:25:00.000Z",
+						netPnl: "5",
+					},
+				],
+			},
+		} as typeof open);
+
+		expect((await section()).textContent).toContain("No broken rules");
+	});
+
+	it("is hidden for a day with no trades and no broken rules", async () => {
 		vi.mocked(getRuleCompliance).mockResolvedValue(
 			compliance({ violations: [] }),
 		);
 		renderEditor(openReview(DAY));
 
-		expect((await section()).textContent).toContain(
-			"Broken rules this day (0)No broken rules.",
-		);
+		await waitFor(() => expect(getRuleCompliance).toHaveBeenCalled());
+		await waitFor(() => expect(screen.queryByText(/broken rule/i)).toBeNull());
 	});
 
 	it("is hidden with no rules", async () => {
@@ -279,7 +303,7 @@ describe("rule violations in the review", () => {
 		await waitFor(() =>
 			expect(screen.queryByRole("region", { name: "Broken rules" })).toBeNull(),
 		);
-		expect(screen.queryByText(/Broken rules/)).toBeNull();
+		expect(screen.queryByText(/broken rule/i)).toBeNull();
 	});
 
 	it("counts each rule in the weekly review and links the week in Insights", async () => {
@@ -287,9 +311,9 @@ describe("rule violations in the review", () => {
 		renderEditor(openReview(WEEK), ReviewKind.Weekly);
 
 		const found = await section();
-		expect(found.textContent).toContain("Broken rules this week (2)");
-		expect(found.textContent).toContain("Trades per day: broken 1 time");
-		expect(found.textContent).toContain("Risk per trade: broken 1 time");
+		expect(found.textContent).toContain("2 broken rules");
+		expect(found.textContent).toContain("Trades per day: 1 time");
+		expect(found.textContent).toContain("Risk per trade: 1 time");
 		expect(
 			within(found)
 				.getByRole("link", { name: "Open the week in Insights" })
@@ -408,7 +432,7 @@ describe("the review column", () => {
 		} as unknown as Shown);
 		const numbers = screen.getByRole("region", { name: "The day in numbers" });
 		expect(numbers.textContent).toContain("Result+$100.00");
-		expect(numbers.textContent).toContain("1 won, 1 lost");
+		expect(numbers.textContent).toContain("1 win, 1 loss");
 		expect(numbers.textContent).toContain("50%");
 		expect(numbers.textContent).toContain("What these numbers count: 2 trades");
 		// There are none, so they do not take room.

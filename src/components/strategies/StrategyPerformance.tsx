@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { BarTable } from "@/components/insights/bar-table";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
-import { MoreLine } from "@/components/insights/more-line";
 import { SpreadChart } from "@/components/insights/spread-chart";
 import { TradeRows } from "@/components/insights/trade-rows";
 import {
@@ -81,19 +79,23 @@ function MorePerformance({
 }) {
 	return (
 		<>
-			<StrategyAdherence strategyId={strategyId} performance={data} />
-			<SpreadChart bars={data.spread} closedTrades={data.all.count} />
-			<InsightSection title="Symbols">
-				<BarTable
-					label="Result by symbol"
-					groupHead="Symbol"
-					rows={data.bySymbol}
-					searchOf={(key) => ({
-						...drillDownSearch(ChartGroup.Symbol, key),
-						setupId: String(strategyId),
-					})}
-				/>
-			</InsightSection>
+			{data.spread.some(({ count }) => count > 0) && (
+				<SpreadChart bars={data.spread} closedTrades={data.all.count} />
+			)}
+			<div className="grid items-start gap-4 xl:grid-cols-2 xl:[&>:only-child]:col-span-2">
+				<StrategyAdherence strategyId={strategyId} performance={data} />
+				<InsightSection title="Symbols">
+					<BarTable
+						label="Result by symbol"
+						groupHead="Symbol"
+						rows={data.bySymbol}
+						searchOf={(key) => ({
+							...drillDownSearch(ChartGroup.Symbol, key),
+							setupId: String(strategyId),
+						})}
+					/>
+				</InsightSection>
+			</div>
 		</>
 	);
 }
@@ -101,7 +103,6 @@ function MorePerformance({
 /** One strategy in the period and the filters of the page. */
 export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 	const query = useStrategyPerformance(strategyId);
-	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<InsightQuery query={query} name="strategy">
 			{(data) => {
@@ -150,13 +151,7 @@ export function StrategyPerformance({ strategyId }: { strategyId: number }) {
 										withBars
 									/>
 								</InsightSection>
-								<MoreLine
-									label="Did you follow the plan, spread and symbols"
-									isOpen={isOpen}
-									onOpenChange={setIsOpen}
-								>
-									<MorePerformance strategyId={strategyId} data={data} />
-								</MoreLine>
+								<MorePerformance strategyId={strategyId} data={data} />
 							</>
 						)}
 					</div>

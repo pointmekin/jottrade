@@ -96,7 +96,7 @@ function RCell({
 			<span className="min-w-10">{rText(value)}</span>
 			<span
 				className={cn(
-					"h-1.5 w-14 overflow-hidden *:-mt-[3px]",
+					"h-2 w-16 overflow-hidden *:-mt-0.5",
 					!hasMoreColumns && "@4xl:h-3 @4xl:w-36 @4xl:*:mt-0 @5xl:w-52",
 				)}
 			>

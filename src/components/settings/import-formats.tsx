@@ -110,12 +110,17 @@ function FormatRow({ saved }: { saved: SavedFormat }) {
 export function ImportFormats() {
 	const { data: formats, isError, isPending, refetch } = useImportFormats();
 	return (
-		<section aria-label="Saved matchings" className="space-y-3 pt-4">
+		<section
+			aria-label="Saved matchings"
+			className="space-y-3 rounded-lg bg-card p-4"
+		>
 			<SectionHeading title="Saved matchings" />
-			<p className="max-w-prose text-sm text-muted-foreground">
-				How JotTrade reads the CSV files of your other brokers. A change here
-				does not change a trade that you imported.
-			</p>
+			{formats && formats.length > 0 && (
+				<p className="max-w-prose text-sm text-muted-foreground">
+					How JotTrade reads the CSV files of your other brokers. A change here
+					does not change a trade that you imported.
+				</p>
+			)}
 			{isPending && (
 				<div>
 					<output className="sr-only">Loading saved matchings</output>

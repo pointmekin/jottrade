@@ -69,14 +69,14 @@ describe("the entries of Catch up", () => {
 	it("offers one round of a large backlog, and says how many wait on Reviews only", async () => {
 		const { unmount } = setup(<CatchUpEntry />, 508);
 		const entry = await screen.findByRole("link", {
-			name: /^Catch up on 10 trades/,
+			name: /^Review 10 trades/,
 		});
 		expect(entry.textContent).toContain("508 wait in all.");
 		unmount();
 
 		setup(<CatchUpLine />, 508);
 		const line = await screen.findByRole("link", {
-			name: /^Catch up on 10 trades/,
+			name: /^Review 10 trades/,
 		});
 		expect(line.textContent).not.toContain("508");
 	});
@@ -84,14 +84,14 @@ describe("the entries of Catch up", () => {
 	it("does not repeat a number that fits in one round", async () => {
 		const { unmount } = setup(<CatchUpEntry />, 10);
 		const ten = await screen.findByRole("link", {
-			name: /^Catch up on 10 trades/,
+			name: /^Review 10 trades/,
 		});
 		expect(ten.textContent).not.toContain("in all");
 		unmount();
 
 		setup(<CatchUpEntry />, 1);
 		const one = await screen.findByRole("link", {
-			name: /^Catch up on 1 trade(?!s)/,
+			name: /^Review 1 trade(?!s)/,
 		});
 		expect(one.textContent).not.toMatch(/One at a time|in all|Stop when/);
 	});
@@ -139,7 +139,7 @@ describe("the entries of Catch up", () => {
 		screenOf.isGroup = true;
 		setup(<CatchUpLine />, 5);
 		const link = await screen.findByRole("link", {
-			name: /^Catch up on your trades/,
+			name: /^Review your trades/,
 		});
 		expect(link.textContent).toContain("Choose one account to start.");
 		expect(vi.mocked(getReviewQueueCount).mock.calls[0][0]).toEqual({

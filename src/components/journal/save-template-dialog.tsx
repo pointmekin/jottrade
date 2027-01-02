@@ -141,7 +141,7 @@ function SaveTemplateForm({
 					{parts.map((part) => (
 						<Label
 							key={part.name}
-							className="min-h-7 text-sm text-foreground pointer-coarse:min-h-9"
+							className="min-h-7 text-sm text-foreground pointer-coarse:min-h-11"
 						>
 							<Checkbox
 								checked={chosen.has(part.name)}
@@ -152,7 +152,7 @@ function SaveTemplateForm({
 					))}
 				</div>
 			</fieldset>
-			<Label className="min-h-7 text-sm text-foreground pointer-coarse:min-h-9">
+			<Label className="min-h-7 text-sm text-foreground pointer-coarse:min-h-11">
 				<Checkbox
 					checked={isDefault}
 					onCheckedChange={(checked) => setIsDefault(checked === true)}

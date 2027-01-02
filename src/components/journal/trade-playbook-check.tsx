@@ -80,7 +80,7 @@ export function TradePlaybookCheck({ tradeId }: { tradeId: number }) {
 		);
 	if (!query.data || !portfolioId)
 		return (
-			<p className="flex min-h-[30px] items-center text-sm text-muted-foreground pointer-coarse:min-h-10">
+			<p className="flex min-h-[30px] items-center text-sm text-muted-foreground pointer-coarse:min-h-11">
 				Did you follow your strategy?
 			</p>
 		);

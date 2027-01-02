@@ -25,7 +25,7 @@ import { LimitMeter } from "./limit-meter";
 /** The size of the one large figure of Home. */
 
 const LINK_CLASS =
-	"text-foreground underline underline-offset-4 pointer-coarse:inline-flex pointer-coarse:min-h-9 pointer-coarse:items-center";
+	"touch-area text-foreground underline underline-offset-4 pointer-coarse:inline-flex pointer-coarse:min-h-9 pointer-coarse:items-center";
 
 function TodayDetail({ today, now }: { today: HomeToday; now: number }) {
 	const currency = useCurrency();

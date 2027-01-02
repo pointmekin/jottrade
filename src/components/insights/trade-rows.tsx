@@ -44,7 +44,7 @@ export function TradeRows({
 						to="/trades/$tradeId"
 						params={{ tradeId: String(trade.id) }}
 						search={{ ...scope, status: TradeStatus.Closed, ...search }}
-						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
+						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
 					>
 						<span className="min-w-20 shrink-0 text-faint">
 							{dayText(trade.closedAt, clockOf(trade))}

@@ -29,7 +29,7 @@ function Message() {
 			</p>
 			<Link
 				to={SIGNED_IN_HOME}
-				className="mt-4 inline-flex min-h-6 items-center underline underline-offset-4 pointer-coarse:min-h-9"
+				className="mt-4 inline-flex min-h-6 items-center underline underline-offset-4 pointer-coarse:min-h-11"
 			>
 				Go to Home
 			</Link>

@@ -31,7 +31,7 @@ export function CardFacts({ trade }: { trade: CatchUpTrade }) {
 						search={{ from: CATCH_UP }}
 						draggable={false}
 						aria-label={`Open ${trade.symbol}`}
-						className="inline-flex min-h-6 max-w-full items-center gap-0.5 rounded-sm underline-offset-4 hover:underline pointer-coarse:-my-1.5 pointer-coarse:min-h-9"
+						className="inline-flex min-h-6 max-w-full items-center gap-0.5 rounded-sm underline-offset-4 hover:underline pointer-coarse:-my-1.5 pointer-coarse:min-h-11"
 					>
 						<span className="truncate">{trade.symbol}</span>
 						<ChevronRight

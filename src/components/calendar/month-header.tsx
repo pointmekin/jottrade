@@ -34,7 +34,7 @@ function MonthTotal({
 			to="/trades"
 			search={tradesOfDays(search, days[0], days[days.length - 1])}
 			aria-label={`Month, net P&L ${result} ${length}. Open in Trades`}
-			className="flex items-center rounded-sm text-sm text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-10"
+			className="flex items-center rounded-sm text-sm text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
 		>
 			{result}
 			<span className="ml-1 hidden sm:inline">{length}</span>

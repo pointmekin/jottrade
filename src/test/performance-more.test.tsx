@@ -69,7 +69,7 @@ it("says the win rate that the average win and loss need, and no more without a 
 	shown.trades = [closedTrade(day, day, 300), closedTrade(day, day, -100)];
 	render(<PerformanceMore data={data} />);
 	expect(
-		screen.getByText("You need 25% at your average win and loss. Few trades."),
+		screen.getByText("You need 25% at your average win and loss."),
 	).toBeTruthy();
 });
 

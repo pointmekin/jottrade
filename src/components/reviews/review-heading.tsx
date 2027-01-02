@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/button";
 /** The day or week, and the way to the ones around it. On a phone the date opens the list. */
 export function ReviewHeading({
 	title,
+	shortTitle,
 	unit,
 	isReviewed,
 	onOpenList,
 	onStep,
 }: {
 	title: string;
+	/** For a phone, where the long one needs two lines. */
+	shortTitle: string;
 	unit: "day" | "week";
 	/** Undefined while it loads, and for a day with nothing to review. */
 	isReviewed: boolean | undefined;
@@ -24,10 +27,10 @@ export function ReviewHeading({
 				<button
 					type="button"
 					aria-haspopup="dialog"
-					className="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 text-left md:hidden"
+					className="-ml-1 inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-1 text-left max-[24rem]:whitespace-normal md:hidden"
 					onClick={onOpenList}
 				>
-					{title}
+					{shortTitle}
 					<ChevronDown
 						aria-hidden
 						strokeWidth={1.5}

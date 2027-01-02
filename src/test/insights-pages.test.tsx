@@ -51,16 +51,16 @@ describe("BarTable", () => {
 				searchOf={(key) => drillDownSearch(ChartGroup.Side, key)}
 			/>,
 		);
-		const long = screen.getByRole("row", { name: /^Open 20 Long trades/ });
+		const long = screen.getByRole("row", { name: /^Open 20 trades: Long/ });
 		expect(within(long).getByRole("link").getAttribute("href")).toBe(
 			"/trades?period=all&status=CLOSED&side=LONG",
 		);
 		expect(within(long).queryByText("Few trades")).toBeNull();
 		expect(within(long).getByText("+0.50R")).toBeTruthy();
 		expect(
-			within(screen.getByRole("row", { name: /^Open 2 Short/ })).getByText(
-				"Few trades",
-			),
+			within(
+				screen.getByRole("row", { name: /^Open 2 trades: Short/ }),
+			).getByText("Few trades"),
 		).toBeTruthy();
 		expect(
 			screen.getByText("Few trades: a hollow bar has fewer than 20."),
@@ -125,7 +125,7 @@ describe("Breakdown", () => {
 		render(<Breakdown data={data} />);
 		expect(
 			screen
-				.getByRole("link", { name: "Open 1 No strategy trades" })
+				.getByRole("link", { name: "Open 1 trade: No strategy" })
 				.getAttribute("href"),
 		).toContain("setupId=none");
 		fireEvent.click(screen.getByRole("radio", { name: "Symbol" }));
@@ -159,7 +159,7 @@ describe("average R by session and weekday", () => {
 		expect(
 			screen
 				.getByRole("link", {
-					name: "Open 4 Wednesday London trades, average +0.5R",
+					name: "Open 4 trades: Wednesday London, average +0.5R",
 				})
 				.getAttribute("href"),
 		).toBe("/trades?period=all&status=CLOSED&session=LONDON&weekday=3");

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StrategyPerformance } from "@/components/strategies/StrategyPerformance";
 import { summarizeAdherence } from "@/lib/group-summary";
@@ -60,13 +60,6 @@ function renderWith(
 		</QueryClientProvider>,
 	);
 }
-
-const openMore = async () =>
-	fireEvent.click(
-		await screen.findByRole("button", {
-			name: "Did you follow the plan, spread and symbols",
-		}),
-	);
 
 describe("StrategyPerformance", () => {
 	beforeEach(() => {
@@ -161,7 +154,6 @@ describe("StrategyPerformance", () => {
 			{ ...counted(5), adherence: PlanAdherence.Unchecked },
 		];
 		renderWith(summarizeAdherence(rows));
-		await openMore();
 
 		const table = await screen.findByRole("region", {
 			name: "Did you follow the plan",
@@ -171,28 +163,29 @@ describe("StrategyPerformance", () => {
 		expect(within(followed).getByText("+€20.00")).toBeTruthy();
 		expect(
 			within(followed)
-				.getByRole("link", { name: "Open 2 Followed trades" })
+				.getByRole("link", { name: "Open 2 trades: Followed" })
 				.getAttribute("href"),
 		).toBe(
 			"/trades?symbol=AAPL&period=all&status=CLOSED&setupId=3&adherence=followed",
 		);
 		expect(within(table).queryByRole("row", { name: /Broke/ })).toBeNull();
 		expect(
-			within(table).getByRole("link", { name: "Open 1 Not checked trades" }),
+			within(table).getByRole("link", { name: "Open 1 trade: Not checked" }),
 		).toBeTruthy();
 		expect(
 			within(table).getByText("Few trades: every row has fewer than 20."),
 		).toBeTruthy();
 	});
 
-	it("asks for a check in review when no trade is checked", async () => {
+	it("hides the plan until a trade is checked, and the spread without an R", async () => {
 		renderWith(unchecked([5]));
-		await openMore();
 
+		expect(await screen.findByRole("region", { name: "Symbols" })).toBeTruthy();
 		expect(
-			await screen.findByText(
-				"Check trades in review to compare followed and broken trades.",
-			),
-		).toBeTruthy();
+			screen.queryByRole("region", { name: "Did you follow the plan" }),
+		).toBeNull();
+		expect(
+			screen.queryByRole("region", { name: "Spread of results" }),
+		).toBeNull();
 	});
 });

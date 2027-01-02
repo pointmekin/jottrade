@@ -73,7 +73,7 @@ export function PhoneAccountSwitcher() {
 			trigger={
 				<button
 					type="button"
-					className="-my-2.5 flex min-h-9 max-w-full items-center gap-1.5 rounded-md text-xs text-muted-foreground"
+					className="touch-area -my-2.5 flex min-h-9 max-w-full items-center gap-1.5 rounded-md text-xs text-muted-foreground"
 				>
 					<AccountName />
 					<AttentionDot />

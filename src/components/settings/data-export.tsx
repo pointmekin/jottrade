@@ -17,15 +17,14 @@ export function DataExport() {
 	});
 
 	return (
-		<div className="space-y-3 pt-4">
+		<div className="space-y-3 rounded-lg bg-card p-4">
 			<SectionHeading title="Full archive" />
 			<div className="flex flex-wrap items-center justify-between gap-5">
 				<p className="max-w-prose text-sm text-muted-foreground">
-					One JSON file with all your accounts, trades, funding entries, prop
-					fees and payouts, strategies, tags and reviews. Screenshots are listed
-					by link and are not included. Deleted trades are not in it: restore
-					one first to keep it. The sample account is not in it, because its
-					trades are invented. It holds no password or sign-in data.
+					Your accounts, trades, funding entries, prop fees and payouts,
+					strategies, tags and reviews in one JSON file. Screenshots are links
+					only. Deleted trades, the sample account and your sign-in data are not
+					in it.
 				</p>
 				<Button
 					variant="outline"

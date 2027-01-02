@@ -66,7 +66,7 @@ test("Kept it on Home is the answer in the review of today, and Undo works in bo
 	await open(page, "/home");
 	await expect(focus(page)).toContainText(PROMISE);
 	await focus(page).getByRole("button", { name: "Kept it" }).click();
-	await expect(focus(page)).toContainText("Kept today");
+	await expect(focus(page)).toContainText("Kept it");
 	await expect(
 		focus(page).getByRole("button", { name: "Undo" }),
 	).not.toHaveAttribute("aria-disabled", "true");
@@ -78,8 +78,8 @@ test("Kept it on Home is the answer in the review of today, and Undo works in bo
 	await expect(promise.getByRole("button", { name: "Did not" })).toBeVisible();
 
 	await open(page, "/home");
-	await focus(page).getByRole("button", { name: "Not today" }).click();
-	await expect(focus(page)).toContainText("Not today. It is noted");
+	await focus(page).getByRole("button", { name: "Did not" }).click();
+	await expect(focus(page)).toContainText("Did not. It is noted");
 	const undo = focus(page).getByRole("button", { name: "Undo" });
 	await expect(undo).not.toHaveAttribute("aria-disabled", "true");
 	await undo.click();

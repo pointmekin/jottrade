@@ -1,29 +1,16 @@
-import type { ReactNode } from "react";
+import { SplitBar } from "@/components/home/split-bar";
 import { useMoney } from "@/hooks/use-money";
-import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
+import { recordText } from "@/lib/insight-text";
+import {
+	LEAD_FIGURE,
+	METRIC_TONE_CLASS,
+	toneOf,
+	UNAVAILABLE,
+} from "@/lib/metric";
 import type { ReviewResultSnapshot, ReviewTradeSnapshot } from "@/lib/review";
 import { countInReview } from "@/lib/review-trades";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
-
-function Figure({
-	label,
-	className,
-	children,
-}: {
-	label: string;
-	className?: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<dt className="text-sm text-muted-foreground">{label}</dt>
-			<dd className={cn("text-xl font-medium break-words", className)}>
-				{children}
-			</dd>
-		</div>
-	);
-}
 
 /** Money that did not come from a trade shows only when there is some. */
 function moneyRows(results: ReviewResultSnapshot) {
@@ -47,12 +34,15 @@ export function ReviewResults({
 	currency,
 	label,
 	unit,
+	isLead = false,
 }: {
 	results: ReviewResultSnapshot;
 	trades: ReviewTradeSnapshot[];
 	currency: string;
 	label: string;
 	unit: "day" | "week";
+	/** The one large figure of the page. */
+	isLead?: boolean;
 }) {
 	const { formatMoney } = useMoney();
 	const money = (value: string | null) =>
@@ -69,30 +59,38 @@ export function ReviewResults({
 			{!hasResult && (
 				<p className="text-sm">
 					{trades.length === 0
-						? `No trades ${period}. You can still write about it and finish the review.`
+						? `No trades ${period}. You can still write a review.`
 						: `No trade closed ${period}.`}
 				</p>
 			)}
 			{hasResult && (
-				<dl className="grid grid-cols-[1.3fr_1fr_1fr] gap-x-5 gap-y-4">
-					<Figure label="Result" className={METRIC_TONE_CLASS[toneOf(total)]}>
-						{money(results.tradingPnl)}
-					</Figure>
-					<Figure label="Trades">
-						{`${won} won, `}
-						<span className="whitespace-nowrap">{`${lost} lost`}</span>
-						{breakeven > 0 && (
-							<>
-								{", "}
-								<span className="whitespace-nowrap">{`${breakeven} breakeven`}</span>
-							</>
-						)}
-					</Figure>
-					<Figure label="Win rate">
-						{results.winRate === null
-							? UNAVAILABLE
-							: `${Number(results.winRate.toFixed(1))}%`}
-					</Figure>
+				<dl className="flex flex-wrap items-end gap-x-10 gap-y-3">
+					<div className="min-w-0">
+						<dt className="sr-only">Result</dt>
+						<dd
+							className={cn(
+								"font-medium break-words",
+								isLead ? LEAD_FIGURE : "text-xl",
+								METRIC_TONE_CLASS[toneOf(total)],
+							)}
+						>
+							{money(results.tradingPnl)}
+						</dd>
+					</div>
+					<div className="min-w-0 max-sm:w-full sm:max-w-96 sm:flex-1">
+						<dt className="text-xs text-muted-foreground">Win rate</dt>
+						<dd>
+							<SplitBar won={won} even={breakeven} lost={lost} />
+							<span className="text-base">
+								{results.winRate === null
+									? UNAVAILABLE
+									: `${Number(results.winRate.toFixed(1))}%`}
+							</span>{" "}
+							<span className="text-muted-foreground">
+								{recordText(won, lost, breakeven)}
+							</span>
+						</dd>
+					</div>
 				</dl>
 			)}
 			{rows.length > 0 && (

@@ -17,6 +17,7 @@ export function BrokerConnections() {
 		<SettingsSection
 			title="Brokers"
 			detail="Read-only. JotTrade cannot place orders."
+			isPanel
 		>
 			{connections.isPending && (
 				<div className="space-y-2">

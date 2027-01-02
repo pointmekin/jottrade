@@ -28,7 +28,7 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 	await open(page, "/insights/performance?period=all");
 
 	const strategyBar = page.getByRole("link", {
-		name: /^Open \d+ Breakout trades$/,
+		name: /^Open \d+ trades?: Breakout$/,
 	});
 	const strategyCount = await barCount(strategyBar);
 	expect(strategyCount).toBeGreaterThan(1);
@@ -40,7 +40,9 @@ test("a strategy or symbol bar opens the same closed trades in the journal", asy
 
 	await open(page, "/insights/performance?period=all");
 	await groupBy(page, "Symbol");
-	const symbolBar = page.getByRole("link", { name: /^Open \d+ AAPL trades$/ });
+	const symbolBar = page.getByRole("link", {
+		name: /^Open \d+ trades?: AAPL$/,
+	});
 	const symbolCount = await barCount(symbolBar);
 	await symbolBar.focus();
 	await page.keyboard.press("Enter");
@@ -71,7 +73,7 @@ test("a month opens its trades with the same result, also outside the chosen day
 	await expect(region.getByRole("link", { name: /^Mar 2026,/ })).toBeVisible();
 });
 
-const ROW = /^Open (\d+) .+ trades/;
+const ROW = /^Open (\d+) trades?: /;
 
 test("every row of Insights opens the same number of closed trades, with its period", async ({
 	page,
@@ -107,9 +109,6 @@ test("every row of Insights opens the same number of closed trades, with its per
 		.getByRole("link", { name: "Habits" })
 		.click();
 	await expect(page).toHaveURL(/period=all/);
-	await page
-		.getByRole("button", { name: /^After a loss, order in the day/ })
-		.click();
 	await expect(
 		page.getByRole("heading", { name: "Order in the day" }),
 	).toBeVisible();
@@ -128,4 +127,33 @@ test("every row of Insights opens the same number of closed trades, with its per
 	await page.getByRole("button", { name: "Clear session filter" }).click();
 	await page.getByRole("button", { name: "Clear habit filter" }).click();
 	await expect(page).not.toHaveURL(/session=|habit=/);
+});
+
+test.describe("on a phone", () => {
+	test.use({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+	});
+
+	test("all six groups of the result are in view", async ({ page }) => {
+		await signIn(page, SeedUser.Alice);
+		await open(page, "/insights/performance?period=all");
+		const groups = page.getByRole("radiogroup", {
+			name: "Group the result by",
+		});
+		for (const name of [
+			"Strategy",
+			"Symbol",
+			"Session",
+			"Weekday",
+			"Hour",
+			"Side",
+		])
+			await expect(groups.getByText(name, { exact: true })).toBeInViewport({
+				ratio: 1,
+			});
+		await groupBy(page, "Side");
+		await expect(page.getByRole("link", { name: /: Long$/ })).toBeVisible();
+	});
 });

@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TagFindings } from "@/components/dashboard/tag-findings";
 import { type FormatMoney, formatMoney } from "@/lib/currency";
-import { INSIGHT_FOOTER } from "@/lib/insights";
 
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
@@ -17,7 +16,7 @@ vi.mock("@tanstack/react-router", () => import("./router-mock"));
 const scope = { count: 60, avgPnl: 10 };
 
 describe("TagFindings", () => {
-	it("shows the difference, the linked cohorts and the footer", () => {
+	it("shows each tag with enough trades, its difference and its trades", () => {
 		render(
 			<TagFindings
 				scope={scope}
@@ -37,16 +36,15 @@ describe("TagFindings", () => {
 		expect(screen.getByRole("link", { name: "60 closed trades" })).toBeTruthy();
 		expect(screen.getByRole("link", { name: "24 trades" })).toBeTruthy();
 		expect(screen.getByText("-$18.50 per trade")).toBeTruthy();
-		expect(screen.getByText("Not enough trades (12 of 20)")).toBeTruthy();
+		expect(screen.queryByText("Late")).toBeNull();
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent),
 		).toEqual([
 			'Tag "FOMO": -$18.50 per trade against the scope avg (24 trades).',
 		]);
-		expect(screen.getByText(INSIGHT_FOOTER)).toBeTruthy();
 	});
 
-	it("renders nothing with no tag groups", () => {
+	it("renders nothing when no tag has enough trades", () => {
 		const { container } = render(<TagFindings scope={scope} tags={[]} />);
 		expect(container.innerHTML).toBe("");
 	});

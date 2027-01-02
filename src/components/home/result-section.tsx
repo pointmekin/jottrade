@@ -53,13 +53,11 @@ const RESULT_DETAIL = {
 function Result({
 	summary,
 	trades,
-	period,
 	isLead,
 }: {
 	summary: HomeSummary;
 	/** Without it, the line has no notes and no R. */
 	trades: HomeTrades | undefined;
-	period: string;
 	isLead: boolean;
 }) {
 	const currency = useCurrency();
@@ -98,7 +96,7 @@ function Result({
 		<>
 			<div className="flex items-start justify-between gap-x-4">
 				<div>
-					<h2 className="text-sm text-muted-foreground">{`${name}, ${period}`}</h2>
+					<h2 className="text-sm text-muted-foreground">{name}</h2>
 					<HoverDetail detail={RESULT_DETAIL[unit]}>
 						<span
 							className={cn(
@@ -145,11 +143,8 @@ function Result({
 export function ResultSection({
 	summary,
 	trades,
-	period,
 	isLead,
 }: Pick<ReturnType<typeof useHomeScope>, "summary" | "trades"> & {
-	/** The chosen days, in the middle of a sentence. */
-	period: string;
 	isLead: boolean;
 }) {
 	return (
@@ -160,12 +155,7 @@ export function ResultSection({
 			<HomeQuery query={summary} name="result" loading={<ResultSkeleton />}>
 				{(data) =>
 					data.resultCurve.length > 0 && (
-						<Result
-							summary={data}
-							trades={trades.data}
-							period={period}
-							isLead={isLead}
-						/>
+						<Result summary={data} trades={trades.data} isLead={isLead} />
 					)
 				}
 			</HomeQuery>

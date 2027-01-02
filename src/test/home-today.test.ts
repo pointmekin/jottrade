@@ -198,7 +198,7 @@ describe("todayText", () => {
 		});
 		expect(text(evaluate(history([loss], { maxTradesPerDay: 3 })))).toEqual({
 			warnings: [],
-			limits: [{ name: "Trades today", left: "2 left", used: 1 / 3, steps: 3 }],
+			limits: [{ name: "Trades today", left: "1 of 3", used: 1 / 3, steps: 3 }],
 			unknown: null,
 			needsRules: true,
 			reason: null,

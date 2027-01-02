@@ -81,7 +81,7 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 						to="/trades"
 						search={OPEN_GROUP}
 						aria-label={`Open, ${positions.length}. Show in Trades`}
-						className="underline-offset-4 hover:underline"
+						className="touch-area underline-offset-4 hover:underline"
 					>
 						Open <span className="text-foreground">{positions.length}</span>
 					</Link>

@@ -47,7 +47,7 @@ function SourceTrade({
 				<Link
 					to="/trades/$tradeId"
 					params={{ tradeId: String(trade.id) }}
-					className="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-9"
+					className="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11"
 				>
 					{trade.symbol}
 				</Link>

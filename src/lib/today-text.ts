@@ -30,7 +30,7 @@ export type TodayText = {
 /** One limit for a meter. */
 export type LimitLeft = {
 	name: string;
-	/** "$180.00 left" */
+	/** "$180.00 left", or "1 of 3" for a limit that counts trades. */
 	left: string;
 	/** The part that is used, from 0 to 1. */
 	used: number;
@@ -82,7 +82,7 @@ function tradeLimit(trades: RuleToday["trades"] | undefined): LimitLeft[] {
 	return [
 		{
 			name: "Trades today",
-			left: `${trades.limit - trades.entered} left`,
+			left: `${trades.entered} of ${trades.limit}`,
 			used: trades.entered / trades.limit,
 			steps: trades.limit,
 		},

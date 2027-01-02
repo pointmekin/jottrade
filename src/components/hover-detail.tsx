@@ -46,7 +46,7 @@ export function HoverDetail({
 					}
 					onBlur={hideSoon}
 					onClick={show}
-					className={cn("rounded-md text-left", className)}
+					className={cn("touch-area rounded-md text-left", className)}
 				>
 					{children}
 				</button>
