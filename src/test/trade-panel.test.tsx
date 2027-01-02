@@ -35,6 +35,7 @@ vi.mock("@/server/getTrades", () => ({ getTradeById: vi.fn() }));
 vi.mock("@/server/candleActions", () => ({
 	getTradeCandles: () => new Promise(() => {}),
 }));
+vi.mock("@/server/chartPreferenceActions", () => ({}));
 vi.mock("@/server/positionActions", () => ({}));
 vi.mock("@/server/strategyActions", () => ({ getStrategies: async () => [] }));
 vi.mock("@/server/tradeBinActions", () => ({}));

@@ -1,5 +1,6 @@
 export * from "./ai-connection-schema";
 export * from "./broker-schema";
+export * from "./chart-preference-schema";
 export * from "./import-schema";
 export * from "./position-schema";
 export * from "./prop-schema";
