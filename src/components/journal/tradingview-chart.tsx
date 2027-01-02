@@ -74,7 +74,7 @@ export function TradingViewChart({
 		resize.observe(place.current);
 		return () => {
 			resize.disconnect();
-			seen.current = { candles: count, range: drawn.visible() };
+			seen.current = { candles: count, range: kept ?? drawn.visible() };
 			drawn.remove();
 			drawing.current = null;
 		};

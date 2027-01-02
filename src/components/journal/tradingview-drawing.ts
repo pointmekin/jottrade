@@ -13,7 +13,6 @@ import {
 	type ISeriesPrimitive,
 	LineStyle,
 	type Logical,
-	type LogicalRange,
 	type Time,
 	type UTCTimestamp,
 } from "lightweight-charts";
@@ -61,6 +60,7 @@ export type Drawing = {
 	onChoose: (index: number | null) => void;
 };
 
+type Range = { from: number; to: number };
 type Place = {
 	xOf: (at: number) => number;
 	yOf: (price: number) => number;
@@ -272,45 +272,64 @@ export function drawTradingView(container: HTMLElement, drawing: Drawing) {
 	const series = addCandles(api, drawing, colors);
 	series.attachPrimitive(positionPrimitive(drawing, api, series, colors));
 	const scale = api.timeScale();
+	let frame = 0;
+	// The library applies a new range in the next frame, and gives the old one until then.
+	let wanted: Range | null = null;
+	scale.subscribeVisibleLogicalRangeChange(() => {
+		wanted = null;
+	});
+	const show = (range: Range) => {
+		wanted = range;
+		scale.setVisibleLogicalRange(range);
+	};
 
 	const showAll = () => {
 		const width = Math.max(scale.width(), 2 * NAME_ROOM);
 		const room = (candles.length * NAME_ROOM) / (width - NAME_ROOM);
-		scale.setVisibleLogicalRange({ from: -0.5, to: last + 0.5 + room });
+		show({ from: -0.5, to: last + 0.5 + room });
 	};
-	const visible = (): LogicalRange =>
-		scale.getVisibleLogicalRange() ?? {
-			from: 0 as Logical,
-			to: last as Logical,
-		};
-	api.subscribeCrosshairMove(({ time, logical }) =>
+	const visible = (): Range =>
+		wanted ?? scale.getVisibleLogicalRange() ?? { from: 0, to: last };
+	// Moving the candles also sends this event, with the candle that came under the old place.
+	let hasKeyChoice = false;
+	api.subscribeCrosshairMove(({ time, logical, sourceEvent }) => {
+		if (hasKeyChoice && !sourceEvent) return;
+		hasKeyChoice = false;
 		drawing.onChoose(
 			time === undefined || logical === undefined ? null : logical,
-		),
-	);
+		);
+	});
 
 	return {
 		showAll,
 		visible,
-		show: (range: LogicalRange) => scale.setVisibleLogicalRange(range),
+		show,
 		zoom: (factor: number) => {
 			const { from, to } = visible();
 			const middle = (from + to) / 2;
 			const half = Math.max(MIN_VISIBLE_CANDLES, (to - from) * factor) / 2;
-			scale.setVisibleLogicalRange({ from: middle - half, to: middle + half });
+			show({ from: middle - half, to: middle + half });
 		},
 		point: (index: number | null) => {
+			cancelAnimationFrame(frame);
+			hasKeyChoice = index !== null;
 			if (index === null) return api.clearCrosshairPosition();
 			const { from, to } = visible();
 			let shift = 0;
 			if (index < from) shift = index - 0.5 - from;
 			if (index > to) shift = index + 0.5 - to;
-			if (shift)
-				scale.setVisibleLogicalRange({ from: from + shift, to: to + shift });
 			const [start, , , , close] = candles[index];
-			api.setCrosshairPosition(close, timeOf(start), series);
+			const pointNow = () =>
+				api.setCrosshairPosition(close, timeOf(start), series);
+			if (!shift) return pointNow();
+			show({ from: from + shift, to: to + shift });
+			// The library moves the candles in the next frame, and points at their old place before it.
+			frame = requestAnimationFrame(pointNow);
 		},
-		remove: () => api.remove(),
+		remove: () => {
+			cancelAnimationFrame(frame);
+			api.remove();
+		},
 	};
 }
 export type TradingViewDrawing = ReturnType<typeof drawTradingView>;
