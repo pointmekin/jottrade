@@ -97,7 +97,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A table row is 35px, a control is 30px, a field is 32px. A day header is 46px, so days read as groups without a line or a band.
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
-- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure. Habits and Rules show all their blocks too, and a block without data is hidden.
+- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure. Habits, Strategies and Rules show all their blocks too, and a block without data is hidden.
 - In Settings, each group of fields or rows is a panel. It has no picture and no colour.
 - On Home, each panel answers one question. Facts that are true now share one panel, side by side, and not a card each.
 - Empty space below content is fine. Do not add a block to fill it.

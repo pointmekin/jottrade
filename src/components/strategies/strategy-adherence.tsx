@@ -15,14 +15,11 @@ export function StrategyAdherence({
 		performance[PlanAdherence.Followed].count +
 			performance[PlanAdherence.Broken].count >
 		0;
+	if (!isChecked) return null;
 	return (
 		<InsightSection
 			title="Did you follow the plan"
-			detail={
-				isChecked
-					? "You marked each trade Followed or Broke in its review."
-					: "Check trades in review to compare followed and broken trades."
-			}
+			detail="You marked each trade Followed or Broke in its review."
 		>
 			<BarTable
 				label="Result by your answer about the plan"

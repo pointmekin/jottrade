@@ -12,7 +12,7 @@ import {
 } from "./trading-session";
 
 export const INSIGHT_FOOTER =
-	"Association in your journal. Not a cause and not a prediction.";
+	"This is what happened in your past trades. It doesn't prove a cause or predict the next one.";
 
 /** A convention, not a statistical test: below it, a difference is too noisy to show as a finding. */
 export const FINDING_MIN_TRADES = 20;

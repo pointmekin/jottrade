@@ -29,13 +29,11 @@ describe("SizingFinding", () => {
 		);
 
 		expect(screen.getByRole("link", { name: "52 closed trades" })).toBeTruthy();
-		expect(screen.getByText(/20 of 22 trades with initial risk/)).toBeTruthy();
-		expect(screen.getByText(/median \$100\.00/)).toBeTruthy();
-		expect(screen.getByText("+50% median risk after a loss")).toBeTruthy();
+		expect(screen.getByText(/risk known for 20 of/)).toBeTruthy();
+		expect(screen.getByText("$100.00")).toBeTruthy();
+		expect(screen.getByText("You risk 50% more after a loss.")).toBeTruthy();
 		expect(
-			screen
-				.getByRole("link", { name: "Open the 22 trades after a loss" })
-				.getAttribute("href"),
+			screen.getByRole("link", { name: "22 trades" }).getAttribute("href"),
 		).toBe("/trades?status=CLOSED&habit=after-loss");
 		expect(screen.getByRole("button").textContent).toBe(
 			"Sizing after a loss: +50% median initial risk (20 trades after a loss).",
@@ -53,9 +51,9 @@ describe("SizingFinding", () => {
 			/>,
 		);
 
-		expect(screen.getByText(/no median/)).toBeTruthy();
+		expect(screen.getByText("Not known")).toBeTruthy();
 		expect(
-			screen.getByText("Not enough trades with initial risk (0 of 20)"),
+			screen.getByText(/^Too few to compare\. Each row needs 20 trades/),
 		).toBeTruthy();
 		expect(screen.queryByRole("button")).toBeNull();
 	});

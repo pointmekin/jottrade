@@ -108,19 +108,19 @@ function Findings({ data }: { data: Advanced }) {
 						</p>
 					</InsightSection>
 				)}
-				<InsightSection
-					title="Plan"
-					detail={`Your own answer in review. ${insightCoverage.planChecked} of ${riskMetrics.closedTrades} closed trades have a plan check.`}
-				>
-					{data.byAdherence.length > 0 && (
+				{data.byAdherence.length > 0 && (
+					<InsightSection
+						title="Plan"
+						detail={`Your own answer in review. ${insightCoverage.planChecked} of ${riskMetrics.closedTrades} closed trades have a plan check.`}
+					>
 						<BarTable
 							label="Result by plan adherence"
 							groupHead="Plan"
 							rows={data.byAdherence}
 							searchOf={(key) => drillDownSearch(ChartGroup.Adherence, key)}
 						/>
-					)}
-				</InsightSection>
+					</InsightSection>
+				)}
 			</div>
 		</>
 	);

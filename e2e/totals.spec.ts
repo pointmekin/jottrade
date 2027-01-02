@@ -47,27 +47,27 @@ test("Home, calendar and strategy totals agree for one account", async ({
 		name: "Breakout",
 		exact: true,
 	});
-	// The result, the average and the latest trade.
-	await expect(performance.getByText("+$15.80", { exact: true })).toHaveCount(
-		3,
-	);
-	await performance
-		.getByRole("button", {
-			name: "Did you follow the plan, spread and symbols",
-		})
-		.click();
-
-	const adherence = performance.getByRole("region", {
-		name: "Did you follow the plan",
-	});
-	await expect(adherence).toContainText("Check trades in review");
-	await adherence
-		.getByRole("link", { name: "Open 1 trade: Not checked" })
-		.click();
-	await expect(page).toHaveURL(/adherence=unchecked/);
-	await expect(page).toHaveURL(/period=all/);
+	// The result and the average, then the latest trade.
+	for (const [name, count] of [
+		["Key numbers", 2],
+		["Latest trades with it", 1],
+	] as const)
+		await expect(
+			performance
+				.getByRole("region", { name })
+				.getByText("+$15.80", { exact: true }),
+		).toHaveCount(count);
+	await expect(
+		performance.getByRole("region", { name: "Did you follow the plan" }),
+	).toBeHidden();
+	await open(page, "/insights/habits?period=all");
+	await expect(
+		page.getByRole("region", { name: "Sizing after a loss" }),
+	).toBeVisible();
+	await expect(page.getByRole("region", { name: "Plan" })).toBeHidden();
+	await open(page, "/trades?period=all&status=CLOSED&adherence=unchecked");
 	await expect(page.getByText("Plan: Not checked")).toBeVisible();
-	await expectListTotal(page, 1, "+$15.80");
+	await expectListTotal(page, 2, "-$3.20");
 
 	await open(page, "/insights/performance?period=all");
 	await expect(
