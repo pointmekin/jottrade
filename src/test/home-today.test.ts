@@ -13,7 +13,7 @@ import type {
 	ComplianceTrade,
 } from "@/lib/risk-rule-compliance";
 import { DailyLossUnit, type RiskRules } from "@/lib/risk-rules";
-import { leftOutText, todayText } from "@/lib/today-text";
+import { isTodayFirst, leftOutText, todayText } from "@/lib/today-text";
 import { TradeStatus } from "@/lib/trade";
 import { UTC_DAY } from "@/lib/trading-day";
 
@@ -84,6 +84,9 @@ const evaluate = (
 const dailyLoss = (value: string) => ({
 	dailyLoss: { unit: DailyLossUnit.Amount, value },
 });
+/** The limits as the meters say them. */
+const left = (today: ReturnType<typeof evaluate>) =>
+	text(today).limits.map((limit) => `${limit.name}: ${limit.left}`);
 const text = (today: ReturnType<typeof evaluate>) =>
 	todayText(today, "USD", NOW.getTime(), formatMoney);
 
@@ -95,7 +98,7 @@ describe("evaluateHomeToday", () => {
 		const trades = [lateEvening, today];
 		expect(evaluate(history(trades))).toMatchObject({
 			dayKey: "2026-03-03",
-			closed: { result: 15.5, missingCount: 0 },
+			closed: { result: 15.5, missingCount: 0, count: 1 },
 			rules: null,
 			savedRules: null,
 		});
@@ -137,7 +140,8 @@ describe("todayText", () => {
 	it("says what is left before the daily limit", () => {
 		expect(text(evaluate(history([loss], dailyLoss("100"))))).toEqual({
 			warnings: [],
-			room: "$40.00 left before your daily limit.",
+			limits: [{ name: "Daily loss limit", left: "$40.00 left", used: 0.6 }],
+			unknown: null,
 			needsRules: false,
 			reason: null,
 			missing: null,
@@ -148,7 +152,8 @@ describe("todayText", () => {
 		const rules = { ...dailyLoss("60"), maxTradesPerDay: 1 };
 		expect(text(evaluate(history([loss], rules)))).toEqual({
 			warnings: ["Daily loss limit reached.", "Trade limit reached."],
-			room: null,
+			limits: [],
+			unknown: null,
 			needsRules: false,
 			reason: null,
 			missing: null,
@@ -159,7 +164,9 @@ describe("todayText", () => {
 		const unknown = closed(1, JUST_NOW, null);
 		expect(text(evaluate(history([unknown], dailyLoss("100"))))).toEqual({
 			warnings: [],
-			room: "Your room left today is unknown. 1 closed trade today has no P&L.",
+			limits: [],
+			unknown:
+				"Your room left today is unknown. 1 closed trade today has no P&L.",
 			needsRules: false,
 			reason: null,
 			missing: null,
@@ -183,18 +190,38 @@ describe("todayText", () => {
 	it("offers rules when there is no loss limit", () => {
 		expect(text(evaluate(history([loss])))).toEqual({
 			warnings: [],
-			room: null,
+			limits: [],
+			unknown: null,
 			needsRules: true,
 			reason: null,
 			missing: null,
 		});
 		expect(text(evaluate(history([loss], { maxTradesPerDay: 3 })))).toEqual({
 			warnings: [],
-			room: "2 trades left today.",
+			limits: [{ name: "Trades today", left: "2 left", used: 1 / 3, steps: 3 }],
+			unknown: null,
 			needsRules: true,
 			reason: null,
 			missing: null,
 		});
+	});
+});
+
+describe("isTodayFirst", () => {
+	const isFirst = (trades: ComplianceTrade[], rules?: Omit<RiskRules, "v">) =>
+		isTodayFirst(evaluate(history(trades, rules)), NOW.getTime());
+
+	it("waits for the first closed trade of the day", () => {
+		expect(isFirst([closed(1, "2026-03-01T10:00:00Z", 20)])).toBe(false);
+		expect(isFirst([closed(1, JUST_NOW, 0)])).toBe(true);
+		expect(isFirst([closed(1, JUST_NOW, null)])).toBe(true);
+	});
+
+	it("does not wait when a rest from yesterday is not over", () => {
+		const late = closed(1, "2026-03-02T23:50:00Z", -10);
+		expect(
+			isFirst([late], { cooldown: { afterLosses: 1, minutes: 600 } }),
+		).toBe(true);
 	});
 });
 
@@ -210,16 +237,18 @@ describe("todayText of a prop account", () => {
 	) => text(evaluate(history(trades, rules), [], limits));
 
 	it("says what is left today and overall, from all closed trades", () => {
-		expect(say([loss, old(-200)]).room).toBe(
-			"$40.00 left today, $740.00 overall.",
-		);
+		expect(say([loss, old(-200)]).limits).toMatchObject([
+			{ left: "$40.00 left" },
+			{ left: "$740.00 left" },
+		]);
 	});
 
 	it("does not move the overall limit up with a profit", () => {
 		// A trailing limit would leave $1,000 after a new high.
-		expect(say([loss, old(500)]).room).toBe(
-			"$40.00 left today, $1,440.00 overall.",
-		);
+		expect(say([loss, old(500)]).limits).toMatchObject([
+			{ left: "$40.00 left" },
+			{ left: "$1,440.00 left" },
+		]);
 	});
 
 	it("leaves less room when the limit moves up, and says why", () => {
@@ -232,7 +261,7 @@ describe("todayText of a prop account", () => {
 		const found = evaluate(facts, [], moving);
 		// The best day end is $10,500, so $9,500 is the lowest. The loss of today leaves $10,440.
 		expect(text(found)).toMatchObject({
-			room: "$40.00 left today, $940.00 overall.",
+			limits: [{ left: "$40.00 left" }, { left: "$940.00 left" }],
 			reason:
 				"The lowest balance allowed is $9,500.00, from your best day end on 3 Jan 2025.",
 		});
@@ -243,7 +272,8 @@ describe("todayText of a prop account", () => {
 		);
 		expect(text(reached)).toMatchObject({
 			warnings: ["Overall loss limit reached."],
-			room: null,
+			limits: [],
+			unknown: null,
 			reason: expect.stringContaining("$9,500.00"),
 		});
 	});
@@ -251,34 +281,38 @@ describe("todayText of a prop account", () => {
 	it("does not count open results", () => {
 		const facts = history([loss], dailyLoss("100"));
 		const found = evaluate(facts, [price("-900", JUST_NOW)], LIMITS);
-		expect(text(found).room).toBe("$40.00 left today, $940.00 overall.");
+		expect(left(found)).toEqual([
+			"Daily loss limit: $40.00 left",
+			"Overall loss limit: $940.00 left",
+		]);
 	});
 
 	it("says nothing about room today when the overall limit is reached", () => {
 		expect(say([loss, old(-940)])).toMatchObject({
 			warnings: ["Overall loss limit reached."],
-			room: null,
+			limits: [],
+			unknown: null,
 		});
 	});
 
 	it("keeps the overall room when the daily limit is reached", () => {
 		expect(say([loss], LIMITS, dailyLoss("60"))).toMatchObject({
 			warnings: ["Daily loss limit reached."],
-			room: "$940.00 left overall.",
+			limits: [{ name: "Overall loss limit", left: "$940.00 left" }],
 		});
 	});
 
 	it("shows the overall room without rules, and still offers them", () => {
 		const facts = history([loss]);
 		expect(text(evaluate(facts, [], LIMITS))).toMatchObject({
-			room: "$940.00 left overall.",
+			limits: [{ name: "Overall loss limit", left: "$940.00 left" }],
 			needsRules: true,
 		});
 	});
 
 	it("names the missing field of the account", () => {
 		expect(say([loss], { overallLossLimit: "1000" })).toMatchObject({
-			room: "$40.00 left before your daily limit.",
+			limits: [{ left: "$40.00 left" }],
 			missing: "Your overall room needs the starting balance of this account.",
 		});
 		expect(say([loss], { profitTarget: "500" }).missing).toBe(
@@ -287,8 +321,9 @@ describe("todayText of a prop account", () => {
 	});
 
 	it("is unknown, not a number, when a closed trade has no result", () => {
-		expect(say([loss, old(null)]).room).toBe(
-			"$40.00 left before your daily limit. Your overall room is unknown. 1 closed trade has no result.",
-		);
+		expect(say([loss, old(null)])).toMatchObject({
+			limits: [{ left: "$40.00 left" }],
+			unknown: "Your overall room is unknown. 1 closed trade has no result.",
+		});
 	});
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
+import { type BarScale, scaleOf } from "@/lib/bar-scale";
 import type { GroupSummary } from "@/lib/group-summary";
 import {
 	averageRText,
@@ -14,6 +15,7 @@ import type { ScopeSearch } from "@/lib/journal-search";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
 import { cn } from "@/lib/utils";
+import { ResultBar } from "./result-bar";
 
 const HEAD = "h-[30px] text-xs font-normal text-faint";
 const WIDE_ONLY = "max-md:hidden";
@@ -26,38 +28,6 @@ export type BarRow = GroupSummary & {
 	/** Set on a finding only. See `HabitRow`. */
 	othersAvg?: number | null;
 };
-
-type Scale = { min: number; max: number };
-
-/** The shared zero line of the bars. */
-const scaleOf = (rows: BarRow[]): Scale => ({
-	min: Math.min(0, ...rows.map((row) => row.totalPnl)),
-	max: Math.max(0, ...rows.map((row) => row.totalPnl)),
-});
-
-function ResultBar({ value, scale }: { value: number; scale: Scale }) {
-	const span = scale.max - scale.min || 1;
-	const zero = (-scale.min / span) * 100;
-	const width = (Math.abs(value) / span) * 100;
-	return (
-		<div aria-hidden className="relative h-3">
-			<span
-				className="absolute inset-y-0 w-px bg-edge"
-				style={{ left: `${zero}%` }}
-			/>
-			<span
-				className={cn(
-					"absolute top-1 h-1",
-					value < 0 ? "bg-destructive" : "bg-success",
-				)}
-				style={{
-					left: `${value < 0 ? zero - width : zero}%`,
-					width: `${width}%`,
-				}}
-			/>
-		</div>
-	);
-}
 
 export interface BarTableProps {
 	/** What the table is about, for a screen reader. */
@@ -80,7 +50,7 @@ function GroupRow({
 	action,
 }: {
 	row: BarRow;
-	scale: Scale;
+	scale: BarScale;
 	search: Partial<ScopeSearch> | null;
 	hasR: boolean;
 	action: ReactNode;
@@ -148,7 +118,7 @@ export function BarTable({
 	searchOf,
 	actionOf,
 }: BarTableProps) {
-	const scale = scaleOf(rows);
+	const scale = scaleOf(rows.map((row) => row.totalPnl));
 	const hasR = rows.some((row) => row.avgR !== undefined);
 	return (
 		<table className="w-full table-fixed text-sm">

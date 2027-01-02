@@ -62,6 +62,8 @@ export type RuleContext = {
 	dayKey: string | null;
 	realizedPnl: number;
 	missingPnlCount: number;
+	/** The exits of the day before the entry, with or without a result. No rule reads it. */
+	exitCount?: number;
 	enteredCount: number;
 	dayStartBalance: number | null;
 	recentClosed: { exitDate: string | null; netPnl: number | null }[];
@@ -204,6 +206,7 @@ export function buildRuleContext(
 			realizedToday.reduce((total, item) => total + item.amount, 0),
 		),
 		missingPnlCount: missingToday.length,
+		exitCount: realizedToday.length,
 		enteredCount: history.trades.filter(
 			(trade) => tradingDay(trade.entryDate, clock) === dayKey,
 		).length,

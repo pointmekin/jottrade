@@ -15,8 +15,8 @@ export type HomeToday = {
 	dayKey: string;
 	timezone: string;
 	dayEndsAt: number;
-	/** The exits of today. `missingCount` trades closed today without a result. */
-	closed: { result: number; missingCount: number };
+	/** The `count` exits of today. `missingCount` trades closed today without a result. */
+	closed: { result: number; missingCount: number; count: number };
 	/** Every open trade at its last price. `pricedCount` of them have a result. */
 	open: {
 		result: number;
@@ -78,6 +78,7 @@ export function evaluateHomeToday(
 		closed: {
 			result: context.realizedPnl,
 			missingCount: context.missingPnlCount,
+			count: context.exitCount ?? 0,
 		},
 		open: openResult(prices),
 		rules,

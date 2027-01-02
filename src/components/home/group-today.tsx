@@ -10,16 +10,18 @@ import {
 	todayResult,
 } from "@/lib/group-today";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
-import { leftOutText } from "@/lib/today-text";
+import { hasNoResult, leftOutText } from "@/lib/today-text";
 import { HomeQuery } from "./home-query";
 import { TodayFigure, TodayNote, TodaySkeleton } from "./today-row";
 
 function Today({
 	accounts,
 	currency,
+	isLead,
 }: {
 	accounts: AccountToday[];
 	currency: string;
+	isLead: boolean;
 }) {
 	const { formatMoney } = useMoney();
 	const now = useNow();
@@ -43,7 +45,7 @@ function Today({
 					</>
 				}
 			>
-				<TodayFigure total={todayResult(total)} currency={currency} />
+				<TodayFigure today={total} currency={currency} isLead={isLead} />
 			</HoverDetail>
 			{limits.map(({ id, text }) => (
 				<p key={id} className="text-base break-words text-warning">
@@ -51,7 +53,7 @@ function Today({
 				</p>
 			))}
 			<TodayNote
-				leftOut={leftOutText(total)}
+				leftOut={hasNoResult(total) ? null : leftOutText(total)}
 				readAt={total.open.readAt}
 				now={now}
 			/>
@@ -60,7 +62,13 @@ function Today({
 }
 
 /** Today of all counted accounts. A daily limit belongs to one account, so there is none here. */
-export function GroupTodayRow({ group }: { group: AccountGroup }) {
+export function GroupTodayRow({
+	group,
+	isLead = false,
+}: {
+	group: AccountGroup;
+	isLead?: boolean;
+}) {
 	const query = useGroupTodays(group);
 	const names = new Map(group.accounts.map(({ id, name }) => [id, name]));
 	return (
@@ -78,6 +86,7 @@ export function GroupTodayRow({ group }: { group: AccountGroup }) {
 							today,
 						}))}
 						currency={group.currency}
+						isLead={isLead}
 					/>
 				)}
 			</HomeQuery>

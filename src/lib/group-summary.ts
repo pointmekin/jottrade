@@ -31,12 +31,20 @@ export const splitByOutcome = <T extends Counted>(trades: T[]) => ({
 	losses: trades.filter(({ outcome }) => outcome === TradeOutcome.Loss),
 });
 
+const averageOf = (trades: Counted[]) =>
+	trades.length ? sumOf(trades) / trades.length : null;
+
+/** The average winning and the average losing result, each with its sign. Null for a side without trades. */
+export function averageSides(trades: Counted[]) {
+	const { wins, losses } = splitByOutcome(trades);
+	return { avgWin: averageOf(wins), avgLoss: averageOf(losses) };
+}
+
 /** Average loss ÷ (average win + average loss), as a percent. */
-function neededWinRateOf(wins: Counted[], losses: Counted[]) {
-	if (!wins.length || !losses.length) return null;
-	const avgWin = sumOf(wins) / wins.length;
-	const avgLoss = -sumOf(losses) / losses.length;
-	return (avgLoss / (avgWin + avgLoss)) * 100;
+function neededWinRateOf(trades: Counted[]) {
+	const { avgWin, avgLoss } = averageSides(trades);
+	if (avgWin === null || avgLoss === null) return null;
+	return (-avgLoss / (avgWin - avgLoss)) * 100;
 }
 
 export function summarizeGroup(trades: Counted[]): GroupSummary {
@@ -50,7 +58,7 @@ export function summarizeGroup(trades: Counted[]): GroupSummary {
 		totalPnl,
 		avgPnl: trades.length ? roundCents(totalPnl / trades.length) : 0,
 		winRate: winRateOf(wins.length, losses.length),
-		neededWinRate: neededWinRateOf(wins, losses),
+		neededWinRate: neededWinRateOf(trades),
 	};
 }
 

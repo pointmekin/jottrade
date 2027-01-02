@@ -76,20 +76,17 @@ function Positions({ positions }: { positions: OpenPosition[] }) {
 	return (
 		<>
 			<div className="mb-1 flex items-baseline justify-between gap-3">
-				<h2 className="text-xl font-medium">
+				<h2 className="text-sm text-muted-foreground">
 					<Link
 						to="/trades"
 						search={OPEN_GROUP}
 						aria-label={`Open, ${positions.length}. Show in Trades`}
 						className="underline-offset-4 hover:underline"
 					>
-						Open{" "}
-						<span className="font-normal text-muted-foreground">
-							{positions.length}
-						</span>
+						Open <span className="text-foreground">{positions.length}</span>
 					</Link>
 				</h2>
-				<span className="text-xs text-muted-foreground">
+				<span className="text-sm text-muted-foreground">
 					{riskText(positions, currency, formatMoney)}
 				</span>
 			</div>
@@ -117,7 +114,7 @@ export function OpenPositions() {
 	const query = useOpenPositions();
 	if (query.isPending || query.data?.length === 0) return null;
 	return (
-		<section aria-label="Open" className="min-w-0 max-lg:order-first">
+		<section aria-label="Open" className="min-w-0">
 			<HomeQuery query={query} name="open trades">
 				{(positions) => <Positions positions={positions} />}
 			</HomeQuery>

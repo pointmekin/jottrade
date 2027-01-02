@@ -4,7 +4,11 @@ import { useDailyResults } from "@/hooks/use-daily-results";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { useStripDraft } from "@/hooks/use-strip-draft";
 import { type ScopeSearch, toSelection } from "@/lib/journal-search";
-import { PeriodPreset, type PeriodSelection } from "@/lib/period";
+import {
+	PERIOD_PRESET_LABELS,
+	PeriodPreset,
+	type PeriodSelection,
+} from "@/lib/period";
 import {
 	clampRange,
 	hasWholeDays,
@@ -71,7 +75,11 @@ export function PeriodStrip({
 	};
 
 	const dates = rangeLabel(draft.shown, today);
-	const label = isAllTime && !isChanging ? "All time" : dates;
+	// The menu and the slider still have the dates of a preset.
+	const label =
+		search.period === PeriodPreset.Custom || isChanging
+			? dates
+			: PERIOD_PRESET_LABELS[search.period];
 	const hasCount = isChanging || hasWholeDays(selection, clock);
 	const { trades } = summarizeDays(query.results, draft.shown);
 	return (

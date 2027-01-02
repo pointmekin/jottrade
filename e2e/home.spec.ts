@@ -118,7 +118,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	test.slow();
 	await signUpWithTrades(page);
 	await open(page, "/home");
-	await expect(today(page)).toContainText("No daily loss limit yet.");
+	await expect(today(page)).toContainText("Set a daily loss limit");
 	await expect(today(page)).not.toContainText("overall");
 
 	await open(page, "/settings/accounts");
@@ -142,7 +142,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await expect(form).toBeHidden();
 	await open(page, "/home");
 	// The limit of 1000 minus the closed loss of 10.
-	await expect(today(page)).toContainText("$990.00 left overall.");
+	await expect(today(page)).toContainText("Overall loss limit $990.00 left");
 	await today(page)
 		.getByRole("button", { name: /^Today/ })
 		.hover();
@@ -178,7 +178,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await expect(form).toBeHidden();
 	await open(page, "/home");
 	await expect(today(page)).toContainText(
-		"$990.00 left overall. The lowest balance allowed is $9,000.00. It moves up after a day that ends above $10,000.00.",
+		"The lowest balance allowed is $9,000.00. It moves up after a day that ends above $10,000.00.",
 	);
 });
 

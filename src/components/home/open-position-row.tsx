@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { SyncNow } from "@/components/broker/sync-now";
+import { Badge } from "@/components/ui/badge";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { useNow } from "@/hooks/use-now";
@@ -138,12 +139,12 @@ export function OpenPositionRow({ position }: { position: OpenPosition }) {
 						<span className="text-muted-foreground">
 							{TRADE_SIDE_LABEL[side]}
 						</span>
-						{!hasStop && <span className="text-warning"> No stop</span>}
+						{!hasStop && <Badge variant="warning">No stop</Badge>}
 					</span>
 					{result === null ? (
-						<span className="shrink-0 text-faint">
+						<Badge variant="secondary">
 							{position.price === null ? "No price" : "No result"}
-						</span>
+						</Badge>
 					) : (
 						<span
 							className={cn(

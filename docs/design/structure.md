@@ -2,7 +2,7 @@
 
 | Page | Answers | In view | One press away |
 | --- | --- | --- | --- |
-| Home | Can I still trade, and how is it going? | Today and what is left of the limit, the focus, one result line, open positions, one finding, four figures, five trades. Catch up, while trades wait | Notes, drawdown and R on the chart. Stop, target and size of a position. Two more findings |
+| Home | How is it going, and can I still trade? | The result of the chosen days with its line and four figures, then today with what is left of each limit, the open trades and the focus. After the first exit of the day, today comes first. One finding, five trades. Catch up, while trades wait | The chart menu: notes, drop, R and balance. Stop, target and size of a position. Two more findings |
 | Trades | What did I do? | The search and the filters, then time, symbol, strategy, note, reviewed, R, result | Saved views, size, entry, exit and time held. A row opens the trade in a sheet next to the list |
 | One trade | Was it a good trade? | Sections in this order: result and price, your journal (note, mistakes, rating, tags), screenshots, strategy and rules, the trade from entry to exit, fills, stop and target at entry, similar trades | Each playbook condition and rule. The inputs of the risk plan |
 | Calendar | Which days? | A tinted month with one figure per day, and the chosen day | Trades won on a day, on hover. The month applies on this page only |
@@ -23,15 +23,15 @@ Find or ask (Command K) and Log trade (N) open over any page.
 
 Three things decide what every number is about, and all three are always on screen: the account (sidebar), the days (strip), the filters (page bar). Change one and everything follows, including the counts on saved views. There are two exceptions. The month of Calendar applies on that page only. "Each month" in Insights, Performance shows all whole months, so each month equals Calendar.
 
-"All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account changes the sentence under today: "$2,287.60 left today, $2,579.62 overall." When its overall limit moves up, a second sentence gives the lowest balance allowed and the day that moved it there.
+"All accounts" adds the accounts of one currency and labels each trade with its account. A page about one account (Reviews, rules) asks which one. A prop account adds a meter under today: "Overall loss limit, $2,579.62 left". When its overall limit moves up, a sentence under the meters gives the lowest balance allowed and the day that moved it there.
 
 ## Where today's content moves
 
 | Today | New place |
 | --- | --- |
 | Dashboard: balance | Sidebar, under the account name |
-| Dashboard: equity curve | Home. Notes and drawdown switch on |
-| Dashboard: rules today | Home, the sentence under today |
+| Dashboard: equity curve | Home. Notes and drawdown are in the chart menu |
+| Dashboard: rules today | Home, the meters under today |
 | Dashboard: onboarding checklist | Home, above the top row until it is done |
 | Dashboard: performance and breakdown charts | Insights, Performance |
 | Dashboard: tag, sizing and session findings | Insights, Habits |
@@ -63,7 +63,7 @@ Ask which page's question it answers, then use the slot below before proposing a
 | Weekend trading | Saturday and Sunday columns appear on Calendar when the account has weekend trades |
 | Currency conversion | "All accounts" in the account menu |
 
-A new feature adds one quiet line or one switch to a page. It does not add a block to Home. Catch up is the one exception: it takes the free place beside today, and it goes away when nothing waits.
+A new feature adds one quiet line or one switch to a page. It does not add a block to Home. Catch up is the one exception: it takes one row under today, and it goes away when nothing waits.
 
 AI text is set in `ink`, never `pen`.
 
