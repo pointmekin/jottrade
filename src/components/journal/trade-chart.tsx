@@ -109,7 +109,7 @@ function ChartViewSwitch({ view }: { view: ChartView }) {
 				options={CHART_VIEW_NAME}
 				value={view}
 				onChange={mutate}
-				className="w-44"
+				className="h-6 w-44"
 			/>
 		</>
 	);

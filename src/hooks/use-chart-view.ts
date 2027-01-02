@@ -10,6 +10,8 @@ export function useChartView(enabled = true) {
 		queryKey: VIEW_KEY,
 		queryFn: () => getChartView(),
 		enabled,
+		// The candles wait for this answer.
+		retry: 1,
 	});
 }
 

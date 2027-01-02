@@ -48,6 +48,7 @@ export function TradingViewChart({
 	const place = useRef<HTMLDivElement>(null);
 	const drawing = useRef<TradingViewDrawing>(null);
 	/** What the trader zoomed to. New data draws the chart again, and must not move it. */
+	const isMoved = useRef(false);
 	const seen = useRef<{ candles: number; range: Range } | null>(null);
 	const [chosen, setChosen] = useState<number | null>(null);
 	const { candles } = chart;
@@ -65,10 +66,14 @@ export function TradingViewChart({
 		});
 		drawing.current = drawn;
 		const count = chart.candles.length;
-		let kept = seen.current?.candles === count ? seen.current.range : null;
+		let kept =
+			isMoved.current && seen.current?.candles === count
+				? seen.current.range
+				: null;
+		if (!kept) isMoved.current = false;
 		const resize = new ResizeObserver(() => {
 			if (kept) drawn.show(kept);
-			else drawn.showAll();
+			else if (!isMoved.current) drawn.showAll();
 			kept = null;
 		});
 		resize.observe(place.current);
@@ -80,10 +85,18 @@ export function TradingViewChart({
 		};
 	}, [trade, chart, story, timeZone, theme]);
 
+	const zoom = (factor: number) => {
+		isMoved.current = true;
+		drawing.current?.zoom(factor);
+	};
+	const showAll = () => {
+		isMoved.current = false;
+		drawing.current?.showAll();
+	};
 	const controls = [
-		["Zoom out", Minus, () => drawing.current?.zoom(1 / ZOOM_STEP)],
-		["Zoom in", Plus, () => drawing.current?.zoom(ZOOM_STEP)],
-		["Show all", Maximize2, () => drawing.current?.showAll()],
+		["Zoom out", Minus, () => zoom(1 / ZOOM_STEP)],
+		["Zoom in", Plus, () => zoom(ZOOM_STEP)],
+		["Show all", Maximize2, showAll],
 	] as const;
 	return (
 		<section
@@ -116,7 +129,13 @@ export function TradingViewChart({
 				</div>
 			</div>
 			<div className="relative min-h-0 flex-1">
-				<div ref={place} className="absolute inset-0" />
+				<div
+					ref={place}
+					className="absolute inset-0"
+					onPointerDown={() => {
+						isMoved.current = true;
+					}}
+				/>
 				<CandleSlider
 					candles={candles}
 					symbol={trade.symbol}
