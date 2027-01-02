@@ -11,14 +11,13 @@ const LINK = "underline underline-offset-4";
 const NO_ADDRESS = "https://your-jottrade-address/mcp";
 
 /** The build does not know the server. In the browser, this page is on the server that the tool connects to. */
-function useAddress() {
-	const isOn = useServerSetup()?.aiConnections === true;
-	return isOn ? `${window.location.origin}/mcp` : NO_ADDRESS;
-}
+const addressOf = (isOn?: boolean) =>
+	isOn && typeof window !== "undefined"
+		? `${window.location.origin}/mcp`
+		: NO_ADDRESS;
 
 /** Says something only when the steps do not work here, or when nothing can find that out. */
-function ServerNotice() {
-	const isOff = useServerSetup()?.aiConnections === false;
+function ServerNotice({ isOff }: { isOff: boolean }) {
 	return (
 		<>
 			{isOff && (
@@ -71,30 +70,32 @@ function ProviderSteps({
 }) {
 	const all = steps(address);
 	return (
-		<ol className="space-y-8">
-			{all.map(({ does, opens, copies }, index) => (
-				<StepRow key={does} index={index + 1} does={does}>
-					{opens && (
-						<Button asChild variant="outline" size="lg">
-							<a href={opens.url} target="_blank" rel="noreferrer">
-								{opens.name}
-								<ArrowUpRight strokeWidth={1.5} />
-							</a>
-						</Button>
-					)}
-					{copies && <CodeBlock text={copies} name={does} />}
+		<>
+			<ol className="space-y-8">
+				{all.map(({ does, opens, copies }, index) => (
+					<StepRow key={does} index={index + 1} does={does}>
+						{opens && (
+							<Button asChild variant="outline" size="lg">
+								<a href={opens.url} target="_blank" rel="noreferrer">
+									{opens.name}
+									<ArrowUpRight strokeWidth={1.5} />
+								</a>
+							</Button>
+						)}
+						{copies && <CodeBlock text={copies} name={does} />}
+					</StepRow>
+				))}
+				<StepRow index={all.length + 1} does="Ask your first question">
+					<Prompt text="How did my trades go this week?" />
 				</StepRow>
-			))}
-			<StepRow index={all.length + 1} does="Ask your first question">
-				<Prompt text="How did my trades go this week?" />
-			</StepRow>
+			</ol>
 			{isInCloud && (
-				<li className="list-none pl-7 text-base text-muted-foreground">
+				<p className="mt-8 pl-7 text-base text-muted-foreground">
 					Some plans and workspaces block custom connections. If you host
 					JotTrade yourself, your server has to be reachable from the internet.
-				</li>
+				</p>
 			)}
-		</ol>
+		</>
 	);
 }
 
@@ -102,11 +103,12 @@ const TRIGGER =
 	"h-11 flex-none rounded-lg bg-field px-4 text-base text-foreground hover:bg-pressed data-[state=active]:bg-foreground data-[state=active]:text-background";
 
 export function ConnectSteps() {
-	const address = useAddress();
+	const isOn = useServerSetup()?.aiConnections;
+	const address = addressOf(isOn);
 	const labelId = useId();
 	return (
 		<>
-			<ServerNotice />
+			<ServerNotice isOff={isOn === false} />
 			<Tabs defaultValue={PROVIDERS[0].id} className="gap-0">
 				<p id={labelId} className="text-[1.1875rem] leading-6 font-medium">
 					Which AI tool do you use?
@@ -131,7 +133,7 @@ export function ConnectSteps() {
 					</TabsContent>
 				))}
 			</Tabs>
-			{address === NO_ADDRESS && (
+			{isOn === undefined && (
 				<p className="mt-4 text-base text-muted-foreground">
 					Your address is in JotTrade under Settings, Your data, AI tools.
 				</p>

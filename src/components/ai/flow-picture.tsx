@@ -5,7 +5,8 @@ import { usePlayInView } from "@/hooks/use-play-in-view";
 import { formatMoney } from "@/lib/currency";
 import { SAMPLE_HABITS, SAMPLE_TRADES } from "@/lib/landing-sample";
 import { cn } from "@/lib/utils";
-import { type Bar, BarRows, BarTone, Drawing } from "./picture-parts";
+import { BarRows, Drawing } from "./picture-parts";
+import { type Bar, BarTone } from "./picture-values";
 
 const PIECE = 320;
 const QUESTION = ["Which mistake has cost me", "the most since July?"];

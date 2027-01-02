@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { BAR_ROW, type Bar } from "./picture-values";
 
 /** A drawing that a screen reader hears as one sentence. */
 export const Drawing = ({
@@ -24,24 +25,6 @@ export const Drawing = ({
 		{children}
 	</svg>
 );
-
-export const BarTone = {
-	Gain: "fill-success",
-	Loss: "fill-destructive",
-	Neutral: "fill-foreground",
-} as const;
-type BarTone = (typeof BarTone)[keyof typeof BarTone];
-
-export type Bar = {
-	name: string;
-	/** The number as the app writes it. */
-	shows: string;
-	/** From 0 to 1. Without it, the number is not known. */
-	share?: number;
-	tone: BarTone;
-};
-
-export const BAR_ROW = 46;
 
 /** A name, its number, and a bar below them that starts at zero. */
 export const BarRows = ({

@@ -3,7 +3,8 @@ import { signed } from "@/components/landing/values";
 import { formatMoney } from "@/lib/currency";
 import { SAMPLE_TRADES, SampleStrategy, sumOf } from "@/lib/landing-sample";
 import { Prompt } from "./copy-block";
-import { BAR_ROW, type Bar, BarRows, BarTone, Drawing } from "./picture-parts";
+import { BarRows, Drawing } from "./picture-parts";
+import { BAR_ROW, type Bar, BarTone } from "./picture-values";
 
 const WIDTH = 360;
 const LIMIT = 100;

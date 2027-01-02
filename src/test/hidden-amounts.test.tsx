@@ -87,8 +87,9 @@ describe("the switch", () => {
 	});
 });
 
-/** The landing page shows invented trades, and the rename dialog shows an example. */
-const MAY_FORMAT = /^components\/(landing\/|account\/currency-rename-dialog)/;
+/** The landing page and the page for AI tools show invented trades, and the rename dialog shows an example. */
+const MAY_FORMAT =
+	/^components\/(landing\/|ai\/(flow-picture|ask-examples)|account\/currency-rename-dialog)/;
 const RAW_FORMAT =
 	/import (?!type)[^;]*\b(?<!type )formatMoney(WithCode)?\b[^;]*from "[^"]*\/currency"|style: "currency"/;
 

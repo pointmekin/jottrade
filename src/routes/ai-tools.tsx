@@ -10,7 +10,7 @@ export const Route = createFileRoute("/ai-tools")({
 			{
 				name: "description",
 				content:
-					"Connect your JotTrade trading journal to Claude, ChatGPT or Codex and ask about your trades, rules and mistakes.",
+					"Connect your JotTrade trading journal to Claude, ChatGPT or Codex and ask questions about your own trades.",
 			},
 		],
 	}),

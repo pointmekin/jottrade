@@ -51,8 +51,8 @@ const Hero = () => (
 			</h1>
 			<div className="max-lg:mt-3">
 				<Lead>
-					Connect JotTrade to Claude, ChatGPT or Codex and ask about your
-					trades, your rules and your mistakes.
+					Connect JotTrade to Claude, ChatGPT or Codex and ask questions about
+					your own trades.
 				</Lead>
 				<Button asChild size="lg" className="mt-7 h-12 px-5 text-base">
 					<a href={`#${CONNECT}`}>Connect your AI tool</a>
@@ -223,7 +223,7 @@ const Questions = () => (
 					<p className="max-w-[38rem]">{answer}</p>
 				</Fold>
 			))}
-			<Fold title={`Which ${AI_TOOLS.length} tools does the MCP server have?`}>
+			<Fold title="What can my AI tool look up?">
 				<dl className="space-y-4">
 					{AI_TOOLS.map(({ name, gives }) => (
 						<div key={name}>
