@@ -30,7 +30,7 @@ import { formatResult } from "./calendar-money";
 import { DayCurve } from "./day-curve";
 
 const TEXT_LINK =
-	"rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-2.5";
+	"rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-3";
 
 const keyOf = (trade: CalendarTrade) =>
 	`${trade.id}-${trade.isPartialExit ? "partial" : "trade"}`;
@@ -87,7 +87,7 @@ export function DayTrades({
 				<li key={keyOf(trade)}>
 					<Link
 						{...linkToTrade(trade, date, search)}
-						className="flex min-h-[35px] items-center gap-3 rounded-sm px-2 py-1 text-sm hover:bg-hover pointer-coarse:min-h-10"
+						className="flex min-h-[35px] items-center gap-3 rounded-sm px-2 py-1 text-sm hover:bg-hover pointer-coarse:min-h-11"
 					>
 						<span className="w-10 shrink-0 text-faint tabular-nums">
 							{timeText(trade.at, clockOf(trade))}

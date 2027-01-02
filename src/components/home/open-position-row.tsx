@@ -104,7 +104,7 @@ function PositionDetail({
 				to="/trades/$tradeId"
 				params={{ tradeId: String(position.id) }}
 				search={{ status: TradeStatus.Open, period: PeriodPreset.All }}
-				className="inline-flex min-h-6 items-center text-foreground underline-offset-4 hover:underline pointer-coarse:min-h-9"
+				className="inline-flex min-h-6 items-center text-foreground underline-offset-4 hover:underline pointer-coarse:min-h-11"
 			>
 				Open trade
 			</Link>
@@ -131,7 +131,7 @@ export function OpenPositionRow({ position }: { position: OpenPosition }) {
 				aria-expanded={isOpen}
 				aria-controls={isOpen ? detailId : undefined}
 				onClick={() => setIsOpen(!isOpen)}
-				className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 pt-[7px] pb-2 text-left text-sm hover:bg-hover"
+				className="-mx-2 block w-[calc(100%+1rem)] pointer-coarse:min-h-11 rounded-md px-2 pt-[7px] pb-2 text-left text-sm hover:bg-hover"
 			>
 				<span className="flex justify-between gap-3">
 					<span className="min-w-0 truncate">

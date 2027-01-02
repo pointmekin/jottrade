@@ -210,5 +210,5 @@ And signs that it has gone noisy:
 - Text holds 4.5:1 on the surfaces named in its token note, in both themes. Checkbox borders, chart lines and the focus ring hold 3:1. A field has a label and a fill, and no border until it has the focus or an error.
 - Everything works from the keyboard. In Trades: up and down move, Enter opens, N logs a trade, Command K finds.
 - The period strip is a slider: arrow keys move it by a day, Shift with an arrow by five days.
-- Phone controls are at least 36px high, with 40px for the main ones.
+- Phone controls are at least 36px high, with 40px for the main ones. Each button and link takes a tap in an area of 44px (`touch-area`), also when it looks smaller. A row that opens something is 44px high.
 - Charts carry a text equivalent, and the same data is one press away as a table.

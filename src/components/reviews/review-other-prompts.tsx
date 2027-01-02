@@ -42,7 +42,7 @@ export function AnotherPrompt({
 				{hidden.map((prompt) => (
 					<DropdownMenuItem
 						key={prompt}
-						className="pointer-coarse:min-h-10"
+						className="pointer-coarse:min-h-11"
 						onSelect={() => {
 							chosen.current = prompt;
 							onOpen(prompt);

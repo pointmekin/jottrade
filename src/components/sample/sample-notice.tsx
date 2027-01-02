@@ -11,7 +11,7 @@ export function SampleNotice({ className }: { className?: string }) {
 		<section
 			aria-label="Sample account"
 			className={cn(
-				"flex flex-wrap items-center gap-x-3 px-4 pb-2 text-sm text-muted-foreground md:px-7",
+				"flex flex-wrap items-center gap-x-3 px-4 pb-2 pointer-coarse:pt-1 pointer-coarse:pb-1 text-sm text-muted-foreground md:px-7",
 				className,
 			)}
 		>

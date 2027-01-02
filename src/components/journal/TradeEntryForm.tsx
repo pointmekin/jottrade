@@ -330,7 +330,7 @@ function RiskShortcuts({
 		<Button
 			type="button"
 			variant="link"
-			className="h-auto px-0 text-muted-foreground hover:text-foreground pointer-coarse:min-h-9 pointer-coarse:px-0"
+			className="h-auto px-0 text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-0"
 			onClick={() => onUseBalance(String(balance))}
 		>
 			{`Use your balance of ${formatMoney(balance, currency)}`}

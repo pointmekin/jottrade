@@ -116,7 +116,7 @@ function Proven({
 	return (
 		<div className="space-y-1 text-sm">
 			<p>{label}</p>
-			<p className="flex h-8 items-center text-muted-foreground pointer-coarse:h-10">
+			<p className="flex h-8 items-center text-muted-foreground pointer-coarse:h-11">
 				{value}
 			</p>
 			{proof && <p className="text-xs text-muted-foreground">{proof}</p>}

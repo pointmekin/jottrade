@@ -58,7 +58,7 @@ function Cell({
 			aria-label={`Open ${cell.count} ${name} trades, average ${cell.avgR === null ? "R not known" : text}`}
 			title={`${plural(cell.count, "trade")}${few}`}
 			className={cn(
-				"flex h-[35px] items-center justify-center rounded-sm bg-secondary text-xs hover:outline hover:outline-edge pointer-coarse:h-10",
+				"flex h-[35px] items-center justify-center rounded-sm bg-secondary text-xs hover:outline hover:outline-edge pointer-coarse:h-11",
 				isFaded && "text-muted-foreground",
 			)}
 			style={{ backgroundColor: tint(cell, isFaded) }}
@@ -145,7 +145,7 @@ export function SessionHeatmap({
 													isFaded={isMarkedFew(cell.count, counts)}
 												/>
 											) : (
-												<span className="block h-[35px] rounded-sm bg-hover pointer-coarse:h-10">
+												<span className="block h-[35px] rounded-sm bg-hover pointer-coarse:h-11">
 													<span className="sr-only">No trades</span>
 												</span>
 											)}

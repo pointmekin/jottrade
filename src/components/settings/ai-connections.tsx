@@ -95,7 +95,7 @@ function Section() {
 				can read. It cannot change a trade.{" "}
 				<Link
 					to="/ai-tools"
-					className="text-foreground underline underline-offset-4"
+					className="touch-area text-foreground underline underline-offset-4"
 				>
 					How to connect, and what you can ask
 				</Link>

@@ -149,7 +149,7 @@ function SimilarRow({
 				to="/trades/$tradeId"
 				params={{ tradeId: String(trade.id) }}
 				search={search}
-				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] sm:grid-cols-[7rem_minmax(0,1fr)_3.5rem_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-10"
+				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] sm:grid-cols-[7rem_minmax(0,1fr)_3.5rem_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-11"
 			>
 				<span className="text-muted-foreground">
 					{formatEntryDate(trade.entryDate, timeZone)}

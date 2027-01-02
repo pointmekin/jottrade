@@ -24,7 +24,7 @@ export function MoreLine({
 				aria-expanded={isOpen}
 				aria-controls={panelId}
 				onClick={() => onOpenChange(!isOpen)}
-				className="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg bg-card px-4 py-2 text-left text-sm hover:bg-hover"
+				className="flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-card px-4 py-2 text-left text-sm hover:bg-hover"
 			>
 				{label}
 				<ChevronDown

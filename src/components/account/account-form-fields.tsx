@@ -83,7 +83,7 @@ function KindField({ control }: { control: AccountControl }) {
 									aria-pressed={field.value === value}
 									onClick={() => field.onChange(value)}
 									className={cn(
-										"flex h-[30px] items-center justify-center rounded-md text-sm transition-colors pointer-coarse:h-10",
+										"flex h-[30px] items-center justify-center rounded-md text-sm transition-colors pointer-coarse:h-11",
 										field.value === value
 											? "bg-pressed text-foreground"
 											: "text-muted-foreground hover:bg-hover hover:text-foreground",

@@ -141,7 +141,7 @@ function FigureTable({
 					<tr
 						key={row.from}
 						className={cn(
-							"relative h-[35px] rounded-md hover:bg-hover pointer-coarse:h-10",
+							"relative h-[35px] rounded-md hover:bg-hover pointer-coarse:h-11",
 							row.isFew && "text-faint",
 						)}
 					>

@@ -44,7 +44,7 @@ function ExitRow({
 				to="/trades/$tradeId"
 				params={{ tradeId: String(exit.tradeId) }}
 				onClick={openAccount}
-				className="flex min-h-[30px] items-center justify-between gap-3 rounded-md px-1 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
+				className="flex min-h-[30px] items-center justify-between gap-3 rounded-md px-1 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
 			>
 				<span>
 					{exit.symbol}{" "}

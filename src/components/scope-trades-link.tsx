@@ -17,7 +17,7 @@ export function ScopeTradesLink({
 		<Link
 			to="/trades"
 			search={{ ...scope, status: TradeStatus.Closed, ...search }}
-			className="rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="touch-area rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		>
 			{children}
 		</Link>

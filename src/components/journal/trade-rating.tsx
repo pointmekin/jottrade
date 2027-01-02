@@ -23,7 +23,7 @@ export function TradeRating({ trade }: { trade: Trade }) {
 							aria-pressed={rating === value}
 							onClick={() => choose(value)}
 							className={cn(
-								"inline-flex h-7 items-center justify-center rounded-md bg-field text-sm tabular-nums transition-[background-color,color,box-shadow,scale] duration-150 ease-smooth hover:bg-pressed active:scale-[0.97] pointer-coarse:h-10",
+								"inline-flex h-7 items-center justify-center rounded-md bg-field text-sm tabular-nums transition-[background-color,color,box-shadow,scale] duration-150 ease-smooth hover:bg-pressed active:scale-[0.97] pointer-coarse:h-11",
 								rating === value &&
 									"bg-pressed font-medium inset-ring inset-ring-foreground/60",
 							)}

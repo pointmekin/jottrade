@@ -28,7 +28,7 @@ export function MetricLabel({ label, children, className }: MetricLabelProps) {
 					<button
 						type="button"
 						aria-label={`How ${label} is calculated`}
-						className="-m-1 inline-flex size-6 items-center justify-center rounded-md text-faint transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:text-foreground"
+						className="touch-area -m-1 inline-flex size-6 items-center justify-center rounded-md text-faint transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:text-foreground"
 					>
 						<Info className="size-3.5" />
 					</button>

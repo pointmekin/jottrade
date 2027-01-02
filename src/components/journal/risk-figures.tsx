@@ -114,7 +114,7 @@ export function RiskAgainstAccount({
 				<Button
 					type="button"
 					variant="link"
-					className="h-auto whitespace-normal px-0 text-left text-muted-foreground hover:text-foreground pointer-coarse:min-h-9 pointer-coarse:px-0"
+					className="h-auto whitespace-normal px-0 text-left text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-0"
 					onClick={() => onSizeChange(suggestion.size)}
 				>
 					{`Up to ${suggestion.size} ${unit} keeps you inside your loss limits`}

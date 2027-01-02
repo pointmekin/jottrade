@@ -43,7 +43,7 @@ export function ReviewWeekDays({
 								day,
 								start: undefined,
 							})}
-							className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem_auto] items-center gap-4 rounded-md px-2 text-sm hover:bg-hover pointer-coarse:min-h-10"
+							className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem_auto] items-center gap-x-4 gap-y-1.5 max-sm:py-2 sm:grid-cols-[6rem_4rem_1fr_6rem_auto] rounded-md px-2 text-sm hover:bg-hover pointer-coarse:min-h-11"
 						>
 							<span>
 								{reviewRowLabel(

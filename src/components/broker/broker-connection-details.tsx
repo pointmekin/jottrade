@@ -105,7 +105,7 @@ function RecentSyncs({
 						<Link
 							to="/settings/data"
 							search={{ batch: sync.id }}
-							className="inline-flex min-h-[30px] items-center gap-3 hover:underline pointer-coarse:min-h-10"
+							className="inline-flex min-h-[30px] items-center gap-3 hover:underline pointer-coarse:min-h-11"
 						>
 							<span className="text-muted-foreground">
 								{formatEntryDate(sync.createdAt, deviceClock().timeZone)}

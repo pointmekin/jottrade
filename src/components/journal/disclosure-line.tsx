@@ -27,7 +27,7 @@ export function DisclosureLine({
 				aria-expanded={isOpen}
 				aria-controls={panelId}
 				onClick={() => setIsOpen(!isOpen)}
-				className="flex min-h-[30px] w-full items-center justify-between gap-3 rounded-md text-left text-sm pointer-coarse:min-h-10"
+				className="flex min-h-[30px] w-full items-center justify-between gap-3 rounded-md text-left text-sm pointer-coarse:min-h-11"
 			>
 				<span className="text-muted-foreground">{label}</span>{" "}
 				<span className="flex min-w-0 items-center gap-1.5">

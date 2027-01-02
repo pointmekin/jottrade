@@ -113,7 +113,7 @@ export function PeriodMenu({
 	};
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger className="-ml-1 inline-flex min-h-9 max-w-full items-center gap-1 rounded-sm px-1 text-left text-sm hover:bg-hover md:min-h-0">
+			<PopoverTrigger className="touch-area -ml-1 inline-flex min-h-9 max-w-full items-center gap-1 rounded-sm px-1 text-left text-sm hover:bg-hover md:min-h-0">
 				<span className="sr-only">Period: </span>
 				{label}
 				<ChevronDown className="size-3.5 shrink-0 text-faint" />

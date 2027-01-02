@@ -221,7 +221,7 @@ function MissingCandles({
 			: `${name} is not connected, so this trade has no candles.`,
 		<Link
 			to="/settings/brokers"
-			className="inline-flex items-center text-muted-foreground underline-offset-4 hover:underline pointer-coarse:min-h-9"
+			className="inline-flex items-center text-muted-foreground underline-offset-4 hover:underline pointer-coarse:min-h-11"
 		>
 			{isNewKey ? "Check the key" : `Connect ${name}`}
 		</Link>,
