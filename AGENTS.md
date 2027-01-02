@@ -120,6 +120,8 @@ Better Auth is configured in `src/lib/auth.ts` for the server and `src/lib/auth-
 
 [DESIGN.md](DESIGN.md) is the only design source: colour, type, density, charts and words. [docs/design/structure.md](docs/design/structure.md) says which page answers which question, and where a new feature goes. [docs/design/screens/](docs/design/screens/README.md) shows each page. Read them before a UI change. When a screen and an issue disagree, the issue is right.
 
+Before you write or change text that a trader reads, on a page or in the app, read [.claude/skills/write-copy/SKILL.md](.claude/skills/write-copy/SKILL.md).
+
 ### Components
 
 Shared shadcn/ui primitives live in `src/components/ui/`. Product components are grouped by feature under `src/components/`. Add shadcn components with `pnpx shadcn@latest add <component>` and preserve the existing new-york style.
