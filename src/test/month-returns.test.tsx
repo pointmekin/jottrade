@@ -99,6 +99,16 @@ it("hides each amount and keeps the percent", () => {
 	expect(cells().slice(0, 2)).toEqual(["+••••", "+10.0%"]);
 });
 
+/** Opens the menu of "Over time" with the keyboard, and takes one of its choices. */
+const choose = (name: string) => {
+	fireEvent.keyDown(
+		screen.getByRole("button", { name: / by (month|week)$/, hidden: true }),
+		{ key: "Enter" },
+	);
+	fireEvent.click(screen.getByText(name, { selector: "[role^=menuitem]" }));
+	fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+};
+
 const overTime = (count: number) => {
 	const trades = Array.from({ length: count }, (_, index) => ({
 		...insightTrade(
@@ -122,7 +132,7 @@ it("names both years of a week that crosses them", () => {
 	};
 	const week = figurePoints([trade], FigureStep.Week, 1);
 	render(<FigureOverTime overTime={{ week, month: week }} />);
-	fireEvent.click(screen.getByRole("radio", { name: "By week" }));
+	choose("By week");
 	expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toContain(
 		"Dec 28, 2026 to Jan 3, 2027",
 	);
@@ -163,13 +173,19 @@ it("says which point has few trades, in the line and in the table", () => {
 	fireEvent.keyDown(line, { key: "Home" });
 	expect(line.getAttribute("aria-valuetext")).toBe("Jan 2026: 50%, 20 trades");
 
-	fireEvent.click(screen.getByRole("button", { name: "Show as a table" }));
+	expect(
+		screen.getByText("Few trades: a hollow point has fewer than 20."),
+	).toBeTruthy();
+	choose("Show as a table");
 	const rows = screen.getAllByRole("row").map((row) => row.textContent);
 	expect(rows).toEqual([
 		"DaysTradesWin rate",
 		"Jan 20262050%",
 		"Feb 2026Few trades540%",
 	]);
-	fireEvent.click(screen.getByRole("radio", { name: "Average R" }));
+	expect(
+		screen.getByText("Few trades: a grey row has fewer than 20."),
+	).toBeTruthy();
+	choose("Average R");
 	expect(screen.getByText(/^No closed trade here has an R/)).toBeTruthy();
 });

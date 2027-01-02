@@ -97,6 +97,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A table row is 35px, a control is 30px, a field is 32px. A day header is 46px, so days read as groups without a line or a band.
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
+- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure.
 - On Home, each panel answers one question. Facts that are true now share one panel, side by side, and not a card each.
 - Empty space below content is fine. Do not add a block to fill it.
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
@@ -115,7 +116,8 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - Results move in steps, because they only change when a trade closes.
 - No legend when a label can sit on the line. No gradient, glow or smoothing. The area between a result line and zero can have a flat fill: `success-wash` above, `destructive-wash` below.
 - A figure that is easier to see than to read gets a small picture next to it: the entry to the exit, the result between the stop and the target.
-- Under 20 trades, say "Few trades", and do not draw a conclusion.
+- Under 20 trades, say "Few trades", and do not draw a conclusion. A table or a chart says it one time, below. The part with few trades has a hollow bar, a hollow point or a faded cell. When every part has few trades, none has the mark, and the line says "every row".
+- On Insights, the picture comes before the numbers. In a table of groups, a thick bar from one zero line has the colour, and the result next to it is `ink`. In a narrow space the bar goes below the name.
 - Money left out or chosen after the fact is called a best case, on the chart that shows it.
 
 ## Motion

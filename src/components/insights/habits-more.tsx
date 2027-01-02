@@ -77,12 +77,11 @@ function Findings({ data }: { data: Advanced }) {
 			{findings.sizing ? (
 				<SizingFinding sizing={findings.sizing} />
 			) : (
-				<div>
-					<p className="text-sm font-medium">Sizing after a loss</p>
-					<p className="mt-1 text-xs text-muted-foreground">
+				<InsightSection title="Sizing after a loss">
+					<p className="text-sm text-muted-foreground">
 						Choose one account to see it. Each account has its own size.
 					</p>
-				</div>
+				</InsightSection>
 			)}
 			<SessionsChanged />
 			<SessionFindings scope={findings.scope} sessions={findings.sessions} />
@@ -110,12 +109,14 @@ function Findings({ data }: { data: Advanced }) {
 				title="Plan"
 				detail={`Your own answer in review. ${insightCoverage.planChecked} of ${riskMetrics.closedTrades} closed trades have a plan check.`}
 			>
-				<BarTable
-					label="Result by plan adherence"
-					groupHead="Plan"
-					rows={data.byAdherence}
-					searchOf={(key) => drillDownSearch(ChartGroup.Adherence, key)}
-				/>
+				{data.byAdherence.length > 0 && (
+					<BarTable
+						label="Result by plan adherence"
+						groupHead="Plan"
+						rows={data.byAdherence}
+						searchOf={(key) => drillDownSearch(ChartGroup.Adherence, key)}
+					/>
+				)}
 				<p className="text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
 			</InsightSection>
 		</>

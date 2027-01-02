@@ -5,7 +5,7 @@ import { rCoverage } from "@/lib/insight-text";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 
-const CHART_HEIGHT = 96;
+const CHART_HEIGHT = 176;
 
 const rLabel = (r: number) => (r > 0 ? `+${r}R` : `${r}R`);
 
@@ -18,7 +18,7 @@ function barName(bars: SpreadBar[], index: number) {
 
 function barColor(r: number) {
 	if (r === 0) return "bg-edge";
-	return r < 0 ? "bg-destructive/75" : "bg-success/75";
+	return r < 0 ? "bg-destructive" : "bg-success";
 }
 
 /** How many trades ended at each R, in steps of 0.5R. */

@@ -1,4 +1,5 @@
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
+import { InsightSection } from "@/components/insights/insight-section";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
@@ -50,15 +51,18 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 	const smallest = Math.min(afterLoss.withRisk, other.withRisk);
 
 	return (
-		<div>
-			<p className="text-sm font-medium">Sizing after a loss</p>
-			<p className="mt-1 text-xs text-muted-foreground">
-				{
-					"Median initial risk of the first trade after a losing trade, against the median of the other "
-				}
-				<ScopeTradesLink>{plural(total, "closed trade")}</ScopeTradesLink>
-				{` in scope. Each group needs ${FINDING_MIN_TRADES} trades with initial risk.`}
-			</p>
+		<InsightSection
+			title="Sizing after a loss"
+			detail={
+				<>
+					{
+						"Median initial risk of the first trade after a losing trade, against the median of the other "
+					}
+					<ScopeTradesLink>{plural(total, "closed trade")}</ScopeTradesLink>
+					{` in scope. Each group needs ${FINDING_MIN_TRADES} trades with initial risk.`}
+				</>
+			}
+		>
 			<div className="mt-3 space-y-1 text-sm">
 				<CohortLine
 					label="After a loss"
@@ -92,6 +96,6 @@ export function SizingFinding({ sizing }: { sizing: Finding }) {
 				</p>
 			)}
 			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
-		</div>
+		</InsightSection>
 	);
 }

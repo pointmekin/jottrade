@@ -8,7 +8,7 @@ import { useHomeToday } from "@/hooks/use-today";
 import { BROKER_SYNC_STALE_MS } from "@/lib/broker-connection";
 import { todayResult } from "@/lib/group-today";
 import type { HomeToday } from "@/lib/home-today";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { describePriceAge } from "@/lib/open-position";
 import { RULES_DISCLAIMER } from "@/lib/risk-rules";
 import {
@@ -23,7 +23,6 @@ import { HomeQuery } from "./home-query";
 import { LimitMeter } from "./limit-meter";
 
 /** The size of the one large figure of Home. */
-export const LEAD_FIGURE = "text-[2rem] leading-10 tracking-[-0.02em]";
 
 const LINK_CLASS =
 	"text-foreground underline underline-offset-4 pointer-coarse:inline-flex pointer-coarse:min-h-9 pointer-coarse:items-center";

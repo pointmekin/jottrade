@@ -34,7 +34,7 @@ This is a TanStack Start full-stack application built on Vite 7. It uses:
 - TanStack React Query v5 for client data fetching and server-state management.
 - Better Auth v1 with email/password and Google OAuth.
 - PostgreSQL through Neon serverless and Drizzle ORM.
-- React 19, Tailwind CSS v4, shadcn/ui in the new-york style, and Recharts.
+- React 19, Tailwind CSS v4, and shadcn/ui in the new-york style.
 - Zod and React Hook Form for validation and forms.
 - Biome for linting and formatting.
 - Nitro for the server build, deployed on Vercel.
@@ -128,7 +128,7 @@ Before you write or change text that a trader reads, on a page or in the app, re
 Shared shadcn/ui primitives live in `src/components/ui/`. Product components are grouped by feature under `src/components/`. Add shadcn components with `pnpx shadcn@latest add <component>` and preserve the existing new-york style.
 
 - `src/components/home/` contains the parts of Home. `src/components/insights/` contains the pages of Insights.
-- `src/components/dashboard/` contains the risk metrics, the findings and the chart theme that Insights uses.
+- `src/components/dashboard/` contains the risk metrics and the findings that Insights uses.
 - `src/components/journal/` contains the trade table, filters, import flow, detail sheet, and entry form.
 - `src/components/calendar/` contains the trading calendar.
 - `src/components/strategies/` contains strategy management.

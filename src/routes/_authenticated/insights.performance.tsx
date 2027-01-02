@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { Breakdown } from "@/components/insights/breakdown";
+import { FigureOverTime } from "@/components/insights/figure-over-time";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { MonthReturns } from "@/components/insights/month-returns";
-import { MoreLine } from "@/components/insights/more-line";
 import { NoClosedTrades } from "@/components/insights/no-closed-trades";
 import { PerformanceMore } from "@/components/insights/performance-more";
 import { SessionHeatmap } from "@/components/insights/session-heatmap";
@@ -19,7 +18,6 @@ export const Route = createFileRoute("/_authenticated/insights/performance")({
 
 function PerformancePage() {
 	const query = usePerformanceInsights();
-	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<InsightQuery query={query} name="performance">
 			{(data) =>
@@ -27,42 +25,34 @@ function PerformancePage() {
 					<>
 						<NoClosedTrades />
 						{data.months.length > 0 && (
-							<MoreLine
-								label="Each month"
-								isOpen={isOpen}
-								onOpenChange={setIsOpen}
-							>
-								<MonthReturns
-									months={data.months}
-									hasAdjustments={data.hasAdjustments}
-								/>
-							</MoreLine>
+							<MonthReturns
+								months={data.months}
+								hasAdjustments={data.hasAdjustments}
+							/>
 						)}
 					</>
 				) : (
-					<>
+					<div className="space-y-4">
 						<Breakdown data={data} />
 						<SessionsChanged />
-						<div className="grid gap-x-14 gap-y-8 lg:grid-cols-[1.3fr_1fr]">
-							<SessionHeatmap
-								cells={data.cells}
-								sessions={data.sessions}
-								withR={data.withR}
-								closedTrades={data.closedTrades}
-							/>
-							<SpreadChart
-								bars={data.spread}
-								closedTrades={data.closedTrades}
-							/>
+						<div className="grid gap-4 lg:auto-cols-fr lg:grid-flow-col">
+							{/* Without an R, the block by session below says how a trade gets one. */}
+							{data.withR > 0 && (
+								<SpreadChart
+									bars={data.spread}
+									closedTrades={data.closedTrades}
+								/>
+							)}
+							<FigureOverTime overTime={data.overTime} />
 						</div>
-						<MoreLine
-							label="Each month, a figure over time, risk, streaks, time held, best and worst trades"
-							isOpen={isOpen}
-							onOpenChange={setIsOpen}
-						>
-							<PerformanceMore data={data} />
-						</MoreLine>
-					</>
+						<SessionHeatmap
+							cells={data.cells}
+							sessions={data.sessions}
+							withR={data.withR}
+							closedTrades={data.closedTrades}
+						/>
+						<PerformanceMore data={data} />
+					</div>
 				)
 			}
 		</InsightQuery>

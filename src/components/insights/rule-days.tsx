@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** More cells would be too thin to see on a phone. */
 const DAYS_SHOWN = 90;
+const MAX_CELL_REM = 2.25;
 
 const DAY_LOOK: Record<
 	RuleDay["outcome"],
@@ -35,6 +36,8 @@ export function RuleDays({ days }: { days: RuleDay[] }) {
 			<div
 				role="img"
 				aria-label={`${title}. ${count(RuleOutcome.Violated)} broke a rule.`}
+				// A cell is never wider than this, so the last date stays under the last cell.
+				style={{ maxWidth: `${shown.length * MAX_CELL_REM}rem` }}
 			>
 				<div className="flex h-7 items-end gap-px md:gap-0.5">
 					{shown.map(({ dayKey, outcome }) => (
@@ -42,7 +45,7 @@ export function RuleDays({ days }: { days: RuleDay[] }) {
 							key={dayKey}
 							title={`${formatRuleDay(dayKey)}: ${DAY_LOOK[outcome].text}`}
 							className={cn(
-								"max-w-8 min-w-0 flex-1 rounded-xs",
+								"min-w-0 flex-1 rounded-xs",
 								DAY_LOOK[outcome].className,
 							)}
 						/>
@@ -55,6 +58,12 @@ export function RuleDays({ days }: { days: RuleDay[] }) {
 					)}
 				</div>
 			</div>
+			{count(RuleOutcome.Violated) > 0 && (
+				<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<span aria-hidden className="size-2 rounded-xs bg-warning" />
+					Broke a rule
+				</p>
+			)}
 		</InsightSection>
 	);
 }

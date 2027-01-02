@@ -23,8 +23,8 @@ function HabitsPage() {
 				data.closedTrades === 0 ? (
 					<NoClosedTrades />
 				) : (
-					<>
-						{data.habits.length > 0 && <SkipHabits data={data} />}
+					<div className="space-y-4">
+						<SkipHabits data={data} />
 						<HabitsTable data={data} />
 						<MoreLine
 							label="After a loss, order in the day, adds to a losing trade, sessions and tags"
@@ -33,7 +33,7 @@ function HabitsPage() {
 						>
 							<HabitsMore data={data} />
 						</MoreLine>
-					</>
+					</div>
 				)
 			}
 		</InsightQuery>

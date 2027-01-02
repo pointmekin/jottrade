@@ -55,7 +55,6 @@ test("a month opens its trades with the same result, also outside the chosen day
 }) => {
 	await signIn(page, SeedUser.Alice);
 	await open(page, "/insights/performance?period=all");
-	await page.getByRole("button", { name: /^Each month,/ }).click();
 	const region = page.getByRole("region", { name: "Each month" });
 	await expect(region.getByRole("table")).toBeVisible();
 	const march = region.getByRole("link", { name: /^Mar 2026,/ });
@@ -68,7 +67,6 @@ test("a month opens its trades with the same result, also outside the chosen day
 	// The seed trades are older than the default period.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await open(page, "/insights/performance");
-	await page.getByRole("button", { name: "Each month", exact: true }).click();
 	await expect(region.getByRole("table")).toBeHidden();
 	await expect(region.getByRole("link", { name: /^Mar 2026,/ })).toBeVisible();
 });
@@ -92,7 +90,14 @@ test("every row of Insights opens the same number of closed trades, with its per
 				rows.push({ href, count: await barCount(link) });
 		}
 	};
-	for (const group of ["Strategy", "Symbol", "Session", "Weekday", "Side"]) {
+	for (const group of [
+		"Strategy",
+		"Symbol",
+		"Session",
+		"Weekday",
+		"Hour",
+		"Side",
+	]) {
 		await groupBy(page, group);
 		await collect();
 	}

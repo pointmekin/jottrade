@@ -24,8 +24,9 @@ export function ResultChart({
 	format,
 	axisFormat,
 	hasZero,
-	isNotesOn,
-	isDropOn,
+	isNotesOn = false,
+	isDropOn = false,
+	other,
 }: {
 	label: string;
 	points: LinePoint[];
@@ -33,17 +34,27 @@ export function ResultChart({
 	axisFormat: Format;
 	/** A result is about zero. A balance is not, so its axis starts at its lowest step. */
 	hasZero: boolean;
-	isNotesOn: boolean;
-	isDropOn: boolean;
+	isNotesOn?: boolean;
+	isDropOn?: boolean;
+	/** A second line for the same days. */
+	other?: { name: string; points: LinePoint[] };
 }) {
 	const { index, last, handlers } = useActivePoint(points, pointAt);
-	const values = points.map((point) => point.value);
+	const values = [...points, ...(other?.points ?? [])].map(
+		(point) => point.value,
+	);
 	if (hasZero) values.push(0);
 	const top = Math.max(...values);
 	const bottom = Math.min(...values);
 	const base = hasZero ? 0 : bottom;
 	const yOf = (value: number) => ((top - value) / (top - bottom || 1)) * 100;
 	const shown = index === null ? undefined : points[index];
+	const read = index ?? last;
+	const otherRead = other && {
+		name: other.name,
+		value: other.points[read].value,
+	};
+	const readText = valueText(points[read], format);
 	// A highest step close to zero would cover the zero label, so the lowest step gets the label.
 	const isTopAtBase = yOf(base) < MIN_LABEL_GAP;
 	const labels = [...new Set(isTopAtBase ? [base, bottom] : [top, base])];
@@ -58,7 +69,11 @@ export function ResultChart({
 					aria-valuemin={0}
 					aria-valuemax={last}
 					aria-valuenow={index ?? last}
-					aria-valuetext={valueText(points[index ?? last], format)}
+					aria-valuetext={
+						otherRead
+							? `${readText}. ${otherRead.name}: ${format(otherRead.value, false)}`
+							: readText
+					}
 					className="relative touch-pan-y rounded-sm"
 					{...handlers}
 				>
@@ -68,6 +83,7 @@ export function ResultChart({
 						base={base}
 						shown={shown}
 						hasZero={hasZero}
+						other={other?.points}
 					/>
 					{isNotesOn && <NoteTicks points={points} />}
 					{isDropOn && (
@@ -84,7 +100,7 @@ export function ResultChart({
 								className="pointer-events-none absolute inset-y-0 w-px bg-edge"
 								style={{ left: share(shown.x) }}
 							/>
-							<PointTooltip point={shown} format={format} />
+							<PointTooltip point={shown} format={format} other={otherRead} />
 						</>
 					)}
 				</div>
