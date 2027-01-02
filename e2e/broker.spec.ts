@@ -104,6 +104,19 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(mistake).toHaveAttribute("aria-pressed", "false");
 
+	const views = page.getByRole("radiogroup", { name: "Chart" });
+	const saved = page.waitForResponse(
+		(response) => response.request().method() === "POST" && response.ok(),
+	);
+	await views.getByText("TradingView").click();
+	await expect(chart.locator("canvas").first()).toBeVisible();
+	await candle.press("Home");
+	await expect(candle).toHaveAttribute("aria-valuenow", "1");
+	await saved;
+	await page.reload();
+	await expect(views.getByRole("radio", { name: "TradingView" })).toBeChecked();
+	await expect(chart.locator("canvas").first()).toBeVisible();
+
 	await open(page, "/trades?status=OPEN");
 	await openTradePage(page, tradeRow(page, "EURUSD"));
 	const position = page.getByRole("region", { name: "Open position" });

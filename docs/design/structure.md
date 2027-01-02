@@ -59,7 +59,6 @@ Ask which page's question it answers, then use the slot below before proposing a
 | AI questions | Find or ask. The answer links to the trades it used |
 | AI findings | "Worth a look" on Home, and the top of Habits. Same shape: what, how much, one action |
 | AI in reviews | The suggested promise. The trader still writes the answer |
-| TradingView charts | The price chart on the trade page, same position |
 | Economic calendar | A line in the day header on Trades, and in the day on Calendar |
 | Weekend trading | Saturday and Sunday columns appear on Calendar when the account has weekend trades |
 | Currency conversion | "All accounts" in the account menu |

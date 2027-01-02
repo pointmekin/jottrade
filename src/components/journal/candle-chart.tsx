@@ -1,55 +1,22 @@
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type PointerEvent, useState } from "react";
 import { useOpenPosition } from "@/hooks/use-broker";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { type CandleFacts, candleRows } from "@/lib/candle-facts";
-import { formatInstrumentPrice } from "@/lib/instrument-price";
-import { ExecutionKind } from "@/lib/position";
-import {
-	CHART_HEIGHT,
-	ChartSize,
-	type Moment,
-	priceScale,
-} from "@/lib/price-chart";
+import { candleStory } from "@/lib/candle-story";
+import { CHART_HEIGHT, ChartSize, priceScale } from "@/lib/price-chart";
 import { type Trade, TradeStatus } from "@/lib/trade";
 import {
 	type Candle,
 	candleSourceText,
 	type TradeCandles,
 } from "@/lib/trade-candles";
-import { PriceLevelKind, priceLevels } from "@/lib/trade-story";
 import { axisTimeText, isSameDate } from "@/lib/trade-time";
+import { CandlePrices, CandleSlider } from "./candle-reader";
 import { PriceFrame } from "./price-frame";
 
 type OwnedTrade = Trade & { portfolioId: number };
 
 const BODY_SHARE = 0.68;
-const KEY_STEP: Record<string, number> = {
-	ArrowLeft: -1,
-	ArrowDown: -1,
-	ArrowRight: 1,
-	ArrowUp: 1,
-	PageDown: -10,
-	PageUp: 10,
-};
-
-/** One dot for each kind of fill in a candle. More would lie on top of each other. */
-function momentsOf({ fills, size }: TradeCandles): Moment[] {
-	const moments = new Map<string, Moment>();
-	for (const fill of fills) {
-		const at = new Date(fill.at);
-		const key = `${fill.kind}:${Math.floor(at.getTime() / size)}`;
-		if (!moments.has(key))
-			moments.set(key, {
-				kind:
-					fill.kind === ExecutionKind.Entry
-						? PriceLevelKind.Entry
-						: PriceLevelKind.Exit,
-				at,
-				price: Number(fill.price),
-			});
-	}
-	return [...moments.values()];
-}
 
 type Scale = {
 	xOf: (at: number) => number;
@@ -95,26 +62,6 @@ function Candles({ chart, xOf, yOf }: Scale & { chart: TradeCandles }) {
 	);
 }
 
-function candleText(
-	[start, ...prices]: Candle,
-	symbol: string,
-	timeZone: string,
-) {
-	const [open, high, low, close] = prices.map(
-		// The axis already says which currency the prices are in.
-		(price) => formatInstrumentPrice(price, symbol).split(" ")[0],
-	);
-	return {
-		time: axisTimeText(new Date(start), false, timeZone),
-		prices: [
-			["Open", open],
-			["High", high],
-			["Low", low],
-			["Close", close],
-		],
-	};
-}
-
 /** Pointing, dragging and the arrow keys all choose one candle, and its prices show above the chart. */
 function CandleReader({
 	chart,
@@ -129,8 +76,7 @@ function CandleReader({
 	const { candles, size } = chart;
 	const [chosen, setChosen] = useState<number | null>(null);
 	const last = candles.length - 1;
-	const index = Math.min(chosen ?? last, last);
-	const text = candleText(candles[index], symbol, timeZone);
+	const index = chosen === null ? null : Math.min(chosen, last);
 
 	const choose = (event: PointerEvent<HTMLElement>) => {
 		const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -144,55 +90,36 @@ function CandleReader({
 			),
 		);
 	};
-	const onKeyDown = (event: KeyboardEvent) => {
-		const step = KEY_STEP[event.key];
-		let next = step === undefined ? undefined : index + step;
-		if (event.key === "Home") next = 0;
-		if (event.key === "End") next = last;
-		if (next === undefined) return;
-		event.preventDefault();
-		setChosen(Math.min(Math.max(next, 0), last));
-	};
 	return (
 		<>
-			{chosen !== null && (
+			{index !== null && (
 				<>
 					<div
 						aria-hidden="true"
 						className="absolute top-5 bottom-0 border-l border-edge"
 						style={{ left: `${xOf(candles[index][0] + size / 2)}%` }}
 					/>
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute top-0 -right-[100px] left-0 z-10 flex flex-wrap gap-x-2 text-xs whitespace-nowrap text-muted-foreground max-sm:gap-x-1.5 max-sm:text-[11px]"
-					>
-						<span className="text-foreground">{text.time}</span>
-						{text.prices.map(([name, price]) => (
-							<span key={name}>
-								<span className="text-faint">{name[0]}</span> {price}
-							</span>
-						))}
-					</div>
+					<CandlePrices
+						candle={candles[index]}
+						symbol={symbol}
+						timeZone={timeZone}
+						className="absolute top-0 -right-[100px] left-0 z-10"
+					/>
 				</>
 			)}
-			<div
-				role="slider"
-				tabIndex={0}
-				aria-label="Candle"
-				aria-valuemin={1}
-				aria-valuemax={candles.length}
-				aria-valuenow={index + 1}
-				aria-valuetext={`${text.time}. ${text.prices.map((one) => one.join(" ")).join(", ")}`}
-				className="absolute inset-0 touch-pan-y rounded-sm"
+			<CandleSlider
+				candles={candles}
+				symbol={symbol}
+				timeZone={timeZone}
+				chosen={index}
+				onChoose={setChosen}
+				className="touch-pan-y"
 				onPointerDown={choose}
 				onPointerMove={choose}
 				onPointerLeave={(event) => {
 					// A finger that lifts keeps its candle on the screen.
 					if (event.pointerType === "mouse") setChosen(null);
 				}}
-				onFocus={() => setChosen((known) => known ?? last)}
-				onBlur={() => setChosen(null)}
-				onKeyDown={onKeyDown}
 			/>
 		</>
 	);
@@ -277,14 +204,7 @@ export function CandleChart({
 		isOpen && isFull,
 	);
 	const now = isOpen && isFull ? position.data : null;
-	const levels = priceLevels(trade, now?.price);
-	const moments = momentsOf(chart);
-	if (now?.price && now.readAt)
-		moments.push({
-			kind: PriceLevelKind.Now,
-			at: new Date(now.readAt),
-			price: Number(now.price),
-		});
+	const { levels, moments, entryAt, exitAt } = candleStory(trade, chart, now);
 
 	const yOf = priceScale(
 		[
@@ -298,12 +218,6 @@ export function CandleChart({
 	const lastMoment = Math.max(...moments.map((moment) => moment.at.getTime()));
 	const end = Math.max(chart.to, lastMoment);
 	const xOf = (at: number) => ((at - chart.from) / (end - chart.from)) * 100;
-	const timesOf = (kind: ExecutionKind) =>
-		chart.fills.flatMap((fill) =>
-			fill.kind === kind ? [Date.parse(fill.at)] : [],
-		);
-	const entryAt = Math.min(...timesOf(ExecutionKind.Entry));
-	const exitAt = isOpen ? null : Math.max(...timesOf(ExecutionKind.Exit));
 
 	const frame = (
 		<PriceFrame

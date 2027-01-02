@@ -103,6 +103,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 - One line, a zero line and two labels. Notes, drawdown and R are switched on when wanted, and share the same time axis.
 - Candles are green and red, as on a trading platform. The period strip is grey.
+- On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
 - Results move in steps, because they only change when a trade closes.
 - No legend when a label can sit on the line. No gradient, fill, glow or smoothing.

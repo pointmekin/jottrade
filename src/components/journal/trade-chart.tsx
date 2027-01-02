@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useChartView, useSaveChartView } from "@/hooks/use-chart-view";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { canHaveCandles, useTradeCandles } from "@/hooks/use-trade-candles";
 import { useTradeMistakes } from "@/hooks/use-trade-mistakes";
@@ -12,6 +14,7 @@ import {
 	candleRows,
 	candleSentences,
 } from "@/lib/candle-facts";
+import { CHART_VIEW_NAME, ChartView } from "@/lib/chart-view";
 import { CHART_HEIGHT, ChartSize } from "@/lib/price-chart";
 import { EARLY_EXIT, type Trade, TradeStatus } from "@/lib/trade";
 import {
@@ -24,6 +27,7 @@ import {
 import { axisTimeText } from "@/lib/trade-time";
 import { cn } from "@/lib/utils";
 import { CandleChart } from "./candle-chart";
+import { LazyTradingViewChart } from "./lazy-tradingview-chart";
 import { TradePriceLine } from "./trade-price-line";
 
 type OwnedTrade = Trade & { portfolioId: number };
@@ -90,16 +94,39 @@ function ChartInWords({
 	);
 }
 
+/** One choice for all trades. */
+function ChartViewSwitch({ view }: { view: ChartView }) {
+	const { mutate, error } = useSaveChartView();
+	return (
+		<>
+			{error && (
+				<span role="alert" className="text-warning">
+					Your choice of chart was not saved. {error.message}
+				</span>
+			)}
+			<SegmentedControl
+				label="Chart"
+				options={CHART_VIEW_NAME}
+				value={view}
+				onChange={mutate}
+				className="w-44"
+			/>
+		</>
+	);
+}
+
 function CandleCaption({
 	trade,
 	chart,
 	facts,
 	size,
+	view,
 }: {
 	trade: OwnedTrade;
 	chart: TradeCandles;
 	facts: CandleFacts;
 	size: ChartSize;
+	view: ChartView;
 }) {
 	const { timeZone } = useDayClock(trade.portfolioId);
 	const [isInWords, setIsInWords] = useState(false);
@@ -121,17 +148,33 @@ function CandleCaption({
 				</p>
 			)}
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-muted-foreground">
-				<span>{source}</span>
+				<span>
+					{source}
+					{view === ChartView.TradingView && (
+						// The licence of the library asks for this notice and the link.
+						<a
+							href="https://www.tradingview.com/"
+							target="_blank"
+							rel="noreferrer"
+							className="block text-faint underline-offset-4 hover:underline"
+						>
+							TradingView Lightweight Charts™, © 2025 TradingView, Inc.
+						</a>
+					)}
+				</span>
 				{size === ChartSize.Full && (
-					<Button
-						variant="outline"
-						size="sm"
-						aria-expanded={isInWords}
-						aria-controls={wordsId}
-						onClick={() => setIsInWords(!isInWords)}
-					>
-						{isInWords ? "Hide the text" : "Show as text"}
-					</Button>
+					<div className="flex flex-wrap items-center gap-2">
+						<ChartViewSwitch view={view} />
+						<Button
+							variant="outline"
+							size="sm"
+							aria-expanded={isInWords}
+							aria-controls={wordsId}
+							onClick={() => setIsInWords(!isInWords)}
+						>
+							{isInWords ? "Hide the text" : "Show as text"}
+						</Button>
+					</div>
 				)}
 			</div>
 			{isInWords && (
@@ -185,6 +228,30 @@ function MissingCandles({
 	);
 }
 
+function useChartData(trade: OwnedTrade, size: ChartSize, wasSeen: boolean) {
+	const { data, isPending, isFetching, refetch } = useTradeCandles(
+		trade,
+		wasSeen,
+	);
+	const isAsked = canHaveCandles(trade);
+	const hasChoice = isAsked && size === ChartSize.Full;
+	const saved = useChartView(hasChoice);
+	// The price line stays until the choice is known, so the wrong chart never shows first.
+	const isReady = !hasChoice || !saved.isPending;
+	const chart =
+		isReady && data?.status === CandleStatus.Ready ? data.chart : null;
+	return {
+		answer: data,
+		chart,
+		facts: chart && candleFacts(trade, chart),
+		// The small charts stay as they are, also when the trader chose TradingView.
+		view: (hasChoice && saved.data) || ChartView.JotTrade,
+		isAsked,
+		isLoading: isFetching || isPending || !isReady,
+		refetch,
+	};
+}
+
 /** The candles around a trade, or the plain price line while there are none. */
 export function TradeChart({
 	trade,
@@ -199,30 +266,34 @@ export function TradeChart({
 	className?: string;
 }) {
 	const ref = useRef<HTMLDivElement>(null);
-	const { data, isPending, isFetching, refetch } = useTradeCandles(
-		trade,
-		useWasSeen(ref),
+	const { answer, chart, facts, view, isAsked, isLoading, refetch } =
+		useChartData(trade, size, useWasSeen(ref));
+	const price = <TradePriceLine trade={trade} size={size} height={height} />;
+	const candles = chart && facts && (
+		<CandleChart
+			trade={trade}
+			chart={chart}
+			facts={facts}
+			size={size}
+			height={height}
+		/>
 	);
-	const isAsked = canHaveCandles(trade);
-	const chart = data?.status === CandleStatus.Ready ? data.chart : null;
-	const facts = chart && candleFacts(trade, chart);
 	return (
 		<div ref={ref} className={className}>
 			<div
 				style={{
-					minHeight: isAsked && isPending ? CHART_HEIGHT[size] : undefined,
+					minHeight: isAsked && isLoading ? CHART_HEIGHT[size] : undefined,
 				}}
 			>
-				{chart && facts ? (
-					<CandleChart
+				{chart && view === ChartView.TradingView ? (
+					<LazyTradingViewChart
 						trade={trade}
 						chart={chart}
-						facts={facts}
-						size={size}
-						height={height}
+						loading={price}
+						fallback={candles}
 					/>
 				) : (
-					<TradePriceLine trade={trade} size={size} height={height} />
+					(candles ?? price)
 				)}
 			</div>
 			{isAsked && size !== ChartSize.Card && (
@@ -233,11 +304,12 @@ export function TradeChart({
 							chart={chart}
 							facts={facts}
 							size={size}
+							view={view}
 						/>
 					) : (
 						<MissingCandles
-							answer={data}
-							isFetching={isFetching || isPending}
+							answer={answer}
+							isFetching={isLoading}
 							onRetry={() => void refetch()}
 						/>
 					)}
