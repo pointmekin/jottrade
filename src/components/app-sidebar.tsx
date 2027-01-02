@@ -26,7 +26,7 @@ function isPlainPrimaryMouseEvent(event: ReactMouseEvent<HTMLAnchorElement>) {
 	);
 }
 
-const NAV_CLASS = "h-[30px] pointer-coarse:h-10 data-[active=true]:font-normal";
+const NAV_CLASS = "h-[30px] pointer-coarse:h-11 data-[active=true]:font-normal";
 
 function SidebarLink({ item }: { item: NavItem }) {
 	const router = useRouter();

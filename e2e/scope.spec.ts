@@ -69,7 +69,7 @@ test("the scope moves from the calendar to Insights and on to the journal", asyn
 	await open(page, `/calendar?${FEBRUARY}&symbol=SPY`);
 	await goTo(page, "Insights");
 	await expect(
-		page.getByRole("link", { name: "Open 1 Breakout trades" }),
+		page.getByRole("link", { name: "Open 1 trade: Breakout" }),
 	).toBeVisible();
 
 	await page

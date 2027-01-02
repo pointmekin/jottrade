@@ -2,7 +2,7 @@
 
 An AI tool can read your journal and answer a question about it. JotTrade calculates each figure, so the tool gives the same numbers as the pages.
 
-Each server has a short form of this guide for a trader, at `/ai-tools`. Its text is in `src/components/ai/ai-tools-page.tsx`. Change both when a tool or a test result changes.
+Each server has a short form of this guide for a trader, at `/ai-tools`. Its text is in `src/components/ai/`, and the steps for each AI tool are in `providers.ts`. Change both when a tool or a step changes.
 
 ## Connect a tool
 
@@ -15,11 +15,13 @@ This is off by default. The owner of the server turns it on with `AI_CONNECTIONS
 
 | Tool | How to add the address |
 | --- | --- |
-| Claude Code | `claude mcp add --transport http jottrade <address>`, then `/mcp` in a session |
+| Claude Code | `claude mcp add --scope user --transport http jottrade <address>`, then `claude mcp login jottrade` |
 | Codex | `codex mcp add jottrade --url <address>`, then `codex mcp login jottrade` |
 | OpenCode | Add it to `mcp` in `opencode.json` with `"type": "remote"`, then `opencode mcp auth jottrade` |
-| Claude.ai, Claude Desktop | Settings, Connectors, Add custom connector |
-| ChatGPT | Add it as an app with an MCP server. Your plan must permit this. |
+| Claude.ai | Connectors, Add, Add custom connector. The server must be open to the internet. |
+| ChatGPT | Plugins, the plus button, Add custom MCP server. Your plan must permit this, and the server must be open to the internet. |
+
+If Claude Code says "not allowed by enterprise policy", look for `allowedMcpServers` in `~/.claude/settings.json`. Claude Code shows this message also for a list of your own. Add `{ "serverName": "jottrade" }` to the list.
 
 ## What we tested
 
@@ -27,7 +29,7 @@ This is off by default. The owner of the server turns it on with `AI_CONNECTIONS
 | --- | --- |
 | OpenCode 2.6.7 | Connect, a question for each tool, the notes off and on, and end the connection work. |
 | Codex 0.180.0 | Connect and end work. A question to its model is not tested. |
-| Claude Code 2.1.358 | Connect worked with a test server that uses the same packages. It is not tested with JotTrade. |
+| Claude Code 2.1.358 | Connect, a question for each tool, the notes off and on, and end the connection work. The ten questions of `scripts/skills/questions.ts` also got good answers, with the model `sonnet`. |
 | Claude.ai, Claude Desktop, ChatGPT | Not tested. Their documentation describes the registration that JotTrade uses. |
 
 JotTrade accepts a tool that publishes a Client ID Metadata Document. It does not accept an open registration, so a tool that has only that cannot connect. It also does not accept a request that asks for a new sign-in (`prompt=login`). It serves the MCP versions 2026-07-28 and 2025-06-18.
@@ -42,7 +44,7 @@ JotTrade accepts a tool that publishes a Client ID Metadata Document. It does no
 | `search_trades` | The trades that match the filters of the Trades page, 50 in a page, with the count and the result of all of them |
 | `get_trade` | One trade with its plan, its fills, its result and its rule check. The notes are off until you turn them on. |
 | `check_trade` | The check of "Log trade" for a trade that you think about: each rule, the risk with your open trades of the symbol, and the largest size inside your loss limits. It saves nothing. |
-| `get_performance` | The totals of a period, and the same by strategy, symbol, side, weekday and session, with the times of your sessions |
+| `get_performance` | The totals of a period, with the part that is not from a closed trade (fees, swaps, dividends and partial exits of open trades), and the same by strategy, symbol, side, weekday and session, with the times of your sessions |
 | `get_habits` | The habits of a period, and which ones stand out |
 | `get_rule_results` | Your rules, how often each was kept, broken or "Not known", and the newest breaks |
 
@@ -76,10 +78,12 @@ A skill is a text file that tells an AI tool how to do one task. JotTrade has th
 
 A skill holds only the method. The numbers come from the tools above, so connect the AI tool first. No tool gives your promises, so the weekly review asks you for the last one.
 
-To add a skill, copy its folder to the skills folder of your AI tool, then start the tool again:
+`npx skills add https://github.com/pointmekin/jottrade/tree/main/skills` installs them in the AI tools that it finds. You can also copy the folder of a skill to the skills folder of your AI tool, then start the tool again:
 
 | Tool | Folder |
 | --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.agents/skills/` |
 | OpenCode | `~/.config/opencode/skills/` |
 
 Then ask, for example: "Do my weekly review", "Check this trade before I place it", or "Do a full audit of this year".

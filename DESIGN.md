@@ -35,7 +35,7 @@ A broker already shows the numbers. A journal is worth opening because it also h
 
 ## Two things only JotTrade has
 
-- **The period strip.** One grey bar for every trading day sits under the page bar. Drag across it and the whole app is about those days. There is no other date filter anywhere.
+- **The period strip.** One green or red bar for every trading day sits under the page bar, so a good week and a bad week show before you read a number. Drag across it and the whole app is about those days. There is no other date filter anywhere.
 - **The rule check.** Logging a trade shows what it does to the trader's own rules, in numbers, before they commit. It never blocks. It asks why.
 
 Protect both. A change that weakens either needs a very good reason.
@@ -44,8 +44,11 @@ Protect both. A change that weakens either needs a very good reason.
 
 1. **Clear before quiet.** A new user must see what each part is, what they can press, and where they can type, without a trial press. When quiet and clear are in conflict, choose clear. A screen still has one large figure or one main action.
 2. **Do not hide useful content.** A page about one thing (one trade, one review) shows all its sections. Fold only the records behind a number, and say what is inside and how many: "What these numbers count: 3 trades". A part with nothing in it is hidden, unless the trader can fill it.
-3. **Colour a result once.** `gain` and `loss` go on the dollar result of a single trade, on today, on the bars of a breakdown, and on the bars of the trades that Catch up offers. R, totals, day headers, balances and axis labels stay neutral.
-4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a soft fill. A panel has no border, and no panel inside it. The two sheets of Trades, the list and the open trade, are the exception: see "Space and density". A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
+3. **Colour carries data, never decoration.** It has four jobs, and no other: `gain` and `loss` say which side of zero a result is on, `pen` says that the trader wrote it, `warn` says that something needs attention, and the rest is neutral. A result has its colour everywhere: a trade, a day, a total, a line, a bar and R. Balances, prices, sizes, counts and axis labels stay neutral.
+   - One figure on a screen is large and coloured. In a table, the bar or the last column has the colour, not each cell.
+   - A strategy, a symbol, a session and a side have no colour of their own. The hues that are left are too close to these four for a person who is colour-blind.
+   - Prefer a picture with a number to a sentence: a limit is a meter, and a share is a split bar.
+4. **Space before lines.** Rows and the frame are separated by space. On a page with sections of different kinds (one trade, a review), each section is a `Panel`: a title, one line that says what it is for when the title is not enough, and a `panel` fill. A panel has no border, and no panel inside it. The two sheets of Trades, the list and the open trade, are the exception: see "Space and density". A note block is not a panel, so it can be in one. In a list of notes from different trades, each trade has its own box, with an `edge` when it is on the page. A button, a field and a choice also have a fill and no border.
 5. **Say each fact once per screen.** If Home names the habit with the lowest result, it does not also show a table of them.
 6. **Every number leads somewhere.** A row, a cell of the heatmap, a day, a saved view: pressing it opens those trades.
 7. **A control looks like a control.** One filled button for each main action. Each other action has an `edge` around it, and its label says what happens. A text field always has a fill, also when it has text: `field`, or `pen wash` for a note with words in it. Text that opens another page has an underline or a chevron.
@@ -56,9 +59,10 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## Colour
 
-- `ground` for pages, `side` for the sidebar and a section, `field` for a button, a field and a choice, `raised` for the chosen row and for the band of column heads. In the trade list, a selected row and the open row are `pressed`, and the open one has a bar of `ink` at its left edge. The first two are almost the same on purpose.
+- There are three levels. `side` is the lowest: the sidebar, and a box inside a panel or a dialog. `ground` is the page. `panel` is the highest: a section, a sheet, a menu and a dialog. In light a higher level is lighter, and in dark too. The contrast between the page and a panel is at least 1.08:1, so that a section shows without a border.
+- `field` is for a button, a field and a choice. It shows on each level. `raised` is for the chosen row and for the band of column heads. In the trade list, a selected row and the open row are `pressed`, and the open one has a bar of `ink` at its left edge.
 - Text is `ink`, `ink-soft` or `ink-faint`. The faint one is for column heads, dates and axes.
-- `gain` and `loss` are muted, and always travel with a sign or a word. They are never used for Long and Short or for the period strip. A value that rounds to zero is neutral.
+- `gain` and `loss` are muted, and always travel with a sign, a word or a side of a zero line. They are never used for Long and Short. A value that rounds to zero is neutral.
 - The text that an import writes in the notes is not the trader's, so `traderNote` leaves it out.
 - Candles use `candle up` and `candle down`, which are the same two hues.
 - `danger` is only for an action that destroys something. The button that opens the dialog has a red edge and red text. The button that confirms is filled. A delete that can come back has no dialog: a message with "Undo" follows it.
@@ -93,21 +97,33 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 - A table row is 35px, a control is 30px, a field is 32px. A day header is 46px, so days read as groups without a line or a band.
 - Every pane pads 28px at the sides, so text in stacked panes shares one left edge.
 - Labels sit above their figure. Changes since the last period appear on hover.
+- On Insights, each block is a panel. Performance shows all its blocks, and its first panel has the large figure. Habits, Strategies and Rules show all their blocks too, and a block without data is hidden.
+- In Settings, each group of fields or rows is a panel. It has no picture and no colour.
+- On Home, each panel answers one question. Facts that are true now share one panel, side by side, and not a card each.
 - Empty space below content is fine. Do not add a block to fill it.
 - Trades is two sheets: the list and the open trade. Each has a `panel` fill and a `line` around it, with 16px of `ground` between them. They share the width: the open trade takes 38% of it, from 384px to 608px, and the list takes the rest.
 - The list sheet holds what belongs to the list: the search and the filters at the top, then the column heads in a band, the rows and the total. A `line` separates one day from the next, so the eye can follow a row to its result.
 - The columns fill the sheet as in a ledger: when and what at the left, the words in the middle, the money at the right edge above the total. Extra columns come after the money.
-- Search and filters are one group of filled controls. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
+- In the list, each R has a bar from one zero line. The bar has the colour, and the result next to it is `ink`. A trade without an R has its colour on the result. In a narrow list, and with the extra columns, a thin bar is below the R.
+- On Trades, search and filters are one group of filled controls. The other pages have one "Filter" button in the page bar, and a chip with a cross for each filter that is set, so the content starts under the strip. A filter that is set shows its value and a cross on a `pressed` fill with an `edge`.
 
 ## Charts
 
-- One line, a zero line and two labels. Notes, drawdown and R are switched on when wanted, and share the same time axis.
-- Candles are green and red, as on a trading platform. The period strip is grey.
+- One line, a zero line and two labels. Notes, drawdown and R are in the chart menu, and share the same time axis.
+- A limit is a neutral meter that fills as it is used, with the words for what is left. A limit that counts trades has one step for each, and the words say how many are used: "1 of 3".
+- A split bar shows two parts of one whole, won and lost. The numbers are next to it.
+- The average win and the average loss are two bars from one zero line, each with its amount.
+- A time axis always names its first day.
+- A picture without data is not drawn. An open trade without a price has no line.
+- Candles are green and red, as on a trading platform. The bars of the period strip use `gain` and `loss`: up from the line, or down.
+- On the trade page, the trader can choose the TradingView chart. It has the place, the height and the colours of the JotTrade chart.
 - A bar always shows the number printed beside it, on a scale that starts at zero.
 - Results move in steps, because they only change when a trade closes.
-- No legend when a label can sit on the line. No gradient, fill, glow or smoothing.
-- A figure that is easier to see than to read gets a small picture next to it: the entry to the exit, the result between the stop and the target.
-- Under 20 trades, say "Few trades", and do not draw a conclusion.
+- On the trade page, the chart has the prices, so the sections below it do not draw them again. "Fills" shows only when its rows say more than the facts of the trade.
+- No legend when a label can sit on the line. No gradient, glow or smoothing. The area between a result line and zero can have a flat fill: `success-wash` above, `destructive-wash` below.
+- A figure that is easier to see than to read gets a small picture next to it: the result between the stop and the target.
+- Under 20 trades, say "Few trades", and do not draw a conclusion. A table or a chart says it one time, below. The part with few trades has a hollow bar, a hollow point or a faded cell. When every part has few trades, none has the mark, and the line says "every row".
+- On Insights, the picture comes before the numbers. In a table of groups, a thick bar from one zero line has the colour, and the result next to it is `ink`. In a narrow space the bar goes below the name.
 - Money left out or chosen after the fact is called a best case, on the chart that shows it.
 
 ## Motion
@@ -120,7 +136,7 @@ Test a new screen by squinting at it. If more than one place pulls the eye, some
 
 ## The landing page
 
-The landing page is the one page for a person who does not know JotTrade yet. It keeps the colours, the font and the words of the app, and differs in four things.
+The landing page is the one page for a person who does not know JotTrade yet. `/ai-tools` has the same look and the same invented trader. There, a question that the trader asks an AI tool is a note block, because it is the trader's words. The landing page keeps the colours, the font and the words of the app, and differs in four things.
 
 - **Large titles.** Section titles use `--poster`, up to 100px, at weight 500. The second line steps to the right.
 - **Real parts.** A picture is built from the app's own parts, sentences and rules, never from an image. All of them show one invented trader (`src/lib/landing-sample.ts`), so the same figure is the same everywhere. The page says that the trades are invented.
@@ -146,7 +162,7 @@ The style sheet starts with the finished scene. Without scripts or with reduced 
 ## An invitation
 
 - Catch up is the only work that the app asks for, and only while trades wait. It is a `field` block with `ink` words, never a filled button, a badge or a dot.
-- It offers the next step, not the backlog: "Catch up on 10 trades". The number that waits in all is on Reviews only.
+- It offers the next step, not the backlog: "Review 10 trades". The number that waits in all is on Reviews only.
 - It says how to stop. It does not say that the trader is late.
 
 ## Icons
@@ -189,6 +205,7 @@ And signs that it has gone noisy:
 
 - More than one large figure
 - Green or red on anything that is not a result, a candle or a destructive action
+- A table where more than one column is coloured
 - A row of tiles with a label, a figure and a change in each
 - More than three actions in view, not counting navigation
 
@@ -197,5 +214,5 @@ And signs that it has gone noisy:
 - Text holds 4.5:1 on the surfaces named in its token note, in both themes. Checkbox borders, chart lines and the focus ring hold 3:1. A field has a label and a fill, and no border until it has the focus or an error.
 - Everything works from the keyboard. In Trades: up and down move, Enter opens, N logs a trade, Command K finds.
 - The period strip is a slider: arrow keys move it by a day, Shift with an arrow by five days.
-- Phone controls are at least 36px high, with 40px for the main ones.
+- Phone controls are at least 36px high, with 40px for the main ones. Each button and link takes a tap in an area of 44px (`touch-area`), also when it looks smaller. A row that opens something is 44px high.
 - Charts carry a text equivalent, and the same data is one press away as a table.

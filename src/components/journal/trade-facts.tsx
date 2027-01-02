@@ -14,22 +14,17 @@ import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { toNumber } from "@/lib/journal-format";
 import type { AddCheck } from "@/lib/losing-add";
 import { strategyLabel } from "@/lib/playbook";
-import {
-	formatQuantity,
-	isSimpleImport,
-	positionSummary,
-} from "@/lib/position";
+import { formatQuantity, hasOwnFills, positionSummary } from "@/lib/position";
 import { QueryKey } from "@/lib/query-keys";
 import type { AccountReturn } from "@/lib/risk-metrics";
 import { TRADE_CONFIDENCE_LABEL, type Trade, TradeStatus } from "@/lib/trade";
-import { heldText, knownPrices } from "@/lib/trade-story";
+import { heldText, knownPrices, moveText } from "@/lib/trade-story";
 import { hasFillFacts, unitOfTrade } from "@/lib/trade-update";
 import { getStrategies } from "@/server/strategyActions";
 import { DeleteTradeButton } from "./delete-trade-button";
 import { DuplicateTradeButton } from "./duplicate-trade-button";
 import { LosingAdd } from "./losing-add";
 import { TradeOverviewForm } from "./trade-overview-form";
-import { TradePath } from "./trade-path";
 
 /** Beside the list, a row. On the page of a trade, a cell with its name on top. */
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -93,21 +88,24 @@ function Returns({
 }) {
 	const { formatMoney } = useMoney();
 	const priceReturn = toNumber(trade.returnPercent);
+	const percent = priceReturn === null ? null : signedPercent(priceReturn);
+	const move = moveText(trade);
+	const priceMove = move && percent ? `${move} (${percent})` : percent;
 	return (
 		<>
 			<Fact
 				label={
-					<MetricLabel label="Price return" className="text-sm">
+					<MetricLabel label="Price move" className="text-sm">
 						<p>
-							The move from entry to exit as a percent of the entry price. Fees,
-							leverage, swaps and currency conversion are not in it.
+							How far the price went from entry to exit, and the percent of the
+							entry price. A plus means it went your way, for a long and for a
+							short.
 						</p>
+						<p>Fees, leverage, swaps and currency conversion are not in it.</p>
 					</MetricLabel>
 				}
 			>
-				{priceReturn === null
-					? "Needs an entry and an exit"
-					: signedPercent(priceReturn)}
+				{priceMove ?? "Needs an entry and an exit"}
 			</Fact>
 			<Fact
 				label={
@@ -149,11 +147,12 @@ function RiskLabel({ trade, currency }: { trade: Trade; currency: string }) {
 	);
 }
 
-/** The page of a trade shows these as a path from the entry to the exit, until the trader edits the facts. */
 function PriceFacts({ trade }: { trade: Trade }) {
 	return (
 		<>
-			<Fact label="Entry">
+			<Fact
+				label={trade.status === TradeStatus.Pending ? "Planned entry" : "Entry"}
+			>
 				{formatInstrumentPrice(trade.entryPrice, trade.symbol)}
 			</Fact>
 			{trade.status === TradeStatus.Closed && (
@@ -216,14 +215,14 @@ function FactCells({ children }: { children: ReactNode }) {
 		<dl
 			aria-label="Trade facts"
 			data-cells=""
-			className="group/facts grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))]"
+			className="group/facts grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4"
 		>
 			{children}
 		</dl>
 	);
 }
 
-/** The facts of the trade page, where the strategy, the prices and the risk have their own section. */
+/** The facts of the trade page, where the strategy, the fills and the risk have their own section. */
 function TradePageFacts({
 	trade,
 	accountReturn,
@@ -234,24 +233,31 @@ function TradePageFacts({
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
 	const fees = toNumber(trade.fees);
+	const held =
+		trade.status === TradeStatus.Closed
+			? heldText(trade.entryDate, trade.exitDate)
+			: null;
+	// "Fills" has them for the other trades.
+	const hasPrices = !hasOwnFills(trade) || trade.status === TradeStatus.Pending;
 	return (
 		<FactCells>
-			{trade.confidence && (
-				<Fact label="Confidence">
-					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
-				</Fact>
-			)}
+			{hasPrices && <PriceFacts trade={trade} />}
+			{held && <Fact label="Held">{held}</Fact>}
 			<SizeFacts trade={trade} currency={currency} />
 			{Boolean(fees) && (
 				<Fact label="Fees">{formatMoney(fees ?? 0, currency)}</Fact>
 			)}
-			{isSimpleImport(trade) && <Fact label="Fills">1 entry, 1 exit</Fact>}
 			{trade.status === TradeStatus.Closed && (
 				<Returns
 					trade={trade}
 					accountReturn={accountReturn}
 					currency={currency}
 				/>
+			)}
+			{trade.confidence && (
+				<Fact label="Confidence">
+					{TRADE_CONFIDENCE_LABEL[trade.confidence]}
+				</Fact>
 			)}
 		</FactCells>
 	);
@@ -318,7 +324,7 @@ function FillFacts({ trade }: { trade: Trade }) {
 	);
 }
 
-/** What happened, from the entry to the exit. "Edit facts" replaces it with the form, in the same place. */
+/** What the chart above it does not show. "Edit facts" replaces it with the form, in the same place. */
 export function TradeFacts({
 	trade,
 	accountReturn,
@@ -353,11 +359,8 @@ export function TradeFacts({
 			}
 		>
 			<div className="space-y-5">
-				<div className="space-y-3">
-					<TradePath trade={trade} />
-					<LosingAdd trade={trade} check={losingAdd} />
-				</div>
 				<TradePageFacts trade={trade} accountReturn={accountReturn} />
+				<LosingAdd trade={trade} check={losingAdd} />
 			</div>
 		</Panel>
 	);

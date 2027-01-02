@@ -1,22 +1,26 @@
 import { AddToReviewButton } from "@/components/dashboard/add-to-review-button";
+import { InsightSection } from "@/components/insights/insight-section";
 import { ScopeTradesLink } from "@/components/scope-trades-link";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
 import { sessionFindingText } from "@/lib/insight-review";
-import {
-	FINDING_MIN_TRADES,
-	INSIGHT_FOOTER,
-	type SessionFinding,
-} from "@/lib/insights";
+import { FINDING_MIN_TRADES, type SessionFinding } from "@/lib/insights";
 import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
+import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { windowText } from "@/lib/trading-session";
+import { cn } from "@/lib/utils";
+
+type Compared = SessionFinding & { difference: number };
+
+const isCompared = (session: SessionFinding): session is Compared =>
+	session.difference !== null;
 
 function SessionRow({
 	session,
 	currency,
 }: {
-	session: SessionFinding;
+	session: Compared;
 	currency: string;
 }) {
 	const { formatMoney } = useMoney();
@@ -28,35 +32,27 @@ function SessionRow({
 				<span>
 					<span className="font-medium">{session.name}</span>
 					<span className="text-muted-foreground">
-						{` · ${session.window ? windowText(session.window) : "All other times"} · `}
-						{session.count > 0 ? (
-							<ScopeTradesLink search={search}>
-								{plural(session.count, "trade")}
-							</ScopeTradesLink>
-						) : (
-							"0 trades"
-						)}
-						{session.count > 0 &&
-							` · avg ${formatMoney(session.avgPnl, currency)}`}
+						{` ${session.window ? windowText(session.window) : "All other times"}, `}
+						<ScopeTradesLink search={search}>
+							{plural(session.count, "trade")}
+						</ScopeTradesLink>
+						{`, average ${formatMoney(session.avgPnl, currency)}`}
 					</span>
 				</span>
-				{difference === null ? (
-					<span className="text-xs text-muted-foreground">
-						{`Not enough trades (${session.count} of ${FINDING_MIN_TRADES})`}
+				<span className="flex items-center gap-3">
+					<span
+						className={cn(
+							"tabular-nums",
+							METRIC_TONE_CLASS[toneOf(difference)],
+						)}
+					>
+						{`${formatMoney(difference, currency, { signed: true })} per trade`}
 					</span>
-				) : (
-					<span className="flex items-center gap-3">
-						<span className="tabular-nums">
-							{`${formatMoney(difference, currency, { signed: true })} per trade`}
-						</span>
-						<AddToReviewButton
-							text={(format) =>
-								sessionFindingText({ ...session, difference }, currency, format)
-							}
-							search={search}
-						/>
-					</span>
-				)}
+					<AddToReviewButton
+						text={(format) => sessionFindingText(session, currency, format)}
+						search={search}
+					/>
+				</span>
 			</div>
 		</li>
 	);
@@ -71,24 +67,34 @@ export function SessionFindings({
 }) {
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
-	if (scope.count === 0) return null;
+	const compared = sessions.filter(isCompared);
+	const few = sessions.filter((session) => !isCompared(session));
+	const fewText = few.map(({ name, count }) => `${name} (${count})`).join(", ");
+	if (compared.length === 0) return null;
 
 	return (
-		<div>
-			<p className="text-sm font-medium">Session findings</p>
-			<p className="mt-1 text-xs text-muted-foreground">
-				{
-					"Avg net P&L per closed trade in the session (by entry time), minus the avg of all "
-				}
-				<ScopeTradesLink>{plural(scope.count, "closed trade")}</ScopeTradesLink>
-				{` in scope (${formatMoney(scope.avgPnl, currency)}). A session needs ${FINDING_MIN_TRADES} closed trades.`}
-			</p>
+		<InsightSection
+			title="Session findings"
+			detail={
+				<>
+					{"The average trade of each session, against the average of all "}
+					<ScopeTradesLink>
+						{plural(scope.count, "closed trade")}
+					</ScopeTradesLink>
+					{` (${formatMoney(scope.avgPnl, currency)}).`}
+				</>
+			}
+		>
 			<ul className="mt-3 divide-y divide-border">
-				{sessions.map((session) => (
+				{compared.map((session) => (
 					<SessionRow key={session.key} session={session} currency={currency} />
 				))}
 			</ul>
-			<p className="mt-3 text-xs text-muted-foreground">{INSIGHT_FOOTER}</p>
-		</div>
+			{few.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					{`Fewer than ${FINDING_MIN_TRADES} trades: ${fewText}.`}
+				</p>
+			)}
+		</InsightSection>
 	);
 }

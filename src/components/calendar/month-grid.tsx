@@ -38,7 +38,7 @@ function WeekTotal({
 			to="/trades"
 			search={tradesOfDays(search, from, to)}
 			aria-label={`Week, ${rangeLabel({ from, to }, today)}, net P&L ${formatResult(netPnl, currency, formatMoney)}. Open in Trades`}
-			className="col-span-full flex items-center justify-end gap-2 rounded-sm px-[3px] pb-1.5 text-xs text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline @xl:col-span-1 @xl:items-end @xl:px-0 @xl:pb-2 @xl:text-sm pointer-coarse:min-h-9"
+			className="col-span-full flex items-center justify-end gap-2 rounded-sm px-[3px] pb-1.5 text-xs text-muted-foreground tabular-nums underline-offset-4 hover:text-foreground hover:underline @xl:col-span-1 @xl:items-end @xl:px-0 @xl:pb-2 @xl:text-sm pointer-coarse:min-h-11"
 		>
 			<span className="@xl:hidden">Week</span>
 			{formatWholeResult(netPnl, currency, formatMoney)}

@@ -4,6 +4,7 @@ import { useClockOf } from "@/hooks/use-day-clock";
 import { useMoney } from "@/hooks/use-money";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { useTradeAccount } from "@/hooks/use-trade-account";
+import { scaleOf } from "@/lib/bar-scale";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { averageRText, dayText } from "@/lib/insight-text";
 import type { JournalSearch } from "@/lib/journal-search";
@@ -11,6 +12,7 @@ import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { TRADE_SIDE_LABEL, TradeStatus } from "@/lib/trade";
 import { traderNote } from "@/lib/trade-note";
 import { cn } from "@/lib/utils";
+import { ResultBar } from "./result-bar";
 
 /** A short list of trades. A row opens the trade, inside the list of `search`. */
 export function TradeRows({
@@ -18,17 +20,22 @@ export function TradeRows({
 	trades,
 	search,
 	withNotes = false,
+	withBars = false,
 }: {
 	label: string;
 	trades: ListedTrade[];
 	search: Partial<JournalSearch>;
 	withNotes?: boolean;
+	/** Draws the R of each trade from one zero line. */
+	withBars?: boolean;
 }) {
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
 	const clockOf = useClockOf();
 	const accountOf = useTradeAccount();
 	const scope = useScopeSearch();
+	const scale = scaleOf(trades.map(({ r }) => r ?? 0));
+	const hasBars = withBars && trades.some(({ r }) => r !== null);
 	return (
 		<ul aria-label={label}>
 			{trades.map((trade) => (
@@ -37,9 +44,9 @@ export function TradeRows({
 						to="/trades/$tradeId"
 						params={{ tradeId: String(trade.id) }}
 						search={{ ...scope, status: TradeStatus.Closed, ...search }}
-						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-10"
+						className="flex min-h-[35px] flex-wrap items-center gap-x-3 rounded-md py-1.5 text-sm hover:bg-hover focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
 					>
-						<span className="min-w-14 shrink-0 text-faint">
+						<span className="min-w-20 shrink-0 text-faint">
 							{dayText(trade.closedAt, clockOf(trade))}
 						</span>
 						<span className="shrink-0">
@@ -58,10 +65,20 @@ export function TradeRows({
 								{traderNote(trade.notes)}
 							</span>
 						)}
-						<span className="ml-auto flex shrink-0 gap-3">
-							{trade.r !== null && (
-								<span className="text-muted-foreground max-md:hidden">
-									{averageRText(trade.r)}
+						<span className="ml-auto flex shrink-0 items-center gap-3">
+							{hasBars && (
+								<span className="w-32 max-md:hidden lg:w-44">
+									<ResultBar value={trade.r ?? 0} scale={scale} />
+								</span>
+							)}
+							{(hasBars || trade.r !== null) && (
+								<span
+									className={cn(
+										"text-right text-muted-foreground max-md:hidden",
+										hasBars && "min-w-14",
+									)}
+								>
+									{trade.r !== null && averageRText(trade.r)}
 								</span>
 							)}
 							<span

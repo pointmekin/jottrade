@@ -34,7 +34,7 @@ This is a TanStack Start full-stack application built on Vite 7. It uses:
 - TanStack React Query v5 for client data fetching and server-state management.
 - Better Auth v1 with email/password and Google OAuth.
 - PostgreSQL through Neon serverless and Drizzle ORM.
-- React 19, Tailwind CSS v4, shadcn/ui in the new-york style, and Recharts.
+- React 19, Tailwind CSS v4, and shadcn/ui in the new-york style.
 - Zod and React Hook Form for validation and forms.
 - Biome for linting and formatting.
 - Nitro for the server build, deployed on Vercel.
@@ -61,7 +61,7 @@ The guard runs on the client: unauthenticated visitors to protected routes are r
 
 ### Server functions
 
-Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts`, `trading-session-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
+Backend operations live in `src/server/` as TanStack Start `createServerFn` functions. Client components call them through TanStack Query. Keep database schema and relations in `src/db/` (`schema.ts` re-exports `trading-schema.ts`, `review-schema.ts`, `broker-schema.ts`, `prop-schema.ts`, `trading-session-schema.ts`, `chart-preference-schema.ts` and `ai-connection-schema.ts`). Import the client as `@/db` (`src/db/index.ts`). `DATABASE_DRIVER` selects the transport: empty or `neon` uses Neon HTTP (production); `pg` uses node-postgres through `src/db/pg-transport.ts` for local PostgreSQL.
 
 Key server modules include:
 
@@ -79,7 +79,7 @@ Key server modules include:
 - `propEntryActions.ts` for the fees and payouts of a prop account.
 - `savedViewActions.ts` for saved analysis views, `tradingSessionActions.ts` for the sessions of the trader, and `savedSymbolActions.ts` for the contracts that new trades start with.
 - `tradeTemplateActions.ts` for the trade templates, and the one that new trades of an account start with.
-- `candleActions.ts` for the price candles around one trade.
+- `candleActions.ts` for the price candles around one trade, and `chartPreferenceActions.ts` for the chart that the trader chose.
 - `brokerActions.ts` for Exness and Binance connections and sync. The broker clients, key encryption and sync live in `src/broker/`; `brokerProviders` in `src/broker/sync.ts` lists the brokers.
 - `aiConnectionActions.ts` for the AI tools that a trader connected. The sign-in plugins, the connections and the tools live in `src/ai/`; the tools call the reads in `src/db/`, so they give the numbers of the pages.
 
@@ -102,6 +102,7 @@ The core tables are:
 - `saved_views`, which store named analysis scopes.
 - `saved_symbols`, which store the contract of a symbol for new trades. A trade keeps its own copy in its snapshots.
 - `trading_session_settings`, which store the list of trading sessions of a trader, one list for all accounts.
+- `chart_preferences`, which store the chart that a trader chose for the trade page, one choice for all trades.
 - `trade_templates` and `trade_template_defaults`, which store parts of "Log trade" under a name, and the template that new trades of an account start with. A trade keeps no link to its template.
 - `broker_connections`, `broker_deals` and `broker_position_prices`, which store an encrypted broker key, the deals that the broker reported, and the last price of each open position. `trade_candles` stores the prices around one trade.
 - `ai_connections` and `ai_connection_accounts`, which store the AI tools that can read the journal and the accounts that the trader chose. Better Auth owns `jwks` and the `oauth_*` tables. The end of a connection deletes its row, and its tokens go with it.
@@ -120,12 +121,14 @@ Better Auth is configured in `src/lib/auth.ts` for the server and `src/lib/auth-
 
 [DESIGN.md](DESIGN.md) is the only design source: colour, type, density, charts and words. [docs/design/structure.md](docs/design/structure.md) says which page answers which question, and where a new feature goes. [docs/design/screens/](docs/design/screens/README.md) shows each page. Read them before a UI change. When a screen and an issue disagree, the issue is right.
 
+Before you write or change text that a trader reads, on a page or in the app, read [.claude/skills/write-copy/SKILL.md](.claude/skills/write-copy/SKILL.md).
+
 ### Components
 
 Shared shadcn/ui primitives live in `src/components/ui/`. Product components are grouped by feature under `src/components/`. Add shadcn components with `pnpx shadcn@latest add <component>` and preserve the existing new-york style.
 
 - `src/components/home/` contains the parts of Home. `src/components/insights/` contains the pages of Insights.
-- `src/components/dashboard/` contains the risk metrics, the findings and the chart theme that Insights uses.
+- `src/components/dashboard/` contains the risk metrics and the findings that Insights uses.
 - `src/components/journal/` contains the trade table, filters, import flow, detail sheet, and entry form.
 - `src/components/calendar/` contains the trading calendar.
 - `src/components/strategies/` contains strategy management.
@@ -154,10 +157,11 @@ Use the `@/*` alias for imports from `src/`.
 
 ## Quality gate
 
-Run `npm run quality` before every commit and before you report a task as done. The task is not done until it passes. [docs/quality-gate.md](docs/quality-gate.md) describes what it checks.
+Run `npm run quality` once, after the last change and before you open or update a pull request. While you work, run only `npm run typecheck` and the tests of the files that you changed. The task is not done until the gate passes. [docs/quality-gate.md](docs/quality-gate.md) describes what it checks.
 
 - `tsc --noEmit` and Vitest check the whole project.
 - Biome, SonarJS and React Doctor check the files changed since `BASE` (default `origin/dev`). `dev` still has older findings, so a file you touch must be clean when you finish.
+- `quality`, `verify` and the build of `proof` run one at a time on one computer. When another checkout has the lock, the command waits. Run it in the background, and do not stop the other check.
 - CI runs the same gate on every pull request (`.github/workflows/quality.yml`), with `BASE` set to the pull request base.
 - CI also runs the **Build** check (Vercel-preset build and client bundle check) on every pull request. The **E2E** check (`npm run verify`) runs on `main` before each deploy, not on a pull request. The **Image** check runs only when a change touches the image, its setup or the migrations. Do not update a branch only because `dev` moved. Because no pull request runs E2E, run `npm run verify` before you report a change to a critical flow as done: sign-in, account switching, trade create/edit/delete, import, or dashboard, calendar and strategy totals. See "Critical-flow verification" in [docs/quality-gate.md](docs/quality-gate.md).
 - The `dev` and `main` rulesets require a pull request and the `Quality` and `Build` checks. See "Branch protection" in [docs/quality-gate.md](docs/quality-gate.md).

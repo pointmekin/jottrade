@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { HoverDetail } from "@/components/hover-detail";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useBreakevenNote } from "@/hooks/use-breakeven-note";
@@ -15,17 +16,32 @@ import { computeMaxDrawdown } from "@/lib/risk-metrics";
 import { plural } from "@/lib/risk-rule-format";
 import { twoFallsText } from "@/lib/risk-text";
 import { tradingDay } from "@/lib/trading-day";
+import { cn } from "@/lib/utils";
 import type { HomeTrades } from "@/server/homeActions";
+import { SplitBar } from "./split-bar";
+import { WinLossBars } from "./win-loss-bars";
 
-type FigureProps = { label: string; value: string; detail: string[] };
+type FigureProps = {
+	label: string;
+	value: ReactNode;
+	/** The same figure as a picture. */
+	bar?: ReactNode;
+	/** The value itself has a picture. */
+	isWide?: boolean;
+	detail: string[];
+};
 
-function Figure({ label, value, detail }: FigureProps) {
+function Figure({ label, value, bar, isWide, detail }: FigureProps) {
 	return (
 		<HoverDetail
 			detail={detail.map((line) => <p key={line}>{line}</p>)}
-			className="min-w-0"
+			className={cn(
+				"min-w-0",
+				(bar || isWide) && "max-sm:col-span-2 sm:min-w-44 sm:flex-1",
+			)}
 		>
 			<span className="block text-xs text-muted-foreground">{label}</span>
+			{bar}
 			<span className="block text-base">{value}</span>
 		</HoverDetail>
 	);
@@ -90,19 +106,62 @@ function dropFigure(
 	return { label: "Deepest drop", value: drop === 0 ? "None" : amount, detail };
 }
 
-function profitFactorFigure(profitFactor: number | null): FigureProps {
-	const label = "Profit factor";
+function profitFactorText(profitFactor: number | null) {
 	if (profitFactor === null)
-		return {
-			label,
-			value: UNAVAILABLE,
-			detail: ["There is no losing trade to compare with."],
-		};
+		return "There is no losing trade to compare with, so there is no profit factor.";
 	const value = profitFactor.toFixed(2);
+	return `Profit factor ${value}: the money won is ${value} times the money lost.`;
+}
+
+function winRateFigure(
+	{ stats }: HomeSummary,
+	breakevenRule: string | null,
+): FigureProps {
+	const { winningTrades, losingTrades, breakevenTrades } = stats;
+	const decided = winningTrades + losingTrades;
 	return {
-		label,
-		value,
-		detail: [`The money won is ${value} times the money lost.`],
+		label: "Win rate",
+		bar: (
+			<SplitBar
+				won={winningTrades}
+				even={breakevenTrades}
+				lost={losingTrades}
+			/>
+		),
+		value: (
+			<>
+				{winRateText(stats.winRate)}{" "}
+				<span className="text-sm text-muted-foreground">
+					{`${winningTrades} of ${decided}`}
+				</span>
+			</>
+		),
+		detail: [
+			`${plural(winningTrades, "win")}, ${plural(losingTrades, "loss", "losses")} and ${breakevenTrades} at breakeven.`,
+			"A breakeven trade is not in the rate.",
+			neededWinRateText(stats.neededWinRate, decided),
+			breakevenRule,
+		].filter((line) => line !== null),
+	};
+}
+
+function sidesFigure(
+	trades: HomeTrades | undefined,
+	profitFactor: number | null,
+	money: (value: number) => string,
+): FigureProps {
+	const won = trades?.avgWin ?? null;
+	const lost = trades?.avgLoss ?? null;
+	return {
+		label: "Average win and loss",
+		isWide: true,
+		value:
+			won === null && lost === null ? (
+				UNAVAILABLE
+			) : (
+				<WinLossBars won={won} lost={lost} format={money} />
+			),
+		detail: [profitFactorText(profitFactor)],
 	};
 }
 
@@ -116,7 +175,7 @@ type ResultFiguresProps = {
 	isWholeAccount: boolean;
 };
 
-/** Four numbers with nothing around them. Each one explains itself on hover and on focus. */
+/** Four numbers. The two about winning and losing have a bar. Each one explains itself on hover and on focus. */
 export function ResultFigures(props: ResultFiguresProps) {
 	const { summary, trades, isInR } = props;
 	const currency = useCurrency();
@@ -130,31 +189,19 @@ export function ResultFigures(props: ResultFiguresProps) {
 	const averageMoney = trades?.count ? money(trades.avgPnl) : UNAVAILABLE;
 	const averageR = averageRText(trades?.avgR ?? null);
 	const figures: FigureProps[] = [
-		{
-			label: "Win rate",
-			value: winRateText(stats.winRate),
-			detail: [
-				`${plural(stats.winningTrades, "win")}, ${plural(stats.losingTrades, "loss", "losses")} and ${stats.breakevenTrades} at breakeven.`,
-				"A breakeven trade is not in the rate.",
-				neededWinRateText(
-					stats.neededWinRate,
-					stats.winningTrades + stats.losingTrades,
-				),
-				breakevenRule,
-			].filter((line) => line !== null),
-		},
+		winRateFigure(summary, breakevenRule),
+		sidesFigure(trades, stats.profitFactor, money),
 		{
 			label: "Average trade",
 			value: isInR ? averageR : averageMoney,
 			detail: averageDetail(trades, averageMoney, averageR),
 		},
-		profitFactorFigure(stats.profitFactor),
 		dropFigure({ ...props, isGroup: group !== undefined }, money, today),
 	];
 	return (
 		<section
 			aria-label="Key numbers"
-			className="mt-5 grid grid-cols-2 gap-x-11 gap-y-3.5 sm:flex"
+			className="mt-5 grid grid-cols-2 items-start gap-x-8 gap-y-3.5 sm:flex sm:flex-wrap"
 		>
 			{figures.map((figure) => (
 				<Figure key={figure.label} {...figure} />

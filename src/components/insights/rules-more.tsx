@@ -19,7 +19,7 @@ function EntryChecks() {
 	return (
 		<InsightQuery query={advanced} name="rule checks">
 			{({ byRuleCheck, insightCoverage, riskMetrics }) =>
-				riskMetrics.closedTrades > 0 && (
+				byRuleCheck.length > 0 && (
 					<InsightSection
 						title="Result by the check at entry"
 						detail={`${insightCoverage.ruleChecked} of ${riskMetrics.closedTrades} closed trades have a rule check.`}
@@ -38,6 +38,10 @@ function EntryChecks() {
 	);
 }
 
+/** A row of the rules goes to this section. */
+export const BREAKS_ID = "rule-breaks";
+
+/** Each break, and the results by the check at entry. */
 export function RulesMore({
 	data,
 	kind,
@@ -53,23 +57,24 @@ export function RulesMore({
 		: data.violations;
 	return (
 		<>
-			<InsightSection
-				title={kind ? `Breaks of ${RULE_LABEL[kind]}` : "Every break"}
-				actions={
-					kind && (
-						<Button variant="outline" size="sm" onClick={onShowAll}>
-							Show every break
-						</Button>
-					)
-				}
-			>
-				<ViolationList key={kind} violations={violations} />
-				<p className="text-xs text-muted-foreground">
-					{`Days end ${dayEndsText(data.clocks) || "at midnight in your review timezone"}. Rules ${versionsText(data.versions)}.`}
-				</p>
-			</InsightSection>
+			{violations.length > 0 && (
+				<InsightSection
+					id={BREAKS_ID}
+					title={kind ? `Breaks of ${RULE_LABEL[kind]}` : "Every break"}
+					actions={
+						kind && (
+							<Button variant="outline" size="sm" onClick={onShowAll}>
+								Show every break
+							</Button>
+						)
+					}
+				>
+					<ViolationList key={kind} violations={violations} />
+				</InsightSection>
+			)}
 			<EntryChecks />
 			<p role="note" className="text-xs text-muted-foreground">
+				{`Days end ${dayEndsText(data.clocks) || "at midnight in your review timezone"}. Rules ${versionsText(data.versions)}. `}
 				{RULES_DISCLAIMER}
 			</p>
 		</>

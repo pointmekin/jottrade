@@ -3,15 +3,13 @@ import { useState } from "react";
 import { AccountRequired } from "@/components/account/account-required";
 import { EmptyField } from "@/components/empty-state";
 import { InsightQuery } from "@/components/insights/insight-query";
-import { MoreLine } from "@/components/insights/more-line";
 import { RuleDays } from "@/components/insights/rule-days";
-import { RulesMore } from "@/components/insights/rules-more";
+import { BREAKS_ID, RulesMore } from "@/components/insights/rules-more";
 import { RulesTable } from "@/components/insights/rules-table";
 import { Button } from "@/components/ui/button";
 import { useRuleInsights } from "@/hooks/use-insights";
 import { pageTitle } from "@/lib/page-title";
 import type { RiskRuleKind } from "@/lib/risk-rule-evaluation";
-import { plural } from "@/lib/risk-rule-format";
 import { hasRiskRules } from "@/lib/risk-rules";
 import type { RuleInsightsResult } from "@/server/riskRuleActions";
 
@@ -60,10 +58,9 @@ function AccountRules() {
 }
 
 function Rules({ data }: { data: RuleInsightsResult }) {
-	const [isOpen, setIsOpen] = useState(false);
 	const [kind, setKind] = useState<RiskRuleKind | null>(null);
 	return (
-		<>
+		<div className="space-y-4">
 			{data.scopeIgnored && (
 				<p className="text-sm text-muted-foreground">
 					Rules use the account and the period only, not your filters.
@@ -80,20 +77,14 @@ function Rules({ data }: { data: RuleInsightsResult }) {
 				data={data}
 				onOpenBreaks={(next) => {
 					setKind(next);
-					setIsOpen(true);
+					requestAnimationFrame(() => {
+						const breaks = document.getElementById(BREAKS_ID);
+						breaks?.scrollIntoView({ block: "start" });
+						breaks?.focus({ preventScroll: true });
+					});
 				}}
 			/>
-			<MoreLine
-				label={
-					data.violations.length
-						? `Every break (${plural(data.violations.length, "break")}), and results by rule check`
-						: "Results by rule check"
-				}
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
-			>
-				<RulesMore data={data} kind={kind} onShowAll={() => setKind(null)} />
-			</MoreLine>
-		</>
+			<RulesMore data={data} kind={kind} onShowAll={() => setKind(null)} />
+		</div>
 	);
 }

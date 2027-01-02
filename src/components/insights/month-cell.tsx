@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export type Largest = Record<ReturnUnit, number | null>;
 
 const CELL =
-	"flex h-full min-h-[35px] min-w-0 flex-col justify-center rounded-sm px-1.5 py-1 text-right text-sm tabular-nums whitespace-nowrap pointer-coarse:min-h-10";
+	"flex h-full min-h-[35px] min-w-0 flex-col justify-center rounded-sm px-1.5 py-1 text-right text-sm tabular-nums whitespace-nowrap pointer-coarse:min-h-11";
 
 function detailOf(
 	result: MonthResult,
@@ -69,15 +69,10 @@ export function MonthCell({
 	const search = useSearch({ from: "/_authenticated/insights" });
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
-	const heading = name && (
-		<span className="text-left text-xs text-faint">{name}</span>
-	);
 	if (!result)
 		return (
 			<span className={CELL}>
-				{heading}
 				<span className="sr-only">No result</span>
-				{name && <span aria-hidden>&nbsp;</span>}
 			</span>
 		);
 	const { month, amount, percent } = result;
@@ -118,7 +113,7 @@ export function MonthCell({
 			}}
 			className={cn(CELL, "bg-secondary hover:outline hover:outline-edge")}
 		>
-			{heading}
+			{name && <span className="text-left text-xs text-faint">{name}</span>}
 			<span>{text || UNAVAILABLE}</span>
 		</Link>
 	);

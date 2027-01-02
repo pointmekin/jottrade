@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountEntryKind } from "@/lib/account-entry";
+import { ChartView } from "@/lib/chart-view";
 import { InstrumentKind, QuantityUnit } from "@/lib/instruments";
 import { ExecutionKind } from "@/lib/position";
 import { PropEntryKind } from "@/lib/prop-entry";
@@ -158,6 +159,9 @@ async function seedUser() {
 		.insert(schema.tradeTemplateDefaults)
 		.values({ portfolioId, templateId: template.id });
 	await db.insert(schema.tradingSessionSettings).values({ userId });
+	await db
+		.insert(schema.chartPreferences)
+		.values({ userId, view: ChartView.TradingView });
 	await db.insert(schema.importFormats).values({
 		userId,
 		name: "Fixture matching",

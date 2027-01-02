@@ -99,7 +99,7 @@ describe("the result line", () => {
 		expect(pointAt(points, second.x - 0.001)).toBe(0);
 	});
 
-	it("marks the first day of a month for a long line, and at most the limit", () => {
+	it("marks the first day, then the first of each month that has room, and at most the limit", () => {
 		const long = linePoints(
 			summarizeScope(
 				{
@@ -114,7 +114,7 @@ describe("the result line", () => {
 			LineUnit.Money,
 		);
 		expect(axisTicks(long, 12).map(({ day }) => day)).toEqual([
-			"2026-02-01",
+			"2026-01-14",
 			"2026-03-01",
 			"2026-04-01",
 			"2026-05-01",

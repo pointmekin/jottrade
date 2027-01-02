@@ -1,3 +1,4 @@
+import { SplitBar } from "@/components/home/split-bar";
 import { MetricCard } from "@/components/metric-card";
 import { useBreakevenNote } from "@/hooks/use-breakeven-note";
 import { neededWinRateText } from "@/lib/insight-text";
@@ -7,21 +8,29 @@ import { UNAVAILABLE } from "@/lib/metric";
 export function WinRateCard({
 	winRate,
 	neededWinRate,
-	decidedTrades,
+	wins,
+	losses,
+	breakeven,
 	sub,
 	definition,
 }: {
 	winRate: number | null;
 	neededWinRate: number | null;
-	/** Wins and losses, without the breakeven trades. */
-	decidedTrades: number;
+	wins: number;
+	losses: number;
+	breakeven: number;
 	sub?: string;
 	definition: string;
 }) {
-	const needed = neededWinRateText(neededWinRate, decidedTrades);
+	const needed = neededWinRateText(neededWinRate);
 	return (
 		<MetricCard
 			label="Win rate"
+			bar={
+				wins + losses > 0 && (
+					<SplitBar won={wins} even={breakeven} lost={losses} />
+				)
+			}
 			value={winRate === null ? UNAVAILABLE : `${winRate.toFixed(1)}%`}
 			sub={
 				(sub || needed) && (

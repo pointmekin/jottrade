@@ -116,7 +116,7 @@ describe("RiskRulesSettings", () => {
 		renderRules({ current: VERSION_3 });
 		expect(
 			await screen.findByText(
-				"Version 3 · since 9 Oct 2026, 14:05 · days end at midnight America/New_York",
+				"Version 3, since Oct 9, 2026, 14:05. Days end at midnight America/New_York.",
 			),
 		).toBeTruthy();
 		expect(

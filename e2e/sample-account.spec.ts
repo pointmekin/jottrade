@@ -45,7 +45,9 @@ test("a new user fills the journal with one press, and removes the sample", asyn
 
 	await expect(notice(page)).toContainText(NOTICE);
 	await expect(checklist).toBeHidden();
-	await expect(page.getByRole("link", { name: /Catch up on/ })).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: /^Review \d+ trades/ }),
+	).toBeVisible();
 
 	await open(page, "/trades?period=all");
 	await expect(notice(page)).toBeVisible();
@@ -53,7 +55,9 @@ test("a new user fills the journal with one press, and removes the sample", asyn
 	await expect(
 		page.getByRole("button", { name: "Import", exact: true }),
 	).toBeHidden();
-	await expect(page.getByText(/You cannot import trades/)).toBeVisible();
+	await expect(
+		page.getByText(/^To import trades or connect a broker/),
+	).toBeVisible();
 
 	for (const path of [
 		"/calendar",

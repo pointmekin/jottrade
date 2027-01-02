@@ -66,7 +66,7 @@ test("Kept it on Home is the answer in the review of today, and Undo works in bo
 	await open(page, "/home");
 	await expect(focus(page)).toContainText(PROMISE);
 	await focus(page).getByRole("button", { name: "Kept it" }).click();
-	await expect(focus(page)).toContainText("Kept today");
+	await expect(focus(page)).toContainText("Kept it");
 	await expect(
 		focus(page).getByRole("button", { name: "Undo" }),
 	).not.toHaveAttribute("aria-disabled", "true");
@@ -78,8 +78,8 @@ test("Kept it on Home is the answer in the review of today, and Undo works in bo
 	await expect(promise.getByRole("button", { name: "Did not" })).toBeVisible();
 
 	await open(page, "/home");
-	await focus(page).getByRole("button", { name: "Not today" }).click();
-	await expect(focus(page)).toContainText("Not today. It is noted");
+	await focus(page).getByRole("button", { name: "Did not" }).click();
+	await expect(focus(page)).toContainText("Did not. It is noted");
 	const undo = focus(page).getByRole("button", { name: "Undo" });
 	await expect(undo).not.toHaveAttribute("aria-disabled", "true");
 	await undo.click();
@@ -118,7 +118,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	test.slow();
 	await signUpWithTrades(page);
 	await open(page, "/home");
-	await expect(today(page)).toContainText("No daily loss limit yet.");
+	await expect(today(page)).toContainText("Set a daily loss limit");
 	await expect(today(page)).not.toContainText("overall");
 
 	await open(page, "/settings/accounts");
@@ -142,7 +142,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await expect(form).toBeHidden();
 	await open(page, "/home");
 	// The limit of 1000 minus the closed loss of 10.
-	await expect(today(page)).toContainText("$990.00 left overall.");
+	await expect(today(page)).toContainText("Overall loss limit $990.00 left");
 	await today(page)
 		.getByRole("button", { name: /^Today/ })
 		.hover();
@@ -178,7 +178,7 @@ test("a prop challenge shows the overall room on Home and in Log trade", async (
 	await expect(form).toBeHidden();
 	await open(page, "/home");
 	await expect(today(page)).toContainText(
-		"$990.00 left overall. The lowest balance allowed is $9,000.00. It moves up after a day that ends above $10,000.00.",
+		"The lowest balance allowed is $9,000.00. It moves up after a day that ends above $10,000.00.",
 	);
 });
 

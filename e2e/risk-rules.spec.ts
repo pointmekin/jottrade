@@ -27,15 +27,15 @@ test("a user saves two rule versions on a phone, and they stay after a reload", 
 	const save = page.getByRole("button", { name: "Save rules" });
 	await tradesPerDay.fill("3");
 	await save.click();
-	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 1, since/)).toBeVisible();
 
 	await dailyLoss.fill("500");
 	await save.click();
-	await expect(page.getByText(/^Version 2 · since/)).toBeVisible();
-	await expect(page.getByText(/days end at midnight UTC$/)).toBeVisible();
+	await expect(page.getByText(/^Version 2, since/)).toBeVisible();
+	await expect(page.getByText(/Days end at midnight UTC\.$/)).toBeVisible();
 
 	await page.reload();
-	await expect(page.getByText(/^Version 2 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 2, since/)).toBeVisible();
 	await expect(tradesPerDay).toHaveValue("3");
 	await expect(dailyLoss).toHaveValue("500");
 	const disclaimer = page.getByRole("note");
@@ -63,7 +63,7 @@ test("a required stop warns, does not block the save, and counts the break", asy
 	const rule = page.getByRole("checkbox", { name: "Every trade needs a stop" });
 	await rule.check();
 	await page.getByRole("button", { name: "Save rules" }).click();
-	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 1, since/)).toBeVisible();
 	await page.reload();
 	await expect(rule).toBeChecked();
 
@@ -116,7 +116,7 @@ test("the rules about open positions warn, do not block the save, and count the 
 	await limit.fill("1");
 	await noAdds.check();
 	await page.getByRole("button", { name: "Save rules" }).click();
-	await expect(page.getByText(/^Version 1 · since/)).toBeVisible();
+	await expect(page.getByText(/^Version 1, since/)).toBeVisible();
 	await page.reload();
 	await expect(limit).toHaveValue("1");
 	await expect(noAdds).toBeChecked();

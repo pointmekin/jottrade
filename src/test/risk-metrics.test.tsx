@@ -45,12 +45,14 @@ describe("RiskMetrics", () => {
 
 		expect(screen.getAllByText("—")).toHaveLength(3);
 		expect(screen.queryByText("0.00")).toBeNull();
-		expect(screen.getByText("Needs 20 trading days · 4 so far")).toBeTruthy();
-		expect(screen.getByText("Needs a win and a loss · 3W / 0L")).toBeTruthy();
+		expect(screen.getByText("Needs 20 trading days, 4 so far")).toBeTruthy();
+		expect(
+			screen.getByText("Needs a win and a loss. So far 3 wins, 0 losses"),
+		).toBeTruthy();
 		expect(screen.getByText("No closed trades")).toBeTruthy();
 	});
 
-	it("names the average win over average loss a payoff ratio, not risk to reward", () => {
+	it("compares the average win with the average loss, and does not call it risk to reward", () => {
 		render(
 			<RiskMetrics
 				metrics={{
@@ -60,8 +62,11 @@ describe("RiskMetrics", () => {
 			/>,
 		);
 
-		expect(screen.getByText("Payoff ratio")).toBeTruthy();
-		expect(screen.getByText("Avg win $150 ÷ avg loss $100")).toBeTruthy();
+		expect(screen.getByText("+$150.00")).toBeTruthy();
+		expect(screen.getByText("-$100.00")).toBeTruthy();
+		expect(
+			screen.getByText("The average win is 1.50 times the average loss"),
+		).toBeTruthy();
 		expect(screen.queryByText(/risk\/reward/i)).toBeNull();
 	});
 
@@ -82,7 +87,9 @@ describe("RiskMetrics", () => {
 		);
 
 		expect(screen.getByText("1.23")).toBeTruthy();
-		expect(screen.getByText("42 trading days · annualized")).toBeTruthy();
+		expect(
+			screen.getByText("Return against its ups and downs, 42 trading days"),
+		).toBeTruthy();
 		expect(screen.getByText("2.5% from peak")).toBeTruthy();
 	});
 
@@ -128,7 +135,7 @@ describe("RiskMetrics", () => {
 		);
 		expect(screen.getByText("10h")).toBeTruthy();
 		expect(
-			screen.getByText("Entry to exit · 1 trade. 1 trade has no exit time"),
+			screen.getByText("Entry to exit, 1 trade. 1 trade has no exit time"),
 		).toBeTruthy();
 
 		rerender(

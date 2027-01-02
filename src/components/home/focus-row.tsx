@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { TraderNote } from "@/components/trader-note";
 import { Button } from "@/components/ui/button";
 import { useAnswerFocus, useReviewFocus } from "@/hooks/use-home";
@@ -9,11 +9,11 @@ const PLAIN_CLASS =
 	"h-7 px-0 text-muted-foreground hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-0";
 
 function Answered({ kept }: { kept: boolean }) {
-	if (!kept) return <span>Not today. It is noted for your review.</span>;
+	const Icon = kept ? Check : X;
 	return (
 		<span className="flex items-center gap-1.5">
-			<Check aria-hidden strokeWidth={1.5} className="size-4" />
-			Kept today
+			<Icon aria-hidden strokeWidth={1.5} className="size-4 shrink-0" />
+			{kept ? "Kept it" : "Did not. It is noted for your review."}
 		</span>
 	);
 }
@@ -27,26 +27,20 @@ function Focus({ focus }: { focus: ReviewFocus }) {
 	const canAnswer = !focus.isComplete;
 	return (
 		<>
-			<p className="text-sm text-muted-foreground">Your focus</p>
-			<TraderNote className="mt-1.5 w-fit max-w-full text-lg">
+			<h2 className="text-sm text-muted-foreground">Your focus</h2>
+			<TraderNote className="mt-1.5 w-fit max-w-full">
 				<span className="line-clamp-4">{focus.text}</span>
 			</TraderNote>
-			<div className="mt-1.5 flex min-h-7 flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
+			<div className="mt-2 flex min-h-7 flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
 				{kept === null && canAnswer && (
 					<>
-						<Button
-							variant="link"
-							className={PLAIN_CLASS}
-							onClick={() => choose(true)}
-						>
+						<Button variant="outline" size="sm" onClick={() => choose(true)}>
+							<Check aria-hidden strokeWidth={1.5} />
 							Kept it
 						</Button>
-						<Button
-							variant="link"
-							className={PLAIN_CLASS}
-							onClick={() => choose(false)}
-						>
-							Not today
+						<Button variant="outline" size="sm" onClick={() => choose(false)}>
+							<X aria-hidden strokeWidth={1.5} />
+							Did not
 						</Button>
 					</>
 				)}

@@ -1,5 +1,6 @@
 import { Plus, Search } from "lucide-react";
 import { ResultStrip } from "@/components/catch-up/result-strip";
+import { LimitMeter } from "@/components/home/limit-meter";
 import { TraderNote } from "@/components/trader-note";
 import { formatMoney } from "@/lib/currency";
 import { LAST_TRADES, SAMPLE_TODAY, sumOf } from "@/lib/landing-sample";
@@ -8,6 +9,8 @@ import { Phone, PhoneTabs, Picture, Result } from "./mock-parts";
 
 export const DAILY_LIMIT = 300;
 const TODAY = sumOf(LAST_TRADES.filter(({ day }) => day === SAMPLE_TODAY));
+/** A day in profit does not raise the limit. */
+const LOSS_TODAY = Math.max(0, -TODAY);
 const WAITING = LAST_TRADES.map(({ netPnl }, id) => ({ id, result: netPnl }));
 
 /** Home on a phone: today, the room that is left, and the last trades with their notes. */
@@ -36,18 +39,22 @@ export function HeroPhone() {
 							value={TODAY}
 							className="block text-[2rem] leading-10 font-medium tracking-[-0.02em]"
 						/>
-						<p className="text-muted-foreground">
-							{formatMoney(DAILY_LIMIT + TODAY)} left before your daily limit.
-						</p>
+						<div className="mt-3">
+							<LimitMeter
+								name="Daily loss limit"
+								left={`${formatMoney(DAILY_LIMIT - LOSS_TODAY)} left`}
+								used={LOSS_TODAY / DAILY_LIMIT}
+							/>
+						</div>
 					</div>
 					<div className="flex items-center gap-3 rounded-lg bg-field p-3">
 						<ResultStrip hasColour bars={WAITING} />
 						<span>
 							<span className="block font-medium">
-								Catch up on {WAITING.length} trades
+								Review {WAITING.length} trades
 							</span>
 							<span className="text-xs text-muted-foreground">
-								Stop when you want.
+								One at a time. Stop when you want.
 							</span>
 						</span>
 					</div>

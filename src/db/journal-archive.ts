@@ -41,7 +41,11 @@ async function loadTemplateTables(userId: string) {
 		isNull(tradeTemplates.sampleAccountId),
 	);
 	const [templates, defaults] = await Promise.all([
-		db.select().from(tradeTemplates).where(ownTemplate),
+		db
+			.select()
+			.from(tradeTemplates)
+			.where(ownTemplate)
+			.orderBy(tradeTemplates.id),
 		db
 			.select({ link: tradeTemplateDefaults })
 			.from(tradeTemplateDefaults)
@@ -60,14 +64,45 @@ async function loadTemplateTables(userId: string) {
 }
 
 async function loadSettingTables(userId: string) {
-	const [symbols, formats, tradingSessions] = await Promise.all([
-		db.select().from(savedSymbols).where(eq(savedSymbols.userId, userId)),
-		db.select().from(importFormats).where(eq(importFormats.userId, userId)),
-		loadSessions(userId),
-	]);
+	const [symbols, formats, views, ruleVersions, tradingSessions] =
+		await Promise.all([
+			db
+				.select()
+				.from(savedSymbols)
+				.where(eq(savedSymbols.userId, userId))
+				.orderBy(savedSymbols.id),
+			db
+				.select()
+				.from(importFormats)
+				.where(eq(importFormats.userId, userId))
+				.orderBy(importFormats.id),
+			db
+				.select()
+				.from(savedViews)
+				.where(
+					and(
+						eq(savedViews.userId, userId),
+						inOwnAccount(savedViews.portfolioId),
+					),
+				)
+				.orderBy(savedViews.id),
+			db
+				.select()
+				.from(riskRuleVersions)
+				.where(
+					and(
+						eq(riskRuleVersions.userId, userId),
+						inOwnAccount(riskRuleVersions.portfolioId),
+					),
+				)
+				.orderBy(riskRuleVersions.id),
+			loadSessions(userId),
+		]);
 	return {
 		savedSymbols: symbols.map(withoutUserId),
 		importFormats: formats.map(withoutUserId),
+		savedViews: views.map(withoutUserId),
+		riskRuleVersions: ruleVersions.map(withoutUserId),
 		tradingSessions,
 	};
 }
@@ -78,7 +113,7 @@ async function loadReviewTables(userId: string) {
 		inOwnAccount(reviewPeriods.portfolioId),
 	);
 	const [reviews, sourceTrades, sourceCashFlows] = await Promise.all([
-		db.select().from(reviewPeriods).where(ownReview),
+		db.select().from(reviewPeriods).where(ownReview).orderBy(reviewPeriods.id),
 		db
 			.select({ link: reviewSourceTrades })
 			.from(reviewSourceTrades)
@@ -107,6 +142,7 @@ async function loadReviewTables(userId: string) {
  * Reads only rows the user owns; credentials and sessions live in other tables and are never read.
  * A trade in the bin is left out, with its fills and its tags. So is the sample account, with
  * each strategy and tag of the sample that no trade of another account uses.
+ * A table with an id is read in its order, because PostgreSQL can move a row after an update.
  */
 export async function loadArchiveTables(userId: string) {
 	const [
@@ -117,8 +153,6 @@ export async function loadArchiveTables(userId: string) {
 		strategyRows,
 		tagRows,
 		tradeTagRows,
-		savedViewRows,
-		riskRuleVersionRows,
 		tradeExecutionRows,
 		reviewTables,
 		templateTables,
@@ -127,9 +161,8 @@ export async function loadArchiveTables(userId: string) {
 		db
 			.select()
 			.from(portfolios)
-			.where(
-				and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)),
-			),
+			.where(and(eq(portfolios.userId, userId), eq(portfolios.isSample, false)))
+			.orderBy(portfolios.id),
 		db
 			.select()
 			.from(trades)
@@ -140,14 +173,14 @@ export async function loadArchiveTables(userId: string) {
 					inOwnAccount(trades.portfolioId),
 				),
 			)
-			// PostgreSQL can move a row after an update, so a restore would change the order.
 			.orderBy(trades.id),
 		db
 			.select()
 			.from(cashFlows)
 			.where(
 				and(eq(cashFlows.userId, userId), inOwnAccount(cashFlows.portfolioId)),
-			),
+			)
+			.orderBy(cashFlows.id),
 		db
 			.select()
 			.from(propEntries)
@@ -161,11 +194,13 @@ export async function loadArchiveTables(userId: string) {
 		db
 			.select()
 			.from(strategies)
-			.where(and(eq(strategies.userId, userId), not(isOnlySampleStrategy))),
+			.where(and(eq(strategies.userId, userId), not(isOnlySampleStrategy)))
+			.orderBy(strategies.id),
 		db
 			.select()
 			.from(tags)
-			.where(and(eq(tags.userId, userId), not(isOnlySampleTag))),
+			.where(and(eq(tags.userId, userId), not(isOnlySampleTag)))
+			.orderBy(tags.id),
 		db
 			.select({ link: tradeTags })
 			.from(tradeTags)
@@ -173,24 +208,6 @@ export async function loadArchiveTables(userId: string) {
 			.innerJoin(trades, and(liveTrade, eq(tradeTags.tradeId, trades.id)))
 			.where(and(eq(tags.userId, userId), inOwnAccount(trades.portfolioId)))
 			.orderBy(tradeTags.tradeId, tradeTags.tagId),
-		db
-			.select()
-			.from(savedViews)
-			.where(
-				and(
-					eq(savedViews.userId, userId),
-					inOwnAccount(savedViews.portfolioId),
-				),
-			),
-		db
-			.select()
-			.from(riskRuleVersions)
-			.where(
-				and(
-					eq(riskRuleVersions.userId, userId),
-					inOwnAccount(riskRuleVersions.portfolioId),
-				),
-			),
 		db
 			.select({ fill: tradeExecutions })
 			.from(tradeExecutions)
@@ -223,8 +240,6 @@ export async function loadArchiveTables(userId: string) {
 		...settingTables,
 		tags: tagRows.map(({ sampleAccountId: _, ...tag }) => withoutUserId(tag)),
 		tradeTags: tradeTagRows.map((row) => row.link),
-		savedViews: savedViewRows.map(withoutUserId),
-		riskRuleVersions: riskRuleVersionRows.map(withoutUserId),
 		tradeExecutions: tradeExecutionRows.map((row) => withoutUserId(row.fill)),
 	};
 }

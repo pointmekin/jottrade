@@ -69,8 +69,11 @@ export function WorthALook({
 	if (habits.data && homeFindings(habits.data, search).length === 0)
 		return null;
 	return (
-		<section aria-label="Worth a look" className="min-w-0">
-			<h2 className="mb-1 text-xl font-medium">Worth a look</h2>
+		<section
+			aria-label="Worth a look"
+			className="min-w-0 rounded-lg bg-card p-4"
+		>
+			<h2 className="mb-1 text-lg font-medium">Worth a look</h2>
 			<HomeQuery
 				query={habits}
 				name="habits"

@@ -1,7 +1,5 @@
 import { useSearch } from "@tanstack/react-router";
 import { RiskMetrics } from "@/components/dashboard/RiskMetrics";
-import { BarTable } from "@/components/insights/bar-table";
-import { FigureOverTime } from "@/components/insights/figure-over-time";
 import { InsightQuery } from "@/components/insights/insight-query";
 import { InsightSection } from "@/components/insights/insight-section";
 import { MonthReturns } from "@/components/insights/month-returns";
@@ -11,21 +9,17 @@ import {
 	WinRateCard,
 } from "@/components/insights/win-rate-card";
 import { MetricCard } from "@/components/metric-card";
-import { useAccounts } from "@/hooks/use-accounts";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDashboardAnalytics } from "@/hooks/use-dashboard-analytics";
-import { useDayClock } from "@/hooks/use-day-clock";
 import { useMoney } from "@/hooks/use-money";
 import type { TradeStats } from "@/lib/analytics";
 import type { ListedTrade } from "@/lib/insight-groups";
 import { recordText } from "@/lib/insight-text";
-import { ChartGroup, drillDownSearch } from "@/lib/journal-search";
-import { UNAVAILABLE } from "@/lib/metric";
+import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
 import { plural } from "@/lib/risk-rule-format";
 import { withoutExitText } from "@/lib/risk-text";
 import { SortDirection, TradeSortField } from "@/lib/trade-sort";
 import { heldText } from "@/lib/trade-story";
-import { screenClock } from "@/lib/trading-day";
 import type { PerformanceInsights } from "@/server/getInsights";
 
 const HOUR_MS = 3_600_000;
@@ -36,7 +30,7 @@ const hoursText = (hours: number | null) =>
 
 function ResultFigures({
 	stats,
-	insights: { streaks, held },
+	insights: { streaks, held, byStrategy },
 }: {
 	stats: TradeStats;
 	insights: PerformanceInsights;
@@ -46,27 +40,29 @@ function ResultFigures({
 	const withoutExit = withoutExitText(
 		held.winners.withoutExit + held.losers.withoutExit,
 	);
+	const tradesTotal = byStrategy.reduce((sum, row) => sum + row.totalPnl, 0);
+	// The top of the page already has the result of the trades alone.
+	const hasAdjustedTotal = Math.abs(stats.totalPnL - tradesTotal) >= 0.005;
 	const { winRate, winningTrades, losingTrades, breakevenTrades } = stats;
 	return (
 		<div className="metric-row grid-cols-2 md:grid-cols-4">
-			<MetricCard
-				label="Net P&L"
-				value={formatMoney(stats.totalPnL, currency, { signed: true })}
-				sub={`Across ${plural(stats.totalTrades, "trade")}`}
-				definition={
-					<p>
-						{
-							"Net P&L of trades closed in the period, plus broker adjustments such as swaps and dividends."
-						}
-					</p>
-				}
-			/>
 			<WinRateCard
 				winRate={winRate}
 				neededWinRate={stats.neededWinRate}
-				decidedTrades={winningTrades + losingTrades}
+				wins={winningTrades}
+				losses={losingTrades}
+				breakeven={breakevenTrades}
 				sub={recordText(winningTrades, losingTrades, breakevenTrades)}
-				definition={`Wins over wins plus losses, without breakeven trades. The profit factor is ${stats.profitFactor?.toFixed(2) ?? "not known"}: gross profit over gross loss.`}
+				definition="Wins over wins plus losses, without breakeven trades."
+			/>
+			<MetricCard
+				label="Profit factor"
+				value={stats.profitFactor?.toFixed(2) ?? UNAVAILABLE}
+				sub={
+					stats.profitFactor === null
+						? "Needs a losing trade"
+						: "Money won for each 1.00 lost"
+				}
 			/>
 			<MetricCard
 				label="Longest streaks"
@@ -92,6 +88,24 @@ function ResultFigures({
 					</p>
 				}
 			/>
+			{hasAdjustedTotal && (
+				<MetricCard
+					label="Net P&L"
+					value={
+						<span className={METRIC_TONE_CLASS[toneOf(stats.totalPnL)]}>
+							{formatMoney(stats.totalPnL, currency, { signed: true })}
+						</span>
+					}
+					sub="Trades and broker adjustments"
+					definition={
+						<p>
+							{
+								"Net P&L of trades closed in the period, plus broker adjustments such as swaps and dividends."
+							}
+						</p>
+					}
+				/>
+			)}
 		</div>
 	);
 }
@@ -122,14 +136,10 @@ function Extremes({
 	);
 }
 
+/** What follows the pictures: each month, the risk, and the best and worst trades. */
 export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 	const search = useSearch({ from: "/_authenticated/insights" });
 	const { summary, advanced } = useDashboardAnalytics(search);
-	const { timeZone } = useDayClock();
-	const { group } = useAccounts();
-	const zones = new Set(
-		group?.accounts.map((account) => screenClock(account).timeZone),
-	);
 	return (
 		<>
 			{data.months.length > 0 && (
@@ -138,7 +148,6 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 					hasAdjustments={data.hasAdjustments}
 				/>
 			)}
-			<FigureOverTime overTime={data.overTime} />
 			<InsightSection title="Risk and result">
 				<div className="space-y-5">
 					<InsightQuery query={summary} name="result figures">
@@ -159,7 +168,7 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 					</InsightQuery>
 				</div>
 			</InsightSection>
-			<div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
+			<div className="grid gap-4 lg:grid-cols-2">
 				<Extremes
 					title="Best trades"
 					trades={data.best}
@@ -173,21 +182,6 @@ export function PerformanceMore({ data }: { data: PerformanceInsights }) {
 					empty="No losing trade here."
 				/>
 			</div>
-			<InsightSection
-				title="By entry hour"
-				detail={
-					zones.size > 1
-						? "Clock hours in the time zone of each account"
-						: `Clock hours in ${timeZone}`
-				}
-			>
-				<BarTable
-					label="Result by entry hour"
-					groupHead="Entry hour"
-					rows={data.byEntryHour}
-					searchOf={(key) => drillDownSearch(ChartGroup.EntryHour, key)}
-				/>
-			</InsightSection>
 		</>
 	);
 }

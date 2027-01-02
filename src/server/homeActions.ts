@@ -8,6 +8,7 @@ import { loadReviewFocus } from "@/db/review-focus";
 import { loadToday } from "@/db/today";
 import { accountGroupSchema, accountScopeSchema } from "@/lib/account-scope";
 import { analysisScopeSchema } from "@/lib/analysis-scope";
+import { averageSides } from "@/lib/group-summary";
 import {
 	latestTrades,
 	summarizeInsight,
@@ -94,6 +95,7 @@ export const getHomeTrades = createServerFn({ method: "GET" })
 			count,
 			avgPnl,
 			avgR,
+			...averageSides(closed),
 			withR: closed.filter((trade) => trade.r !== null).length,
 			days: journalDays(closed),
 			latest: latestTrades(closed, LATEST_SIZE).map(toListedTrade),

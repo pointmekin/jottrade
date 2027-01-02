@@ -77,4 +77,6 @@ The hosted JotTrade runs on Vercel. Production deploys run in GitHub Actions (`.
 
 JotTrade is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). You can use, change and host it. If you let other people use a changed version over a network, you must offer them its source code.
 
+The TradingView chart uses [Lightweight Charts™](https://github.com/tradingview/lightweight-charts), Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/, under the Apache License 2.0.
+
 The licence covers the code. It gives no right to use the JotTrade name or logo for another product or hosted service.

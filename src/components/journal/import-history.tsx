@@ -30,7 +30,7 @@ export function ImportHistory({
 	onBatchChange: (batchId?: string) => void;
 }) {
 	return (
-		<div className="space-y-3">
+		<div className="space-y-3 rounded-lg bg-card p-4">
 			<SectionHeading title="Import history" />
 			{batchId && (
 				<ImportBatchDetail
@@ -85,11 +85,12 @@ function AccountImportHistory({
 	};
 	return (
 		<>
-			<p className="max-w-prose text-muted-foreground">
-				CSV files and broker syncs that changed {account.name}. Open one to see
-				each record or to undo it. An import from before this history existed
-				has no undo: import its file again to match the records safely.
-			</p>
+			{query.data && query.data.length > 0 && (
+				<p className="max-w-prose text-muted-foreground">
+					Open an import to see its records or to undo it. One from before this
+					history has no undo: import its file again to match the records.
+				</p>
+			)}
 			{query.isPending && (
 				<div className="space-y-2">
 					<output className="sr-only">Loading history…</output>

@@ -52,7 +52,7 @@ function YearTotal({
 
 function MonthTable({ years, unit, largest }: Part) {
 	return (
-		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-5xl:hidden">
+		<table className="w-full table-fixed border-separate border-spacing-0.5 text-sm @max-[60rem]:hidden">
 			<caption className="sr-only">
 				Result of each month. Each month opens its trades.
 			</caption>
@@ -100,10 +100,10 @@ function MonthTable({ years, unit, largest }: Part) {
 	);
 }
 
-/** Twelve columns do not fit on a phone, so each year is a block of months there. */
+/** Twelve columns do not fit on a phone, so each year is a block there, without the months that have no result. */
 function MonthBlocks({ years, unit, largest }: Part) {
 	return (
-		<div className="space-y-5 @5xl:hidden">
+		<div className="space-y-5 @min-[60rem]:hidden">
 			{years.map((year) => (
 				<section key={year.year} aria-label={year.year}>
 					<h3 className="mb-1.5 flex justify-between text-sm font-medium">
@@ -114,17 +114,20 @@ function MonthBlocks({ years, unit, largest }: Part) {
 						</span>
 					</h3>
 					<ul className="grid grid-cols-3 gap-1 @xl:grid-cols-6">
-						{year.months.map((result, index) => (
-							<li key={MONTH_NAMES[index]} className="min-w-0">
-								<MonthCell
-									result={result}
-									unit={unit}
-									largest={largest}
-									isWide={false}
-									name={MONTH_NAMES[index]}
-								/>
-							</li>
-						))}
+						{year.months.map(
+							(result, index) =>
+								result && (
+									<li key={MONTH_NAMES[index]} className="min-w-0">
+										<MonthCell
+											result={result}
+											unit={unit}
+											largest={largest}
+											isWide={false}
+											name={MONTH_NAMES[index]}
+										/>
+									</li>
+								),
+						)}
 					</ul>
 				</section>
 			))}

@@ -1,21 +1,23 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { FigureMenu } from "@/components/insights/figure-menu";
 import {
 	FigurePlot,
 	type FigurePlotPoint,
 } from "@/components/insights/figure-plot";
 import { InsightSection } from "@/components/insights/insight-section";
 import { NoR } from "@/components/insights/no-r";
-import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCurrency } from "@/hooks/use-currency";
 import { useDayClock } from "@/hooks/use-day-clock";
 import { useMoney } from "@/hooks/use-money";
 import { tradesOfDays } from "@/lib/calendar-days";
 import {
 	countOf,
+	FIGURES,
 	type FigurePoint,
 	FigureStep,
+	type FigureView,
+	figureViewText,
 	plottedPoints,
 	shownDays,
 	TimeFigure,
@@ -23,25 +25,16 @@ import {
 import {
 	averageRText,
 	FEW_TRADES,
+	fewNote,
 	isFew,
-	PLAIN_ACTION_CLASS,
 	winRateText,
 } from "@/lib/insight-text";
-import { FINDING_MIN_TRADES } from "@/lib/insights";
 import { type ScopeSearch, toSelection } from "@/lib/journal-search";
 import { MONTH_NAMES, monthText } from "@/lib/month-text";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
+import { cn } from "@/lib/utils";
 import type { PerformanceInsights } from "@/server/getInsights";
-
-const FIGURES: Record<TimeFigure, string> = {
-	[TimeFigure.WinRate]: "Win rate",
-	[TimeFigure.ProfitFactor]: "Profit factor",
-	[TimeFigure.AverageR]: "Average R",
-	[TimeFigure.AverageTrade]: "Average trade",
-};
-
-const STEPS = { [FigureStep.Month]: "By month", [FigureStep.Week]: "By week" };
 
 const EMPTY: Record<TimeFigure, string> = {
 	[TimeFigure.WinRate]: "No trade here won or lost, so there is no win rate.",
@@ -82,7 +75,11 @@ function useFigureText(figure: TimeFigure) {
 	};
 }
 
-type Row = FigurePlotPoint & { search: ScopeSearch };
+type Row = FigurePlotPoint & {
+	search: ScopeSearch;
+	/** The trades that the figure of the row counts. */
+	counted: number;
+};
 
 function useRows(points: FigurePoint[], figure: TimeFigure, step: FigureStep) {
 	const search = useSearch({ from: "/_authenticated/insights" });
@@ -105,6 +102,7 @@ function useRows(points: FigurePoint[], figure: TimeFigure, step: FigureStep) {
 			valueText: textOf(point.value),
 			tradesText: few ? `${trades}. ${FEW_TRADES}` : trades,
 			isFew: few,
+			counted: count,
 			search: {
 				...tradesOfDays(search, days.search.from, days.search.to),
 				status: TradeStatus.Closed,
@@ -142,7 +140,10 @@ function FigureTable({
 				{rows.map((row) => (
 					<tr
 						key={row.from}
-						className="relative h-[35px] rounded-md hover:bg-hover pointer-coarse:h-10"
+						className={cn(
+							"relative h-[35px] rounded-md hover:bg-hover pointer-coarse:h-11",
+							row.isFew && "text-faint",
+						)}
 					>
 						<th scope="row" className="pr-3 text-left font-normal">
 							<Link
@@ -153,11 +154,7 @@ function FigureTable({
 							>
 								{row.name}
 							</Link>
-							{row.isFew && (
-								<span className="ml-1.5 whitespace-nowrap text-xs text-faint">
-									{FEW_TRADES}
-								</span>
-							)}
+							{row.isFew && <span className="sr-only">{FEW_TRADES}</span>}
 						</th>
 						<td className="text-right tabular-nums">{row.count}</td>
 						<td className="text-right tabular-nums">{row.valueText}</td>
@@ -168,18 +165,19 @@ function FigureTable({
 	);
 }
 
-function FigureLine({
-	rows,
-	figure,
-	step,
-}: {
-	rows: Row[];
-	figure: TimeFigure;
-	step: FigureStep;
-}) {
-	const [isTable, setIsTable] = useState(false);
+/** Only these two have a side of zero, so only they can be a gain or a loss. */
+const isResult = (figure: TimeFigure) =>
+	figure === TimeFigure.AverageR || figure === TimeFigure.AverageTrade;
+
+function FigureLine({ rows, view }: { rows: Row[]; view: FigureView }) {
+	const { figure, isTable } = view;
 	const textOf = useFigureText(figure);
-	const label = `${FIGURES[figure]} ${STEPS[step].toLowerCase()}`;
+	const label = figureViewText(view);
+	const note = fewNote(
+		rows.map(({ counted }) => counted),
+		isTable ? "row" : "point",
+		isTable ? "a grey row" : "a hollow point",
+	);
 	const { min, max, base } = axisOf(
 		figure,
 		rows.map(({ value }) => value),
@@ -200,24 +198,11 @@ function FigureLine({
 						range={{ min, max }}
 						base={base}
 						axisText={axisText}
+						hasSides={isResult(figure)}
 					/>
 				</div>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-				<p className="text-xs text-muted-foreground">
-					{!isTable &&
-						rows.some((row) => row.isFew) &&
-						`${FEW_TRADES}: a hollow point has fewer than ${FINDING_MIN_TRADES}.`}
-				</p>
-				<Button
-					variant="ghost"
-					size="sm"
-					className={PLAIN_ACTION_CLASS}
-					onClick={() => setIsTable(!isTable)}
-				>
-					{isTable ? "Show as a line" : "Show as a table"}
-				</Button>
-			</div>
+			{note && <p className="text-xs text-muted-foreground">{note}</p>}
 		</>
 	);
 }
@@ -228,36 +213,24 @@ export function FigureOverTime({
 }: {
 	overTime: PerformanceInsights["overTime"];
 }) {
-	const [figure, setFigure] = useState<TimeFigure>(TimeFigure.WinRate);
-	const [step, setStep] = useState<FigureStep>(FigureStep.Month);
+	const [view, setView] = useState<FigureView>({
+		figure: TimeFigure.WinRate,
+		step: FigureStep.Month,
+		isTable: false,
+	});
+	const { figure, step } = view;
 	const rows = useRows(overTime[step], figure, step);
 	return (
 		<InsightSection
-			title="One figure over time"
-			detail="Closed trades of the chosen days, by the day a trade closed."
+			title="Over time"
 			actions={
-				<div className="flex max-w-full flex-wrap gap-2">
-					<div className="max-w-full overflow-x-auto [scrollbar-width:none]">
-						<SegmentedControl<TimeFigure>
-							label="Figure"
-							options={FIGURES}
-							value={figure}
-							onChange={setFigure}
-							className="w-max"
-						/>
-					</div>
-					<SegmentedControl<FigureStep>
-						label="One point for each"
-						options={STEPS}
-						value={step}
-						onChange={setStep}
-					/>
-				</div>
+				<FigureMenu
+					view={view}
+					onChange={(patch) => setView((prev) => ({ ...prev, ...patch }))}
+				/>
 			}
 		>
-			{rows.length > 0 && (
-				<FigureLine rows={rows} figure={figure} step={step} />
-			)}
+			{rows.length > 0 && <FigureLine rows={rows} view={view} />}
 			{rows.length === 0 &&
 				(figure === TimeFigure.AverageR ? (
 					<NoR />

@@ -1,5 +1,8 @@
-import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useTradeMistakes } from "@/hooks/use-trade-mistakes";
+import { mistakesOnCard } from "@/lib/catch-up";
 import {
 	isSameMistake,
 	MISTAKES,
@@ -10,13 +13,22 @@ import {
 import { mistakeClass } from "./mistake-class";
 
 /** Every mistake of a trade. A press adds one or takes it away. */
-export function TradeMistakes({ trade }: { trade: Trade }) {
+export function TradeMistakes({
+	trade,
+	isShort = false,
+}: {
+	trade: Trade;
+	/** Five of them, and a button that opens the others in place. */
+	isShort?: boolean;
+}) {
 	const id = useId();
-	const { stored, isChosen, toggle, error, isOffline } =
+	const [isAll, setIsAll] = useState(!isShort);
+	const list = useRef<HTMLDivElement>(null);
+	const { stored, chosen, isChosen, toggle, error, isOffline } =
 		useTradeMistakes(trade);
 	const [explained, setExplained] = useState<string>();
 	// An import can hold a word that is not on the list, or the new name of one that is.
-	const words = [
+	const all = [
 		...stored.filter((word) => !MISTAKES.includes(word)),
 		...MISTAKES.filter(
 			(word) =>
@@ -24,13 +36,29 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 				!stored.some((one) => isSameMistake(one, word)),
 		),
 	];
+	// One that the trader takes away keeps its place, so a second press brings it back.
+	const [first] = useState(chosen);
+	const { words, moreCount } = mistakesOnCard(
+		all,
+		[...new Set([...first, ...chosen])],
+		isAll,
+	);
+	const openAll = () => {
+		setIsAll(true);
+		// "4 more" goes away, so the focus moves to the first one that it opened.
+		requestAnimationFrame(() =>
+			list.current
+				?.querySelectorAll("button")
+				[words.length]?.focus({ preventScroll: true }),
+		);
+	};
 	const shown = explained ?? words.find(isChosen);
 	const meaning = shown && mistakeMeaning(shown);
 	return (
 		<div>
 			<fieldset>
 				<legend className="text-sm font-medium">Did you make a mistake?</legend>
-				<div className="mt-2 flex flex-wrap gap-1.5">
+				<div ref={list} className="mt-2 flex flex-wrap gap-1.5">
 					{words.map((word, index) => (
 						<button
 							key={word}
@@ -52,6 +80,16 @@ export function TradeMistakes({ trade }: { trade: Trade }) {
 							{mistakeLabel(word)}
 						</button>
 					))}
+					{moreCount > 0 && (
+						<Button
+							variant="ghost"
+							className="h-7 gap-1 px-2"
+							onClick={openAll}
+						>
+							{`${moreCount} more`}
+							<ChevronDown aria-hidden strokeWidth={1.5} className="size-4" />
+						</Button>
+					)}
 				</div>
 				<div hidden>
 					{words.map((word, index) => (

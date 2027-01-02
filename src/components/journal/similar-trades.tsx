@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
+import { ResultBar } from "@/components/insights/result-bar";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +11,8 @@ import { useDayClock } from "@/hooks/use-day-clock";
 import { useMoney } from "@/hooks/use-money";
 import { useWasSeen } from "@/hooks/use-was-seen";
 import { SymbolMatch } from "@/lib/analysis-scope";
+import { type BarScale, scaleOf } from "@/lib/bar-scale";
+import { FEW_TRADES, isFew } from "@/lib/insight-text";
 import { formatEntryDate, toNumber } from "@/lib/journal-format";
 import { CLEARED_TRADE_FILTERS, JournalView } from "@/lib/journal-search";
 import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
@@ -25,7 +28,6 @@ import { cn } from "@/lib/utils";
 import { getTrades } from "@/server/getTrades";
 
 const SHOWN = 5;
-const FEW = 20;
 
 /** Closed trades in the same symbol and direction, from the whole history of the account. */
 export function SimilarTrades({
@@ -70,14 +72,14 @@ export function SimilarTrades({
 	const lead =
 		total > shown.length ? `the last ${shown.length}` : String(shown.length);
 	const summary = `${plural(total, "other closed trade")}, ${name}. ${won} of ${lead} won.`;
-	const results = shown.map((item) => Math.abs(toNumber(item.netPnl) ?? 0));
+	const scale = scaleOf(shown.map((item) => toNumber(item.netPnl) ?? 0));
 	return (
 		<div ref={ref}>
 			<Panel
 				title="Similar trades"
 				description={
 					others.length > 0 &&
-					`${summary}${total < FEW ? " Few trades, so do not read a pattern into them." : ""}`
+					[summary, isFew(total) && `${FEW_TRADES}.`].filter(Boolean).join(" ")
 				}
 				actions={
 					others.length > 0 && (
@@ -115,7 +117,7 @@ export function SimilarTrades({
 								key={item.id}
 								trade={item}
 								currency={currency}
-								largest={Math.max(...results)}
+								scale={scale}
 								search={listSearch}
 							/>
 						))}
@@ -126,33 +128,15 @@ export function SimilarTrades({
 	);
 }
 
-/** The result as a bar from the middle: a loss to the left, a win to the right. */
-function ResultBar({ result, largest }: { result: number; largest: number }) {
-	const width = largest > 0 ? (Math.abs(result) / largest) * 50 : 0;
-	return (
-		<span aria-hidden="true" className="relative h-4 max-sm:hidden">
-			<span className="absolute inset-y-0 left-1/2 border-l border-edge" />
-			<span
-				className={cn(
-					"absolute inset-y-0.5 rounded-xs",
-					result < 0 ? "right-1/2 bg-destructive" : "left-1/2 bg-success",
-				)}
-				style={{ width: `${width}%` }}
-			/>
-		</span>
-	);
-}
-
 function SimilarRow({
 	trade,
 	currency,
-	largest,
+	scale,
 	search,
 }: {
 	trade: Trade;
 	currency: string;
-	/** The largest result in the list, which has the longest bar. */
-	largest: number;
+	scale: BarScale;
 	search: TradeListSearch;
 }) {
 	const { formatMoney } = useMoney();
@@ -165,16 +149,25 @@ function SimilarRow({
 				to="/trades/$tradeId"
 				params={{ tradeId: String(trade.id) }}
 				search={search}
-				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] sm:grid-cols-[7rem_minmax(0,1fr)_3.5rem_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-10"
+				className="-mx-2 grid min-h-[35px] grid-cols-[1fr_auto_6rem] sm:grid-cols-[7rem_minmax(0,1fr)_3.5rem_6rem] items-center gap-3 rounded-md px-2 hover:bg-hover pointer-coarse:min-h-11"
 			>
 				<span className="text-muted-foreground">
 					{formatEntryDate(trade.entryDate, timeZone)}
 				</span>
-				<ResultBar result={result ?? 0} largest={largest} />
+				<span className="max-sm:hidden">
+					<ResultBar value={result ?? 0} scale={scale} isThick />
+				</span>
 				<span className="text-right text-muted-foreground">
 					{realizedR === null ? "" : rText(realizedR)}
 				</span>
-				<span className={cn("text-right", METRIC_TONE_CLASS[toneOf(result)])}>
+				<span
+					className={cn(
+						"text-right",
+						// The bar has the colour where there is room for it.
+						METRIC_TONE_CLASS[toneOf(result)],
+						"sm:text-foreground",
+					)}
+				>
 					{result === null
 						? "No result"
 						: formatMoney(result, currency, { signed: true })}

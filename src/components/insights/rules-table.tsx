@@ -3,7 +3,7 @@ import { InsightSection } from "@/components/insights/insight-section";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
 import { useMoney } from "@/hooks/use-money";
-import { UNAVAILABLE } from "@/lib/metric";
+import { METRIC_TONE_CLASS, toneOf, UNAVAILABLE } from "@/lib/metric";
 import { ComplianceUnit, type RuleTally } from "@/lib/risk-rule-compliance";
 import { RiskRuleKind } from "@/lib/risk-rule-evaluation";
 import { plural, RULE_LABEL } from "@/lib/risk-rule-format";
@@ -18,6 +18,23 @@ function checkedText({ pass, violated, unknown, unit }: RuleTally) {
 	const item = unit === ComplianceUnit.Day ? "day" : "trade";
 	const checked = `${plural(pass + violated + unknown, item)} checked`;
 	return unknown ? `${checked}, ${unknown} not known` : checked;
+}
+
+/** The share of the checks that kept the rule. The rest has the colour of a break, as in the days above. */
+function KeptBar({ kept, broken }: { kept: number; broken: number }) {
+	return (
+		<span aria-hidden className="flex h-2 gap-0.5">
+			{kept > 0 && (
+				<span className="rounded-xs bg-pressed" style={{ flex: kept }} />
+			)}
+			{broken > 0 && (
+				<span
+					className="min-w-1 rounded-xs bg-warning"
+					style={{ flex: broken }}
+				/>
+			)}
+		</span>
+	);
 }
 
 function RuleRow({
@@ -61,13 +78,23 @@ function RuleRow({
 				</span>
 			</th>
 			<td className={cn("pr-3 text-muted-foreground", WIDE_ONLY)}>{limit}</td>
+			<td className={cn("px-3", WIDE_ONLY)}>
+				{tally && known > 0 && (
+					<KeptBar kept={tally.pass} broken={tally.violated} />
+				)}
+			</td>
 			<td className="text-right">
 				{tally && known
 					? `${Math.round((tally.pass / known) * 100)}%`
 					: UNAVAILABLE}
 			</td>
 			<td className="text-right">{violated}</td>
-			<td className="text-right whitespace-nowrap">
+			<td
+				className={cn(
+					"text-right whitespace-nowrap",
+					METRIC_TONE_CLASS[toneOf(pnl ?? null)],
+				)}
+			>
 				{pnl === undefined
 					? UNAVAILABLE
 					: formatMoney(pnl, currency, { signed: true })}
@@ -111,14 +138,17 @@ export function RulesTable({
 						<th scope="col" className={cn(HEAD, WIDE_ONLY, "text-left")}>
 							Limit now
 						</th>
-						<th scope="col" className={cn(HEAD, "w-12 md:w-24")}>
+						<th scope="col" className={cn(HEAD, WIDE_ONLY, "w-[26%]")}>
+							<span className="sr-only">Bar of kept and broken</span>
+						</th>
+						<th scope="col" className={cn(HEAD, "w-12 md:w-16")}>
 							Kept
 						</th>
-						<th scope="col" className={cn(HEAD, "w-14 md:w-24")}>
+						<th scope="col" className={cn(HEAD, "w-14 md:w-20")}>
 							Broken
 						</th>
 						<th scope="col" className={cn(HEAD, "w-24 md:w-36")}>
-							Those trades
+							Result of breaks
 						</th>
 					</tr>
 				</thead>
@@ -134,8 +164,8 @@ export function RulesTable({
 				</tbody>
 			</table>
 			<p className="text-xs text-muted-foreground">
-				The risk check reads each trade alone. It does not add the risk of your
-				other open trades; Log trade warns you about that before you save.
+				Each trade is checked alone, without the risk of your other open trades.
+				Log trade warns you about that.
 			</p>
 		</InsightSection>
 	);

@@ -1,39 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { HoverDetail } from "@/components/hover-detail";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/hooks/use-currency";
 import type { HomeSummary, useHomeScope } from "@/hooks/use-home";
 import { useMoney } from "@/hooks/use-money";
 import { AccountEntriesView } from "@/lib/account-entry";
 import { averageRText } from "@/lib/insight-text";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { deepestDrop, LineUnit, linePoints } from "@/lib/result-line";
+import { cn } from "@/lib/utils";
 import type { HomeTrades } from "@/server/homeActions";
+import { ChartMenu, type ChartView } from "./chart-menu";
 import { HomeQuery } from "./home-query";
 import { ResultChart } from "./result-chart";
 import { ResultFigures } from "./result-figures";
-
-function Switch({
-	label,
-	isOn,
-	onChange,
-}: {
-	label: string;
-	isOn: boolean;
-	onChange: (isOn: boolean) => void;
-}) {
-	return (
-		<Button
-			variant="ghost"
-			aria-pressed={isOn}
-			className="px-2 aria-pressed:bg-secondary aria-pressed:text-foreground pointer-coarse:px-2.5"
-			onClick={() => onChange(!isOn)}
-		>
-			{label}
-		</Button>
-	);
-}
 
 function BalanceNote({ summary }: { summary: HomeSummary }) {
 	const { stats } = summary;
@@ -69,26 +50,24 @@ const RESULT_DETAIL = {
 	[LineUnit.Balance]: "Trades plus deposits and withdrawals.",
 };
 
-const HEADING = {
-	[LineUnit.Money]: "Result",
-	[LineUnit.R]: "Result",
-	[LineUnit.Balance]: "Balance",
-};
-
 function Result({
 	summary,
 	trades,
+	isLead,
 }: {
 	summary: HomeSummary;
 	/** Without it, the line has no notes and no R. */
 	trades: HomeTrades | undefined;
+	isLead: boolean;
 }) {
 	const currency = useCurrency();
 	const { formatMoney } = useMoney();
-	const [isNotesOn, setIsNotesOn] = useState(false);
-	const [isDropOn, setIsDropOn] = useState(false);
-	const [chosen, setUnit] = useState<LineUnit>(LineUnit.Money);
-	const unit = chosen === LineUnit.R && !trades ? LineUnit.Money : chosen;
+	const [view, setView] = useState<ChartView>({
+		unit: LineUnit.Money,
+		isNotesOn: false,
+		isDropOn: false,
+	});
+	const unit = view.unit === LineUnit.R && !trades ? LineUnit.Money : view.unit;
 	const isInR = unit === LineUnit.R;
 	const isBalance = unit === LineUnit.Balance;
 	const points = linePoints(
@@ -103,50 +82,50 @@ function Result({
 			? averageRText(value, 1)
 			: formatMoney(value, currency, { signed, maximumFractionDigits: 0 });
 	const { stats } = summary;
+	const totalR = trades?.withR ? (points.at(-1)?.value ?? 0) : null;
 	const figure = {
-		[LineUnit.Money]: format(stats.totalPnL, true),
-		[LineUnit.R]: trades?.withR ? format(points.at(-1)?.value ?? 0, true) : "—",
-		[LineUnit.Balance]: format(stats.totalBalance, false),
+		[LineUnit.Money]: {
+			text: format(stats.totalPnL, true),
+			side: stats.totalPnL,
+		},
+		[LineUnit.R]: { text: averageRText(totalR), side: totalR },
+		[LineUnit.Balance]: { text: format(stats.totalBalance, false), side: null },
 	}[unit];
-	const toggle = (next: LineUnit) => (isOn: boolean) =>
-		setUnit(isOn ? next : LineUnit.Money);
+	const name = isBalance ? "Balance" : "Result";
 	return (
 		<>
-			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+			<div className="flex items-start justify-between gap-x-4">
 				<div>
-					<h2 className="text-sm text-muted-foreground">{HEADING[unit]}</h2>
+					<h2 className="text-sm text-muted-foreground">{name}</h2>
 					<HoverDetail detail={RESULT_DETAIL[unit]}>
-						<span className="text-2xl font-medium tracking-[-0.01em]">
-							{figure}
+						<span
+							className={cn(
+								"block font-medium",
+								isLead ? LEAD_FIGURE : "text-xl",
+								METRIC_TONE_CLASS[toneOf(figure.side)],
+							)}
+						>
+							{figure.text}
 						</span>
 					</HoverDetail>
 				</div>
-				<div className="-mr-2 flex">
-					{trades && (
-						<Switch label="Notes" isOn={isNotesOn} onChange={setIsNotesOn} />
-					)}
-					<Switch label="Drop" isOn={isDropOn} onChange={setIsDropOn} />
-					{trades && (
-						<Switch label="In R" isOn={isInR} onChange={toggle(LineUnit.R)} />
-					)}
-					<Switch
-						label="Balance"
-						isOn={isBalance}
-						onChange={toggle(LineUnit.Balance)}
-					/>
-				</div>
+				<ChartMenu
+					view={{ ...view, unit }}
+					hasJournal={trades !== undefined}
+					onChange={(patch) => setView({ ...view, ...patch })}
+				/>
 			</div>
 			{isBalance && <BalanceNote summary={summary} />}
 			{isInR && trades && <RNote trades={trades} />}
 			<div className="mt-3">
 				<ResultChart
-					label={HEADING[unit]}
+					label={name}
 					points={points}
 					format={format}
 					axisFormat={axisFormat}
 					hasZero={!isBalance}
-					isNotesOn={isNotesOn}
-					isDropOn={isDropOn}
+					isNotesOn={view.isNotesOn}
+					isDropOn={view.isDropOn}
 				/>
 			</div>
 			<ResultFigures
@@ -164,26 +143,30 @@ function Result({
 export function ResultSection({
 	summary,
 	trades,
-}: Pick<ReturnType<typeof useHomeScope>, "summary" | "trades">) {
+	isLead,
+}: Pick<ReturnType<typeof useHomeScope>, "summary" | "trades"> & {
+	isLead: boolean;
+}) {
 	return (
-		<section aria-label="Result" className="min-w-0">
-			<HomeQuery
-				query={summary}
-				name="result"
-				loading={
-					<>
-						<Skeleton className="h-10 w-32" />
-						<Skeleton className="h-58 w-full" />
-						<Skeleton className="h-9 w-80 max-w-full" />
-					</>
-				}
-			>
+		<section
+			aria-label="Result"
+			className="min-w-0 rounded-lg bg-card p-4 empty:hidden"
+		>
+			<HomeQuery query={summary} name="result" loading={<ResultSkeleton />}>
 				{(data) =>
 					data.resultCurve.length > 0 && (
-						<Result summary={data} trades={trades.data} />
+						<Result summary={data} trades={trades.data} isLead={isLead} />
 					)
 				}
 			</HomeQuery>
 		</section>
 	);
 }
+
+const ResultSkeleton = () => (
+	<>
+		<Skeleton className="h-10 w-32" />
+		<Skeleton className="h-58 w-full" />
+		<Skeleton className="h-9 w-80 max-w-full" />
+	</>
+);

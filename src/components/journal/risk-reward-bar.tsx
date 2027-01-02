@@ -1,4 +1,3 @@
-import { rText } from "@/lib/trade-story";
 import { cn } from "@/lib/utils";
 
 /** Below this part of the width, two names touch. */
@@ -58,17 +57,14 @@ export function RiskRewardBar({
 					/>
 				))}
 			</div>
-			<div className="relative mt-2 h-10">
+			<div className="relative mt-2 h-5">
 				{marks.map(({ name, r }) => (
 					<p
 						key={name}
 						className={cn("absolute whitespace-nowrap", anchor(percent(r)))}
 						style={{ left: `${percent(r)}%` }}
 					>
-						<span className="block">{name}</span>
-						<span className="block text-muted-foreground">
-							{r === 0 ? "0R" : rText(r)}
-						</span>
+						{name}
 					</p>
 				))}
 			</div>

@@ -39,6 +39,7 @@ import { neighbourStart } from "@/lib/review-list";
 import {
 	reviewDaySchema,
 	reviewHeading,
+	reviewRowLabel,
 	shiftReviewDay,
 } from "@/lib/review-period";
 import { cn } from "@/lib/utils";
@@ -113,6 +114,7 @@ function ReviewColumn({
 			<CatchUpEntry className="mx-auto mb-4 w-full max-w-[54rem]" />
 			<ReviewHeading
 				title={reviewHeading(chosen, today)}
+				shortTitle={reviewRowLabel(chosen, today)}
 				unit={kind === ReviewKind.Weekly ? "week" : "day"}
 				isReviewed={reviewedState(query.data)}
 				onOpenList={onOpenList}

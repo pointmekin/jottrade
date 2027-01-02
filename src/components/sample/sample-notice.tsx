@@ -11,7 +11,7 @@ export function SampleNotice({ className }: { className?: string }) {
 		<section
 			aria-label="Sample account"
 			className={cn(
-				"flex flex-wrap items-center gap-x-3 px-4 pb-2 text-sm text-muted-foreground md:px-7",
+				"flex flex-wrap items-center gap-x-3 px-4 pb-2 pointer-coarse:pt-1 pointer-coarse:pb-1 text-sm text-muted-foreground md:px-7",
 				className,
 			)}
 		>
@@ -31,8 +31,7 @@ export function SampleNotice({ className }: { className?: string }) {
 export function NoImportInSample() {
 	return (
 		<p className="max-w-prose text-sm text-muted-foreground">
-			You cannot import trades or connect a broker here, because your own trades
-			must not mix with the sample. Open one of your own accounts to do that.
+			To import trades or connect a broker, open one of your own accounts.
 		</p>
 	);
 }

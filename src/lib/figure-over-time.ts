@@ -132,3 +132,28 @@ function bound(value: string | undefined, clock: DayClock) {
 	const day = value.includes("T") ? tradingDay(new Date(value), clock) : value;
 	return { value, day };
 }
+
+export const FIGURES: Record<TimeFigure, string> = {
+	[TimeFigure.WinRate]: "Win rate",
+	[TimeFigure.ProfitFactor]: "Profit factor",
+	[TimeFigure.AverageR]: "Average R",
+	[TimeFigure.AverageTrade]: "Average trade",
+};
+
+export const STEPS: Record<FigureStep, string> = {
+	[FigureStep.Month]: "By month",
+	[FigureStep.Week]: "By week",
+};
+
+export type FigureView = {
+	figure: TimeFigure;
+	step: FigureStep;
+	isTable: boolean;
+};
+
+/** "Win rate by month". */
+export const figureViewText = ({
+	figure,
+	step,
+}: Pick<FigureView, "figure" | "step">) =>
+	`${FIGURES[figure]} ${STEPS[step].toLowerCase()}`;

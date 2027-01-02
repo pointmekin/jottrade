@@ -1,8 +1,10 @@
+import { ResultSides } from "@/components/result-sides";
 import {
 	type AxisTick,
 	axisTicks,
 	type LinePoint,
 	lineDayText,
+	RESULT_STROKE,
 	share,
 } from "@/lib/result-line";
 import { cn } from "@/lib/utils";
@@ -41,13 +43,20 @@ export function LinePlot({
 	yOf,
 	base,
 	shown,
+	hasZero,
+	other,
 }: {
 	points: LinePoint[];
 	/** From the top, in percent. */
 	yOf: (value: number) => number;
 	base: number;
 	shown: LinePoint | undefined;
+	/** A result has a side of zero, so it has the colour of that side. A balance has none. */
+	hasZero: boolean;
+	/** A second line to compare with. It is dashed and neutral. */
+	other?: LinePoint[];
 }) {
+	const line = linePath(points, yOf);
 	return (
 		<div className="relative h-52 md:h-58">
 			<svg
@@ -55,20 +64,24 @@ export function LinePlot({
 				{...PLOT}
 				className="absolute inset-0 size-full overflow-visible"
 			>
+				{hasZero && <ResultSides line={line} zero={yOf(0)} width={WIDTH} />}
+				{other && (
+					<path
+						d={linePath(other, yOf)}
+						stroke="var(--foreground)"
+						strokeDasharray="3 3"
+						{...RESULT_STROKE}
+					/>
+				)}
+				{!hasZero && (
+					<path d={line} stroke="var(--foreground)" {...RESULT_STROKE} />
+				)}
 				<line
 					x1="0"
 					x2={WIDTH}
 					y1={yOf(base)}
 					y2={yOf(base)}
 					stroke="var(--pressed)"
-					vectorEffect="non-scaling-stroke"
-				/>
-				<path
-					d={linePath(points, yOf)}
-					fill="none"
-					stroke="var(--foreground)"
-					strokeWidth="1.5"
-					strokeLinejoin="round"
 					vectorEffect="non-scaling-stroke"
 				/>
 			</svg>

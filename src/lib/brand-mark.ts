@@ -13,7 +13,7 @@ export const MARK_DOT = { cx: 14.7, cy: 4.3, r: 2.3 } as const;
 /** Files cannot read the theme, so these repeat `ground`, `ink` and `pen` of `src/styles.css`. A test compares them. */
 export const MARK_COLORS = {
 	dark: { ground: "#131313", ink: "#e4e4e4", pen: "#9aa8ec" },
-	light: { ground: "#ffffff", ink: "#1a1a1a", pen: "#4054c4" },
+	light: { ground: "#f5f5f5", ink: "#1a1a1a", pen: "#4054c4" },
 } as const;
 
 /** The middle of the drawing, which is not the middle of its box. */

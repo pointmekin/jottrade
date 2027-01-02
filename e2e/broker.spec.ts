@@ -97,12 +97,26 @@ test("a user connects Exness, sees the synced trades, and disconnects", async ({
 	await expect(page.getByText(/reached your target within/)).toBeVisible();
 	await page.getByRole("button", { name: "Show as text" }).click();
 	await expect(page.getByText("Price in that time")).toBeVisible();
+	await page.getByRole("button", { name: "4 more" }).click();
 	const mistake = page.getByRole("button", { name: "Early exit", exact: true });
 	await expect(mistake).toHaveAttribute("aria-pressed", "false");
 	await page.getByRole("button", { name: "Mark as early exit" }).click();
 	await expect(mistake).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(mistake).toHaveAttribute("aria-pressed", "false");
+
+	const views = page.getByRole("radiogroup", { name: "Chart" });
+	const saved = page.waitForResponse(
+		(response) => response.request().method() === "POST" && response.ok(),
+	);
+	await views.getByText("TradingView").click();
+	await expect(chart.locator("canvas").first()).toBeVisible();
+	await candle.press("Home");
+	await expect(candle).toHaveAttribute("aria-valuenow", "1");
+	await saved;
+	await page.reload();
+	await expect(views.getByRole("radio", { name: "TradingView" })).toBeChecked();
+	await expect(chart.locator("canvas").first()).toBeVisible();
 
 	await open(page, "/trades?status=OPEN");
 	await openTradePage(page, tradeRow(page, "EURUSD"));

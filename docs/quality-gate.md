@@ -22,6 +22,16 @@ npm run quality
 
 The gate prints a warning when the local Bun or Node version is not the pinned version.
 
+## One heavy check at a time
+
+On your computer, `npm run quality`, `npm run verify` and the build of `npm run proof` share one lock (`scripts/one-at-a-time.sh`). When another checkout runs one of them, the command prints what it waits for, and then starts by itself. This keeps the computer usable when several agents work at the same time.
+
+- Do not stop the other check, and do not delete the lock file. The system releases the lock when the command ends, also after a crash.
+- An agent must run these commands in the background, because the wait can be longer than the time limit of its shell.
+- The lock file is `~/.local/state/agent-heavy-checks.lock`. It contains the last command that got the lock. Agent tools outside this repository can take the same lock. Such a tool sets `AGENT_HEAVY_LOCK_HELD=1` for the commands that it starts, so they do not wait for it.
+- CI does not use the lock.
+- Vitest uses at most 3 workers on your computer, and Playwright uses 2 workers everywhere. A direct `npx vitest run <file>` does not wait for the lock.
+
 ## What the gate checks
 
 ### Always, on the whole project
@@ -149,7 +159,7 @@ The run uses a new random `BETTER_AUTH_SECRET` and blank Google, GCP, Gemini and
 | `auth.spec.ts` | Redirect to sign-in; sign in and reload; wrong password; another user's trade URL | Alice, Bob |
 | `server-setup.spec.ts` | A server with and without Google, Gemini, email and storage: what each page offers, and no value in an answer | Alice (read only), new users |
 | `landing.spec.ts` | The scroll plays the rule check until the visitor takes over; a scene plays one time; the habits, the strip and the cards; reduced motion and no scripts; 320px to 1440px; the styles, canonical address and structured data in the first HTML; the styles on the next page; the navigation on an unknown address | None |
-| `ai-tools-page.spec.ts` | The page for AI tools with the connection on and off, and without scripts; `/llms.txt`, `/robots.txt` and `/sitemap.xml` name this server; the links from the landing page and Settings; 320px to 1440px | Alice (read only) |
+| `ai-tools-page.spec.ts` | The page for AI tools with the connection on and off, and without scripts; the choice of an AI tool and the copy of its command; `/llms.txt`, `/robots.txt` and `/sitemap.xml` name this server; the links from the landing page and Settings; 320px to 1440px | Alice (read only) |
 | `sign-up-mode.spec.ts` | A server with sign-up closed: the pages, a direct call, a sign-in. An unknown value stops the start | Alice (read only) |
 | `accounts.spec.ts` | Switch the account; Trades follows; the choice survives a reload | Alice |
 | `all-accounts.spec.ts` | All accounts: the sums, demo and euro accounts, the day of each account, the pages and panels that ask for one account, a delete, 320px | New users, Sam (read only) |

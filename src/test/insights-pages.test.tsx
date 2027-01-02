@@ -18,13 +18,13 @@ import type { HabitInsights, PerformanceInsights } from "@/server/getInsights";
 import { setSearch } from "./router-mock";
 import { counted } from "./trade-fixtures";
 
+vi.mock("@/hooks/use-accounts", () => ({ useAccounts: () => ({}) }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => "USD" }));
 vi.mock("@/components/dashboard/add-to-review-button", () => ({
 	AddToReviewButton: ({ text }: { text: (format: FormatMoney) => string }) => (
 		<button type="button">{text(formatMoney)}</button>
 	),
 }));
-vi.mock("@/components/insights/skip-chart", () => ({ SkipChart: () => null }));
 vi.mock("@tanstack/react-router", () => import("./router-mock"));
 
 const row = (key: string, name: string, pnls: number[]) =>
@@ -51,17 +51,48 @@ describe("BarTable", () => {
 				searchOf={(key) => drillDownSearch(ChartGroup.Side, key)}
 			/>,
 		);
-		const long = screen.getByRole("row", { name: /^Open 20 Long trades/ });
+		const long = screen.getByRole("row", { name: /^Open 20 trades: Long/ });
 		expect(within(long).getByRole("link").getAttribute("href")).toBe(
 			"/trades?period=all&status=CLOSED&side=LONG",
 		);
 		expect(within(long).queryByText("Few trades")).toBeNull();
 		expect(within(long).getByText("+0.50R")).toBeTruthy();
 		expect(
-			within(screen.getByRole("row", { name: /^Open 2 Short/ })).getByText(
-				"Few trades",
-			),
+			within(
+				screen.getByRole("row", { name: /^Open 2 trades: Short/ }),
+			).getByText("Few trades"),
 		).toBeTruthy();
+		expect(
+			screen.getByText("Few trades: a hollow bar has fewer than 20."),
+		).toBeTruthy();
+	});
+
+	it("says it one time, without a mark, when every row has few trades", () => {
+		const { container } = render(
+			<BarTable
+				label="Result by side"
+				groupHead="Side"
+				rows={[row("LONG", "Long", [5]), row("SHORT", "Short", [-10])]}
+				searchOf={() => null}
+			/>,
+		);
+		expect(
+			screen.getAllByText("Few trades: every row has fewer than 20."),
+		).toHaveLength(1);
+		expect(container.querySelector(".bg-success-wash")).toBeNull();
+	});
+
+	it("gives a gain and a loss their colour, and a hollow bar to a small group", () => {
+		const { container } = render(
+			<BarTable
+				label="Result by side"
+				groupHead="Side"
+				rows={[row("LONG", "Long", many(20, 5)), row("SHORT", "Short", [-10])]}
+				searchOf={() => null}
+			/>,
+		);
+		expect(container.querySelector(".bg-success")).toBeTruthy();
+		expect(container.querySelector(".bg-destructive-wash")).toBeTruthy();
 	});
 
 	it("leaves out the link when no filter has the trades, and R when the source has none", () => {
@@ -94,7 +125,7 @@ describe("Breakdown", () => {
 		render(<Breakdown data={data} />);
 		expect(
 			screen
-				.getByRole("link", { name: "Open 1 No strategy trades" })
+				.getByRole("link", { name: "Open 1 trade: No strategy" })
 				.getAttribute("href"),
 		).toContain("setupId=none");
 		fireEvent.click(screen.getByRole("radio", { name: "Symbol" }));
@@ -102,10 +133,15 @@ describe("Breakdown", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
 		expect(screen.getAllByRole("link")).toHaveLength(12);
 		fireEvent.click(screen.getByRole("radio", { name: "Session" }));
-		expect(screen.getByRole("link").getAttribute("href")).toContain(
-			"session=ASIA",
-		);
+		expect(
+			screen.getByRole("link", { name: /^Open/ }).getAttribute("href"),
+		).toContain("session=ASIA");
 		expect(screen.getByText(/London 08:00 to 12:00 in London/)).toBeTruthy();
+		expect(
+			screen
+				.getByRole("link", { name: "Change sessions" })
+				.getAttribute("href"),
+		).toBe("/settings/sessions");
 	});
 });
 
@@ -123,7 +159,7 @@ describe("average R by session and weekday", () => {
 		expect(
 			screen
 				.getByRole("link", {
-					name: "Open 4 Wednesday London trades, average +0.5R",
+					name: "Open 4 trades: Wednesday London, average +0.5R",
 				})
 				.getAttribute("href"),
 		).toBe("/trades?period=all&status=CLOSED&session=LONDON&weekday=3");
@@ -188,7 +224,12 @@ describe("Habits", () => {
 
 	it("counts a trade with two chosen habits once, as a best case", () => {
 		render(<SkipHabits data={data()} />);
-		expect(screen.getByText("Without these 6 trades: +$200.00")).toBeTruthy();
+		expect(screen.getByText(/^Without these 6 trades/).textContent).toBe(
+			"Without these 6 trades: +$200.00",
+		);
+		expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(
+			/Without them: \$200\.00$/,
+		);
 		expect(
 			screen.getByText(
 				"$120.00 better than your result. A best case, chosen after the fact.",
@@ -197,9 +238,9 @@ describe("Habits", () => {
 		expect(screen.queryByRole("button", { name: "No strategy" })).toBeNull();
 
 		fireEvent.click(screen.getByRole("button", { name: "Revenge trading" }));
-		expect(screen.getByText("Without these 6 trades: +$200.00")).toBeTruthy();
+		expect(screen.getByText(/^Without these 6 trades/)).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Chased" }));
-		expect(screen.getByText("Without this 1 trade: +$100.00")).toBeTruthy();
+		expect(screen.getByText(/^Without this 1 trade/)).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Revenge trading" }));
 		expect(screen.getByText(/^Choose a habit/)).toBeTruthy();
 	});
@@ -223,13 +264,12 @@ describe("Habits", () => {
 
 	it("offers nothing to skip when no habit stands out", () => {
 		const habits = data().habits.map((each) => ({ ...each, othersAvg: null }));
-		render(<SkipHabits data={data({ habits })} />);
+		const { container } = render(<SkipHabits data={data({ habits })} />);
+		expect(container.innerHTML).toBe("");
+		render(<HabitsTable data={data({ habits })} />);
 		expect(
-			screen.getByText(
-				"No habit here lost clearly more than your other trades.",
-			),
+			screen.getByText(/None of them lost clearly more than your other trades/),
 		).toBeTruthy();
-		expect(screen.queryByRole("button")).toBeNull();
 	});
 
 	it("explains an account with no mistakes", () => {

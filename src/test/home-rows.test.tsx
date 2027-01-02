@@ -76,7 +76,7 @@ const today = (patch: Partial<HomeToday> = {}): HomeToday => ({
 	dayKey: "2026-10-09",
 	timezone: "America/New_York",
 	dayEndsAt: 0,
-	closed: { result: -320, missingCount: 0 },
+	closed: { result: -320, missingCount: 0, count: 2 },
 	open: { result: 80, count: 1, pricedCount: 1, readAt: null },
 	rules,
 	savedRules: null,
@@ -112,9 +112,9 @@ describe("TodayRow", () => {
 		setup(<TodayRow />);
 
 		expect(await screen.findByText("-$240.00")).toBeTruthy();
-		expect((await row()).textContent).toContain(
-			"$180.00 left before your daily limit.",
-		);
+		const text = (await row()).textContent;
+		expect(text).toContain("Daily loss limit $180.00 left");
+		expect(text).toContain("Trades today 2 of 3");
 		expect(document.body.textContent).not.toContain(RULES_DISCLAIMER);
 		fireEvent.click(screen.getByRole("button", { name: /^Today/ }));
 		expect((await screen.findByRole("tooltip")).textContent).toContain(
@@ -137,17 +137,28 @@ describe("TodayRow", () => {
 		);
 		setup(<TodayRow />);
 		await screen.findByText(/Your room left today is unknown\./);
-		expect((await row()).textContent).not.toContain("left before");
+		expect((await row()).textContent).not.toContain("$180.00 left");
 	});
 
-	it("offers Set rules and no limit with no rules", async () => {
+	it("offers to set a limit and shows none with no rules", async () => {
 		vi.mocked(getHomeToday).mockResolvedValue(today({ rules: null }));
 		setup(<TodayRow />);
 
-		const link = await screen.findByRole("link", { name: "Set rules" });
+		const link = await screen.findByRole("link", {
+			name: "Set a daily loss limit",
+		});
 		expect(link.getAttribute("href")).toBe("/settings/rules");
-		expect((await row()).textContent).not.toMatch(/left (today|before)/);
+		expect((await row()).textContent).not.toContain(" left");
 		expect(document.body.textContent).not.toContain(RULES_DISCLAIMER);
+	});
+
+	it("says that no trade closed, in place of $0", async () => {
+		const nothing = { result: 0, missingCount: 0, count: 0 };
+		const open = { result: 0, count: 1, pricedCount: 0, readAt: null };
+		vi.mocked(getHomeToday).mockResolvedValue(today({ closed: nothing, open }));
+		setup(<TodayRow />);
+		expect(await screen.findByText("No closed trades")).toBeTruthy();
+		expect((await row()).textContent).not.toMatch(/\$0|Leaves out/);
 	});
 
 	it("shows an error with Try again, not $0", async () => {
@@ -176,7 +187,7 @@ describe("FocusRow", () => {
 		setup(<FocusRow />);
 		vi.mocked(getReviewFocus).mockResolvedValueOnce({ ...focus, kept: true });
 		fireEvent.click(await screen.findByRole("button", { name: "Kept it" }));
-		expect(await screen.findByText("Kept today")).toBeTruthy();
+		expect(await screen.findByText("Kept it")).toBeTruthy();
 		await vi.waitFor(() =>
 			expect(
 				screen
@@ -199,11 +210,11 @@ describe("FocusRow", () => {
 		vi.mocked(getReviewFocus).mockResolvedValue(focus);
 		vi.mocked(answerReviewPromise).mockRejectedValue(new Error("down"));
 		setup(<FocusRow />);
-		fireEvent.click(await screen.findByRole("button", { name: "Not today" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Did not" }));
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"The answer was not saved.",
 		);
-		expect(screen.getByRole("button", { name: "Not today" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Did not" })).toBeTruthy();
 	});
 
 	it("keeps the answer of a finished review", async () => {
@@ -213,7 +224,7 @@ describe("FocusRow", () => {
 			isComplete: true,
 		});
 		setup(<FocusRow />);
-		expect(await screen.findByText(/^Not today\./)).toBeTruthy();
+		expect(await screen.findByText(/^Did not\./)).toBeTruthy();
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
@@ -256,7 +267,7 @@ describe("ViolationList", () => {
 			"/trades?status=CLOSED&period=custom&dateFrom=2026-10-09T04%3A00%3A00.000Z&dateTo=2026-10-10T03%3A59%3A59.999Z",
 		]);
 		expect(count.textContent).toContain("Trades per day: 4 of 3");
-		expect(count.textContent).toContain("Fri 9 Oct · Rules v2");
+		expect(count.textContent).toContain("Fri 9 Oct, rules v2");
 		expect(within(count).getByRole("link").getAttribute("href")).toBe(
 			"/trades/41",
 		);

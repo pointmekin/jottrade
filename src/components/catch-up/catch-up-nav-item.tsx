@@ -18,7 +18,7 @@ export function CatchUpNavItem() {
 			<SidebarMenuButton
 				asChild
 				tooltip="Catch up"
-				className="h-[34px] bg-field font-medium text-foreground hover:bg-pressed pointer-coarse:h-10"
+				className="h-[34px] bg-field font-medium text-foreground hover:bg-pressed pointer-coarse:h-11"
 			>
 				<Link to="/reviews/catch-up" onClick={start}>
 					<GalleryHorizontalEnd strokeWidth={1.5} />

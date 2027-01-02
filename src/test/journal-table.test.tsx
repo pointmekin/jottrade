@@ -155,6 +155,31 @@ describe("the columns", () => {
 		expect(row.getByText("0.0000000000002 USD")).toBeTruthy();
 	});
 
+	it("draws R from one zero line, and colours a result only without a bar", () => {
+		const initialRiskSnapshot = {
+			accountCurrency: "USD",
+		} as Trade["initialRiskSnapshot"];
+		const plan = { initialRiskAmount: "100", initialRiskSnapshot };
+		show({
+			trades: [
+				trade(1, { netPnl: "200", ...plan }),
+				trade(2, { netPnl: "-100", ...plan }),
+				trade(3, { netPnl: "50" }),
+			],
+		});
+		const bar = (name: string, tone: string) => {
+			const style = rowOf(name).querySelector<HTMLElement>(tone)?.style;
+			return style && [style.left, style.width].map(Number.parseFloat);
+		};
+		const [zero, won] = bar("SYM1 Long", ".bg-success") ?? [];
+		const [start, lost] = bar("SYM2 Long", ".bg-destructive") ?? [];
+		expect(start + lost).toBeCloseTo(zero);
+		expect(won).toBeCloseTo(2 * lost);
+		expect(bar("SYM3 Long", ".bg-success")).toBeUndefined();
+		expect(screen.getByText("+$200.00").className).not.toContain("success");
+		expect(screen.getByText("+$50.00").className).toContain("success");
+	});
+
 	it("marks the sorted column and sorts another one", () => {
 		const { onSortChange } = show({
 			sort: { sort: TradeSortField.NetPnl, dir: SortDirection.Desc },

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { useAccounts } from "@/hooks/use-accounts";
 import { useMoney } from "@/hooks/use-money";
 import { toNumber } from "@/lib/journal-format";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { formatQuantity } from "@/lib/position";
 import { type Trade, TradeStatus } from "@/lib/trade";
 import {
@@ -16,8 +15,6 @@ import {
 	type InitialRiskSnapshot,
 	RiskUnavailableReason,
 } from "@/lib/trade-risk-schema";
-import { rText } from "@/lib/trade-story";
-import { cn } from "@/lib/utils";
 import { RiskCorrectionHistory, SavedRiskInputs } from "./risk-plan-records";
 import { RiskRewardBar } from "./risk-reward-bar";
 import { TradeRiskCorrectionForm } from "./trade-risk-correction-form";
@@ -36,12 +33,15 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 	return (
 		<Panel
 			title="Stop and target at entry"
-			description="A stop that you move later does not change it."
 			className="space-y-4"
 			actions={
 				!isCorrecting && (
-					<Button variant="outline" onClick={() => setIsCorrecting(true)}>
-						{hasPlan ? "Correct stop and target" : "Add stop and target"}
+					<Button
+						variant="outline"
+						aria-label={hasPlan ? "Correct stop and target" : undefined}
+						onClick={() => setIsCorrecting(true)}
+					>
+						{hasPlan ? "Correct" : "Add stop and target"}
 					</Button>
 				)
 			}
@@ -53,9 +53,9 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 					accountCurrency={account?.currency}
 				/>
 			) : (
-				<p className="text-sm text-pretty">
-					No original stop is recorded, so JotTrade cannot show your risk or
-					your result in R. Add the stop that you had at entry.
+				<p className="text-sm text-pretty text-muted-foreground">
+					Add the stop that you had at entry to see your risk and your result in
+					R.
 				</p>
 			)}
 			{hasPlan && snapshot && (
@@ -85,20 +85,16 @@ export function TradeRiskDetails({ trade }: { trade: Trade }) {
 function Figure({
 	label,
 	detail,
-	className,
 	children,
 }: {
 	label: ReactNode;
 	detail?: string;
-	className?: string;
 	children: ReactNode;
 }) {
 	return (
 		<div className="min-w-0">
 			<dt className="text-sm text-muted-foreground">{label}</dt>
-			<dd className={cn("text-xl font-medium break-words", className)}>
-				{children}
-			</dd>
+			<dd className="text-xl font-medium break-words">{children}</dd>
 			{detail && <dd className="text-sm text-muted-foreground">{detail}</dd>}
 		</div>
 	);
@@ -106,7 +102,6 @@ function Figure({
 
 /** Why there is no result in R. Null when the reason is the missing risk, which has its own words. */
 function missingResult(trade: Trade, isMismatch: boolean) {
-	if (trade.status !== TradeStatus.Closed) return "Trade is not closed";
 	if (isMismatch) return RiskUnavailableReason.CurrencyMismatch;
 	if (trade.netPnl == null) return "Net P&L is unavailable";
 	return trade.initialRiskSnapshot?.unavailableReason ?? "Not known";
@@ -129,11 +124,28 @@ function PlanFigures({
 	const isMismatch = Boolean(
 		accountCurrency && snapshot && accountCurrency !== snapshot.accountCurrency,
 	);
+	// The top of the page shows a result in R.
+	const missing =
+		result === null && trade.status === TradeStatus.Closed
+			? missingResult(trade, isMismatch)
+			: null;
 	return (
 		<>
 			<dl className="grid grid-cols-1 gap-x-5 gap-y-4 min-[26rem]:grid-cols-3">
 				<Figure
-					label="You risked"
+					label={
+						<MetricLabel label="You risked" className="text-sm">
+							<p>
+								The money that you risked at entry is 1R. A result of -1R is one
+								full loss.
+							</p>
+							<p>
+								{
+									"Your result in R is the net P&L after fees, divided by this risk. A stop that you move later does not change it."
+								}
+							</p>
+						</MetricLabel>
+					}
 					detail={
 						trade.initialRiskPercent
 							? `${Number(trade.initialRiskPercent).toFixed(2)}% of your balance`
@@ -154,30 +166,7 @@ function PlanFigures({
 				>
 					{reward === null ? "No target" : `${reward.toFixed(1)}R`}
 				</Figure>
-				<Figure
-					label={
-						<MetricLabel label="Your result" className="text-sm">
-							<p>
-								1R is the money that you risked at entry. A result of -1R is one
-								full loss.
-							</p>
-							<p>
-								{
-									"The result is the net P&L after fees, divided by the original risk. A stop that you move later does not change it."
-								}
-							</p>
-						</MetricLabel>
-					}
-					className={METRIC_TONE_CLASS[toneOf(result)]}
-				>
-					{result === null ? (
-						<span className="text-sm font-normal">
-							{missingResult(trade, isMismatch)}
-						</span>
-					) : (
-						rText(result)
-					)}
-				</Figure>
+				{missing && <Figure label="Your result">{missing}</Figure>}
 			</dl>
 			<RiskRewardBar reward={reward} result={result} />
 		</>

@@ -30,7 +30,7 @@ function NextStrip({
 const hintOf = (count: number, hint: string) =>
 	count > 1 ? hint : "The chart, the result and your note.";
 
-const roundTitle = (count: number) => `Catch up on ${plural(count, "trade")}`;
+const roundTitle = (count: number) => `Review ${plural(count, "trade")}`;
 
 /** On Reviews: the first thing on the page, with a small step and how many wait in all. */
 export function CatchUpEntry({ className }: { className?: string }) {
@@ -43,7 +43,7 @@ export function CatchUpEntry({ className }: { className?: string }) {
 			to="/reviews/catch-up"
 			onClick={start}
 			className={cn(
-				"group flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg bg-field p-4",
+				"group flex items-center gap-x-3 rounded-lg bg-field px-3 py-2.5 sm:gap-x-5 sm:p-4",
 				className,
 			)}
 		>
@@ -53,8 +53,10 @@ export function CatchUpEntry({ className }: { className?: string }) {
 				size="large"
 				className="hidden shrink-0 sm:flex"
 			/>
-			<span className="min-w-52 flex-1">
-				<span className="block text-xl font-medium">{roundTitle(count)}</span>
+			<span className="min-w-0 flex-1">
+				<span className="block text-base font-medium sm:text-xl">
+					{roundTitle(count)}
+				</span>
 				<span className="block text-sm text-muted-foreground">
 					{hintOf(count, "One at a time. Stop when you want.")}
 					{total > count && ` ${total} wait in all.`}
@@ -63,12 +65,17 @@ export function CatchUpEntry({ className }: { className?: string }) {
 			<span
 				className={cn(
 					buttonVariants({ variant: "outline", size: "lg" }),
-					"bg-pressed font-medium ring-1 ring-edge group-hover:bg-edge max-sm:w-full",
+					"bg-pressed font-medium ring-1 ring-edge group-hover:bg-edge max-sm:hidden",
 				)}
 			>
 				Start
 				<ArrowRight aria-hidden strokeWidth={1.5} />
 			</span>
+			<ChevronRight
+				aria-hidden
+				strokeWidth={1.5}
+				className="size-4 shrink-0 text-muted-foreground sm:hidden"
+			/>
 		</Link>
 	);
 }
@@ -89,12 +96,12 @@ export function CatchUpLine() {
 			{!group && <NextStrip count={count} className="shrink-0 gap-[3px]" />}
 			<span className="min-w-0 flex-1">
 				<span className="block text-base font-medium">
-					{group ? "Catch up on your trades" : roundTitle(count)}
+					{group ? "Review your trades" : roundTitle(count)}
 				</span>
 				<span className="block text-xs text-muted-foreground">
 					{group
 						? "Choose one account to start."
-						: hintOf(count, "Stop when you want.")}
+						: hintOf(count, "One at a time. Stop when you want.")}
 				</span>
 			</span>
 			<ChevronRight

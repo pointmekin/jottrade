@@ -25,6 +25,24 @@ export const FEW_TRADES = "Few trades";
 
 export const isFew = (count: number) => count < FINDING_MIN_TRADES;
 
+/** One line for a whole table or chart. Null when each part has enough trades. */
+export function fewNote(
+	counts: number[],
+	/** One part of the table or chart. */
+	item: string,
+	/** How such a part looks when the others have enough trades. */
+	mark: string,
+) {
+	if (!counts.some(isFew)) return null;
+	return counts.every(isFew)
+		? `${FEW_TRADES}: every ${item} has fewer than ${FINDING_MIN_TRADES}.`
+		: `${FEW_TRADES}: ${mark} has fewer than ${FINDING_MIN_TRADES}.`;
+}
+
+/** Only the parts that differ from the others get the mark. The line names the rest. */
+export const isMarkedFew = (count: number, counts: number[]) =>
+	isFew(count) && !counts.every(isFew);
+
 /** "+0.44R". A value that rounds to zero has no sign. */
 export function averageRText(value: number | null, digits = 2) {
 	if (value === null) return UNAVAILABLE;
@@ -36,13 +54,17 @@ export function averageRText(value: number | null, digits = 2) {
 export const winRateText = (winRate: number | null) =>
 	winRate === null ? UNAVAILABLE : `${winRate.toFixed(0)}%`;
 
-/** One quiet line beside a win rate. It reads the wins and losses of that rate. Null without one of both. */
+/** One quiet line beside a win rate. Null without an average win and an average loss. */
 export function neededWinRateText(
 	neededWinRate: number | null,
-	decidedTrades: number,
+	/** The wins and losses of the rate, where nothing else on the page says that there are few. */
+	decidedTrades?: number,
 ) {
 	if (neededWinRate === null) return null;
-	const few = isFew(decidedTrades) ? ` ${FEW_TRADES}.` : "";
+	const few =
+		decidedTrades !== undefined && isFew(decidedTrades)
+			? ` ${FEW_TRADES}.`
+			: "";
 	return `You need ${winRateText(neededWinRate)} at your average win and loss.${few}`;
 }
 

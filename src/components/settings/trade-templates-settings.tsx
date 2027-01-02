@@ -209,7 +209,7 @@ export function TradeTemplatesSettings() {
 		.filter((choice) => choice.templates.length > 0);
 	return (
 		<div className="space-y-8">
-			<SettingsSection title="Templates">
+			<SettingsSection title="Templates" isPanel>
 				<p className="max-w-prose text-sm text-muted-foreground">
 					A template fills in a part of Log trade. The trades in your journal
 					stay the same when you change or delete one.
@@ -244,7 +244,7 @@ export function TradeTemplatesSettings() {
 				)}
 			</SettingsSection>
 			{choices.length > 0 && (
-				<SettingsSection title="New trades start with">
+				<SettingsSection title="New trades start with" isPanel>
 					<p className="max-w-prose text-sm text-muted-foreground">
 						Log trade opens with this template when the account has no draft.
 					</p>

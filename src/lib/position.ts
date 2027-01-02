@@ -17,6 +17,11 @@ export const isSimpleImport = ({
 	status === TradeStatus.Closed &&
 	executionCount <= 2;
 
+/** False for a closed trade whose fills only repeat its facts: one entry and one exit, imported or never saved as fills. */
+export const hasOwnFills = (trade: Parameters<typeof isSimpleImport>[0]) =>
+	!isSimpleImport(trade) &&
+	(trade.status !== TradeStatus.Closed || Boolean(trade.executionCount));
+
 export const ExecutionKind = {
 	Entry: "entry",
 	Exit: "exit",

@@ -118,7 +118,6 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
 			<Button
 				type="button"
 				variant="outline"
-				size="sm"
 				onClick={copy}
 				className="justify-self-start"
 			>
@@ -171,7 +170,6 @@ function TwoFactorSetup() {
 			<PasswordField value={password} onChange={setPassword} />
 			<Button
 				type="submit"
-				size="sm"
 				disabled={request.loading}
 				className="justify-self-start"
 			>
@@ -230,11 +228,11 @@ function TwoFactorVerify({
 				/>
 			</div>
 			<div className="flex gap-2">
-				<Button type="submit" size="sm" disabled={request.loading}>
+				<Button type="submit" disabled={request.loading}>
 					{request.loading && <Spinner />}
 					Turn on
 				</Button>
-				<Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+				<Button type="button" variant="ghost" onClick={onCancel}>
 					Cancel
 				</Button>
 			</div>
@@ -279,7 +277,6 @@ function TwoFactorEnabled() {
 				<Button
 					type="button"
 					variant="outline"
-					size="sm"
 					disabled={request.loading || !password}
 					onClick={regenerate}
 				>
@@ -288,7 +285,6 @@ function TwoFactorEnabled() {
 				<Button
 					type="button"
 					variant="destructive"
-					size="sm"
 					disabled={request.loading || !password}
 					onClick={disable}
 				>

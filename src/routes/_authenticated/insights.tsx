@@ -9,7 +9,8 @@ import {
 import { CountedAccounts } from "@/components/account/counted-accounts";
 import { AppPageHeader } from "@/components/app-page-header";
 import { InsightsNav } from "@/components/insights/insights-nav";
-import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
+import type { JournalFilters } from "@/components/journal/FilterBar";
+import { FilterButton } from "@/components/journal/filter-button";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { PeriodStrip } from "@/components/period/period-strip";
 import { useHeldHeight } from "@/hooks/use-held-height";
@@ -48,10 +49,11 @@ function InsightsLayout() {
 		<div className="app-page">
 			<AppPageHeader
 				title="Insights"
+				actions={<FilterButton filters={search} onFiltersChange={setFilters} />}
 				filters={
 					<div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-3">
 						<InsightsNav />
-						<FilterChips filters={search} onFiltersChange={setFilters} />
+						<FilterChips filters={search} onFiltersChange={setFilters} hasAll />
 					</div>
 				}
 			/>
@@ -67,10 +69,7 @@ function InsightsLayout() {
 				}
 			/>
 			<main ref={main} className="page-frame space-y-10">
-				<div className="space-y-3">
-					<CountedAccounts />
-					<FilterBar filters={search} onFiltersChange={setFilters} />
-				</div>
+				<CountedAccounts />
 				<Outlet />
 			</main>
 		</div>

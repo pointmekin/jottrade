@@ -29,7 +29,7 @@ import { useHiddenAmountsStore } from "@/lib/hidden-amounts-store";
 import { plural } from "@/lib/risk-rule-format";
 import { cn } from "@/lib/utils";
 
-const ITEM_CLASS = "min-h-[30px] max-md:min-h-10 pointer-coarse:min-h-10";
+const ITEM_CLASS = "min-h-[30px] max-md:min-h-10 pointer-coarse:min-h-11";
 const SKELETON_KEYS = ["account-1", "account-2", "account-3"];
 
 /** Every account in use with its balance, then the pages that belong to the user. */

@@ -5,11 +5,14 @@ export function SettingsSection({
 	title,
 	detail,
 	actions,
+	isPanel = false,
 	children,
 }: {
 	title: string;
 	detail?: ReactNode;
 	actions?: ReactNode;
+	/** For a page with one block. A page with more gives each block its own panel. */
+	isPanel?: boolean;
 	children: ReactNode;
 }) {
 	const titleId = useId();
@@ -24,7 +27,11 @@ export function SettingsSection({
 				</div>
 				{actions}
 			</div>
-			{children}
+			{isPanel ? (
+				<div className="space-y-4 rounded-lg bg-card p-4">{children}</div>
+			) : (
+				children
+			)}
 		</section>
 	);
 }

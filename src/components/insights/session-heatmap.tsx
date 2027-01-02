@@ -4,9 +4,14 @@ import { NoR } from "@/components/insights/no-r";
 import { useScopeSearch } from "@/hooks/use-scope-search";
 import { WEEKDAY_NAMES } from "@/lib/date";
 import type { HeatCell } from "@/lib/insight-groups";
-import { averageRText, FEW_TRADES, isFew, rCoverage } from "@/lib/insight-text";
-import { FINDING_MIN_TRADES } from "@/lib/insights";
-import { UNAVAILABLE } from "@/lib/metric";
+import {
+	averageRText,
+	FEW_TRADES,
+	fewNote,
+	isFew,
+	isMarkedFew,
+	rCoverage,
+} from "@/lib/insight-text";
 import { plural } from "@/lib/risk-rule-format";
 import { TradeStatus } from "@/lib/trade";
 import {
@@ -21,15 +26,23 @@ const WEEKEND = [6, 0];
 /** An average of 1R has the full tint. */
 const FULL_TINT_R = 1;
 
-function tint({ avgR, count }: HeatCell) {
+function tint({ avgR }: HeatCell, isFaded: boolean) {
 	if (avgR === null || Number(avgR.toFixed(1)) === 0) return undefined;
 	const share = 0.35 + 0.65 * Math.min(1, Math.abs(avgR) / FULL_TINT_R);
-	const strength = Math.round(share * (isFew(count) ? 12 : 28));
+	const strength = Math.round(share * (isFaded ? 12 : 40));
 	const color = avgR > 0 ? "var(--success)" : "var(--destructive)";
 	return `color-mix(in srgb, ${color} ${strength}%, transparent)`;
 }
 
-function Cell({ cell, name }: { cell: HeatCell; name: string }) {
+function Cell({
+	cell,
+	name,
+	isFaded,
+}: {
+	cell: HeatCell;
+	name: string;
+	isFaded: boolean;
+}) {
 	const scope = useScopeSearch();
 	const text = averageRText(cell.avgR, 1);
 	const few = isFew(cell.count) ? `. ${FEW_TRADES}` : "";
@@ -42,13 +55,13 @@ function Cell({ cell, name }: { cell: HeatCell; name: string }) {
 				session: cell.session,
 				weekday: cell.weekday,
 			}}
-			aria-label={`Open ${cell.count} ${name} trades, average ${cell.avgR === null ? "R not known" : text}`}
+			aria-label={`Open ${plural(cell.count, "trade")}: ${name}, average ${cell.avgR === null ? "R not known" : text}`}
 			title={`${plural(cell.count, "trade")}${few}`}
 			className={cn(
-				"flex h-[35px] items-center justify-center rounded-sm bg-secondary text-xs hover:outline hover:outline-edge pointer-coarse:h-10",
-				isFew(cell.count) && "text-muted-foreground",
+				"flex h-[35px] items-center justify-center rounded-sm bg-secondary text-xs hover:outline hover:outline-edge pointer-coarse:h-11",
+				isFaded && "text-muted-foreground",
 			)}
-			style={{ backgroundColor: tint(cell) }}
+			style={{ backgroundColor: tint(cell, isFaded) }}
 		>
 			{text}
 		</Link>
@@ -79,18 +92,13 @@ export function SessionHeatmap({
 	const cellAt = (session: string, weekday: number) =>
 		cells.find((cell) => cell.session === session && cell.weekday === weekday);
 
+	const counts = cells.map(({ count }) => count);
+	const note = fewNote(counts, "cell", "a faded cell");
+
 	return (
 		<InsightSection
 			title="By session and weekday"
 			detail={rCoverage("Average R per trade", withR, closedTrades)}
-			actions={
-				<Link
-					to="/settings/sessions"
-					className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-				>
-					Change sessions
-				</Link>
-			}
 		>
 			{withR === 0 ? (
 				<NoR />
@@ -134,10 +142,10 @@ export function SessionHeatmap({
 												<Cell
 													cell={cell}
 													name={`${WEEKDAY_NAMES[day]} ${name}`}
+													isFaded={isMarkedFew(cell.count, counts)}
 												/>
 											) : (
-												<span className="flex h-[35px] items-center justify-center rounded-sm bg-hover text-xs text-faint pointer-coarse:h-10">
-													<span aria-hidden>{UNAVAILABLE}</span>
+												<span className="block h-[35px] rounded-sm bg-hover pointer-coarse:h-11">
 													<span className="sr-only">No trades</span>
 												</span>
 											)}
@@ -149,10 +157,8 @@ export function SessionHeatmap({
 					</tbody>
 				</table>
 			)}
-			{withR > 0 && cells.some((cell) => isFew(cell.count)) && (
-				<p className="text-xs text-muted-foreground">
-					{`${FEW_TRADES}: a faded cell has fewer than ${FINDING_MIN_TRADES}.`}
-				</p>
+			{withR > 0 && note && (
+				<p className="text-xs text-muted-foreground">{note}</p>
 			)}
 		</InsightSection>
 	);

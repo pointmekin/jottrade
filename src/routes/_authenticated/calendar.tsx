@@ -13,7 +13,8 @@ import { DayPanel } from "@/components/calendar/day-panel";
 import { MonthGrid } from "@/components/calendar/month-grid";
 import { MonthHeader } from "@/components/calendar/month-header";
 import { MonthSkeleton } from "@/components/calendar/month-skeleton";
-import { FilterBar, type JournalFilters } from "@/components/journal/FilterBar";
+import type { JournalFilters } from "@/components/journal/FilterBar";
+import { FilterButton } from "@/components/journal/filter-button";
 import { FilterChips } from "@/components/journal/filter-chips";
 import { FirstTradeEmptyState } from "@/components/onboarding/first-trade-empty-state";
 import { MonthStrip } from "@/components/period/month-strip";
@@ -89,7 +90,10 @@ function CalendarPage() {
 		<div className="app-page">
 			<AppPageHeader
 				title="Calendar"
-				filters={<FilterChips filters={search} onFiltersChange={setFilters} />}
+				actions={<FilterButton filters={search} onFiltersChange={setFilters} />}
+				filters={
+					<FilterChips filters={search} onFiltersChange={setFilters} hasAll />
+				}
 			/>
 			<MonthStrip
 				search={search}
@@ -99,7 +103,6 @@ function CalendarPage() {
 			/>
 			<main className="page-frame space-y-4">
 				<CountedAccounts />
-				<FilterBar filters={search} onFiltersChange={setFilters} />
 				{hasTrades === false && (
 					<FirstTradeEmptyState
 						icon={CalendarDays}

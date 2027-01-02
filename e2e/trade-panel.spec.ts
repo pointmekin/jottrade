@@ -60,6 +60,7 @@ test("a note stays after the next trade, the way back and a reload", async ({
 
 	await arrows.getByRole("button", { name: "Previous trade" }).click();
 	await expect(note).toHaveValue("Waited for the retest.");
+	await panel.getByRole("button", { name: "4 more" }).click();
 	// The press ends the edit of the note, so both saves run at the same time.
 	await note.fill("Waited for the second retest.");
 	await panel.getByRole("button", { name: "Moved stop" }).click();
@@ -89,6 +90,8 @@ test("a saved note shows on other pages, and the facts still save after it", asy
 	await expect(panel.getByText("Saved", { exact: true })).toBeVisible();
 
 	await panel.getByRole("link", { name: "Open trade" }).click();
+	// The panel has a note with the same name until the page opens.
+	await expect(panel).toBeHidden();
 	await expect(note).toHaveValue("Zebra retest.");
 	await note.fill("Zebra retest, second try.");
 	await note.blur();

@@ -10,13 +10,16 @@ export function LatestTrades({
 }: Pick<ReturnType<typeof useHomeScope>, "trades">) {
 	const scope = useScopeSearch();
 	return (
-		<section aria-label="Latest trades" className="mt-10 min-w-0">
+		<section
+			aria-label="Latest trades"
+			className="min-w-0 rounded-lg bg-card p-4"
+		>
 			<div className="mb-1 flex items-baseline justify-between gap-3">
-				<h2 className="text-xl font-medium">Latest trades</h2>
+				<h2 className="text-lg font-medium">Latest trades</h2>
 				<Link
 					to="/trades"
 					search={scope}
-					className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+					className="touch-area text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 				>
 					See all
 				</Link>
@@ -33,6 +36,7 @@ export function LatestTrades({
 							trades={latest}
 							search={{}}
 							withNotes
+							withBars
 						/>
 					) : (
 						<p className="text-sm text-muted-foreground">

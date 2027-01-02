@@ -86,6 +86,27 @@ describe.skipIf(!verifyUrl)("saved symbols on the seeded database", () => {
 		expect(await symbols.getSavedSymbols()).toEqual([saved]);
 	});
 
+	it("exports in the order of the ids, not of the stored rows", async () => {
+		session.userId = ALICE;
+		const first = await symbols.saveSymbol({
+			data: { ...contract, symbol: "mes" },
+		});
+		const second = await symbols.saveSymbol({ data: contract });
+		const { inArray } = orm;
+		const rows = await db
+			.delete(schema.savedSymbols)
+			.where(inArray(schema.savedSymbols.id, [first.id, second.id]))
+			.returning();
+		await db
+			.insert(schema.savedSymbols)
+			.values(rows.sort((a, b) => b.id - a.id));
+		const archive = JSON.parse((await exports.exportArchive()).json);
+		expect(archive.savedSymbols.map(({ id }: { id: number }) => id)).toEqual([
+			first.id,
+			second.id,
+		]);
+	});
+
 	it("needs a session", async () => {
 		await expect(symbols.getSavedSymbols()).rejects.toThrow("Unauthorized");
 		await expect(symbols.saveSymbol({ data: contract })).rejects.toThrow(

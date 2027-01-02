@@ -1,6 +1,7 @@
 import { BarTable } from "@/components/insights/bar-table";
 import { HabitAction } from "@/components/insights/habit-action";
 import { InsightSection } from "@/components/insights/insight-section";
+import { isFinding } from "@/lib/habit-finding";
 import { habitRule, habitSearch } from "@/lib/habits";
 import type { HabitInsights } from "@/server/getInsights";
 
@@ -35,7 +36,7 @@ export function HabitsTable({ data }: { data: HabitInsights }) {
 						)}
 					/>
 					<p className="text-xs text-muted-foreground">
-						A trade can be in more than one row, so the rows do not add up.
+						{`One trade can be in several rows.${habits.some(isFinding) ? "" : " None of them lost clearly more than your other trades."}`}
 					</p>
 				</>
 			)}

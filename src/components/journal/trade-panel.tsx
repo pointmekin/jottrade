@@ -64,7 +64,7 @@ function PanelContent({
 			</div>
 			<TradeChart trade={trade} size={ChartSize.Panel} />
 			<TradeReviewAnnotation tradeId={trade.id} reviewBar={reviewBar} />
-			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} />
+			<TradeMistakes key={`mistake-${trade.id}`} trade={trade} isShort />
 			<TradeRating key={`rating-${trade.id}`} trade={trade} />
 			<TradeFactList trade={trade} />
 			<div className="sticky bottom-0 z-1 -mx-5 mt-auto flex items-end gap-2 bg-card/90 px-5 py-3 backdrop-blur-sm">
