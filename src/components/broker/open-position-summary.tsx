@@ -10,7 +10,7 @@ import { useNow } from "@/hooks/use-now";
 import { Broker } from "@/lib/broker";
 import { formatInstrumentPrice } from "@/lib/instrument-price";
 import { formatEntryDate } from "@/lib/journal-format";
-import { METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
+import { LEAD_FIGURE, METRIC_TONE_CLASS, toneOf } from "@/lib/metric";
 import { describePriceAge } from "@/lib/open-position";
 import { describeGap } from "@/lib/price-gap-text";
 import { cn } from "@/lib/utils";
@@ -71,7 +71,7 @@ export function OpenPositionSummary({
 	return (
 		<section aria-label="Open position">
 			{result === null ? (
-				<p className="text-3xl font-medium tracking-[-0.02em]">Open</p>
+				<p className={cn(LEAD_FIGURE, "font-medium")}>Open</p>
 			) : (
 				<>
 					<MetricLabel label="Floating result">
@@ -83,7 +83,8 @@ export function OpenPositionSummary({
 					</MetricLabel>
 					<p
 						className={cn(
-							"mt-2 text-3xl font-medium tracking-[-0.02em]",
+							"mt-2 font-medium",
+							LEAD_FIGURE,
 							METRIC_TONE_CLASS[toneOf(result)],
 						)}
 					>
