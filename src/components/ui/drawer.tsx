@@ -40,7 +40,7 @@ const DrawerContent = React.forwardRef<
 		<DrawerPrimitive.Content
 			ref={ref}
 			className={cn(
-				"fixed z-50 flex flex-col bg-background focus-visible:outline-none",
+				"fixed z-50 flex flex-col bg-popover focus-visible:outline-none",
 				className,
 			)}
 			{...props}

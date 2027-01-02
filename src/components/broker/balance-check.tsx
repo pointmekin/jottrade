@@ -34,7 +34,7 @@ export function BalanceCheck({
 		);
 	const amount = formatMoney(Math.abs(difference), account.currency);
 	return (
-		<div className="space-y-2 rounded-lg bg-card p-3 text-sm">
+		<div className="space-y-2 rounded-lg bg-side p-3 text-sm">
 			<p>
 				The journal is {amount} {difference > 0 ? "below" : "above"} the {name}{" "}
 				balance.
